@@ -55,6 +55,7 @@ export interface WorkspacePlanInfo {
   orgId: string | null;
   orgName: string | null;
   role: 'guest' | 'owner' | 'admin' | 'member' | 'viewer';
+  isAdmin: boolean;
   seatsPurchased: number;
   hasActiveSubscription: boolean;
   hasBillingCustomer: boolean;
@@ -95,6 +96,7 @@ export interface WorkspaceApiResponse {
   };
   workspaces?: WorkspaceSummary[];
   role: string;
+  isAdmin?: boolean;
   effectivePlan: 'free' | 'pro' | 'business';
   trial: TrialInfo;
   counts: {
@@ -203,6 +205,7 @@ export const GUEST_PLAN_INFO: WorkspacePlanInfo = {
   orgId: null,
   orgName: null,
   role: 'guest',
+  isAdmin: false,
   seatsPurchased: 1,
   hasActiveSubscription: false,
   hasBillingCustomer: false,

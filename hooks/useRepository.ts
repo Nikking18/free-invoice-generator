@@ -58,6 +58,7 @@ function workspaceToPlanInfo(ws: WorkspaceApiResponse): WorkspacePlanInfo {
     orgId: ws.organization.id,
     orgName: ws.organization.name,
     role: normalizedRole,
+    isAdmin: Boolean(ws.isAdmin),
     seatsPurchased: ws.organization.seatsPurchased ?? 1,
     hasActiveSubscription: Boolean(ws.organization.hasActiveSubscription),
     hasBillingCustomer: Boolean(ws.organization.hasBillingCustomer),

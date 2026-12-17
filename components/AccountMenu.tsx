@@ -343,6 +343,17 @@ export function AccountMenu({
                 </button>
               </>
             )}
+            {planInfo.isAdmin && (
+              <Link
+                href="/admin"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="w-full px-3.5 py-2 text-left text-emerald-900 bg-emerald-50/70 hover:bg-emerald-50 font-bold flex items-center gap-2"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Founder Admin Panel</span>
+              </Link>
+            )}
             <Link
               href="/settings/billing"
               role="menuitem"

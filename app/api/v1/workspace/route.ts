@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getEffectivePlan, getEntitlements } from '../../../../lib/entitlements';
+import { isAdminEmail } from '../../../../lib/server/admin';
 import { getDb } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import {
@@ -101,6 +102,7 @@ export async function GET(req: Request) {
         seatsPurchased: m.seatsPurchased,
       })),
       role: ctx.role,
+      isAdmin: isAdminEmail(ctx.user.email),
       effectivePlan: ctx.effectivePlan,
       trial: ctx.trial,
       counts: {
