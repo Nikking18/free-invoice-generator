@@ -1,0 +1,85 @@
+import {
+  BUSINESS_INCLUDED_SEATS,
+  PLAN_PRICING,
+} from '../billing/plans';
+import { getEffectivePlan, type OrgEntitlementInput } from '../entitlements';
+import { ApiError } from './http';
+import {
+  getAuthenticatedIdentity,
+  type AuthenticatedIdentity,
+} from './session';
+
+/**
+ * Parses comma-separated allowlist of founder admin email addresses from ADMIN_EMAILS.
+ * Fail-closed: if ADMIN_EMAILS is empty, zero accounts have admin privileges.
+ */
+export function getAdminEmails(): string[] {
+  const raw = process.env.ADMIN_EMAILS || '';
+  return raw
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e.length > 3 && e.includes('@'));
+}
+
+export function isAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const allowlist = getAdminEmails();
+  if (allowlist.length === 0) return false;
+  return allowlist.includes(email.trim().toLowerCase());
+}
+
+export async function requireAdminContext(
+  req: Request
+): Promise<AuthenticatedIdentity> {
+  const identity = await getAuthenticatedIdentity(req);
+  if (!identity) {
+    throw new ApiError(401, 'unauthorized', 'Please sign in to access the Founder Admin Panel.');
+  }
+  if (!isAdminEmail(identity.user.email)) {
+    throw new ApiError(403, 'forbidden', 'Founder admin privileges are required for this page.');
+  }
+  return identity;
+}
+
+export interface OrgMrrInput extends OrgEntitlementInput {
+  billingInterval: 'month' | 'year' | null;
+  seatsPurchased: number;
+  billingSubscriptionId: string | null;
+}
+
+/**
+ * Estimates monthly recurring revenue (USD cents) for a paying workspace.
+ * Excludes Free accounts, complimentary 30-day Trials, comped orgs without a paid subscription,
+ * canceled subscriptions, and expired past-due grace windows.
+ */
+export function estimateOrgMrrCents(
+  org: OrgMrrInput,
+  now: Date = new Date()
+): number {
+  if (!org.billingSubscriptionId) return 0;
+  if (org.subscriptionStatus === 'trialing' || org.subscriptionStatus === 'canceled') {
+    return 0;
+  }
+
+  const effective = getEffectivePlan(org, now);
+  const isYearly = org.billingInterval === 'year';
+
+  if (effective === 'pro') {
+    return isYearly
+      ? Math.round(PLAN_PRICING.pro.yearlyCents / 12)
+      : PLAN_PRICING.pro.monthlyCents;
+  }
+
+  if (effective === 'business') {
+    const base = isYearly
+      ? Math.round(PLAN_PRICING.business.yearlyCents / 12)
+      : PLAN_PRICING.business.monthlyCents;
+    const extraSeats = Math.max(0, (org.seatsPurchased || BUSINESS_INCLUDED_SEATS) - BUSINESS_INCLUDED_SEATS);
+    const perSeat = isYearly
+      ? Math.round((PLAN_PRICING.business.extraSeatYearlyCents ?? 4800) / 12)
+      : (PLAN_PRICING.business.extraSeatMonthlyCents ?? 499);
+    return base + extraSeats * perSeat;
+  }
+
+  return 0;
+}

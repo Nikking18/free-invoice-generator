@@ -1,0 +1,128 @@
+import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { BUSINESS_INCLUDED_SEATS, MAX_BUSINESS_SEATS } from '../../../../../lib/billing/plans';
+import { requireAdminContext } from '../../../../../lib/server/admin';
+import { ensureDbReady } from '../../../../../lib/server/db';
+import * as schema from '../../../../../lib/server/db/schema';
+import {
+  ApiError,
+  assertSameOrigin,
+  handleApiError,
+  jsonNoStore,
+  parseJsonBody,
+} from '../../../../../lib/server/http';
+import { utcMonth } from '../../../../../lib/server/monthlyQuota';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const AdminWorkspaceActionSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('set_plan'),
+    plan: z.enum(['free', 'pro', 'business']),
+    seatsPurchased: z.number().int().min(1).max(MAX_BUSINESS_SEATS).optional(),
+    trialDays: z.number().int().min(0).max(365).optional(),
+  }),
+  z.object({
+    action: z.literal('set_email_pause'),
+    paused: z.boolean(),
+    reason: z.string().max(300).optional(),
+  }),
+  z.object({
+    action: z.literal('reset_monthly_quota'),
+  }),
+]);
+
+export async function PATCH(
+  req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    assertSameOrigin(req);
+    await requireAdminContext(req);
+    const { id } = await context.params;
+    const input = await parseJsonBody(req, AdminWorkspaceActionSchema, 8_000);
+    const db = await ensureDbReady();
+    const now = new Date();
+
+    const [existing] = await db
+      .select()
+      .from(schema.organization)
+      .where(eq(schema.organization.id, id))
+      .limit(1);
+
+    if (!existing) {
+      throw new ApiError(404, 'not_found', 'Workspace not found.');
+    }
+
+    if (input.action === 'set_plan') {
+      const isTrialGrant = Boolean(input.trialDays && input.trialDays > 0 && input.plan !== 'free');
+      const nextSeats =
+        input.plan === 'business'
+          ? Math.max(BUSINESS_INCLUDED_SEATS, input.seatsPurchased ?? existing.seatsPurchased ?? 3)
+          : 1;
+
+      const [updated] = await db
+        .update(schema.organization)
+        .set({
+          plan: input.plan,
+          type: input.plan === 'business' ? 'team' : existing.type,
+          subscriptionStatus: isTrialGrant ? 'trialing' : 'active',
+          trialEndsAt: isTrialGrant
+            ? new Date(now.getTime() + input.trialDays! * 86_400_000)
+            : null,
+          gracePeriodEndsAt: null,
+          seatsPurchased: nextSeats,
+          updatedAt: now,
+        })
+        .where(eq(schema.organization.id, id))
+        .returning();
+
+      return jsonNoStore({
+        ok: true,
+        workspace: {
+          id: updated.id,
+          plan: updated.plan,
+          subscriptionStatus: updated.subscriptionStatus,
+          seatsPurchased: updated.seatsPurchased,
+          trialEndsAt: updated.trialEndsAt?.toISOString() ?? null,
+        },
+      });
+    }
+
+    if (input.action === 'set_email_pause') {
+      const [updated] = await db
+        .update(schema.organization)
+        .set({
+          emailSendingPaused: input.paused,
+          emailPauseReason: input.paused
+            ? input.reason?.trim() || 'Paused by workspace administrator.'
+            : null,
+          updatedAt: now,
+        })
+        .where(eq(schema.organization.id, id))
+        .returning();
+
+      return jsonNoStore({
+        ok: true,
+        emailSendingPaused: updated.emailSendingPaused,
+      });
+    }
+
+    // reset_monthly_quota
+    const month = utcMonth(now);
+    await db
+      .update(schema.usageMonthly)
+      .set({ pdfExportsCount: 0, updatedAt: now })
+      .where(
+        and(
+          eq(schema.usageMonthly.organizationId, id),
+          eq(schema.usageMonthly.month, month)
+        )
+      );
+
+    return jsonNoStore({ ok: true, month, pdfExportsCount: 0 });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
