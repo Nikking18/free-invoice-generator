@@ -123,8 +123,13 @@ export const organization = pgTable('organization', {
   trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
   gracePeriodEndsAt: timestamp('grace_period_ends_at', { withTimezone: true }),
   seatsPurchased: integer('seats_purchased').notNull().default(1),
+  billingProvider: text('billing_provider'), // 'stripe' | 'paddle' | null
+  billingInterval: text('billing_interval', { enum: ['month', 'year'] }),
+  currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+  cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
   billingCustomerId: text('billing_customer_id').unique(),
   billingSubscriptionId: text('billing_subscription_id').unique(),
+  billingSeatItemId: text('billing_seat_item_id'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -373,4 +378,22 @@ export const usageMonthly = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.organizationId, t.month] })]
+);
+
+// ============================================================================
+// 4. BILLING WEBHOOK IDEMPOTENCY LOG (STAGE 3)
+// ============================================================================
+export const billingEvents = pgTable(
+  'billing_events',
+  {
+    id: text('id').primaryKey(), // Provider event ID (e.g. Stripe evt_...)
+    provider: text('provider').notNull(), // 'stripe' | 'paddle'
+    type: text('type').notNull(),
+    organizationId: text('organization_id').references(() => organization.id, {
+      onDelete: 'set null',
+    }),
+    processedAt: timestamp('processed_at', { withTimezone: true }).notNull().defaultNow(),
+    payloadSummary: jsonb('payload_summary'),
+  },
+  (t) => [index('billing_events_org_idx').on(t.organizationId)]
 );

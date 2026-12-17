@@ -1,24 +1,58 @@
-import { getEntitlements } from '../../../../lib/entitlements';
-import { handleApiError, jsonNoStore } from '../../../../lib/server/http';
+import { asc, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { getEffectivePlan, getEntitlements } from '../../../../lib/entitlements';
+import { getDb } from '../../../../lib/server/db';
+import * as schema from '../../../../lib/server/db/schema';
+import {
+  assertSameOrigin,
+  handleApiError,
+  jsonNoStore,
+  parseJsonBody,
+} from '../../../../lib/server/http';
 import { nextUtcMonthIso, peekFreeMonthlyUsed } from '../../../../lib/server/monthlyQuota';
-import { requireOrgContext } from '../../../../lib/server/session';
+import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const RenameWorkspaceSchema = z.object({
+  name: z.string().trim().min(1, 'Workspace name is required').max(80),
+});
 
 export async function GET(req: Request) {
   try {
     const ctx = await requireOrgContext(req);
     const entitlements = getEntitlements(ctx.effectivePlan);
+    const db = getDb();
 
-    const [invoiceCount, clientCount, itemCount, monthlyUsed] = await Promise.all([
-      ctx.scoped.countInvoices(),
-      ctx.scoped.countClients(),
-      ctx.scoped.countItems(),
-      ctx.effectivePlan === 'free'
-        ? peekFreeMonthlyUsed(ctx.organization.id)
-        : Promise.resolve(0),
-    ]);
+    const [invoiceCount, clientCount, itemCount, monthlyUsed, memberships] =
+      await Promise.all([
+        ctx.scoped.countInvoices(),
+        ctx.scoped.countClients(),
+        ctx.scoped.countItems(),
+        ctx.effectivePlan === 'free'
+          ? peekFreeMonthlyUsed(ctx.organization.id)
+          : Promise.resolve(0),
+        db
+          .select({
+            id: schema.organization.id,
+            name: schema.organization.name,
+            type: schema.organization.type,
+            plan: schema.organization.plan,
+            subscriptionStatus: schema.organization.subscriptionStatus,
+            trialEndsAt: schema.organization.trialEndsAt,
+            gracePeriodEndsAt: schema.organization.gracePeriodEndsAt,
+            seatsPurchased: schema.organization.seatsPurchased,
+            role: schema.member.role,
+          })
+          .from(schema.member)
+          .innerJoin(
+            schema.organization,
+            eq(schema.member.organizationId, schema.organization.id)
+          )
+          .where(eq(schema.member.userId, ctx.user.id))
+          .orderBy(asc(schema.member.createdAt)),
+      ]);
 
     const pdfQuota =
       ctx.effectivePlan === 'free' && entitlements.pdfLimit
@@ -45,7 +79,27 @@ export async function GET(req: Request) {
         type: ctx.organization.type,
         plan: ctx.organization.plan,
         subscriptionStatus: ctx.organization.subscriptionStatus,
+        seatsPurchased: ctx.organization.seatsPurchased,
+        billingProvider: ctx.organization.billingProvider,
+        billingInterval: ctx.organization.billingInterval,
+        currentPeriodEnd: ctx.organization.currentPeriodEnd?.toISOString() ?? null,
+        cancelAtPeriodEnd: ctx.organization.cancelAtPeriodEnd,
+        gracePeriodEndsAt: ctx.organization.gracePeriodEndsAt?.toISOString() ?? null,
+        hasBillingCustomer: Boolean(ctx.organization.billingCustomerId),
+        hasActiveSubscription: Boolean(
+          ctx.organization.billingSubscriptionId &&
+            ctx.organization.subscriptionStatus !== 'canceled'
+        ),
       },
+      workspaces: memberships.map((m) => ({
+        id: m.id,
+        name: m.name,
+        type: m.type,
+        plan: m.plan,
+        effectivePlan: getEffectivePlan(m),
+        role: m.role,
+        seatsPurchased: m.seatsPurchased,
+      })),
       role: ctx.role,
       effectivePlan: ctx.effectivePlan,
       trial: ctx.trial,
@@ -57,6 +111,27 @@ export async function GET(req: Request) {
       cloudLimits: entitlements.cloudLimits,
       pdfQuota,
     });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    assertSameOrigin(req);
+    const ctx = await requireOrgContext(req);
+    assertOrgRole(ctx, ['owner', 'admin']);
+
+    const { name } = await parseJsonBody(req, RenameWorkspaceSchema, 4_000);
+    const db = getDb();
+
+    const [updated] = await db
+      .update(schema.organization)
+      .set({ name, updatedAt: new Date() })
+      .where(eq(schema.organization.id, ctx.organization.id))
+      .returning({ id: schema.organization.id, name: schema.organization.name });
+
+    return jsonNoStore({ organization: updated });
   } catch (err) {
     return handleApiError(err);
   }

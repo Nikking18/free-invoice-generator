@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, X } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, ArrowRight, X } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 
 export type CloudCapResource = 'invoices' | 'clients' | 'items';
@@ -74,10 +75,10 @@ export function CloudCapAlert({
 
   const body =
     resource === 'invoices'
-      ? `Free accounts include up to ${resolvedLimit} saved cloud invoices${currentClause}. You can still edit existing invoices, download PDFs, export a JSON backup, or delete older invoices to make space. Unlimited cloud storage launches with Pro.`
+      ? `Free accounts include up to ${resolvedLimit} saved cloud invoices${currentClause}. You can edit existing invoices, export a JSON backup, delete older invoices, or upgrade to Pro for unlimited cloud storage.`
       : resource === 'clients'
-      ? `Free accounts include up to ${resolvedLimit} saved clients${currentClause}. You can still type client details manually on any invoice, edit existing clients, or delete an unused client.`
-      : `Free accounts include up to ${resolvedLimit} saved items${currentClause}. You can still add custom line items directly on any invoice or delete unused presets.`;
+      ? `Free accounts include up to ${resolvedLimit} saved clients${currentClause}. You can still type client details manually on any invoice, delete an unused client, or upgrade to Pro for unlimited clients.`
+      : `Free accounts include up to ${resolvedLimit} saved items${currentClause}. You can still add custom line items directly on any invoice, delete unused presets, or upgrade to Pro for unlimited items.`;
 
   return (
     <div
@@ -86,10 +87,17 @@ export function CloudCapAlert({
     >
       <div className="flex items-start gap-2.5">
         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
-        <div className="space-y-1 leading-relaxed">
+        <div className="space-y-1.5 leading-relaxed">
           <p className="font-bold">{title}</p>
           <p className="text-amber-900">{body}</p>
           {extraHint && <p className="font-semibold text-amber-950">{extraHint}</p>}
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-900 hover:bg-gray-800 text-white text-[11px] font-bold uppercase tracking-wider rounded-sm transition-colors"
+          >
+            <span>Upgrade to Pro</span>
+            <ArrowRight className="w-3 h-3" />
+          </Link>
         </div>
       </div>
       {onDismiss && (

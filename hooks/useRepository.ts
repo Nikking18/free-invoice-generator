@@ -38,6 +38,14 @@ import {
 } from '../lib/repo/types';
 
 function workspaceToPlanInfo(ws: WorkspaceApiResponse): WorkspacePlanInfo {
+  const normalizedRole =
+    ws.role === 'owner' ||
+    ws.role === 'admin' ||
+    ws.role === 'member' ||
+    ws.role === 'viewer'
+      ? ws.role
+      : 'member';
+
   return {
     mode: 'cloud',
     effectivePlan: ws.effectivePlan,
@@ -49,6 +57,13 @@ function workspaceToPlanInfo(ws: WorkspaceApiResponse): WorkspacePlanInfo {
     hasUsedTrial: ws.user.trialClaimed,
     orgId: ws.organization.id,
     orgName: ws.organization.name,
+    role: normalizedRole,
+    seatsPurchased: ws.organization.seatsPurchased ?? 1,
+    hasActiveSubscription: Boolean(ws.organization.hasActiveSubscription),
+    hasBillingCustomer: Boolean(ws.organization.hasBillingCustomer),
+    cancelAtPeriodEnd: Boolean(ws.organization.cancelAtPeriodEnd),
+    currentPeriodEnd: ws.organization.currentPeriodEnd ?? null,
+    workspaces: ws.workspaces ?? [],
     cloudLimits: ws.cloudLimits,
     user: {
       id: ws.user.id,
@@ -657,12 +672,31 @@ export function useRepository() {
     return Boolean(localDataStatus?.hasRealData && !isOrgMigrated(planInfo.orgId));
   }, [localDataStatus, migrationVersion, mode, planInfo.orgId]);
 
+  const switchWorkspace = useCallback(
+    async (organizationId: string) => {
+      flushDraftInvoice();
+      const res = await fetch('/api/v1/workspace/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ organizationId }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || 'Could not switch workspace.');
+      }
+      await loadWorkspace({ preserveCurrentBuilder: false, skipAutoMigrationOpen: true });
+    },
+    [loadWorkspace]
+  );
+
   return {
     mode,
     isSessionPending,
     isWorkspaceLoading,
     workspaceError,
     retryLoadWorkspace: () => loadWorkspace(),
+    switchWorkspace,
     repo,
     planInfo,
     quotaState,

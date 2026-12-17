@@ -12,6 +12,7 @@ import {
   Globe,
   BookOpen,
   Cloud,
+  Sparkles,
 } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { AppLanguage } from '../lib/i18n/translations';
@@ -31,6 +32,7 @@ interface HeaderProps {
   hasPendingLocalMigration?: boolean;
   pendingLocalCount?: number;
   onOpenMigrationWizard?: () => void;
+  onSwitchWorkspace?: (organizationId: string) => Promise<void>;
   onSignOut?: () => Promise<void>;
   onNewInvoiceClick?: () => void;
   onShowPrivacyModal?: () => void;
@@ -47,6 +49,7 @@ export function Header({
   hasPendingLocalMigration = false,
   pendingLocalCount,
   onOpenMigrationWizard,
+  onSwitchWorkspace,
   onSignOut,
 }: HeaderProps) {
   const { appLanguage, setAppLanguage, t } = useTranslation();
@@ -122,6 +125,15 @@ export function Header({
               />
             </a>
 
+            {/* Pricing Page Link */}
+            <Link
+              href="/pricing"
+              className="inline-flex items-center gap-1.5 border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800 font-semibold text-xs rounded-sm px-2 sm:px-2.5 py-1.5 transition-colors shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+              <span className="hidden sm:inline">Pricing</span>
+            </Link>
+
             {/* Blog & News Page Link */}
             <Link
               href="/blog"
@@ -158,6 +170,7 @@ export function Header({
               pendingLocalCount={pendingLocalCount}
               onOpenMigrationWizard={onOpenMigrationWizard}
               onNavigateTab={(tab) => setActiveTab(tab)}
+              onSwitchWorkspace={onSwitchWorkspace}
               onSignOut={onSignOut ?? (async () => {})}
             />
           </div>

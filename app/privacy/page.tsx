@@ -105,7 +105,8 @@ export default function PrivacyPolicyPage() {
             <li>Vercel: website hosting, API routes, and PDF generation servers.</li>
             <li>Neon: managed Postgres database storing cloud workspaces for signed-in accounts.</li>
             <li>Cloudflare R2 / Vercel Blob: private storage for sanitized business logo images.</li>
-            <li>Resend: transactional email delivery for passwordless magic sign-in links.</li>
+            <li>Resend: transactional email delivery for passwordless magic sign-in links and team invitations.</li>
+            <li>Stripe: payment processing, subscription billing, and customer billing portal for paid plans. We never store your credit card numbers.</li>
             <li>Google: optional OAuth sign-in when you choose &quot;Continue with Google&quot;.</li>
             <li>Upstash: short-lived counters for daily guest download limits (anonymous fingerprints only).</li>
             <li>Cloudflare Turnstile: bot protection for guest PDF exports and sign-in link requests.</li>
@@ -176,6 +177,18 @@ export default function PrivacyPolicyPage() {
             highlighted in the app.
           </p>
         </Section>
+
+        <footer className="pt-6 border-t border-gray-200 flex flex-wrap gap-4 text-xs text-gray-600">
+          <Link href="/pricing" className="hover:text-black hover:underline">
+            Pricing
+          </Link>
+          <Link href="/terms" className="hover:text-black hover:underline">
+            Terms of Service
+          </Link>
+          <Link href="/refund-policy" className="hover:text-black hover:underline">
+            Refund Policy
+          </Link>
+        </footer>
       </div>
     </main>
   );

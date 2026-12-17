@@ -1,0 +1,98 @@
+import type { BillingInterval, PaidPlan } from './plans';
+
+export type BillingProviderName = 'stripe' | 'paddle';
+
+export interface CreateCheckoutInput {
+  organizationId: string;
+  plan: PaidPlan;
+  interval: BillingInterval;
+  seats?: number;
+  customerEmail: string;
+  existingCustomerId?: string | null;
+  successUrl: string;
+  cancelUrl: string;
+}
+
+export interface CreateCheckoutOutput {
+  url: string;
+  sessionId: string;
+}
+
+export interface CreatePortalInput {
+  customerId: string;
+  returnUrl: string;
+}
+
+export interface UpdateSeatsInput {
+  subscriptionId: string;
+  interval: BillingInterval;
+  totalSeats: number;
+  existingSeatItemId?: string | null;
+}
+
+export interface UpdateSeatsOutput {
+  seatsPurchased: number;
+  seatItemId: string | null;
+}
+
+export interface NormalizedSubscriptionSnapshot {
+  provider: BillingProviderName;
+  organizationId: string | null;
+  customerId: string | null;
+  subscriptionId: string | null;
+  plan: 'free' | 'pro' | 'business';
+  subscriptionStatus: 'active' | 'trialing' | 'past_due' | 'canceled';
+  billingInterval: BillingInterval | null;
+  seatsPurchased: number;
+  seatItemId: string | null;
+  currentPeriodEnd: Date | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+export type NormalizedBillingEvent =
+  | {
+      id: string;
+      provider: BillingProviderName;
+      type: string;
+      kind: 'subscription_sync';
+      snapshot: NormalizedSubscriptionSnapshot;
+      rawSummary?: Record<string, unknown>;
+    }
+  | {
+      id: string;
+      provider: BillingProviderName;
+      type: string;
+      kind: 'payment_failed';
+      organizationId: string | null;
+      customerId: string | null;
+      subscriptionId: string | null;
+      rawSummary?: Record<string, unknown>;
+    }
+  | {
+      id: string;
+      provider: BillingProviderName;
+      type: string;
+      kind: 'payment_succeeded';
+      organizationId: string | null;
+      customerId: string | null;
+      subscriptionId: string | null;
+      rawSummary?: Record<string, unknown>;
+    }
+  | {
+      id: string;
+      provider: BillingProviderName;
+      type: string;
+      kind: 'ignored';
+      organizationId?: string | null;
+      rawSummary?: Record<string, unknown>;
+    };
+
+export interface BillingProvider {
+  readonly providerName: BillingProviderName;
+  isConfigured(): boolean;
+  createCheckoutSession(input: CreateCheckoutInput): Promise<CreateCheckoutOutput>;
+  createPortalSession(input: CreatePortalInput): Promise<{ url: string }>;
+  updateSubscriptionSeats(input: UpdateSeatsInput): Promise<UpdateSeatsOutput>;
+  retrieveCheckoutSession(sessionId: string): Promise<NormalizedSubscriptionSnapshot | null>;
+  verifyAndParseWebhook(rawBody: string, signature: string): Promise<NormalizedBillingEvent>;
+}

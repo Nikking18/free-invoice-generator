@@ -1,6 +1,7 @@
 'use client';
 
 import React, { memo } from 'react';
+import Link from 'next/link';
 import { Invoice, BusinessProfile, PdfTemplateStyle, getProfileLogoSrc } from '../lib/types';
 import { InvoiceTemplateRenderer } from './InvoiceTemplateRenderer';
 
@@ -33,9 +34,12 @@ export const InvoicePreview = memo(function InvoicePreview({
       }`}
     >
       {showFreeLogoPill && (
-        <div className="no-print absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-sm bg-amber-50/95 border border-amber-300 text-amber-900 text-[10px] font-bold shadow-xs pointer-events-none">
-          Logo preview · Unlock on Pro for PDF export
-        </div>
+        <Link
+          href="/pricing"
+          className="no-print absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-sm bg-amber-50/95 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold shadow-xs transition-colors"
+        >
+          Logo preview · Upgrade to Pro for PDF export →
+        </Link>
       )}
 
       <InvoiceTemplateRenderer

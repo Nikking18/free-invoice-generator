@@ -1,0 +1,134 @@
+import { randomBytes } from 'node:crypto';
+import { and, count, eq } from 'drizzle-orm';
+import { getAuth } from '../../../../../../../lib/auth';
+import { getEffectivePlan } from '../../../../../../../lib/entitlements';
+import { ensureDbReady } from '../../../../../../../lib/server/db';
+import { withOrgScope } from '../../../../../../../lib/server/db/orgScope';
+import * as schema from '../../../../../../../lib/server/db/schema';
+import {
+  ApiError,
+  assertSameOrigin,
+  handleApiError,
+  jsonNoStore,
+} from '../../../../../../../lib/server/http';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function POST(
+  req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    assertSameOrigin(req);
+    const { id } = await context.params;
+    const db = await ensureDbReady();
+
+    const sessionRes = await getAuth().api.getSession({ headers: req.headers });
+    if (!sessionRes?.user || !sessionRes?.session) {
+      throw new ApiError(401, 'unauthorized', 'Please sign in first to accept this invitation.');
+    }
+
+    const now = new Date();
+    const result = await db.transaction(async (tx) => {
+      const [inv] = await tx
+        .select()
+        .from(schema.invitation)
+        .where(eq(schema.invitation.id, id))
+        .for('update');
+
+      if (!inv) {
+        throw new ApiError(404, 'not_found', 'This invitation link is invalid.');
+      }
+      if (inv.status !== 'pending') {
+        throw new ApiError(409, 'invitation_closed', 'This invitation has already been used or revoked.');
+      }
+      if (inv.expiresAt.getTime() <= now.getTime()) {
+        throw new ApiError(410, 'invitation_expired', 'This invitation link has expired.');
+      }
+      if (inv.email.toLowerCase() !== sessionRes.user.email.toLowerCase()) {
+        throw new ApiError(
+          403,
+          'email_mismatch',
+          `This invitation was sent to a different email address. Please sign in with the invited email address to accept it.`
+        );
+      }
+
+      const scoped = withOrgScope(inv.organizationId, tx);
+      const lockedOrg = await scoped.lockOrgForUpdate();
+      if (!lockedOrg) {
+        throw new ApiError(404, 'not_found', 'Workspace no longer exists.');
+      }
+
+      const effectivePlan = getEffectivePlan(lockedOrg, now);
+      if (effectivePlan !== 'business') {
+        throw new ApiError(
+          403,
+          'plan_required',
+          'This workspace no longer has an active Business subscription.'
+        );
+      }
+
+      // Check existing membership (idempotent)
+      const [existing] = await tx
+        .select({ id: schema.member.id })
+        .from(schema.member)
+        .where(
+          and(
+            eq(schema.member.organizationId, lockedOrg.id),
+            eq(schema.member.userId, sessionRes.user.id)
+          )
+        )
+        .limit(1);
+
+      if (!existing) {
+        const [memberCountRow] = await tx
+          .select({ total: count() })
+          .from(schema.member)
+          .where(eq(schema.member.organizationId, lockedOrg.id));
+
+        const activeMembers = Number(memberCountRow?.total ?? 0);
+        if (activeMembers >= lockedOrg.seatsPurchased) {
+          throw new ApiError(
+            402,
+            'seat_limit_reached',
+            'This workspace has reached its paid seat limit. Ask the workspace owner to add a seat.'
+          );
+        }
+
+        const role =
+          inv.role === 'admin' || inv.role === 'viewer' ? inv.role : 'member';
+
+        await tx.insert(schema.member).values({
+          id: `mem_${randomBytes(12).toString('hex')}`,
+          organizationId: lockedOrg.id,
+          userId: sessionRes.user.id,
+          role,
+        });
+      }
+
+      await tx
+        .update(schema.invitation)
+        .set({ status: 'accepted' })
+        .where(eq(schema.invitation.id, inv.id));
+
+      await tx
+        .update(schema.session)
+        .set({
+          activeOrganizationId: lockedOrg.id,
+          updatedAt: now,
+        })
+        .where(eq(schema.session.id, sessionRes.session.id));
+
+      return {
+        organizationId: lockedOrg.id,
+        organizationName: lockedOrg.name,
+        role: inv.role || 'member',
+      };
+    });
+
+    return jsonNoStore({ ok: true, ...result });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

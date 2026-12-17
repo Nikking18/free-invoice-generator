@@ -1,0 +1,223 @@
+import { eq } from 'drizzle-orm';
+import { getDb, type DbOrTx } from '../server/db';
+import * as schema from '../server/db/schema';
+import { BILLING_GRACE_PERIOD_DAYS, BUSINESS_INCLUDED_SEATS } from './plans';
+import type {
+  NormalizedBillingEvent,
+  NormalizedSubscriptionSnapshot,
+} from './provider';
+import { getBillingProvider } from './stripe';
+
+async function resolveTargetOrg(
+  executor: DbOrTx,
+  hint: {
+    organizationId?: string | null;
+    subscriptionId?: string | null;
+    customerId?: string | null;
+  }
+): Promise<typeof schema.organization.$inferSelect | null> {
+  if (hint.organizationId) {
+    const [byId] = await executor
+      .select()
+      .from(schema.organization)
+      .where(eq(schema.organization.id, hint.organizationId))
+      .limit(1);
+    if (byId) return byId;
+  }
+
+  if (hint.subscriptionId) {
+    const [bySub] = await executor
+      .select()
+      .from(schema.organization)
+      .where(eq(schema.organization.billingSubscriptionId, hint.subscriptionId))
+      .limit(1);
+    if (bySub) return bySub;
+  }
+
+  if (hint.customerId) {
+    const [byCust] = await executor
+      .select()
+      .from(schema.organization)
+      .where(eq(schema.organization.billingCustomerId, hint.customerId))
+      .limit(1);
+    if (byCust) return byCust;
+  }
+
+  return null;
+}
+
+export async function applySubscriptionSnapshot(
+  executor: DbOrTx,
+  org: typeof schema.organization.$inferSelect,
+  snapshot: NormalizedSubscriptionSnapshot,
+  now: Date = new Date()
+): Promise<typeof schema.organization.$inferSelect> {
+  const isCanceled = snapshot.subscriptionStatus === 'canceled' || snapshot.plan === 'free';
+  const nextPlan: 'free' | 'pro' | 'business' = isCanceled ? 'free' : snapshot.plan;
+  const nextStatus: 'active' | 'trialing' | 'past_due' | 'canceled' = isCanceled
+    ? 'canceled'
+    : snapshot.subscriptionStatus;
+
+  const nextGraceEnd =
+    nextStatus === 'past_due'
+      ? org.gracePeriodEndsAt ??
+        new Date(now.getTime() + BILLING_GRACE_PERIOD_DAYS * 86_400_000)
+      : null;
+
+  const nextSeats = isCanceled
+    ? 1
+    : nextPlan === 'business'
+      ? Math.max(BUSINESS_INCLUDED_SEATS, snapshot.seatsPurchased)
+      : 1;
+
+  const [updated] = await executor
+    .update(schema.organization)
+    .set({
+      plan: nextPlan,
+      type: nextPlan === 'business' ? 'team' : org.type,
+      subscriptionStatus: nextStatus,
+      seatsPurchased: nextSeats,
+      billingProvider: snapshot.provider,
+      billingInterval: isCanceled ? null : snapshot.billingInterval,
+      billingCustomerId: snapshot.customerId ?? org.billingCustomerId,
+      billingSubscriptionId: isCanceled ? null : (snapshot.subscriptionId ?? org.billingSubscriptionId),
+      billingSeatItemId: isCanceled ? null : snapshot.seatItemId,
+      currentPeriodEnd: isCanceled ? null : snapshot.currentPeriodEnd,
+      cancelAtPeriodEnd: isCanceled ? false : snapshot.cancelAtPeriodEnd,
+      gracePeriodEndsAt: nextGraceEnd,
+      // When a paid subscription becomes active, clear any prior local-migration Pro trial expiry
+      ...(nextStatus === 'active' && !isCanceled ? { trialEndsAt: null } : {}),
+      updatedAt: now,
+    })
+    .where(eq(schema.organization.id, org.id))
+    .returning();
+
+  return updated;
+}
+
+export interface ProcessBillingEventResult {
+  processed: boolean;
+  duplicate: boolean;
+  organizationId: string | null;
+}
+
+/**
+ * Idempotently processes a verified billing webhook event inside a single database transaction.
+ * Duplicate deliveries of the same provider event ID are ignored safely.
+ */
+export async function processBillingEvent(
+  event: NormalizedBillingEvent,
+  now: Date = new Date()
+): Promise<ProcessBillingEventResult> {
+  const db = getDb();
+
+  return db.transaction(async (tx) => {
+    // 1. Resolve target organization first (best-effort)
+    let org: typeof schema.organization.$inferSelect | null = null;
+    if (event.kind === 'subscription_sync') {
+      org = await resolveTargetOrg(tx, {
+        organizationId: event.snapshot.organizationId,
+        subscriptionId: event.snapshot.subscriptionId,
+        customerId: event.snapshot.customerId,
+      });
+    } else if (event.kind === 'payment_failed' || event.kind === 'payment_succeeded') {
+      org = await resolveTargetOrg(tx, {
+        organizationId: event.organizationId,
+        subscriptionId: event.subscriptionId,
+        customerId: event.customerId,
+      });
+    }
+
+    // 2. Atomic idempotency claim via primary key insert
+    const inserted = await tx
+      .insert(schema.billingEvents)
+      .values({
+        id: event.id,
+        provider: event.provider,
+        type: event.type,
+        organizationId: org?.id ?? null,
+        processedAt: now,
+        payloadSummary: event.rawSummary ?? null,
+      })
+      .onConflictDoNothing({ target: schema.billingEvents.id })
+      .returning({ id: schema.billingEvents.id });
+
+    if (inserted.length === 0) {
+      return { processed: false, duplicate: true, organizationId: org?.id ?? null };
+    }
+
+    if (!org || event.kind === 'ignored') {
+      return { processed: true, duplicate: false, organizationId: org?.id ?? null };
+    }
+
+    // Lock org row for concurrent webhook ordering safety
+    const [lockedOrg] = await tx
+      .select()
+      .from(schema.organization)
+      .where(eq(schema.organization.id, org.id))
+      .for('update');
+
+    if (!lockedOrg) {
+      return { processed: true, duplicate: false, organizationId: null };
+    }
+
+    if (event.kind === 'subscription_sync') {
+      await applySubscriptionSnapshot(tx, lockedOrg, event.snapshot, now);
+    } else if (event.kind === 'payment_failed') {
+      // 7-day grace period on failed renewals (preserved if already started)
+      const graceEnd =
+        lockedOrg.gracePeriodEndsAt ??
+        new Date(now.getTime() + BILLING_GRACE_PERIOD_DAYS * 86_400_000);
+      await tx
+        .update(schema.organization)
+        .set({
+          subscriptionStatus: 'past_due',
+          gracePeriodEndsAt: graceEnd,
+          updatedAt: now,
+        })
+        .where(eq(schema.organization.id, lockedOrg.id));
+    } else if (event.kind === 'payment_succeeded') {
+      if (lockedOrg.plan !== 'free') {
+        await tx
+          .update(schema.organization)
+          .set({
+            subscriptionStatus: 'active',
+            gracePeriodEndsAt: null,
+            updatedAt: now,
+          })
+          .where(eq(schema.organization.id, lockedOrg.id));
+      }
+    }
+
+    return { processed: true, duplicate: false, organizationId: lockedOrg.id };
+  });
+}
+
+/**
+ * Synchronizes an organization directly from a Stripe Checkout session right after redirect,
+ * so the user's plan unlocks immediately even if the asynchronous webhook takes a moment.
+ */
+export async function syncOrgFromCheckoutSession(
+  organizationId: string,
+  sessionId: string
+): Promise<typeof schema.organization.$inferSelect | null> {
+  const provider = getBillingProvider();
+  const snapshot = await provider.retrieveCheckoutSession(sessionId);
+  if (!snapshot) return null;
+
+  // Strict ownership verification: prevent cross-org checkout session spoofing
+  if (snapshot.organizationId !== organizationId) {
+    return null;
+  }
+
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    const [lockedOrg] = await tx
+      .select()
+      .from(schema.organization)
+      .where(eq(schema.organization.id, organizationId))
+      .for('update');
+    if (!lockedOrg) return null;
+    return applySubscriptionSnapshot(tx, lockedOrg, snapshot);
+  });
+}
