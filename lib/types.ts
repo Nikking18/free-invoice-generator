@@ -29,6 +29,8 @@ export interface BusinessProfile {
   address: string;
   taxId?: string;
   logoBase64?: string;
+  /** Cloud-synced logo URL (e.g. '/api/v1/logo?v=...'). Null when no cloud logo is set. */
+  logoUrl?: string | null;
   defaultCurrency: string;
   defaultCurrencySymbol: string;
   defaultTaxRate: number;
@@ -37,6 +39,17 @@ export interface BusinessProfile {
   defaultTerms: string;
   defaultTemplateStyle?: PdfTemplateStyle;
   defaultInvoiceLanguage?: InvoiceLanguage;
+}
+
+/** Resolve the displayable logo source (cloud URL first, local base64 fallback). */
+export function getProfileLogoSrc(
+  profile: Pick<BusinessProfile, 'logoUrl' | 'logoBase64'>
+): string | undefined {
+  const url = profile.logoUrl?.trim();
+  if (url) return url;
+  const base64 = profile.logoBase64?.trim();
+  if (base64) return base64;
+  return undefined;
 }
 
 export interface Client {
@@ -76,6 +89,8 @@ export interface LineItem {
 export interface Invoice {
   id: string;
   invoiceNumber: string;
+  /** Cryptographically random URL-safe token for Stage 4 shareable invoice links. */
+  publicToken?: string;
   date: string;
   dueDate: string;
   paymentTerms: string;

@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
-  // react-pdf uses Node APIs and bundled font files; keep it out of the server bundle
-  serverExternalPackages: ['@react-pdf/renderer'],
+  // Keep native/Node/WASM server packages out of Next.js webpack bundles
+  serverExternalPackages: ['@react-pdf/renderer', 'sharp', '@electric-sql/pglite'],
   // Make sure the bundled PDF fonts ship with the serverless function
   outputFileTracingIncludes: {
     '/api/pdf': ['./assets/fonts/**/*'],

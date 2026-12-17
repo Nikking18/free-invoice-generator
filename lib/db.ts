@@ -10,43 +10,45 @@ const STORES = {
   INVOICES: 'invoices',
 };
 
-const STARTER_PRESETS: Omit<ReusableItem, 'id' | 'createdAt' | 'updatedAt'>[] = [
-  {
+export const STARTER_PRESETS: readonly Readonly<
+  Omit<ReusableItem, 'id' | 'createdAt' | 'updatedAt'>
+>[] = Object.freeze([
+  Object.freeze({
     name: 'Consulting & Strategy',
     description: 'Expert advisory, project discovery, and strategic guidance.',
     unitType: 'hour',
     defaultUnitPrice: 125,
     taxable: false,
-  },
-  {
+  }),
+  Object.freeze({
     name: 'Design & Creative Work',
     description: 'Custom UI/UX design, brand assets, or graphic creation.',
     unitType: 'hour',
     defaultUnitPrice: 95,
     taxable: false,
-  },
-  {
+  }),
+  Object.freeze({
     name: 'Service Call & Inspection',
     description: 'On-site diagnostic assessment and evaluation fee.',
     unitType: 'service',
     defaultUnitPrice: 150,
     taxable: true,
-  },
-  {
+  }),
+  Object.freeze({
     name: 'General Skilled Labor',
     description: 'Implementation, execution, and hands-on site work.',
     unitType: 'hour',
     defaultUnitPrice: 65,
     taxable: false,
-  },
-  {
+  }),
+  Object.freeze({
     name: 'Delivery & Handling Fee',
     description: 'Standard equipment transport, logistics, and material delivery.',
     unitType: 'flat',
     defaultUnitPrice: 45,
     taxable: true,
-  },
-];
+  }),
+]);
 
 // LocalStorage Fallback Keys if IndexedDB is blocked
 const LS_FALLBACK_KEYS = {

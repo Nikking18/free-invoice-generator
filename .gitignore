@@ -7,3 +7,5 @@ coverage/
 !.env.example
 
 .vercel
+.local-storage/
+.local-pgdata/
