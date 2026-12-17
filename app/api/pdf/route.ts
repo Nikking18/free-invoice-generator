@@ -3,7 +3,14 @@ import { ZodError } from 'zod';
 import type { BusinessProfile, Invoice } from '../../../lib/types';
 import { renderInvoicePdf, policyFor } from '../../../lib/pdf/render';
 import { clientIp, dailyIpHash } from '../../../lib/server/ip';
+import { loadOrgLogoDataUri } from '../../../lib/server/logo';
+import {
+  consumeFreeMonthlyQuota,
+  recordUnlimitedPdfExport,
+  refundFreeMonthlyQuota,
+} from '../../../lib/server/monthlyQuota';
 import { consumeGuestQuota, refundGuestQuota } from '../../../lib/server/quota';
+import { getOptionalOrgContext } from '../../../lib/server/session';
 import { verifyTurnstile } from '../../../lib/server/turnstile';
 import {
   invoiceContentHash,
@@ -11,61 +18,96 @@ import {
   RenderRequestSchema,
   safeFileName,
 } from '../../../lib/server/renderRequest';
-import type { Plan } from '../../../lib/entitlements';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function json(body: unknown, status: number, headers: Record<string, string> = {}) {
-  return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
+  return NextResponse.json(body, {
+    status,
+    headers: { 'Cache-Control': 'no-store', ...headers },
+  });
 }
 
 export async function POST(req: Request) {
   const length = Number(req.headers.get('content-length') ?? 0);
   if (length > MAX_RENDER_BODY_BYTES) {
-    return json({ error: 'too_large', message: 'Invoice is too large to render.' }, 413);
+    return json(
+      { error: 'payload_too_large', message: 'Invoice is too large to render.' },
+      413
+    );
   }
 
   let parsed;
   try {
     const raw = await req.text();
-    if (raw.length > MAX_RENDER_BODY_BYTES) {
-      return json({ error: 'too_large', message: 'Invoice is too large to render.' }, 413);
+    if (Buffer.byteLength(raw, 'utf8') > MAX_RENDER_BODY_BYTES) {
+      return json(
+        { error: 'payload_too_large', message: 'Invoice is too large to render.' },
+        413
+      );
     }
     parsed = RenderRequestSchema.parse(JSON.parse(raw));
   } catch (err) {
-    const detail = err instanceof ZodError ? err.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`) : undefined;
-    return json({ error: 'invalid', message: 'The invoice data is invalid.', detail }, 400);
+    const details =
+      err instanceof ZodError
+        ? err.issues
+            .slice(0, 5)
+            .map((i) => `${i.path.join('.')}: ${i.message}`)
+        : undefined;
+    return json(
+      {
+        error: 'validation_error',
+        message: 'The invoice data is invalid.',
+        details,
+      },
+      400
+    );
   }
 
-  // Stage 1: everyone is a guest. Stage 2 resolves the signed-in workspace's plan here.
-  const plan: Plan = 'guest';
   const invoice = parsed.invoice as Invoice;
   const profile = parsed.profile as BusinessProfile;
-
-  const ip = clientIp(req.headers);
-  const ipHash = dailyIpHash(ip);
   const contentHash = invoiceContentHash(invoice);
-  let quotaHeaders: Record<string, string> = {};
 
-  if (plan === 'guest') {
+  const ctx = await getOptionalOrgContext(req);
+
+  // Branch 1: Anonymous Guest (Stage 1 path — zero Postgres wake)
+  if (!ctx) {
+    const ip = clientIp(req.headers);
+    const ipHash = dailyIpHash(ip);
+
     const human = await verifyTurnstile(parsed.turnstileToken, ip);
     if (!human) {
-      return json({ error: 'bot_check', message: 'Security check failed. Please refresh the page and try again.' }, 403);
+      return json(
+        {
+          error: 'bot_check',
+          message: 'Security check failed. Please refresh the page and try again.',
+        },
+        403
+      );
     }
 
     const quota = await consumeGuestQuota(ipHash, contentHash);
-    quotaHeaders = {
+    const quotaHeaders: Record<string, string> = {
+      'X-Plan': 'guest',
       'X-Quota-Limit': String(quota.limit),
       'X-Quota-Remaining': String(quota.remaining),
       'X-Quota-Reset': quota.resetsAt,
+      'X-Quota-Period': 'day',
     };
     if (!quota.allowed) {
       return json(
         {
           error: 'quota',
+          plan: 'guest',
           message: `You've used your ${quota.limit} free guest PDFs for today on this network.`,
-          quota: { limit: quota.limit, remaining: 0, resetsAt: quota.resetsAt },
+          quota: {
+            limit: quota.limit,
+            used: quota.used,
+            remaining: 0,
+            period: 'day',
+            resetsAt: quota.resetsAt,
+          },
         },
         429,
         quotaHeaders
@@ -73,25 +115,111 @@ export async function POST(req: Request) {
     }
 
     try {
-      const pdf = await renderInvoicePdf(invoice, profile, policyFor(plan));
+      const pdf = await renderInvoicePdf(invoice, profile, policyFor('guest'));
       return pdfResponse(pdf, invoice.invoiceNumber, quotaHeaders);
     } catch (err) {
       if (!quota.retry) await refundGuestQuota(ipHash, contentHash);
       console.error('[pdf] render failed:', err);
-      return json({ error: 'render_failed', message: 'Could not generate the PDF. Please try again.' }, 500, quotaHeaders);
+      return json(
+        {
+          error: 'server_error',
+          message: 'Could not generate the PDF. Please try again.',
+        },
+        500,
+        quotaHeaders
+      );
     }
   }
 
+  // Branch 2: Signed-in Free Workspace (10 PDFs/month, watermark-free, no custom logo on export)
+  if (ctx.effectivePlan === 'free') {
+    const quota = await consumeFreeMonthlyQuota(ctx.organization.id, contentHash);
+    const quotaHeaders: Record<string, string> = {
+      'X-Plan': 'free',
+      'X-Quota-Limit': String(quota.limit),
+      'X-Quota-Remaining': String(quota.remaining),
+      'X-Quota-Reset': quota.resetsAt,
+      'X-Quota-Period': 'month',
+    };
+
+    if (!quota.allowed) {
+      return json(
+        {
+          error: 'quota',
+          plan: 'free',
+          message:
+            "You've used your 10 free PDFs for this month. Upgrade to Pro for unlimited PDFs and custom logos.",
+          quota: {
+            limit: quota.limit,
+            used: quota.used,
+            remaining: 0,
+            period: 'month',
+            resetsAt: quota.resetsAt,
+          },
+        },
+        429,
+        quotaHeaders
+      );
+    }
+
+    try {
+      const safeFreeProfile: BusinessProfile = { ...profile, logoBase64: '' };
+      const pdf = await renderInvoicePdf(
+        invoice,
+        safeFreeProfile,
+        policyFor('free')
+      );
+      return pdfResponse(pdf, invoice.invoiceNumber, quotaHeaders);
+    } catch (err) {
+      if (!quota.retry) {
+        await refundFreeMonthlyQuota(ctx.organization.id, contentHash);
+      }
+      console.error('[pdf] free render failed:', err);
+      return json(
+        {
+          error: 'server_error',
+          message: 'Could not generate the PDF. Please try again.',
+        },
+        500,
+        quotaHeaders
+      );
+    }
+  }
+
+  // Branch 3: Pro Trial / Pro / Business (unlimited PDFs + server-loaded sanitized cloud logo)
   try {
-    const pdf = await renderInvoicePdf(invoice, profile, policyFor(plan));
-    return pdfResponse(pdf, invoice.invoiceNumber, quotaHeaders);
+    const dbProfile = await ctx.scoped.getDefaultProfile();
+    const cloudLogo = await loadOrgLogoDataUri(dbProfile?.logoStorageKey);
+    const safeCloudProfile: BusinessProfile = {
+      ...profile,
+      logoBase64: cloudLogo,
+    };
+    const pdf = await renderInvoicePdf(
+      invoice,
+      safeCloudProfile,
+      policyFor(ctx.effectivePlan)
+    );
+    void recordUnlimitedPdfExport(ctx.organization.id);
+    return pdfResponse(pdf, invoice.invoiceNumber, {
+      'X-Plan': ctx.effectivePlan,
+    });
   } catch (err) {
-    console.error('[pdf] render failed:', err);
-    return json({ error: 'render_failed', message: 'Could not generate the PDF. Please try again.' }, 500);
+    console.error('[pdf] pro render failed:', err);
+    return json(
+      {
+        error: 'server_error',
+        message: 'Could not generate the PDF. Please try again.',
+      },
+      500
+    );
   }
 }
 
-function pdfResponse(pdf: Buffer, invoiceNumber: string, extra: Record<string, string>) {
+function pdfResponse(
+  pdf: Buffer,
+  invoiceNumber: string,
+  extra: Record<string, string>
+) {
   return new Response(new Uint8Array(pdf), {
     status: 200,
     headers: {

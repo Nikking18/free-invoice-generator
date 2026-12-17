@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Invoice, BusinessProfile } from '../../lib/types';
+import { Invoice, BusinessProfile, getProfileLogoSrc } from '../../lib/types';
 import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals, getInvoiceCurrency } from '../../lib/calculations';
 import { getSanitizedClientName } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
@@ -16,6 +16,7 @@ interface TemplateProps {
 export function BoldTemplate({ invoice, businessProfile, id }: TemplateProps) {
   const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
   const clientName = getSanitizedClientName(invoice.clientName);
+  const logoSrc = getProfileLogoSrc(businessProfile);
 
   const lang = invoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en';
   const labels = INVOICE_LABELS[lang] || INVOICE_LABELS.en;
@@ -64,10 +65,10 @@ export function BoldTemplate({ invoice, businessProfile, id }: TemplateProps) {
           </div>
 
           <div className="text-right space-y-1 max-w-[240px]">
-            {businessProfile.logoBase64 ? (
+            {logoSrc ? (
               <div className="ml-auto mb-2 max-h-16 max-w-[180px] overflow-hidden bg-white/10 p-1.5 rounded-sm">
                 <img
-                  src={businessProfile.logoBase64}
+                  src={logoSrc}
                   alt="Business Logo"
                   className="max-h-14 object-contain ml-auto"
                 />

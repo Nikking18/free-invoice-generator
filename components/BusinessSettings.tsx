@@ -2,56 +2,171 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { BusinessProfile, CURRENCIES, PAYMENT_TERMS_OPTIONS, PdfTemplateStyle, InvoiceLanguage, ALL_TEMPLATE_STYLES } from '../lib/types';
-import { isProTemplate } from '../lib/entitlements';
+import {
+  BusinessProfile,
+  CURRENCIES,
+  PAYMENT_TERMS_OPTIONS,
+  PdfTemplateStyle,
+  InvoiceLanguage,
+  ALL_TEMPLATE_STYLES,
+  getProfileLogoSrc,
+} from '../lib/types';
+import { isTemplateAllowed } from '../lib/entitlements';
+import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { useTranslation } from '../lib/i18n/LanguageContext';
-import { 
-  Building2, 
-  Upload, 
-  Trash2, 
-  Save, 
-  RotateCcw, 
-  CheckCircle, 
+import {
+  Building2,
+  Upload,
+  Trash2,
+  Save,
+  RotateCcw,
+  CheckCircle,
   ShieldCheck,
   AlertCircle,
   Layout,
-  Globe
+  Globe,
+  Cloud,
+  Loader2,
+  Sparkles,
 } from 'lucide-react';
+
+const ALLOWED_LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 interface BusinessSettingsProps {
   profile: BusinessProfile;
-  onSaveProfile: (profile: BusinessProfile) => void;
-  onClearProfile: () => void;
+  mode?: WorkspaceMode;
+  planInfo?: WorkspacePlanInfo;
+  onSaveProfile: (profile: BusinessProfile) => Promise<unknown>;
+  onClearProfile: () => Promise<unknown>;
+  onUploadLogo?: (file: File) => Promise<{ logoBase64?: string; logoUrl?: string }>;
+  onRemoveLogo?: () => Promise<void>;
 }
 
-export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: BusinessSettingsProps) {
+export function BusinessSettings({
+  profile,
+  mode = 'guest',
+  planInfo = GUEST_PLAN_INFO,
+  onSaveProfile,
+  onClearProfile,
+  onUploadLogo,
+  onRemoveLogo,
+}: BusinessSettingsProps) {
   const { t } = useTranslation();
   const [formData, setFormData] = useState<BusinessProfile>(profile);
   const [prevProfile, setPrevProfile] = useState<BusinessProfile>(profile);
-  const [notification, setNotification] = useState<string | null>(null);
+  const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [isUploadingLogo, setIsUploadingLogo] = useState<boolean>(false);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [isResetting, setIsResetting] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (prevProfile !== profile) {
+    const onlyLogoChanged =
+      prevProfile.name === profile.name &&
+      prevProfile.ownerName === profile.ownerName &&
+      prevProfile.email === profile.email &&
+      prevProfile.phone === profile.phone &&
+      prevProfile.website === profile.website &&
+      prevProfile.address === profile.address &&
+      prevProfile.taxId === profile.taxId &&
+      prevProfile.defaultCurrency === profile.defaultCurrency &&
+      prevProfile.defaultTaxRate === profile.defaultTaxRate &&
+      prevProfile.defaultPaymentTerms === profile.defaultPaymentTerms &&
+      prevProfile.defaultNotes === profile.defaultNotes &&
+      prevProfile.defaultTerms === profile.defaultTerms &&
+      prevProfile.defaultTemplateStyle === profile.defaultTemplateStyle &&
+      prevProfile.defaultInvoiceLanguage === profile.defaultInvoiceLanguage;
+
     setPrevProfile(profile);
-    setFormData(profile);
+    if (onlyLogoChanged) {
+      setFormData((prev) => ({
+        ...prev,
+        logoUrl: profile.logoUrl,
+        logoBase64: profile.logoBase64,
+      }));
+    } else {
+      setFormData(profile);
+    }
   }
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const logoSrc = getProfileLogoSrc(formData);
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Clear input value so re-selecting the same file still fires onChange
+    e.target.value = '';
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      alert('Logo file size must be under 2MB.');
+    setLogoError(null);
+
+    if (!ALLOWED_LOGO_TYPES.has(file.type)) {
+      setLogoError('Please upload a PNG, JPG, or WebP logo image.');
       return;
     }
 
+    if (file.size > MAX_LOGO_BYTES) {
+      setLogoError('Logo file size must be under 2 MB.');
+      return;
+    }
+
+    if (mode === 'cloud' && onUploadLogo) {
+      setIsUploadingLogo(true);
+      try {
+        const res = await onUploadLogo(file);
+        setFormData((prev) => ({
+          ...prev,
+          logoUrl: res.logoUrl ?? prev.logoUrl,
+          logoBase64: '',
+        }));
+        setNotification({
+          type: 'success',
+          message: 'Logo uploaded and synced to your workspace.',
+        });
+      } catch (err) {
+        setLogoError(
+          err instanceof RepoError
+            ? err.userMessage
+            : 'Could not upload logo. Please try again.'
+        );
+      } finally {
+        setIsUploadingLogo(false);
+      }
+      return;
+    }
+
+    // Guest Mode local preview/storage
     const reader = new FileReader();
     reader.onload = (event) => {
       const base64 = event.target?.result as string;
-      setFormData((prev) => ({ ...prev, logoBase64: base64 }));
+      setFormData((prev) => ({ ...prev, logoBase64: base64, logoUrl: null }));
+    };
+    reader.onerror = () => {
+      setLogoError('Could not read the selected image file.');
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleRemoveLogoClick = async () => {
+    setLogoError(null);
+    if (mode === 'cloud' && onRemoveLogo) {
+      setIsUploadingLogo(true);
+      try {
+        await onRemoveLogo();
+        setFormData((prev) => ({ ...prev, logoUrl: null, logoBase64: '' }));
+        setNotification({ type: 'success', message: 'Logo removed.' });
+      } catch (err) {
+        setLogoError(
+          err instanceof RepoError ? err.userMessage : 'Could not remove logo. Please try again.'
+        );
+      } finally {
+        setIsUploadingLogo(false);
+      }
+      return;
+    }
+    setFormData((prev) => ({ ...prev, logoBase64: '', logoUrl: null }));
   };
 
   const handleCurrencyChange = (code: string) => {
@@ -63,25 +178,101 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
     }));
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setNotification(null);
+
     if (formData.email?.trim()) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(formData.email.trim())) {
-        setNotification('Error: Please enter a valid email address (e.g. hello@company.com).');
+        setNotification({
+          type: 'error',
+          message: 'Please enter a valid email address (e.g. hello@company.com).',
+        });
         return;
       }
     }
-    onSaveProfile(formData);
-    setNotification(t('msgSaveSuccess'));
-    setTimeout(() => setNotification(null), 4000);
+
+    setIsSaving(true);
+    try {
+      await onSaveProfile(formData);
+      setNotification({
+        type: 'success',
+        message: mode === 'cloud' ? t('msgSaveSuccessCloud') : t('msgSaveSuccess'),
+      });
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        message:
+          err instanceof RepoError
+            ? err.userMessage
+            : 'Could not save business settings. Please try again.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleClear = () => {
-    onClearProfile();
-    setShowClearConfirm(false);
-    setNotification('Business settings reset to defaults.');
-    setTimeout(() => setNotification(null), 4000);
+  const handleClear = async () => {
+    setIsResetting(true);
+    try {
+      await onClearProfile();
+      setShowClearConfirm(false);
+      setNotification({ type: 'success', message: 'Business settings reset to defaults.' });
+    } catch (err) {
+      setShowClearConfirm(false);
+      setNotification({
+        type: 'error',
+        message:
+          err instanceof RepoError ? err.userMessage : 'Could not reset settings. Please try again.',
+      });
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
+  const renderLogoStatusBadge = () => {
+    if (planInfo.isTrial) {
+      return (
+        <div className="space-y-1 text-center">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
+            <Sparkles className="w-3 h-3" />
+            <span>{t('logoBadgeTrial')}</span>
+          </span>
+          <p className="text-[10px] text-emerald-800">
+            Included on exported PDFs ({planInfo.trialDaysLeft} {t('daysLeft')} in trial).
+          </p>
+        </div>
+      );
+    }
+
+    if (planInfo.effectivePlan === 'pro' || planInfo.effectivePlan === 'business') {
+      return (
+        <div className="space-y-1 text-center">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
+            {t('logoBadgePro')}
+          </span>
+          <p className="text-[10px] text-emerald-800">Included on every exported PDF.</p>
+        </div>
+      );
+    }
+
+    if (planInfo.effectivePlan === 'free') {
+      return (
+        <div className="space-y-1 text-center">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-amber-50 border border-amber-300 text-amber-800 text-[10px] font-bold uppercase tracking-wider">
+            {t('logoBadgeFree')}
+          </span>
+          <p className="text-[10px] text-amber-900">{t('logoDescFree')}</p>
+        </div>
+      );
+    }
+
+    return (
+      <p className="text-[10px] text-amber-800 text-center">
+        Shows in live preview. Exported PDFs include your logo on Pro.
+      </p>
+    );
   };
 
   return (
@@ -97,24 +288,44 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
               {t('tabSettings')}
             </h2>
             <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Saved locally in browser storage.</span>
+              {mode === 'cloud' ? (
+                <>
+                  <Cloud className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Synced to your cloud workspace.</span>
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Saved locally in browser storage.</span>
+                </>
+              )}
             </p>
           </div>
         </div>
       </div>
 
       {notification && (
-        <div className={`p-3 rounded-sm border text-xs flex items-center justify-between ${
-          notification.startsWith('Error') 
-            ? 'bg-rose-50 text-rose-900 border-rose-300' 
-            : 'bg-emerald-50 text-emerald-900 border-emerald-300'
-        }`}>
+        <div
+          role="status"
+          className={`p-3 rounded-sm border text-xs flex items-center justify-between ${
+            notification.type === 'error'
+              ? 'bg-rose-50 text-rose-900 border-rose-300'
+              : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+          }`}
+        >
           <div className="flex items-center space-x-2">
-            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{notification}</span>
+            {notification.type === 'error' ? (
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            ) : (
+              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+            )}
+            <span>{notification.message}</span>
           </div>
-          <button onClick={() => setNotification(null)} className="text-gray-400 hover:text-gray-600">
+          <button
+            onClick={() => setNotification(null)}
+            className="text-gray-400 hover:text-gray-600 cursor-pointer"
+            aria-label="Dismiss"
+          >
             ✕
           </button>
         </div>
@@ -124,55 +335,82 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
         {/* Section 1: Business Identity & Logo */}
         <div className="bg-white border border-gray-200 rounded-sm p-6 space-y-5 shadow-xs">
           <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 border-b border-gray-100 pb-3">
-            1. Business Information & Branding
+            1. Business Information &amp; Branding
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Logo Uploader */}
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
                 Business Logo
               </label>
 
-              <div className="border border-dashed border-gray-300 rounded-sm p-4 text-center bg-gray-50 flex flex-col items-center justify-center min-h-[140px]">
-                {formData.logoBase64 ? (
+              <div className="border border-dashed border-gray-300 rounded-sm p-4 text-center bg-gray-50 flex flex-col items-center justify-center min-h-[150px] space-y-3">
+                {isUploadingLogo ? (
+                  <div className="flex flex-col items-center gap-2 text-xs text-gray-600">
+                    <Loader2 className="w-6 h-6 animate-spin text-gray-900" />
+                    <span>Updating logo...</span>
+                  </div>
+                ) : logoSrc ? (
                   <div className="space-y-3 w-full">
                     <img
-                      src={formData.logoBase64}
+                      src={logoSrc}
                       alt="Logo preview"
                       className="max-h-20 object-contain mx-auto"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, logoBase64: '' })}
-                      className="inline-flex items-center space-x-1 px-2.5 py-1 text-[11px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-sm hover:bg-rose-100 transition-colors"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Remove Logo</span>
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center space-x-1 px-2.5 py-1 text-[11px] font-semibold text-gray-800 bg-white border border-gray-300 rounded-sm hover:bg-gray-50 transition-colors cursor-pointer"
+                      >
+                        <Upload className="w-3 h-3" />
+                        <span>Replace</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveLogoClick()}
+                        className="inline-flex items-center space-x-1 px-2.5 py-1 text-[11px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-sm hover:bg-rose-100 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Remove Logo</span>
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     <Upload className="w-8 h-8 text-gray-400 mx-auto" />
-                    <p className="text-[11px] text-gray-500 font-medium">PNG or JPG up to 2MB</p>
-                    <p className="text-[10px] text-amber-800">Shows in your live preview. On exported PDFs with Pro.</p>
+                    <p className="text-[11px] text-gray-500 font-medium">PNG, JPG, or WebP up to 2 MB</p>
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1.5 text-xs font-semibold text-gray-800 bg-white border border-gray-300 rounded-sm hover:bg-gray-50 transition-colors"
+                      className="px-3 py-1.5 text-xs font-semibold text-gray-800 bg-white border border-gray-300 rounded-sm hover:bg-gray-50 transition-colors cursor-pointer"
                     >
                       Upload Logo Image
                     </button>
                   </div>
                 )}
+
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept="image/png, image/jpeg, image/webp"
-                  onChange={handleLogoUpload}
+                  onChange={(e) => void handleLogoUpload(e)}
                   className="hidden"
                 />
               </div>
+
+              {logoError && (
+                <div
+                  role="alert"
+                  className="p-2 rounded-sm bg-rose-50 border border-rose-300 text-[11px] text-rose-900 flex items-start gap-1.5"
+                >
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{logoError}</span>
+                </div>
+              )}
+
+              <div className="pt-0.5">{renderLogoStatusBadge()}</div>
             </div>
 
             {/* Inputs */}
@@ -275,7 +513,7 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
         {/* Section 2: Default Invoice Settings */}
         <div className="bg-white border border-gray-200 rounded-sm p-6 space-y-5 shadow-xs">
           <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 border-b border-gray-100 pb-3">
-            2. Default Invoice Defaults & Preferences
+            2. Default Invoice Defaults &amp; Preferences
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
@@ -303,15 +541,20 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
               </label>
               <select
                 value={formData.defaultTemplateStyle || 'classic'}
-                onChange={(e) => setFormData({ ...formData, defaultTemplateStyle: e.target.value as PdfTemplateStyle })}
+                onChange={(e) =>
+                  setFormData({ ...formData, defaultTemplateStyle: e.target.value as PdfTemplateStyle })
+                }
                 className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900 font-medium"
               >
-                {ALL_TEMPLATE_STYLES.map((style) => (
-                  <option key={style} value={style}>
-                    {style.charAt(0).toUpperCase() + style.slice(1)}
-                    {isProTemplate(style) ? ' (Pro)' : ''}
-                  </option>
-                ))}
+                {ALL_TEMPLATE_STYLES.map((style) => {
+                  const locked = !isTemplateAllowed(planInfo.effectivePlan, style);
+                  return (
+                    <option key={style} value={style}>
+                      {style.charAt(0).toUpperCase() + style.slice(1)}
+                      {locked ? ' (Pro)' : ''}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
@@ -322,7 +565,9 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
               </label>
               <select
                 value={formData.defaultInvoiceLanguage || 'en'}
-                onChange={(e) => setFormData({ ...formData, defaultInvoiceLanguage: e.target.value as InvoiceLanguage })}
+                onChange={(e) =>
+                  setFormData({ ...formData, defaultInvoiceLanguage: e.target.value as InvoiceLanguage })
+                }
                 className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900 font-medium"
               >
                 <option value="en">English (EN)</option>
@@ -341,7 +586,12 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
                 step="any"
                 min="0"
                 value={formData.defaultTaxRate === 0 ? '' : formData.defaultTaxRate}
-                onChange={(e) => setFormData({ ...formData, defaultTaxRate: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0 })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    defaultTaxRate: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0,
+                  })
+                }
                 onFocus={(e) => e.target.select()}
                 placeholder="0.00"
                 className="w-full font-mono rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
@@ -369,7 +619,7 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                Default Notes & Remarks
+                Default Notes &amp; Remarks
               </label>
               <textarea
                 rows={3}
@@ -382,7 +632,7 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
 
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                Default Terms & Conditions
+                Default Terms &amp; Conditions
               </label>
               <textarea
                 rows={3}
@@ -400,7 +650,7 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
           <button
             type="button"
             onClick={() => setShowClearConfirm(true)}
-            className="flex items-center space-x-1.5 px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-sm transition-colors"
+            className="flex items-center space-x-1.5 px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-sm transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Settings</span>
@@ -408,10 +658,11 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
 
           <button
             type="submit"
-            className="flex items-center space-x-2 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs transition-colors"
+            disabled={isSaving}
+            className="flex items-center space-x-2 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
           >
-            <Save className="w-4 h-4" />
-            <span>{t('btnSaveSettings')}</span>
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            <span>{isSaving ? t('btnSaving') : t('btnSaveSettings')}</span>
           </button>
         </div>
       </form>
@@ -425,20 +676,24 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
               <h3 className="text-sm font-bold uppercase tracking-tight">Reset Business Settings?</h3>
             </div>
             <p className="text-xs text-gray-600 leading-relaxed">
-              This will restore all default business profile settings to original values.
+              This will restore all default business profile settings to original values
+              {mode === 'cloud' ? ' and remove your synced logo' : ''}.
             </p>
             <div className="flex justify-end space-x-2 pt-2">
               <button
+                type="button"
                 onClick={() => setShowClearConfirm(false)}
-                className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-sm"
+                className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-sm cursor-pointer"
               >
                 {t('btnCancel')}
               </button>
               <button
-                onClick={handleClear}
-                className="px-3 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-sm"
+                type="button"
+                disabled={isResetting}
+                onClick={() => void handleClear()}
+                className="px-3 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-sm disabled:opacity-60 cursor-pointer"
               >
-                {t('btnConfirm')}
+                {isResetting ? 'Resetting...' : t('btnConfirm')}
               </button>
             </div>
           </div>

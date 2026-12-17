@@ -61,15 +61,17 @@
   }
 
   /*
-   * Guest mode: printing the live preview (Ctrl+P) must not bypass the server PDF rules.
-   * Keep the watermark visible and hide the custom logo.
+   * Print hardening: printing the live preview (Ctrl+P) must not bypass server PDF rules.
+   * Split watermark and logo-export hiding so Free accounts (no watermark, no logo export)
+   * cannot print stripped logos either.
    */
+  .preview-watermarked .guest-watermark,
   .guest-preview .guest-watermark {
     display: block !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  .guest-preview img {
+  .preview-no-logo-export img {
     display: none !important;
   }
 

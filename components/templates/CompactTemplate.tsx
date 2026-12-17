@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useMemo, memo } from 'react';
-import { Invoice, BusinessProfile } from '../../lib/types';
+import { Invoice, BusinessProfile, getProfileLogoSrc } from '../../lib/types';
 import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals, getInvoiceCurrency } from '../../lib/calculations';
 import { getSanitizedClientName } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
@@ -16,6 +16,7 @@ interface TemplateProps {
 export const CompactTemplate = memo(function CompactTemplate({ invoice, businessProfile, id }: TemplateProps) {
   const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
   const clientName = getSanitizedClientName(invoice.clientName);
+  const logoSrc = getProfileLogoSrc(businessProfile);
 
   const lang = invoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en';
   const labels = INVOICE_LABELS[lang] || INVOICE_LABELS.en;
@@ -50,9 +51,9 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
         {/* Top Header Section */}
         <div className="flex flex-row justify-between items-start pb-5 border-b border-gray-300 gap-6">
           <div className="flex items-center space-x-3">
-            {businessProfile.logoBase64 ? (
+            {logoSrc ? (
               <img
-                src={businessProfile.logoBase64}
+                src={logoSrc}
                 alt="Business Logo"
                 className="max-h-14 object-contain"
               />

@@ -1,11 +1,16 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { Invoice, InvoiceStatus, BusinessProfile } from '../lib/types';
 import { formatCurrency, formatDate, getInvoiceCurrency, parseLocalDate } from '../lib/calculations';
-import { downloadInvoicePdf, PdfDownloadError } from '../lib/pdfClient';
+import { downloadInvoicePdf, PdfDownloadError, type PdfQuotaState, type QuotaInfo } from '../lib/pdfClient';
+import { flushDraftInvoice } from '../lib/draft';
+import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
+import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
 import { useTranslation } from '../lib/i18n/LanguageContext';
-import { GuestQuotaNotice, useGuestQuota } from './QuotaBanner';
+import { QuotaBanner } from './QuotaBanner';
+import { CloudCapAlert, CloudUsagePill } from './CloudCapBanner';
 import { useTurnstile } from './TurnstileWidget';
 import { 
   Search, 
@@ -24,8 +29,12 @@ import {
 interface SavedInvoicesProps {
   invoices: Invoice[];
   businessProfile: BusinessProfile;
+  mode?: WorkspaceMode;
+  planInfo?: WorkspacePlanInfo;
+  quotaState?: PdfQuotaState;
+  onQuotaUpdated?: (quota?: QuotaInfo) => void;
   onOpenInvoice: (invoice: Invoice) => void;
-  onDuplicateInvoice: (invoice: Invoice) => void;
+  onDuplicateInvoice: (invoice: Invoice) => Promise<unknown>;
   onMarkAsPaid: (invoiceId: string) => Promise<void>;
   onDeleteInvoice: (invoiceId: string) => Promise<void>;
   onCreateNewClick: () => void;
@@ -34,6 +43,10 @@ interface SavedInvoicesProps {
 export function SavedInvoices({
   invoices,
   businessProfile,
+  mode = 'guest',
+  planInfo = GUEST_PLAN_INFO,
+  quotaState,
+  onQuotaUpdated,
   onOpenInvoice,
   onDuplicateInvoice,
   onMarkAsPaid,
@@ -46,8 +59,8 @@ export function SavedInvoices({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const [exportingId, setExportingId] = useState<string | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
-  const guestQuota = useGuestQuota();
+  const [exportError, setExportError] = useState<{ message: string; showSignUp?: boolean } | null>(null);
+  const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
   const turnstile = useTurnstile();
 
   const defaultCurrencyCode = businessProfile.defaultCurrency || 'USD';
@@ -63,20 +76,46 @@ export function SavedInvoices({
     setExportingId(inv.id);
     setExportError(null);
     try {
-      const token = await turnstile.getToken();
-      const result = await downloadInvoicePdf({ invoice: inv, profile: businessProfile, turnstileToken: token });
-      guestQuota.update(result.quota);
+      const token = mode === 'guest' ? await turnstile.getToken() : undefined;
+      const result = await downloadInvoicePdf({
+        invoice: inv,
+        profile: businessProfile,
+        turnstileToken: token,
+        mode,
+      });
+      onQuotaUpdated?.(result.quota);
     } catch (err) {
       if (err instanceof PdfDownloadError) {
-        if (err.quota) guestQuota.update(err.quota);
-        setExportError(err.userMessage);
+        if (err.quota) onQuotaUpdated?.(err.quota);
+        setExportError({
+          message: err.userMessage,
+          showSignUp: err.code === 'quota' && mode === 'guest',
+        });
       } else {
         console.error('PDF Export failed:', err);
-        setExportError('Failed to export PDF. Please check your connection and try again.');
+        setExportError({
+          message: 'Failed to export PDF. Please check your connection and try again.',
+        });
       }
     } finally {
-      turnstile.reset();
+      if (mode === 'guest') turnstile.reset();
       setExportingId(null);
+    }
+  };
+
+  const handleDuplicate = async (inv: Invoice) => {
+    setCapAlert(null);
+    setExportError(null);
+    try {
+      await onDuplicateInvoice(inv);
+    } catch (err) {
+      if (err instanceof RepoError && err.code === 'PLAN_LIMIT_REACHED') {
+        setCapAlert({ current: err.meta?.current, limit: err.meta?.limit });
+      } else if (err instanceof RepoError) {
+        setExportError({ message: err.userMessage });
+      } else {
+        setExportError({ message: 'Failed to duplicate invoice. Please try again.' });
+      }
     }
   };
 
@@ -164,15 +203,33 @@ export function SavedInvoices({
 
   return (
     <div className="space-y-6 font-sans">
-      <GuestQuotaNotice quota={guestQuota.quota} />
+      <QuotaBanner quotaState={quotaState} mode={mode} />
+
+      {capAlert && (
+        <CloudCapAlert
+          resource="invoices"
+          current={capAlert.current}
+          limit={capAlert.limit}
+          onDismiss={() => setCapAlert(null)}
+        />
+      )}
 
       {exportError && (
-        <div role="status" className="p-3 rounded-sm border text-xs flex items-center justify-between bg-rose-50 text-rose-900 border-rose-300">
+        <div role="status" className="p-3 rounded-sm border text-xs flex flex-wrap items-center justify-between gap-2 bg-rose-50 text-rose-900 border-rose-300">
           <span className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            {exportError}
+            <span>{exportError.message}</span>
+            {exportError.showSignUp && (
+              <Link
+                href="/login?reason=guest_limit"
+                onClick={() => flushDraftInvoice()}
+                className="ml-1 inline-flex items-center px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm"
+              >
+                {t('quotaGuestCta')} →
+              </Link>
+            )}
           </span>
-          <button onClick={() => setExportError(null)} className="text-gray-400 hover:text-gray-600" aria-label="Dismiss">
+          <button onClick={() => setExportError(null)} className="text-gray-400 hover:text-gray-600 cursor-pointer" aria-label="Dismiss">
             ✕
           </button>
         </div>
@@ -263,8 +320,15 @@ export function SavedInvoices({
           })}
         </div>
 
-        {/* Search & New Invoice */}
+        {/* Search, Usage Pill & New Invoice */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {planInfo.effectivePlan === 'free' && (
+            <CloudUsagePill
+              resource="invoices"
+              current={invoices.length}
+              limit={planInfo.cloudLimits?.maxInvoices ?? FREE_CLOUD_LIMITS.maxInvoices}
+            />
+          )}
           <div className="relative">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -294,6 +358,8 @@ export function SavedInvoices({
           <p className="text-xs text-gray-500 max-w-sm mx-auto">
             {searchQuery || statusFilter !== 'All'
               ? 'No invoices match your search filters.'
+              : mode === 'cloud'
+              ? 'Create your first invoice to save it to your cloud workspace.'
               : 'Create your first invoice to store it locally in browser storage.'}
           </p>
           <button
@@ -390,7 +456,7 @@ export function SavedInvoices({
                         </button>
 
                         <button
-                          onClick={() => onDuplicateInvoice(inv)}
+                          onClick={() => void handleDuplicate(inv)}
                           className="p-1.5 text-gray-600 hover:text-gray-900 rounded-sm hover:bg-gray-100 transition-colors"
                           title="Duplicate Invoice"
                         >
@@ -433,7 +499,9 @@ export function SavedInvoices({
               <h3 className="text-sm font-bold uppercase tracking-tight">Delete Invoice?</h3>
             </div>
             <p className="text-xs text-gray-600">
-              Are you sure you want to remove this invoice from local browser storage? This cannot be undone.
+              {mode === 'cloud'
+                ? 'Are you sure you want to remove this invoice from your cloud workspace? This cannot be undone.'
+                : 'Are you sure you want to remove this invoice from local browser storage? This cannot be undone.'}
             </p>
             <div className="flex justify-end space-x-2 pt-2">
               <button
@@ -456,7 +524,7 @@ export function SavedInvoices({
         </div>
       )}
 
-      {turnstile.widget}
+      {mode === 'guest' && turnstile.widget}
     </div>
   );
 }

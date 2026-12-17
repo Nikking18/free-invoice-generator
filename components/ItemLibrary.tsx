@@ -2,8 +2,11 @@
 
 import React, { useState } from 'react';
 import { ReusableItem, UNIT_TYPES } from '../lib/types';
+import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
+import { GUEST_PLAN_INFO, RepoError, type WorkspacePlanInfo } from '../lib/repo/types';
 import { formatCurrency } from '../lib/calculations';
 import { useTranslation } from '../lib/i18n/LanguageContext';
+import { CloudCapAlert, CloudUsagePill } from './CloudCapBanner';
 import { 
   Package, 
   Search, 
@@ -11,6 +14,7 @@ import {
   Edit2, 
   Trash2, 
   AlertCircle,
+  Sparkles,
   X
 } from 'lucide-react';
 
@@ -18,9 +22,10 @@ interface ItemLibraryProps {
   items: ReusableItem[];
   currencySymbol: string;
   currencyCode: string;
-  onSaveItem: (item: ReusableItem) => Promise<void>;
+  planInfo?: WorkspacePlanInfo;
+  onSaveItem: (item: ReusableItem) => Promise<ReusableItem | void>;
   onDeleteItem: (itemId: string) => Promise<void>;
-  onRestorePresets?: () => Promise<void>;
+  onRestorePresets?: () => Promise<unknown>;
   onAddItemToInvoice?: (item: ReusableItem) => void;
 }
 
@@ -28,6 +33,7 @@ export function ItemLibrary({
   items,
   currencySymbol,
   currencyCode,
+  planInfo = GUEST_PLAN_INFO,
   onSaveItem,
   onDeleteItem,
   onRestorePresets,
@@ -38,6 +44,11 @@ export function ItemLibrary({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Partial<ReusableItem> | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isRestoringPresets, setIsRestoringPresets] = useState(false);
 
   const filteredItems = items.filter(
     (i) =>
@@ -54,17 +65,24 @@ export function ItemLibrary({
       defaultUnitPrice: 0,
       taxable: true,
     });
+    setModalError(null);
+    setCapAlert(null);
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (item: ReusableItem) => {
     setEditingItem(item);
+    setModalError(null);
+    setCapAlert(null);
     setIsModalOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingItem?.name?.trim()) return;
+    if (!editingItem?.name?.trim()) {
+      setModalError('Item name is required.');
+      return;
+    }
 
     const itemToSave: ReusableItem = {
       id: editingItem.id || `item-${Date.now()}`,
@@ -77,9 +95,41 @@ export function ItemLibrary({
       updatedAt: new Date().toISOString(),
     };
 
-    await onSaveItem(itemToSave);
-    setIsModalOpen(false);
-    setEditingItem(null);
+    setIsSaving(true);
+    setModalError(null);
+    setCapAlert(null);
+    try {
+      await onSaveItem(itemToSave);
+      setIsModalOpen(false);
+      setEditingItem(null);
+    } catch (err) {
+      if (err instanceof RepoError && err.code === 'PLAN_LIMIT_REACHED') {
+        setCapAlert({ current: err.meta?.current, limit: err.meta?.limit });
+      } else if (err instanceof RepoError) {
+        setModalError(err.userMessage);
+      } else {
+        setModalError('Could not save item. Please try again.');
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleLoadStarterPresets = async () => {
+    if (!onRestorePresets) return;
+    setIsRestoringPresets(true);
+    setListError(null);
+    try {
+      await onRestorePresets();
+    } catch (err) {
+      if (err instanceof RepoError) {
+        setListError(err.userMessage);
+      } else {
+        setListError('Could not load starter presets. Please try again.');
+      }
+    } finally {
+      setIsRestoringPresets(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -96,9 +146,18 @@ export function ItemLibrary({
             <Package className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-gray-900 uppercase tracking-tight">
-              {t('tabItemLibrary')}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-gray-900 uppercase tracking-tight">
+                {t('tabItemLibrary')}
+              </h2>
+              {planInfo.effectivePlan === 'free' && (
+                <CloudUsagePill
+                  resource="items"
+                  current={items.length}
+                  limit={planInfo.cloudLimits?.maxItems ?? FREE_CLOUD_LIMITS.maxItems}
+                />
+              )}
+            </div>
             <p className="text-xs text-gray-500">
               Save reusable services and products for 1-click insertion into invoices.
             </p>
@@ -128,6 +187,18 @@ export function ItemLibrary({
         </div>
       </div>
 
+      {listError && (
+        <div role="alert" className="p-3 rounded-sm bg-rose-50 border border-rose-300 text-xs text-rose-900 flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{listError}</span>
+          </div>
+          <button onClick={() => setListError(null)} className="text-gray-400 hover:text-gray-600 cursor-pointer">
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Items Table - Responsive horizontal scroll container */}
       {filteredItems.length === 0 ? (
         <div className="bg-white border border-gray-200 rounded-sm p-12 text-center space-y-3">
@@ -136,13 +207,26 @@ export function ItemLibrary({
           <p className="text-xs text-gray-500 max-w-sm mx-auto">
             Save standard rates and services here to pick them from dropdowns when building invoices.
           </p>
-          <button
-            onClick={handleOpenAdd}
-            className="inline-flex items-center space-x-1.5 px-4 py-2 text-xs font-bold text-white bg-gray-900 rounded-sm hover:bg-gray-800 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Saved Item</span>
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button
+              onClick={handleOpenAdd}
+              className="inline-flex items-center space-x-1.5 px-4 py-2 text-xs font-bold text-white bg-gray-900 rounded-sm hover:bg-gray-800 transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Saved Item</span>
+            </button>
+            {items.length === 0 && onRestorePresets && (
+              <button
+                type="button"
+                disabled={isRestoringPresets}
+                onClick={() => void handleLoadStarterPresets()}
+                className="inline-flex items-center space-x-1.5 px-4 py-2 text-xs font-semibold text-gray-800 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-sm transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-gray-700" />
+                <span>{isRestoringPresets ? 'Loading...' : 'Load Starter Presets'}</span>
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-xs">
@@ -231,6 +315,22 @@ export function ItemLibrary({
               </button>
             </div>
 
+            {capAlert && (
+              <CloudCapAlert
+                resource="items"
+                current={capAlert.current}
+                limit={capAlert.limit}
+                onDismiss={() => setCapAlert(null)}
+              />
+            )}
+
+            {modalError && (
+              <div className="p-2.5 rounded-sm bg-rose-50 border border-rose-300 text-xs text-rose-900 flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-3 text-xs">
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
@@ -318,9 +418,10 @@ export function ItemLibrary({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm"
+                  disabled={isSaving}
+                  className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm disabled:opacity-50 cursor-pointer"
                 >
-                  Save Item
+                  {isSaving ? t('btnSaving') : 'Save Item'}
                 </button>
               </div>
             </form>

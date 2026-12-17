@@ -142,7 +142,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         name: 'Do I need to register or create an account?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'No registration is required to create and download invoices. Optional accounts with cloud storage are coming soon.',
+          text: 'No registration is required. Private Guest Mode lets you create and download 2 PDFs per day with drafts saved in your browser. You can optionally sign in with Google or an email magic link for a free account with 10 watermark-free PDFs per month and cloud sync.',
         },
       },
       {

@@ -2,7 +2,9 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { BackupData, BusinessProfile, Client, ReusableItem, Invoice, AutoBackupConfig, AutoBackupInterval, AutoBackupSnapshot } from '../lib/types';
+import { ImportSummary, RepoError, type WorkspaceMode } from '../lib/repo/types';
 import { useTranslation } from '../lib/i18n/LanguageContext';
+import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
 import { 
   getStoredAutoBackupConfig, 
   saveStoredAutoBackupConfig, 
@@ -34,7 +36,9 @@ import {
   KeyRound,
   Check,
   History,
-  RotateCcw
+  RotateCcw,
+  UploadCloud,
+  Cloud
 } from 'lucide-react';
 
 interface BackupRestoreProps {
@@ -42,8 +46,21 @@ interface BackupRestoreProps {
   clients: Client[];
   items: ReusableItem[];
   invoices: Invoice[];
-  onImportBackup: (data: BackupData, mode: 'merge' | 'replace') => Promise<void>;
+  mode?: WorkspaceMode;
+  hasLocalBrowserData?: boolean;
+  hasPendingLocalMigration?: boolean;
+  onOpenMigrationWizard?: () => void;
+  onImportBackup: (data: BackupData, mode: 'merge' | 'replace') => Promise<ImportSummary | void>;
   onClearAllData: () => Promise<void>;
+}
+
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to read blob'));
+    reader.readAsDataURL(blob);
+  });
 }
 
 export function BackupRestore({
@@ -51,11 +68,16 @@ export function BackupRestore({
   clients,
   items,
   invoices,
+  mode = 'guest',
+  hasLocalBrowserData = false,
+  hasPendingLocalMigration = false,
+  onOpenMigrationWizard,
   onImportBackup,
   onClearAllData,
 }: BackupRestoreProps) {
   const { t } = useTranslation();
   const [notification, setNotification] = useState<{ type: 'success' | 'error' | 'warning'; message: string } | null>(null);
+  const [capAlert, setCapAlert] = useState<{ resource: CloudCapResource; current?: number; limit?: number } | null>(null);
   const [importedJson, setImportedJson] = useState<BackupData | null>(null);
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
@@ -64,9 +86,6 @@ export function BackupRestore({
   // Auto Backup State
   const [autoConfig, setAutoConfig] = useState<AutoBackupConfig>(() => getStoredAutoBackupConfig());
   const [dirHandle, setDirHandle] = useState<FileSystemDirectoryHandle | null>(null);
-  const [supportsDirectoryPicker] = useState<boolean>(
-    () => typeof window !== 'undefined' && 'showDirectoryPicker' in window
-  );
   const [permissionState, setPermissionState] = useState<PermissionState>('prompt');
   const [snapshots, setSnapshots] = useState<AutoBackupSnapshot[]>([]);
 
@@ -258,9 +277,22 @@ export function BackupRestore({
     void deleteAutoBackupSnapshot(id).then(setSnapshots);
   };
 
-  // Manual Export JSON file
-  const handleExportBackup = () => {
+  // Manual Export JSON file (inlines cloud logo as base64 so backup stays 100% portable)
+  const handleExportBackup = async () => {
     const backup = createBackupDataObject();
+    if (mode === 'cloud' && backup.businessProfile.logoUrl && !backup.businessProfile.logoBase64) {
+      try {
+        const res = await fetch(backup.businessProfile.logoUrl, { credentials: 'same-origin' });
+        if (res.ok) {
+          const blob = await res.blob();
+          const base64 = await blobToDataUrl(blob);
+          backup.businessProfile = { ...backup.businessProfile, logoBase64: base64 };
+        }
+      } catch {
+        /* non-fatal: export without inline logo if fetch fails */
+      }
+    }
+
     const today = new Date().toISOString().split('T')[0];
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -278,6 +310,7 @@ export function BackupRestore({
   // Import JSON File Select Handler
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     const reader = new FileReader();
@@ -306,32 +339,80 @@ export function BackupRestore({
   const handleConfirmImport = async () => {
     if (!importedJson) return;
     setIsProcessing(true);
+    setCapAlert(null);
 
     try {
-      await onImportBackup(importedJson, importMode);
-      setNotification({
-        type: 'success',
-        message: `Successfully imported backup data (${importMode === 'merge' ? 'merged with existing' : 'replaced all data'}).`,
-      });
+      const effectiveMode = mode === 'cloud' ? 'merge' : importMode;
+      const summary = await onImportBackup(importedJson, effectiveMode);
+
+      if (mode === 'cloud' && summary) {
+        const skippedDupes =
+          summary.skippedDuplicates.invoices +
+          summary.skippedDuplicates.clients +
+          summary.skippedDuplicates.items;
+        const skippedLimits =
+          summary.skippedDueToLimit.invoices +
+          summary.skippedDueToLimit.clients +
+          summary.skippedDueToLimit.items;
+        const parts = [
+          `Imported ${summary.imported.invoices} invoices, ${summary.imported.clients} clients, ${summary.imported.items} items`,
+        ];
+        if (skippedDupes > 0) parts.push(`Skipped ${skippedDupes} duplicates`);
+        if (summary.renamedInvoices.length > 0) {
+          parts.push(`Renamed ${summary.renamedInvoices.length} conflicting invoice numbers`);
+        }
+        if (skippedLimits > 0) {
+          parts.push(`${skippedLimits} skipped due to Free cloud storage cap`);
+        }
+        if (summary.trial.activated) {
+          parts.push('30-day free Pro Trial activated!');
+        }
+        setNotification({
+          type: skippedLimits > 0 ? 'warning' : 'success',
+          message: parts.join(' · '),
+        });
+      } else {
+        setNotification({
+          type: 'success',
+          message: `Successfully imported backup data (${effectiveMode === 'merge' ? 'merged with existing' : 'replaced all data'}).`,
+        });
+      }
       setImportedJson(null);
     } catch (err) {
-      console.error('Import error:', err);
-      setNotification({ type: 'error', message: 'Failed to import backup file.' });
+      if (err instanceof RepoError && err.code === 'PLAN_LIMIT_REACHED') {
+        setCapAlert({
+          resource: err.meta?.resource ?? 'invoices',
+          current: err.meta?.current,
+          limit: err.meta?.limit,
+        });
+        setImportedJson(null);
+      } else if (err instanceof RepoError) {
+        setNotification({ type: 'error', message: err.userMessage });
+      } else {
+        console.error('Import error:', err);
+        setNotification({ type: 'error', message: 'Failed to import backup file.' });
+      }
     } finally {
       setIsProcessing(false);
     }
   };
 
-  // Handle Clear All Data
+  // Handle Clear All Local Data
   const handleClearAll = async () => {
     setIsProcessing(true);
     try {
       await onClearAllData();
       setShowClearConfirm(false);
-      setNotification({ type: 'success', message: 'All local application data has been wiped.' });
+      setNotification({
+        type: 'success',
+        message:
+          mode === 'cloud'
+            ? 'Local browser copy cleared. Your cloud workspace remains untouched.'
+            : 'All local application data has been wiped.',
+      });
     } catch (err) {
       console.error('Clear data error:', err);
-      setNotification({ type: 'error', message: 'Failed to wipe local data.' });
+      setNotification({ type: 'error', message: 'Failed to clear local data.' });
     } finally {
       setIsProcessing(false);
     }
@@ -356,6 +437,37 @@ export function BackupRestore({
           </div>
         </div>
       </div>
+
+      {/* Conditional Local Browser Migration Banner (Cloud Mode) */}
+      {mode === 'cloud' && hasPendingLocalMigration && onOpenMigrationWizard && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 text-xs text-emerald-950">
+            <UploadCloud className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Found unimported data saved in this browser</p>
+              <p className="text-emerald-800 mt-0.5">
+                Copy your previous browser invoices, clients, and business profile to your cloud workspace without deleting your local copy.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenMigrationWizard}
+            className="shrink-0 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white bg-emerald-700 hover:bg-emerald-800 rounded-sm transition-colors cursor-pointer"
+          >
+            Open Migration Wizard
+          </button>
+        </div>
+      )}
+
+      {capAlert && (
+        <CloudCapAlert
+          resource={capAlert.resource}
+          current={capAlert.current}
+          limit={capAlert.limit}
+          onDismiss={() => setCapAlert(null)}
+        />
+      )}
 
       {notification && (
         <div
@@ -409,7 +521,7 @@ export function BackupRestore({
           </div>
 
           <button
-            onClick={handleExportBackup}
+            onClick={() => void handleExportBackup()}
             className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
@@ -462,6 +574,14 @@ export function BackupRestore({
             <p className="text-xs text-gray-600 leading-relaxed">
               {t('secAutoBackupDesc')}
             </p>
+            {mode === 'cloud' && (
+              <p className="text-[11px] text-emerald-800 flex items-center gap-1.5 pt-0.5">
+                <Cloud className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Your workspace is already synced to the cloud. Local scheduled JSON snapshots are optional extra backups.
+                </span>
+              </p>
+            )}
           </div>
 
           {/* Toggle Switch */}
@@ -653,24 +773,42 @@ export function BackupRestore({
         )}
       </div>
 
-      {/* Wipe Data Section */}
-      <div className="bg-rose-50 border border-rose-200 rounded-sm p-6 space-y-4">
-        <div className="flex items-center space-x-2 text-rose-900">
-          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
-          <h3 className="text-sm font-bold uppercase tracking-tight">Danger Zone: Clear Local Data</h3>
-        </div>
-        <p className="text-xs text-rose-800 leading-relaxed">
-          Wipe all invoices, saved clients, reusable items, and business profile settings stored in this browser&apos;s IndexedDB and LocalStorage.
-        </p>
+      {/* Wipe Local Data Section — split safely by workspace mode */}
+      {mode === 'guest' ? (
+        <div className="bg-rose-50 border border-rose-200 rounded-sm p-6 space-y-4">
+          <div className="flex items-center space-x-2 text-rose-900">
+            <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+            <h3 className="text-sm font-bold uppercase tracking-tight">Danger Zone: Clear Local Data</h3>
+          </div>
+          <p className="text-xs text-rose-800 leading-relaxed">
+            Wipe all invoices, saved clients, reusable items, and business profile settings stored in this browser&apos;s IndexedDB and LocalStorage.
+          </p>
 
-        <button
-          onClick={() => setShowClearConfirm(true)}
-          className="flex items-center space-x-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white bg-rose-600 hover:bg-rose-700 rounded-sm shadow-xs transition-colors cursor-pointer"
-        >
-          <Trash2 className="w-4 h-4" />
-          <span>{t('btnClearAllData')}</span>
-        </button>
-      </div>
+          <button
+            onClick={() => setShowClearConfirm(true)}
+            className="flex items-center space-x-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white bg-rose-600 hover:bg-rose-700 rounded-sm shadow-xs transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>{t('btnClearAllData')}</span>
+          </button>
+        </div>
+      ) : hasLocalBrowserData ? (
+        <div className="bg-amber-50/70 border border-amber-200 rounded-sm p-6 space-y-4">
+          <div className="flex items-center space-x-2 text-amber-950">
+            <HardDrive className="w-5 h-5 text-amber-700 shrink-0" />
+            <h3 className="text-sm font-bold uppercase tracking-tight">Local Browser Copy</h3>
+          </div>
+          <p className="text-xs text-amber-900 leading-relaxed">{t('clearLocalCopyDesc')}</p>
+
+          <button
+            onClick={() => setShowClearConfirm(true)}
+            className="flex items-center space-x-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-amber-950 bg-white hover:bg-amber-100 border border-amber-300 rounded-sm shadow-xs transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4 text-amber-800" />
+            <span>{t('btnClearLocalCopy')}</span>
+          </button>
+        </div>
+      ) : null}
 
       {/* Import Modal */}
       {importedJson && (
@@ -694,33 +832,39 @@ export function BackupRestore({
                 <p>• Profile: {importedJson.businessProfile?.name || 'Default'}</p>
               </div>
 
-              <div className="space-y-2 pt-2">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600">
-                  Import Strategy
-                </label>
-                <div className="space-y-1.5">
-                  <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="importMode"
-                      checked={importMode === 'merge'}
-                      onChange={() => setImportMode('merge')}
-                      className="text-gray-900 focus:ring-gray-900"
-                    />
-                    <span className="font-semibold text-gray-900">Merge with existing data</span>
-                  </label>
-                  <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="importMode"
-                      checked={importMode === 'replace'}
-                      onChange={() => setImportMode('replace')}
-                      className="text-rose-600 focus:ring-rose-600"
-                    />
-                    <span className="font-semibold text-rose-700">Overwrite & replace all data</span>
-                  </label>
+              {mode === 'cloud' ? (
+                <div className="p-3 rounded-sm bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed">
+                  Import into your cloud workspace (safely merges and skips duplicates — existing cloud invoices are never overwritten).
                 </div>
-              </div>
+              ) : (
+                <div className="space-y-2 pt-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600">
+                    Import Strategy
+                  </label>
+                  <div className="space-y-1.5">
+                    <label className="flex items-center space-x-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="importMode"
+                        checked={importMode === 'merge'}
+                        onChange={() => setImportMode('merge')}
+                        className="text-gray-900 focus:ring-gray-900"
+                      />
+                      <span className="font-semibold text-gray-900">Merge with existing data</span>
+                    </label>
+                    <label className="flex items-center space-x-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="importMode"
+                        checked={importMode === 'replace'}
+                        onChange={() => setImportMode('replace')}
+                        className="text-rose-600 focus:ring-rose-600"
+                      />
+                      <span className="font-semibold text-rose-700">Overwrite &amp; replace all data</span>
+                    </label>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end space-x-2 pt-3 border-t border-gray-100">
@@ -746,12 +890,16 @@ export function BackupRestore({
       {showClearConfirm && (
         <div className="fixed inset-0 bg-gray-900/60 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-sm border border-gray-200 p-6 max-w-sm w-full space-y-4 shadow-lg">
-            <div className="flex items-center space-x-2 text-rose-600">
+            <div className={`flex items-center space-x-2 ${mode === 'cloud' ? 'text-amber-800' : 'text-rose-600'}`}>
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <h3 className="text-sm font-bold uppercase tracking-tight">Wipe All Local Data?</h3>
+              <h3 className="text-sm font-bold uppercase tracking-tight">
+                {mode === 'cloud' ? 'Clear Local Browser Copy?' : 'Wipe All Local Data?'}
+              </h3>
             </div>
             <p className="text-xs text-gray-600 leading-relaxed">
-              Are you sure? This will delete all saved invoices, client profiles, item presets, and settings stored in this browser.
+              {mode === 'cloud'
+                ? 'Only local browser storage on this device will be cleared. Your cloud account data stays safe.'
+                : 'Are you sure? This will delete all saved invoices, client profiles, item presets, and settings stored in this browser.'}
             </p>
             <div className="flex justify-end space-x-2 pt-2">
               <button

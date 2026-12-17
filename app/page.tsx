@@ -1,32 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { BusinessProfile, Client, ReusableItem, Invoice, BackupData } from '../lib/types';
-import {
-  getStoredBusinessProfile,
-  saveStoredBusinessProfile,
-  clearStoredBusinessProfile,
-  DEFAULT_BUSINESS_PROFILE,
-} from '../lib/storage';
-import {
-  getAllClients,
-  saveClient,
-  deleteClient,
-  getAllItems,
-  saveItem,
-  deleteItem,
-  seedStarterPresets,
-  getAllInvoices,
-  saveInvoice,
-  deleteInvoice,
-  generateNextInvoiceNumber,
-  checkAndUpdateOverdueInvoices,
-  clearAllAppData,
-} from '../lib/db';
-import { createBlankInvoice } from '../lib/invoiceDefaults';
-import { clearDraftInvoice, loadDraftInvoice, saveDraftInvoice } from '../lib/draft';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { AlertCircle, CheckCircle2, Loader2, RefreshCw, X } from 'lucide-react';
+import type { Client, Invoice, ReusableItem } from '../lib/types';
 import { Header, TabType } from '../components/Header';
 import { PrivacyModal } from '../components/PrivacyBanner';
+import { MigrationWizard } from '../components/MigrationWizard';
 import { InvoiceBuilder } from '../components/InvoiceBuilder';
 import { SavedInvoices } from '../components/SavedInvoices';
 import { ClientManagement } from '../components/ClientManagement';
@@ -36,6 +16,7 @@ import { BackupRestore } from '../components/BackupRestore';
 import { FeedbackWidget } from '../components/FeedbackWidget';
 import { SiteFooter } from '../components/SiteFooter';
 import { useAutoBackupScheduler } from '../hooks/useAutoBackupScheduler';
+import { useRepository } from '../hooks/useRepository';
 
 const PRIVACY_ACK_KEY = 'fig_privacy_ack';
 
@@ -43,26 +24,19 @@ export default function Page() {
   const [activeTab, setActiveTab] = useState<TabType>('builder');
   const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
 
-  // App Data States
-  const [profile, setProfile] = useState<BusinessProfile>(() => {
-    if (typeof window !== 'undefined') {
-      return getStoredBusinessProfile();
-    }
-    return DEFAULT_BUSINESS_PROFILE;
-  });
-  const [clients, setClients] = useState<Client[]>([]);
-  const [items, setItems] = useState<ReusableItem[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [currentInvoice, setCurrentInvoice] = useState<Invoice | null>(null);
-
-  // Latest in-progress edits from the builder (kept without re-rendering the whole page on every keystroke)
-  const draftRef = useRef<Invoice | null>(null);
+  const ws = useRepository();
 
   // Background auto-backup runs on every tab, not just the Backup tab
-  useAutoBackupScheduler({ businessProfile: profile, clients, items, invoices });
+  useAutoBackupScheduler({
+    businessProfile: ws.profile,
+    clients: ws.clients,
+    items: ws.items,
+    invoices: ws.invoices,
+  });
 
-  // Show the privacy notice once (5 seconds after the first visit), then remember the acknowledgement
+  // Auto-show the privacy notice once after 5s ONLY in Guest Mode and never over MigrationWizard
   useEffect(() => {
+    if (ws.isSessionPending || ws.mode !== 'guest' || ws.showMigrationWizard) return;
     let acknowledged = false;
     try {
       acknowledged = localStorage.getItem(PRIVACY_ACK_KEY) === 'true';
@@ -72,7 +46,7 @@ export default function Page() {
     if (acknowledged) return;
     const timer = setTimeout(() => setShowPrivacyModal(true), 5000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [ws.isSessionPending, ws.mode, ws.showMigrationWizard]);
 
   const handleClosePrivacyModal = () => {
     setShowPrivacyModal(false);
@@ -83,339 +57,231 @@ export default function Page() {
     }
   };
 
-  // Initialize profile & DB
-  useEffect(() => {
-    let isMounted = true;
-    const prof = getStoredBusinessProfile();
-
-    async function init() {
-      try {
-        await checkAndUpdateOverdueInvoices();
-        const [cls, itms, invs, nextNum] = await Promise.all([
-          getAllClients(),
-          getAllItems(),
-          getAllInvoices(),
-          generateNextInvoiceNumber(),
-        ]);
-
-        if (!isMounted) return;
-        setClients(cls);
-        setItems(itms);
-        setInvoices(invs);
-
-        const draft = loadDraftInvoice();
-        const initialInv = draft ?? createBlankInvoice(prof, nextNum, { withSampleItem: true });
-        draftRef.current = initialInv;
-        setCurrentInvoice(initialInv);
-      } catch (err) {
-        console.error('Failed to load initial data:', err);
-      }
-    }
-
-    void init();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const refreshClientsList = useCallback(async () => {
-    const cls = await getAllClients();
-    setClients(cls);
-  }, []);
-
-  const refreshItemsList = useCallback(async () => {
-    const itms = await getAllItems();
-    setItems(itms);
-  }, []);
-
-  const refreshInvoicesList = useCallback(async () => {
-    const invs = await getAllInvoices();
-    setInvoices(invs);
-  }, []);
-
-  /** Swap the invoice shown in the builder (also resets the draft buffer). */
-  const showInBuilder = useCallback((inv: Invoice) => {
-    draftRef.current = inv;
-    saveDraftInvoice(inv);
-    setCurrentInvoice(inv);
-  }, []);
-
-  // Track builder edits so switching tabs or refreshing never loses work
-  const handleBuilderChange = useCallback((inv: Invoice) => {
-    draftRef.current = inv;
-    saveDraftInvoice(inv);
-  }, []);
-
   const handleTabChange = (tab: TabType) => {
-    if (activeTab === 'builder' && draftRef.current) {
-      setCurrentInvoice(draftRef.current);
+    if (activeTab === 'builder') {
+      ws.syncDraftToCurrentInvoice();
     }
     setActiveTab(tab);
   };
 
-  // Save Invoice
-  const handleSaveInvoice = async (invoiceToSave: Invoice) => {
-    await saveInvoice(invoiceToSave);
-    await refreshInvoicesList();
-    draftRef.current = invoiceToSave;
-    saveDraftInvoice(invoiceToSave);
-  };
-
-  // Create New Invoice
   const handleNewInvoiceClick = async (): Promise<Invoice> => {
-    const nextNum = await generateNextInvoiceNumber();
-    const newInv = createBlankInvoice(profile, nextNum);
-    showInBuilder(newInv);
+    const newInv = await ws.createNewInvoice();
     setActiveTab('builder');
     return newInv;
   };
 
-  // Open Invoice for editing
   const handleOpenInvoice = (inv: Invoice) => {
-    showInBuilder(inv);
+    ws.showInBuilder(inv, { resetEditor: true });
     setActiveTab('builder');
   };
 
-  // Duplicate Invoice
-  const handleDuplicateInvoice = async (inv: Invoice) => {
-    const dup: Invoice = {
-      ...inv,
-      id: `inv-${Date.now()}`,
-      invoiceNumber: `${inv.invoiceNumber}-COPY`,
-      status: 'Draft',
-      amountPaid: 0,
-      balanceDue: inv.grandTotal,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    await saveInvoice(dup);
-    await refreshInvoicesList();
-    showInBuilder(dup);
+  const handleDuplicateInvoice = async (inv: Invoice): Promise<Invoice> => {
+    const saved = await ws.duplicateInvoice(inv);
     setActiveTab('builder');
-  };
-
-  // Mark invoice as paid
-  const handleMarkAsPaid = async (id: string) => {
-    const inv = invoices.find((i) => i.id === id);
-    if (!inv) return;
-
-    const updated: Invoice = {
-      ...inv,
-      status: 'Paid',
-      amountPaid: inv.grandTotal,
-      balanceDue: 0,
-      updatedAt: new Date().toISOString(),
-    };
-
-    await saveInvoice(updated);
-    await refreshInvoicesList();
-    if (currentInvoice?.id === id) {
-      showInBuilder(updated);
-    }
-  };
-
-  // Delete Invoice
-  const handleDeleteInvoice = async (id: string) => {
-    await deleteInvoice(id);
-    await refreshInvoicesList();
-    if (currentInvoice?.id === id || draftRef.current?.id === id) {
-      const nextNum = await generateNextInvoiceNumber();
-      showInBuilder(createBlankInvoice(profile, nextNum));
-    }
-  };
-
-  // Clients CRUD
-  const handleSaveClient = async (c: Client) => {
-    await saveClient(c);
-    await refreshClientsList();
-  };
-
-  const handleDeleteClient = async (id: string) => {
-    await deleteClient(id);
-    await refreshClientsList();
+    return saved;
   };
 
   const handleCreateInvoiceForClient = async (client: Client) => {
-    const nextNum = await generateNextInvoiceNumber();
-    const base = createBlankInvoice(profile, nextNum);
-    showInBuilder({
-      ...base,
-      clientId: client.id,
-      clientName: client.name,
-      clientCompany: client.company || '',
-      clientEmail: client.email || '',
-      clientPhone: client.phone || '',
-      clientTaxId: client.taxId || '',
-      clientAddress: client.address || '',
-    });
+    await ws.createInvoiceForClient(client);
     setActiveTab('builder');
-  };
-
-  // Items CRUD
-  const handleSaveItem = async (it: ReusableItem) => {
-    await saveItem(it);
-    await refreshItemsList();
-  };
-
-  const handleDeleteItem = async (id: string) => {
-    await deleteItem(id);
-    await refreshItemsList();
-  };
-
-  const handleRestorePresets = async () => {
-    await seedStarterPresets();
-    await refreshItemsList();
   };
 
   const handleAddItemToInvoice = (item: ReusableItem) => {
-    const base = draftRef.current ?? currentInvoice;
-    if (!base) return;
-    const newLineItem = {
-      id: `item-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      description: item.name + (item.description ? ` - ${item.description}` : ''),
-      quantity: 1,
-      unitType: item.unitType,
-      unitPrice: item.defaultUnitPrice,
-      discount: 0,
-      taxable: item.taxable,
-    };
-    showInBuilder({ ...base, lineItems: [...base.lineItems, newLineItem] });
+    ws.addItemToInvoice(item);
     setActiveTab('builder');
   };
 
-  // Profile Save / Clear
-  const handleSaveProfile = (newProf: BusinessProfile) => {
-    setProfile(newProf);
-    saveStoredBusinessProfile(newProf);
+  const handleClearLocalData = async () => {
+    await ws.clearLocalData();
+    if (ws.mode === 'guest') {
+      setActiveTab('builder');
+    }
   };
 
-  const handleClearProfile = () => {
-    setProfile(DEFAULT_BUSINESS_PROFILE);
-    clearStoredBusinessProfile();
-  };
-
-  // Backup Import & Clear
-  const handleImportBackup = async (data: BackupData, mode: 'merge' | 'replace') => {
-    if (mode === 'replace') {
-      await clearAllAppData();
-    }
-
-    const fallbackCurrency = data.businessProfile?.defaultCurrency || profile.defaultCurrency || 'USD';
-    const fallbackSymbol = data.businessProfile?.defaultCurrencySymbol || profile.defaultCurrencySymbol || '$';
-
-    if (data.businessProfile) {
-      handleSaveProfile(data.businessProfile);
-    }
-
-    if (Array.isArray(data.clients)) {
-      for (const c of data.clients) {
-        await saveClient(c);
-      }
-    }
-
-    if (Array.isArray(data.items)) {
-      for (const it of data.items) {
-        await saveItem(it);
-      }
-    }
-
-    if (Array.isArray(data.invoices)) {
-      for (const inv of data.invoices) {
-        // Older (v1.0.0) backups have no per-invoice currency — snapshot the backup's profile currency
-        await saveInvoice({
-          ...inv,
-          currencyCode: inv.currencyCode || fallbackCurrency,
-          currencySymbol: inv.currencySymbol || fallbackSymbol,
-        });
-      }
-    }
-
-    await refreshClientsList();
-    await refreshItemsList();
-    await refreshInvoicesList();
-  };
-
-  const handleClearAllData = async () => {
-    await clearAllAppData();
-    clearStoredBusinessProfile();
-    clearDraftInvoice();
-    setProfile(DEFAULT_BUSINESS_PROFILE);
-    setClients([]);
-    setItems([]);
-    setInvoices([]);
-    const nextNum = await generateNextInvoiceNumber();
-    showInBuilder(createBlankInvoice(DEFAULT_BUSINESS_PROFILE, nextNum));
-    setActiveTab('builder');
-  };
+  const cloudUsage =
+    ws.mode === 'cloud'
+      ? {
+          invoices: ws.invoices.length,
+          clients: ws.clients.length,
+          items: ws.items.length,
+        }
+      : undefined;
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-gray-900 font-sans flex flex-col">
       {/* Main Header & Tab Navigation */}
-      <Header activeTab={activeTab} setActiveTab={handleTabChange} savedCount={invoices.length} />
+      <Header
+        activeTab={activeTab}
+        setActiveTab={handleTabChange}
+        savedCount={ws.invoices.length}
+        mode={ws.mode}
+        isSessionPending={ws.isSessionPending}
+        planInfo={ws.planInfo}
+        cloudUsage={cloudUsage}
+        hasPendingLocalMigration={ws.hasPendingLocalMigration}
+        pendingLocalCount={ws.localDataStatus?.totalRecords}
+        onOpenMigrationWizard={() => void ws.openMigrationWizard()}
+        onSignOut={ws.signOut}
+      />
 
-      {/* Main Container - Only mount current activeTab for performance */}
+      {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 min-h-[850px]">
-        {activeTab === 'builder' && currentInvoice && (
-          <InvoiceBuilder
-            key={currentInvoice.id}
-            initialInvoice={currentInvoice}
-            businessProfile={profile}
-            clients={clients}
-            items={items}
-            onSaveInvoice={handleSaveInvoice}
-            onNewInvoice={handleNewInvoiceClick}
-            onRefreshClients={refreshClientsList}
-            onChangeInvoice={handleBuilderChange}
-          />
+        {/* Guest -> Cloud unsaved draft handoff notice */}
+        {ws.handoffMessage && (
+          <div
+            role="status"
+            className="no-print mb-4 p-3 rounded-sm bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>{ws.handoffMessage}</span>
+            </div>
+            <button
+              type="button"
+              onClick={ws.dismissHandoffMessage}
+              aria-label="Dismiss"
+              className="text-emerald-700 hover:text-emerald-950 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         )}
 
-        {activeTab === 'saved' && (
-          <SavedInvoices
-            invoices={invoices}
-            businessProfile={profile}
-            onOpenInvoice={handleOpenInvoice}
-            onDuplicateInvoice={handleDuplicateInvoice}
-            onMarkAsPaid={handleMarkAsPaid}
-            onDeleteInvoice={handleDeleteInvoice}
-            onCreateNewClick={handleNewInvoiceClick}
-          />
-        )}
+        {/* Cloud load error shell (never silently falls back to local IndexedDB when signed in) */}
+        {ws.workspaceError ? (
+          <div className="max-w-md mx-auto mt-16 bg-white border border-gray-200 rounded-sm p-6 shadow-xs text-center space-y-4">
+            <div className="w-10 h-10 mx-auto rounded-sm bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center">
+              <AlertCircle className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold uppercase tracking-tight text-gray-900">
+                {ws.workspaceError.code === 'UNAUTHORIZED'
+                  ? 'Session Expired'
+                  : 'Could Not Load Cloud Workspace'}
+              </h2>
+              <p className="text-xs text-gray-600 leading-relaxed">
+                {ws.workspaceError.userMessage}
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-2 pt-1">
+              {ws.workspaceError.code === 'UNAUTHORIZED' ? (
+                <Link
+                  href="/login?reason=session_expired"
+                  className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm"
+                >
+                  Sign In Again
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void ws.retryLoadWorkspace()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (ws.isSessionPending || ws.isWorkspaceLoading) && !ws.currentInvoice ? (
+          <div className="flex items-center justify-center py-24">
+            <div className="bg-white border border-gray-200 rounded-sm px-5 py-4 shadow-xs flex items-center gap-3 text-xs font-medium text-gray-600">
+              <Loader2 className="w-4 h-4 animate-spin text-gray-900" />
+              <span>
+                {ws.mode === 'cloud'
+                  ? 'Loading your cloud workspace...'
+                  : 'Preparing invoice workspace...'}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <>
+            {activeTab === 'builder' && ws.currentInvoice && (
+              <InvoiceBuilder
+                key={ws.builderSessionKey}
+                initialInvoice={ws.currentInvoice}
+                businessProfile={ws.profile}
+                clients={ws.clients}
+                items={ws.items}
+                mode={ws.mode}
+                planInfo={ws.planInfo}
+                quotaState={ws.quotaState}
+                onQuotaUpdated={ws.updateQuotaFromHeaders}
+                onSaveInvoice={ws.saveInvoice}
+                onSaveClient={ws.saveClient}
+                onNewInvoice={() => void handleNewInvoiceClick()}
+                onChangeInvoice={ws.handleBuilderChange}
+              />
+            )}
 
-        {activeTab === 'clients' && (
-          <ClientManagement
-            clients={clients}
-            onSaveClient={handleSaveClient}
-            onDeleteClient={handleDeleteClient}
-            onCreateInvoiceForClient={handleCreateInvoiceForClient}
-          />
-        )}
+            {activeTab === 'saved' && (
+              <SavedInvoices
+                invoices={ws.invoices}
+                businessProfile={ws.profile}
+                mode={ws.mode}
+                planInfo={ws.planInfo}
+                quotaState={ws.quotaState}
+                onQuotaUpdated={ws.updateQuotaFromHeaders}
+                onOpenInvoice={handleOpenInvoice}
+                onDuplicateInvoice={handleDuplicateInvoice}
+                onMarkAsPaid={ws.markInvoiceAsPaid}
+                onDeleteInvoice={ws.deleteInvoice}
+                onCreateNewClick={() => void handleNewInvoiceClick()}
+              />
+            )}
 
-        {activeTab === 'items' && (
-          <ItemLibrary
-            items={items}
-            currencySymbol={profile.defaultCurrencySymbol || '$'}
-            currencyCode={profile.defaultCurrency || 'USD'}
-            onSaveItem={handleSaveItem}
-            onDeleteItem={handleDeleteItem}
-            onRestorePresets={handleRestorePresets}
-            onAddItemToInvoice={handleAddItemToInvoice}
-          />
-        )}
+            {activeTab === 'clients' && (
+              <ClientManagement
+                clients={ws.clients}
+                planInfo={ws.planInfo}
+                onSaveClient={ws.saveClient}
+                onDeleteClient={ws.deleteClient}
+                onCreateInvoiceForClient={(c) => void handleCreateInvoiceForClient(c)}
+              />
+            )}
 
-        {activeTab === 'settings' && (
-          <BusinessSettings profile={profile} onSaveProfile={handleSaveProfile} onClearProfile={handleClearProfile} />
-        )}
+            {activeTab === 'items' && (
+              <ItemLibrary
+                items={ws.items}
+                currencySymbol={ws.profile.defaultCurrencySymbol || '$'}
+                currencyCode={ws.profile.defaultCurrency || 'USD'}
+                planInfo={ws.planInfo}
+                onSaveItem={ws.saveItem}
+                onDeleteItem={ws.deleteItem}
+                onRestorePresets={ws.restorePresets}
+                onAddItemToInvoice={handleAddItemToInvoice}
+              />
+            )}
 
-        {activeTab === 'backup' && (
-          <BackupRestore
-            businessProfile={profile}
-            clients={clients}
-            items={items}
-            invoices={invoices}
-            onImportBackup={handleImportBackup}
-            onClearAllData={handleClearAllData}
-          />
+            {activeTab === 'settings' && (
+              <BusinessSettings
+                profile={ws.profile}
+                mode={ws.mode}
+                planInfo={ws.planInfo}
+                onSaveProfile={ws.saveProfile}
+                onClearProfile={ws.resetProfile}
+                onUploadLogo={ws.uploadLogo}
+                onRemoveLogo={ws.removeLogo}
+              />
+            )}
+
+            {activeTab === 'backup' && (
+              <BackupRestore
+                businessProfile={ws.profile}
+                clients={ws.clients}
+                items={ws.items}
+                invoices={ws.invoices}
+                mode={ws.mode}
+                hasLocalBrowserData={Boolean(ws.localDataStatus?.hasRealData)}
+                hasPendingLocalMigration={ws.hasPendingLocalMigration}
+                onOpenMigrationWizard={() => void ws.openMigrationWizard()}
+                onImportBackup={(data, importMode) =>
+                  ws.importBackup(data, importMode, { source: 'json_backup' })
+                }
+                onClearAllData={handleClearLocalData}
+              />
+            )}
+          </>
         )}
       </main>
 
@@ -424,8 +290,22 @@ export default function Page() {
       {/* Feedback & Suggestion Widget on bottom-right */}
       <FeedbackWidget />
 
+      {/* Returning-User Local -> Cloud Migration Wizard */}
+      <MigrationWizard
+        isOpen={ws.showMigrationWizard}
+        localData={ws.localDataStatus}
+        planInfo={ws.planInfo}
+        onImport={(data, options) => ws.importBackup(data, 'merge', options)}
+        onDismiss={ws.dismissMigrationWizard}
+        onComplete={ws.completeMigration}
+      />
+
       {/* Privacy Policy Modal */}
-      <PrivacyModal isOpen={showPrivacyModal} onClose={handleClosePrivacyModal} />
+      <PrivacyModal
+        isOpen={showPrivacyModal && !ws.showMigrationWizard}
+        mode={ws.mode}
+        onClose={handleClosePrivacyModal}
+      />
     </div>
   );
 }
