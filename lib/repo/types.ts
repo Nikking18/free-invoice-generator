@@ -33,6 +33,16 @@ export class RepoError extends Error {
   }
 }
 
+export interface WorkspaceSummary {
+  id: string;
+  name: string;
+  type: string;
+  plan: 'free' | 'pro' | 'business';
+  effectivePlan: 'free' | 'pro' | 'business';
+  role: string;
+  seatsPurchased: number;
+}
+
 export interface WorkspacePlanInfo {
   mode: WorkspaceMode;
   effectivePlan: Plan;
@@ -44,6 +54,13 @@ export interface WorkspacePlanInfo {
   hasUsedTrial: boolean;
   orgId: string | null;
   orgName: string | null;
+  role: 'guest' | 'owner' | 'admin' | 'member' | 'viewer';
+  seatsPurchased: number;
+  hasActiveSubscription: boolean;
+  hasBillingCustomer: boolean;
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEnd: string | null;
+  workspaces: WorkspaceSummary[];
   cloudLimits: CloudLimits | null;
   user: {
     id: string;
@@ -67,7 +84,16 @@ export interface WorkspaceApiResponse {
     type: string;
     plan: 'free' | 'pro' | 'business';
     subscriptionStatus: 'active' | 'trialing' | 'past_due' | 'canceled';
+    seatsPurchased: number;
+    billingProvider?: string | null;
+    billingInterval?: 'month' | 'year' | null;
+    currentPeriodEnd?: string | null;
+    cancelAtPeriodEnd?: boolean;
+    gracePeriodEndsAt?: string | null;
+    hasBillingCustomer?: boolean;
+    hasActiveSubscription?: boolean;
   };
+  workspaces?: WorkspaceSummary[];
   role: string;
   effectivePlan: 'free' | 'pro' | 'business';
   trial: TrialInfo;
@@ -176,6 +202,13 @@ export const GUEST_PLAN_INFO: WorkspacePlanInfo = {
   hasUsedTrial: false,
   orgId: null,
   orgName: null,
+  role: 'guest',
+  seatsPurchased: 1,
+  hasActiveSubscription: false,
+  hasBillingCustomer: false,
+  cancelAtPeriodEnd: false,
+  currentPeriodEnd: null,
+  workspaces: [],
   cloudLimits: null,
   user: null,
 };

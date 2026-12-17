@@ -62,8 +62,20 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
               <span>{t('footerPrivacyNotice')}</span>
             </button>
           )}
+          <Link href="/pricing" className="text-gray-700 hover:text-black hover:underline font-medium">
+            Pricing
+          </Link>
+          <span className="text-gray-300">•</span>
           <Link href="/privacy" className="text-gray-700 hover:text-black hover:underline font-medium">
             {t('footerPrivacyPolicy')}
+          </Link>
+          <span className="text-gray-300">•</span>
+          <Link href="/terms" className="text-gray-700 hover:text-black hover:underline font-medium">
+            Terms
+          </Link>
+          <span className="text-gray-300">•</span>
+          <Link href="/refund-policy" className="text-gray-700 hover:text-black hover:underline font-medium">
+            Refund Policy
           </Link>
           <span className="text-gray-300">•</span>
           <Link href="/blog" className="text-gray-700 hover:text-black hover:underline font-medium">

@@ -223,12 +223,38 @@ function buildAuth(db: AppDb) {
                 defaultValue: 1,
                 input: false,
               },
+              billingProvider: {
+                type: 'string',
+                required: false,
+                input: false,
+              },
+              billingInterval: {
+                type: 'string',
+                required: false,
+                input: false,
+              },
+              currentPeriodEnd: {
+                type: 'date',
+                required: false,
+                input: false,
+              },
+              cancelAtPeriodEnd: {
+                type: 'boolean',
+                required: false,
+                defaultValue: false,
+                input: false,
+              },
               billingCustomerId: {
                 type: 'string',
                 required: false,
                 input: false,
               },
               billingSubscriptionId: {
+                type: 'string',
+                required: false,
+                input: false,
+              },
+              billingSeatItemId: {
                 type: 'string',
                 required: false,
                 input: false,

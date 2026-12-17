@@ -121,11 +121,24 @@ export default function Page() {
         hasPendingLocalMigration={ws.hasPendingLocalMigration}
         pendingLocalCount={ws.localDataStatus?.totalRecords}
         onOpenMigrationWizard={() => void ws.openMigrationWizard()}
+        onSwitchWorkspace={ws.switchWorkspace}
         onSignOut={ws.signOut}
       />
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 min-h-[850px]">
+        {/* Read-only Viewer (Accountant) role notice */}
+        {ws.mode === 'cloud' && ws.planInfo.role === 'viewer' && (
+          <div
+            role="status"
+            className="no-print mb-4 px-3.5 py-2.5 rounded-sm bg-gray-100 border border-gray-300 text-gray-800 text-xs flex items-center justify-between gap-3"
+          >
+            <span>
+              <strong>Read-only Viewer access</strong> in <strong>{ws.planInfo.orgName}</strong> — you can view
+              invoices and download PDFs, while creating or editing records requires Member or Admin permission.
+            </span>
+          </div>
+        )}
         {/* Guest -> Cloud unsaved draft handoff notice */}
         {ws.handoffMessage && (
           <div

@@ -1383,17 +1383,33 @@ export function InvoiceBuilder({
 
               if (activeLocked) {
                 return (
-                  <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-sm px-2.5 py-1.5">
-                    Modern &amp; Bold are Pro templates. Preview them here; PDF downloads use Classic.
-                  </p>
+                  <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-sm px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span>
+                      Modern &amp; Bold are Pro templates. Preview them here; PDF downloads use Classic.
+                    </span>
+                    <Link
+                      href="/pricing"
+                      className="shrink-0 font-bold text-gray-900 hover:underline whitespace-nowrap"
+                    >
+                      Upgrade →
+                    </Link>
+                  </div>
                 );
               }
 
               if (!entitlements.logoOnExport && hasLogo) {
                 return (
-                  <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-sm px-2.5 py-1.5">
-                    Your logo shows in live preview. Unlock Pro (coming soon) to include your logo on exported PDFs.
-                  </p>
+                  <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-sm px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span>
+                      Your logo shows in live preview. Upgrade to Pro to include your logo on exported PDFs.
+                    </span>
+                    <Link
+                      href="/pricing"
+                      className="shrink-0 font-bold text-gray-900 hover:underline whitespace-nowrap"
+                    >
+                      Upgrade →
+                    </Link>
+                  </div>
                 );
               }
 

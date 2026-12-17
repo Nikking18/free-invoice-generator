@@ -4,13 +4,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Building2,
+  Check,
   ChevronDown,
+  CreditCard,
   Database,
   LogIn,
   LogOut,
   ShieldCheck,
   Sparkles,
   UploadCloud,
+  Users,
 } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { flushDraftInvoice } from '../lib/draft';
@@ -26,6 +29,7 @@ interface AccountMenuProps {
   pendingLocalCount?: number;
   onOpenMigrationWizard?: () => void;
   onNavigateTab?: (tab: 'settings' | 'backup') => void;
+  onSwitchWorkspace?: (organizationId: string) => Promise<void>;
   onSignOut: () => Promise<void>;
 }
 
@@ -54,11 +58,13 @@ export function AccountMenu({
   pendingLocalCount,
   onOpenMigrationWizard,
   onNavigateTab,
+  onSwitchWorkspace,
   onSignOut,
 }: AccountMenuProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [switchingOrgId, setSwitchingOrgId] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -150,6 +156,17 @@ export function AccountMenu({
     }
   };
 
+  const handleWorkspaceSwitch = async (organizationId: string) => {
+    if (!onSwitchWorkspace || organizationId === planInfo.orgId) return;
+    setSwitchingOrgId(organizationId);
+    try {
+      await onSwitchWorkspace(organizationId);
+      setOpen(false);
+    } finally {
+      setSwitchingOrgId(null);
+    }
+  };
+
   return (
     <div ref={menuRef} className="relative shrink-0">
       <button
@@ -213,20 +230,65 @@ export function AccountMenu({
             </div>
           </div>
 
-          {/* 2. Free Cloud Storage Meter */}
-          {planInfo.effectivePlan === 'free' && cloudUsage && (
-            <div className="px-3.5 py-2.5 bg-gray-50">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">
-                Free Cloud Storage
+          {/* 2. Workspace Switcher (when member of 2+ workspaces) */}
+          {planInfo.workspaces.length > 1 && onSwitchWorkspace && (
+            <div className="py-1.5 px-2 bg-gray-50/70 space-y-1">
+              <p className="px-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                Workspaces
               </p>
-              <p
-                className={`font-mono text-[11px] ${
-                  usageWarn ? 'text-amber-800 font-bold' : 'text-gray-700'
-                }`}
+              {planInfo.workspaces.map((wsItem) => {
+                const isActive = wsItem.id === planInfo.orgId;
+                return (
+                  <button
+                    key={wsItem.id}
+                    type="button"
+                    role="menuitem"
+                    disabled={switchingOrgId !== null}
+                    onClick={() => void handleWorkspaceSwitch(wsItem.id)}
+                    className={`w-full px-2 py-1.5 rounded-sm text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-white border border-gray-200 text-gray-900 font-bold'
+                        : 'text-gray-700 hover:bg-white'
+                    }`}
+                  >
+                    <span className="truncate">{wsItem.name}</span>
+                    <span className="inline-flex items-center gap-1 shrink-0 text-[10px] uppercase text-gray-500">
+                      <span>{wsItem.role}</span>
+                      {isActive && <Check className="w-3 h-3 text-emerald-700" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* 3. Free Cloud Storage Meter + Upgrade CTA */}
+          {(planInfo.effectivePlan === 'free' || planInfo.isTrial) && (
+            <div className="px-3.5 py-2.5 bg-gray-50 space-y-2">
+              {planInfo.effectivePlan === 'free' && cloudUsage && (
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5">
+                    Free Cloud Storage
+                  </p>
+                  <p
+                    className={`font-mono text-[11px] ${
+                      usageWarn ? 'text-amber-800 font-bold' : 'text-gray-700'
+                    }`}
+                  >
+                    Inv {cloudUsage.invoices}/{limits.maxInvoices} · Cli {cloudUsage.clients}/
+                    {limits.maxClients} · Itm {cloudUsage.items}/{limits.maxItems}
+                  </p>
+                </div>
+              )}
+              <Link
+                href="/pricing"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="w-full px-3 py-1.5 rounded-sm bg-gray-900 hover:bg-gray-800 text-white font-bold text-[11px] uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors"
               >
-                Inv {cloudUsage.invoices}/{limits.maxInvoices} · Cli {cloudUsage.clients}/
-                {limits.maxClients} · Itm {cloudUsage.items}/{limits.maxItems}
-              </p>
+                <Sparkles className="w-3 h-3 text-emerald-400" />
+                <span>{planInfo.isTrial ? 'Upgrade & Keep Pro' : 'Upgrade to Pro'}</span>
+              </Link>
             </div>
           )}
 
@@ -281,6 +343,31 @@ export function AccountMenu({
                 </button>
               </>
             )}
+            <Link
+              href="/settings/billing"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-gray-50 hover:text-gray-900 flex items-center gap-2"
+            >
+              <CreditCard className="w-3.5 h-3.5 text-gray-400" />
+              <span>Billing &amp; Plan</span>
+            </Link>
+            <Link
+              href="/settings/team"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-gray-50 hover:text-gray-900 flex items-center justify-between gap-2"
+            >
+              <span className="flex items-center gap-2">
+                <Users className="w-3.5 h-3.5 text-gray-400" />
+                <span>Team &amp; Seats</span>
+              </span>
+              {planInfo.effectivePlan === 'business' && (
+                <span className="text-[10px] font-mono text-emerald-700 font-bold">
+                  {planInfo.seatsPurchased} seats
+                </span>
+              )}
+            </Link>
             <Link
               href="/privacy"
               role="menuitem"
