@@ -181,6 +181,9 @@ function LoginPageContent() {
     if (reason === 'session_expired') {
       return 'Your session expired. Sign in again to resume your cloud workspace.';
     }
+    if (safeNext.startsWith('/pricing')) {
+      return 'Sign in or create a free account to continue to your selected plan checkout.';
+    }
     return null;
   })();
 
@@ -223,8 +226,8 @@ function LoginPageContent() {
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
         <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-          {/* Left: Dark Slate & Emerald Editorial Trust Panel */}
-          <div className="lg:col-span-5 bg-[#0F172A] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
+          {/* Left: Dark Slate & Emerald Editorial Trust Panel (below sign-in card on mobile so CTA stays above the fold) */}
+          <div className="order-2 lg:order-1 lg:col-span-5 bg-[#0F172A] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
             <div className="space-y-5">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 bg-white/10 border border-white/15 text-white flex items-center justify-center rounded-lg shrink-0">
@@ -294,7 +297,7 @@ function LoginPageContent() {
           </div>
 
           {/* Right: Clerk SignIn OR Better Auth Magic Link Fallback */}
-          <div className="lg:col-span-7 flex flex-col items-center justify-center">
+          <div className="order-1 lg:order-2 lg:col-span-7 flex flex-col items-center justify-center">
             {clerkActive ? (
               <div className="w-full flex justify-center">
                 <SignIn

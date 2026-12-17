@@ -95,7 +95,7 @@ export default function TermsOfServicePage() {
             </p>
             <p>
               If a renewal payment fails, your workspace enters a 7-day grace period so you can update your payment method
-              without losing uninterrupted access. See our{' '}
+              without losing access. See our{' '}
               <Link href="/refund-policy" className="text-emerald-700 underline font-medium">
                 Refund Policy
               </Link>{' '}

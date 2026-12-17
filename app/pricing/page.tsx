@@ -401,7 +401,7 @@ function PricingContent() {
                   'Cloud sync (25 invoices, 5 clients, 10 items)',
                   'Logo preview in editor',
                   '3 classic invoice templates',
-                  'Passwordless email & Google login',
+                  'Passwordless email verification login',
                 ].map((f) => (
                   <li key={f} className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />

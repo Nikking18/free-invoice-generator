@@ -143,8 +143,7 @@ export async function POST(req: Request) {
           error: 'server_error',
           message: 'Could not generate the PDF. Please try again.',
         },
-        500,
-        quotaHeaders
+        500
       );
     }
   }
@@ -198,8 +197,7 @@ export async function POST(req: Request) {
           error: 'server_error',
           message: 'Could not generate the PDF. Please try again.',
         },
-        500,
-        quotaHeaders
+        500
       );
     }
   }

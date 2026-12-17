@@ -60,7 +60,7 @@ export default function PrivacyPolicyPage() {
             <p className="text-sm text-slate-700 leading-relaxed">
               This policy explains what happens to your information when you use freeinvoice.live (&quot;we&quot;,
               &quot;us&quot;). In Private Guest Mode, your invoices stay in your browser and PDFs are created ephemerally
-              without being stored. If you optionally sign in with Google or an email magic link, we store your workspace
+              without being stored. If you optionally sign in with a passwordless email verification code, we store your workspace
               data securely so it syncs across devices.
             </p>
           </header>
@@ -125,12 +125,12 @@ export default function PrivacyPolicyPage() {
               <li>Vercel: website hosting, API routes, and PDF generation servers.</li>
               <li>Neon: managed Postgres database storing cloud workspaces for signed-in accounts.</li>
               <li>Cloudflare R2 / Vercel Blob: private storage for sanitized business logo images.</li>
-              <li>Resend: transactional email delivery for passwordless magic sign-in links and team invitations.</li>
+              <li>Clerk: passwordless email authentication and secure session management (served via clerk.freeinvoice.live).</li>
+              <li>Resend: transactional email delivery for direct client invoice emails and team invitations.</li>
               <li>
                 Stripe: payment processing, subscription billing, and customer billing portal for paid plans. We never
                 store your credit card numbers.
               </li>
-              <li>Google: optional OAuth sign-in when you choose &quot;Continue with Google&quot;.</li>
               <li>Upstash: short-lived counters for daily guest download limits (anonymous fingerprints only).</li>
               <li>Cloudflare Turnstile: bot protection for guest PDF exports and sign-in link requests.</li>
               <li>Google Fonts: web fonts loaded with the website.</li>
@@ -143,9 +143,10 @@ export default function PrivacyPolicyPage() {
 
           <Section title="6. Cookies">
             <p>
-              We do not use advertising, analytics, or third-party tracking cookies. In Guest Mode, freeinvoice.live sets
-              zero cookies and uses browser storage only for your local invoice data and preferences (such as language and
-              whether you have seen the privacy notice).
+              We do not use advertising, analytics, or third-party tracking cookies. In Guest Mode, your invoice data
+              stays in browser storage (IndexedDB and LocalStorage), and our authentication provider (Clerk) sets only a
+              strictly necessary signed-out state marker (<code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">__client_uat=0</code>)
+              so the app knows you are browsing as a guest.
             </p>
             <p>
               When you sign in to a cloud account, we set a single strictly necessary authentication session cookie
@@ -158,12 +159,11 @@ export default function PrivacyPolicyPage() {
 
           <Section title="7. Accounts and cloud storage">
             <p>
-              Creating an account is completely optional. When you sign in with Google or an email magic link, we store:
+              Creating an account is completely optional. When you sign in with an email verification code, we store:
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
-                <strong>Account details:</strong> your email address, display name, optional Google profile image URL, and
-                sign-in method.
+                <strong>Account details:</strong> your email address, display name, and sign-in method.
               </li>
               <li>
                 <strong>Workspace data:</strong> your business profile, sanitized logo image (re-encoded on upload to strip

@@ -8,7 +8,7 @@ export function FeedbackWidget() {
     'https://docs.google.com/forms/d/e/1FAIpQLScUP7c8Av1NXwCB5oKcO51P0cdisGfSnpc8kVa6osjpa37jZQ/viewform?usp=header';
 
   return (
-    <div className="no-print fixed bottom-5 right-5 z-40">
+    <div className="no-print hidden sm:block fixed bottom-5 right-5 z-40">
       <a
         href={googleFormUrl}
         target="_blank"

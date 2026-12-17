@@ -2,11 +2,11 @@ import type { NextConfig } from 'next';
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://challenges.cloudflare.com https://js.stripe.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://cdn.protect.clerk.com https://challenges.cloudflare.com https://js.stripe.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://img.clerk.com https://images.clerk.dev https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://*.googleusercontent.com https://api.producthunt.com",
-  "connect-src 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://clerk-telemetry.com https://api.stripe.com https://challenges.cloudflare.com",
+  "connect-src 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://cdn.protect.clerk.com https://clerk-telemetry.com https://api.stripe.com https://challenges.cloudflare.com",
   "frame-src 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://challenges.cloudflare.com https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
@@ -22,10 +22,24 @@ const nextConfig: NextConfig = {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
   // Keep native/Node/WASM server packages out of Next.js webpack bundles
-  serverExternalPackages: ['@react-pdf/renderer', 'sharp', '@electric-sql/pglite'],
-  // Make sure the bundled PDF fonts ship with the serverless function
+  serverExternalPackages: ['@react-pdf/renderer', 'pdfkit', 'sharp', '@electric-sql/pglite'],
+  // Make sure bundled Unicode fonts and pdfkit standard font metrics ship with every PDF-rendering route
   outputFileTracingIncludes: {
-    '/api/pdf': ['./assets/fonts/**/*'],
+    '/api/pdf': [
+      './assets/fonts/**/*',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
+    ],
+    '/i/[token]/pdf': [
+      './assets/fonts/**/*',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
+    ],
+    '/api/v1/invoices/[id]/send-email': [
+      './assets/fonts/**/*',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
+    ],
   },
   experimental: {
     authInterrupts: true,
