@@ -2,11 +2,11 @@ import type { NextConfig } from 'next';
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://cdn.protect.clerk.com https://challenges.cloudflare.com https://js.stripe.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://*.protect.clerk.com https://challenges.cloudflare.com https://js.stripe.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://img.clerk.com https://images.clerk.dev https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://*.googleusercontent.com https://api.producthunt.com",
-  "connect-src 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://cdn.protect.clerk.com https://clerk-telemetry.com https://api.stripe.com https://challenges.cloudflare.com",
+  "connect-src 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://*.protect.clerk.com https://*.client.protect.clerk.com:* https://clerk-telemetry.com https://api.stripe.com https://challenges.cloudflare.com",
   "frame-src 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://challenges.cloudflare.com https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
