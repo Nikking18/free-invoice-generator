@@ -12,7 +12,7 @@ import {
   LogOut,
   Users,
 } from 'lucide-react';
-import { signOut } from '../../../lib/auth-client';
+import { useSignOut } from '../../../lib/auth-client';
 
 interface InviteInfo {
   id: string;
@@ -30,6 +30,7 @@ interface InviteInfo {
 export default function AcceptInvitePage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const signOut = useSignOut();
   const inviteId = params?.id ?? '';
 
   const [invite, setInvite] = useState<InviteInfo | null>(null);

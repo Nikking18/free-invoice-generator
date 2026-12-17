@@ -12,7 +12,27 @@ const TemplateStyleSchema = z.enum(
   ALL_TEMPLATE_STYLES as ['classic', 'minimal', 'compact', 'modern', 'bold']
 );
 const InvoiceLanguageSchema = z.enum(['en', 'es', 'fr', 'de']);
-const InvoiceStatusSchema = z.enum(['Draft', 'Sent', 'Paid', 'Overdue', 'Cancelled']);
+const InvoiceStatusSchema = z.enum(['Draft', 'Sent', 'Viewed', 'Paid', 'Overdue', 'Cancelled']);
+const ACCENT_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const PREFIX_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,14}-?$/;
+
+function isSafePaymentLink(val: string): boolean {
+  if (!val) return true;
+  try {
+    const u = new URL(val);
+    return u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'upi:';
+  } catch {
+    return false;
+  }
+}
+
+const PaymentLinkSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .optional()
+  .default('')
+  .refine(isSafePaymentLink, 'Payment link must be a valid https://, http://, or upi:// URL');
 
 export const ProfileUpdateSchema = z.object({
   name: str(200),
@@ -42,6 +62,20 @@ export const ProfileUpdateSchema = z.object({
   defaultTerms: str(3000),
   defaultTemplateStyle: TemplateStyleSchema.optional().default('classic'),
   defaultInvoiceLanguage: InvoiceLanguageSchema.optional().default('en'),
+  defaultPaymentLink: PaymentLinkSchema,
+  brandAccentColor: z
+    .string()
+    .trim()
+    .regex(ACCENT_COLOR_RE, 'Accent color must be a hex color like #111827')
+    .optional()
+    .default('#111827'),
+  invoiceNumberPrefix: z
+    .string()
+    .trim()
+    .max(16)
+    .optional()
+    .default('INV-')
+    .refine((v) => v === '' || PREFIX_RE.test(v), 'Prefix must use letters, numbers, - or _'),
   clearLogo: z.boolean().optional(),
 });
 
@@ -121,6 +155,7 @@ export const InvoiceWriteSchema = z
     amountPaid: money.optional().default(0),
     notes: str(3000),
     paymentInstructions: str(3000),
+    paymentLink: PaymentLinkSchema,
     terms: str(3000),
   })
   .refine(

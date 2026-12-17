@@ -74,6 +74,7 @@ export function createBlankInvoice(
     amountPaid: 0,
     notes: profile.defaultNotes || '',
     paymentInstructions: '',
+    paymentLink: profile.defaultPaymentLink || '',
     terms: profile.defaultTerms || '',
     ...totals,
     createdAt: now.toISOString(),

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSession, signOut as authSignOut } from '../lib/auth-client';
+import { useSession, useSignOut } from '../lib/auth-client';
 import type { BusinessProfile, Client, Invoice, ReusableItem } from '../lib/types';
 import { DEFAULT_BUSINESS_PROFILE } from '../lib/storage';
 import { createBlankInvoice } from '../lib/invoiceDefaults';
@@ -105,6 +105,7 @@ function uniqueCopyInvoiceNumber(baseNumber: string, existing: Invoice[]): strin
 
 export function useRepository() {
   const { data: session, isPending: isSessionPending } = useSession();
+  const authSignOut = useSignOut();
   const sessionUserId = session?.user?.id ?? null;
   const mode: WorkspaceMode = sessionUserId ? 'cloud' : 'guest';
 
@@ -636,7 +637,7 @@ export function useRepository() {
     setHandoffMessage(null);
     handoffFromGuestRef.current = false;
     await authSignOut();
-  }, []);
+  }, [authSignOut]);
 
   const openMigrationWizard = useCallback(async () => {
     const detected = await detectLocalBrowserData();

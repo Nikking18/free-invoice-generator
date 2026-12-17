@@ -70,6 +70,10 @@ export function serializeProfile(row: ProfileRow | null): BusinessProfile {
       defaultTerms: '',
       defaultTemplateStyle: 'classic',
       defaultInvoiceLanguage: 'en',
+      emailVerified: false,
+      defaultPaymentLink: '',
+      brandAccentColor: '#111827',
+      invoiceNumberPrefix: 'INV-',
     };
   }
 
@@ -77,6 +81,7 @@ export function serializeProfile(row: ProfileRow | null): BusinessProfile {
     name: row.name,
     ownerName: row.ownerName,
     email: row.email,
+    emailVerified: row.emailVerified,
     phone: row.phone,
     website: row.website,
     address: row.address,
@@ -91,6 +96,9 @@ export function serializeProfile(row: ProfileRow | null): BusinessProfile {
     defaultTerms: row.defaultTerms,
     defaultTemplateStyle: (row.defaultTemplateStyle || 'classic') as PdfTemplateStyle,
     defaultInvoiceLanguage: (row.defaultInvoiceLanguage.trim() || 'en') as InvoiceLanguage,
+    defaultPaymentLink: row.defaultPaymentLink || '',
+    brandAccentColor: row.brandAccentColor || '#111827',
+    invoiceNumberPrefix: row.invoiceNumberPrefix || 'INV-',
   };
 }
 
@@ -126,7 +134,7 @@ export function serializeItem(row: ItemRow): ReusableItem {
 export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invoice {
   const currencyCode = row.currencyCode.trim() || 'USD';
   const invoiceLanguage = (row.invoiceLanguage.trim() || 'en') as InvoiceLanguage;
-  const status: InvoiceStatus = row.status === 'Viewed' ? 'Sent' : row.status;
+  const status: InvoiceStatus = row.status as InvoiceStatus;
   const snap = row.clientSnapshot ?? { name: '', address: '' };
 
   const lineItems: LineItem[] = lineRows.map((li) => ({
@@ -173,7 +181,10 @@ export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invo
     amountPaid: fromMinorUnits(row.amountPaidMu, currencyCode),
     notes: row.notes,
     paymentInstructions: row.paymentInstructions,
+    paymentLink: row.paymentLink || '',
     terms: row.terms,
+    sentAt: row.sentAt ? row.sentAt.toISOString() : null,
+    lastViewedAt: row.lastViewedAt ? row.lastViewedAt.toISOString() : null,
     subtotal: fromMinorUnits(row.subtotalMu, currencyCode),
     discountTotal: fromMinorUnits(row.discountTotalMu, currencyCode),
     taxableSubtotal: fromMinorUnits(row.taxableSubtotalMu, currencyCode),
@@ -319,6 +330,7 @@ export function encodeInvoiceWrite(
       balanceDueMu,
       notes: input.notes,
       paymentInstructions: input.paymentInstructions,
+      paymentLink: input.paymentLink ?? '',
       terms: input.terms,
     },
     lineItemValues: normalizedLines.map((li, position) => ({

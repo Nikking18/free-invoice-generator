@@ -598,14 +598,14 @@ export function BusinessSettings({
               />
             </div>
 
-            <div className="sm:col-span-2 md:col-span-4">
+            <div className="sm:col-span-2 md:col-span-2">
               <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
                 Default Payment Terms
               </label>
               <select
                 value={formData.defaultPaymentTerms}
                 onChange={(e) => setFormData({ ...formData, defaultPaymentTerms: e.target.value })}
-                className="w-full sm:w-1/2 rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
               >
                 {PAYMENT_TERMS_OPTIONS.map((term) => (
                   <option key={term.label} value={term.label}>
@@ -613,6 +613,69 @@ export function BusinessSettings({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                Invoice Prefix{' '}
+                {planInfo.effectivePlan === 'guest' || planInfo.effectivePlan === 'free' ? (
+                  <span className="text-[9px] text-amber-700">(Pro)</span>
+                ) : null}
+              </label>
+              <input
+                type="text"
+                maxLength={16}
+                value={formData.invoiceNumberPrefix || 'INV-'}
+                onChange={(e) => setFormData({ ...formData, invoiceNumberPrefix: e.target.value })}
+                placeholder="INV-"
+                className="w-full font-mono rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                Brand Accent Color{' '}
+                {planInfo.effectivePlan === 'guest' || planInfo.effectivePlan === 'free' ? (
+                  <span className="text-[9px] text-amber-700">(Pro)</span>
+                ) : null}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={
+                    formData.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(formData.brandAccentColor)
+                      ? formData.brandAccentColor
+                      : '#111827'
+                  }
+                  onChange={(e) => setFormData({ ...formData, brandAccentColor: e.target.value })}
+                  aria-label="Brand accent color"
+                  className="h-9 w-12 rounded-sm border border-gray-200 bg-white p-0.5 cursor-pointer"
+                />
+                <input
+                  type="text"
+                  maxLength={7}
+                  value={formData.brandAccentColor || '#111827'}
+                  onChange={(e) => setFormData({ ...formData, brandAccentColor: e.target.value })}
+                  placeholder="#111827"
+                  className="flex-1 font-mono rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                />
+              </div>
+            </div>
+
+            <div className="sm:col-span-2 md:col-span-4">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                Default Pay Now Link (Stripe Payment Link, PayPal.me, UPI, etc.)
+              </label>
+              <input
+                type="url"
+                value={formData.defaultPaymentLink || ''}
+                onChange={(e) => setFormData({ ...formData, defaultPaymentLink: e.target.value })}
+                placeholder="https://buy.stripe.com/... or https://paypal.me/yourname"
+                className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+              />
+              <p className="text-[11px] text-gray-500 mt-1">
+                Pre-filled on new invoices and shown as a clickable Pay Now button on hosted invoice pages &amp; PDFs.
+              </p>
             </div>
           </div>
 
