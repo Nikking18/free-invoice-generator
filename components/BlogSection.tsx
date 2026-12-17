@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Clock, ArrowRight, Calendar, Search, BookOpen } from 'lucide-react';
+import { Clock, ArrowRight, Calendar, Search, BookOpen, FileText } from 'lucide-react';
 import { getBlogPosts } from '../lib/blogs';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 
@@ -133,6 +133,38 @@ export function BlogSection() {
           </button>
         </div>
       )}
+
+      {/* Subtle Bottom Conversion Strip */}
+      <section
+        aria-label="Start invoicing with Free Invoice"
+        className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-2xs"
+      >
+        <div className="space-y-1.5 max-w-2xl">
+          <h2 className="font-serif text-2xl font-normal text-slate-900 tracking-tight">
+            Ready to send a cleaner invoice in 60 seconds?
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Draft invoices in Private Guest Mode with zero signup, or explore Free, Pro, and Business plans with custom
+            logo PDFs, Hosted Client Links, WhatsApp/Email delivery, and Accountant Viewer seats.
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
+          >
+            <FileText className="w-4 h-4 shrink-0" />
+            <span>Open Free Invoice Builder</span>
+          </Link>
+          <Link
+            href="/pricing"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs sm:text-sm font-semibold rounded-xl transition-colors"
+          >
+            <span>Compare Pro &amp; Business Plans</span>
+            <ArrowRight className="w-4 h-4 shrink-0 text-emerald-700" />
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

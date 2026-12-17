@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Info,
   Lightbulb,
+  Sparkles,
 } from 'lucide-react';
 import { getBlogPostBySlug, getBlogPosts, POSTS_WITH_UPDATE_NOTE } from '../lib/blogs';
 import { useTranslation } from '../lib/i18n/LanguageContext';
@@ -150,10 +151,10 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
             <p className="text-sm text-slate-200 leading-relaxed">{post.content.conclusion}</p>
           </div>
 
-          {/* Author Signature & CTA */}
-          <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+          {/* Author Signature */}
+          <div className="pt-6 border-t border-slate-200 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#0F172A] text-white font-bold flex items-center justify-center text-sm">
+              <div className="w-10 h-10 rounded-full bg-[#0F172A] text-white font-bold flex items-center justify-center text-sm shrink-0">
                 NK
               </div>
               <div>
@@ -161,20 +162,57 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
                 <p className="text-xs text-slate-500">Creator of Free Invoice Generator</p>
               </div>
             </div>
-
-            <Link
-              href="/"
-              className="px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center gap-2 shadow-xs"
-            >
-              <FileText className="w-4 h-4" />
-              <span>{t('lblCreateInvoice')}</span>
-            </Link>
+            <span className="hidden sm:inline-flex text-[11px] font-mono text-slate-500">
+              Updated {post.date}
+            </span>
           </div>
         </article>
 
+        {/* Conversion-Focused Bottom CTA Card */}
+        <section
+          aria-label="Create an invoice with Free Invoice"
+          className="bg-white border border-emerald-200 rounded-2xl p-6 sm:p-8 shadow-2xs space-y-5"
+        >
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Free Invoice Builder</span>
+            </div>
+            <h2 className="font-serif text-2xl sm:text-3xl font-normal text-slate-900 tracking-tight">
+              Ready to send a cleaner invoice in 60 seconds?
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
+              Start immediately in Private Guest Mode with zero signup, unlock 10 clean watermark-free PDFs/month on a
+              Free Account, or upgrade to Pro &amp; Business for custom logo PDFs, Hosted Client Links with Viewed
+              tracking, Direct Email &amp; WhatsApp delivery, and team seats.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
+            >
+              <FileText className="w-4 h-4 shrink-0" />
+              <span>Open Free Invoice Builder</span>
+            </Link>
+            <Link
+              href="/pricing"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs sm:text-sm font-semibold rounded-xl transition-colors"
+            >
+              <span>Compare Pro &amp; Business Plans</span>
+              <ArrowRight className="w-4 h-4 shrink-0 text-emerald-700" />
+            </Link>
+          </div>
+
+          <p className="text-xs text-slate-500">
+            No credit card required to start · 14-day money-back guarantee on paid plans · 1-click JSON export anytime
+          </p>
+        </section>
+
         {/* Related Articles Section */}
         {relatedPosts.length > 0 && (
-          <div className="space-y-4 pt-4">
+          <div className="space-y-4 pt-2">
             <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-emerald-700" />
               <span>{t('lblRelatedGuides')}</span>
@@ -188,9 +226,12 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
                   className="group bg-white border border-slate-200 hover:border-emerald-600 p-5 rounded-2xl transition-all flex flex-col justify-between shadow-2xs"
                 >
                   <div className="space-y-2">
-                    <span className="inline-block text-[10px] font-semibold px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-full border border-slate-200">
-                      {rel.category}
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-block text-[10px] font-semibold px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-full border border-slate-200">
+                        {rel.category}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-500">{rel.readTime}</span>
+                    </div>
                     <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-emerald-800 line-clamp-2 transition-colors">
                       {rel.title}
                     </h4>

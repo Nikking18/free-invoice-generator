@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Mail } from 'lucide-react';
 import { SiteFooter } from '../../components/SiteFooter';
 
 export const metadata: Metadata = {
   title: 'Refund Policy | Free Invoice Generator',
   description:
-    'Clear 14-day refund policy, cancellation terms, and prorated seat billing details for freeinvoice.live Pro and Business plans.',
+    'Clear 14-day refund policy, cancellation terms, support@freeinvoice.live SLA, and prorated seat billing details for freeinvoice.live Pro and Business plans.',
   alternates: { canonical: 'https://www.freeinvoice.live/refund-policy' },
 };
 
 const LAST_UPDATED = 'December 17, 2026';
+const SUPPORT_EMAIL = 'support@freeinvoice.live';
 const FEEDBACK_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLScUP7c8Av1NXwCB5oKcO51P0cdisGfSnpc8kVa6osjpa37jZQ/viewform?usp=header';
 
@@ -58,19 +59,20 @@ export default function RefundPolicyPage() {
             </h1>
             <p className="text-xs font-mono text-slate-500">Last updated: {LAST_UPDATED}</p>
             <p className="text-sm text-slate-700 leading-relaxed">
-              We want you to feel confident upgrading to Pro or Business on freeinvoice.live. If a paid plan isn&apos;t
-              the right fit, our refund and cancellation terms are straightforward and transparent.
+              We want you to feel confident upgrading to Pro or Business on Free Invoice (
+              <strong>freeinvoice.live</strong>). If a paid plan isn&apos;t the right fit, our refund and cancellation
+              terms are straightforward and transparent.
             </p>
           </header>
 
           <Section title="1. 14-day money-back guarantee">
             <p>
-              All first-time Pro and Business subscriptions (monthly or annual) are eligible for a{' '}
+              All first-time Pro ($10/mo or $96/yr) and Business ($19.99/mo or $192/yr) subscriptions are eligible for a{' '}
               <strong>full refund within 14 calendar days</strong> of your initial charge — no hoops to jump through.
             </p>
           </Section>
 
-          <Section title="2. Renewals & mid-cycle cancellations">
+          <Section title="2. Renewals &amp; mid-cycle cancellations">
             <p>
               You can cancel your subscription at any time in one click from{' '}
               <Link href="/settings/billing" className="text-emerald-700 underline font-medium">
@@ -80,16 +82,22 @@ export default function RefundPolicyPage() {
               of your current paid period.
             </p>
             <p>
-              If an annual renewal charged accidentally and you have not used paid features since renewal, reach out
+              If an annual renewal charged accidentally and you have not used paid features since renewal, email{' '}
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=Annual%20Renewal%20Refund%20Request`}
+                className="text-emerald-700 underline font-medium"
+              >
+                {SUPPORT_EMAIL}
+              </a>{' '}
               within 7 days of the renewal date and we will gladly refund the charge.
             </p>
           </Section>
 
           <Section title="3. Business team seat adjustments">
             <p>
-              When you add or reduce extra seats on a Business workspace, Stripe automatically calculates a fair
-              proration for the remaining days in your billing period. Credits from seat reductions are applied
-              automatically toward your next invoice.
+              Business subscriptions include 3 team seats in the base plan. When you add or reduce extra seats ($4.99/mo
+              or $48/yr per seat), Stripe automatically calculates a fair proration for the remaining days in your billing
+              period. Credits from seat reductions are applied automatically toward your next invoice.
             </p>
           </Section>
 
@@ -102,17 +110,53 @@ export default function RefundPolicyPage() {
 
           <Section title="5. How to request a refund">
             <p>
-              Submit your workspace email address and invoice or receipt date through our{' '}
+              Email{' '}
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=Refund%20Request`}
+                className="text-emerald-700 underline font-semibold"
+              >
+                {SUPPORT_EMAIL}
+              </a>{' '}
+              with your account email and invoice/receipt ID — refunds are approved within{' '}
+              <strong>1–2 business days</strong> and return to your original payment method in{' '}
+              <strong>5–10 business days via Stripe</strong>.
+            </p>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-900">
+                  Direct Billing &amp; Refund Support
+                </p>
+                <p className="text-sm font-semibold text-slate-900">
+                  <a
+                    href={`mailto:${SUPPORT_EMAIL}?subject=Refund%20Request`}
+                    className="text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+                  >
+                    {SUPPORT_EMAIL}
+                  </a>
+                </p>
+                <p className="text-xs text-slate-600">
+                  Include your account email &amp; Stripe receipt/invoice ID · Approved in 1–2 business days
+                </p>
+              </div>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=Refund%20Request`}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors shrink-0"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Request Refund</span>
+              </a>
+            </div>
+            <p className="text-xs text-slate-500">
+              Want to share general product ideas or feature feedback instead? Use our optional{' '}
               <a
                 href={FEEDBACK_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-emerald-700 underline font-medium"
+                className="text-slate-700 underline font-medium hover:text-slate-900"
               >
-                support &amp; refund request form
+                Product Feedback Form
               </a>
-              . Approved refunds are processed back to your original payment method via Stripe within 5–10 business days
-              depending on your bank.
+              .
             </p>
           </Section>
         </article>

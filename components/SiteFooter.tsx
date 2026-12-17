@@ -2,8 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, Github, Linkedin, Twitter, Lock } from 'lucide-react';
+import { ShieldCheck, Github, Linkedin, Twitter, Lock, Mail } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
+
+const SUPPORT_EMAIL = 'support@freeinvoice.live';
 
 export interface SiteFooterProps {
   onShowPrivacy?: () => void;
@@ -115,9 +117,9 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
             </ul>
           </div>
 
-          {/* Legal & Creator Column */}
+          {/* Legal & Support Column */}
           <div className="lg:col-span-3 space-y-3">
-            <h2 className="text-xs font-semibold text-slate-900">Legal &amp; Creator</h2>
+            <h2 className="text-xs font-semibold text-slate-900">Legal &amp; Support</h2>
             <ul className="space-y-2 text-xs text-slate-600">
               <li>
                 <Link href="/privacy" className="hover:text-slate-900 transition-colors">
@@ -133,6 +135,15 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
                 <Link href="/refund-policy" className="hover:text-slate-900 transition-colors">
                   Refund Policy
                 </Link>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="inline-flex items-center gap-1.5 font-medium text-emerald-700 hover:text-emerald-900 transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 shrink-0" />
+                  <span>{SUPPORT_EMAIL}</span>
+                </a>
               </li>
             </ul>
 
@@ -173,15 +184,32 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
           </div>
         </div>
 
-        {/* Bottom Copyright & Security Bar */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        {/* Understated Trust & Support Bar */}
+        <div className="py-4 border-b border-slate-100 flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-2 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
+            <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+            <span>Stripe-secured billing</span>
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <span>Clerk authentication</span>
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <span>JSON data portability</span>
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <a
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="font-medium text-emerald-700 hover:text-emerald-900 hover:underline underline-offset-2 transition-colors"
+            >
+              {SUPPORT_EMAIL}
+            </a>
+          </div>
+          <span className="text-[11px] text-slate-500">1–2 business day support response</span>
+        </div>
+
+        {/* Bottom Copyright Bar */}
+        <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <p>
             © {new Date().getFullYear()} {t('footerCopyrightNotice')}
           </p>
-          <p className="inline-flex items-center gap-1.5 text-slate-600">
-            <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-            <span>Zero tracking cookies · TLS encrypted · Stripe checkout</span>
-          </p>
+          <p className="text-slate-500">Zero tracking cookies · TLS encrypted</p>
         </div>
       </div>
     </footer>
