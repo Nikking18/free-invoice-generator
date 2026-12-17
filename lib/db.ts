@@ -1,4 +1,5 @@
 import { Client, ReusableItem, Invoice } from './types';
+import { localToday } from './calculations';
 
 const DB_NAME = 'FreeInvoiceGeneratorDB';
 const DB_VERSION = 1;
@@ -356,19 +357,17 @@ export async function generateNextInvoiceNumber(): Promise<string> {
   return `INV-${String(nextNum).padStart(4, '0')}`;
 }
 
-/* Helper to auto-update Sent invoices past their due date to Overdue */
+/* Helper to auto-update Sent invoices past their due date to Overdue (Drafts are never touched) */
 export async function checkAndUpdateOverdueInvoices(): Promise<void> {
   try {
     const invoices = await getAllInvoices();
-    const today = new Date().toISOString().split('T')[0];
-    let updated = false;
+    const today = localToday();
 
     for (const inv of invoices) {
-      if ((inv.status === 'Sent' || inv.status === 'Draft') && inv.dueDate && inv.dueDate < today && inv.balanceDue > 0) {
+      if (inv.status === 'Sent' && inv.dueDate && inv.dueDate < today && inv.balanceDue > 0) {
         inv.status = 'Overdue';
         inv.updatedAt = new Date().toISOString();
         await saveInvoice(inv);
-        updated = true;
       }
     }
   } catch (err) {

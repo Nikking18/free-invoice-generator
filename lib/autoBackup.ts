@@ -1,11 +1,18 @@
 import { AutoBackupConfig, AutoBackupInterval, BackupData, AutoBackupSnapshot } from './types';
 
 const AUTO_BACKUP_KEY = 'fig_auto_backup_config';
-const SNAPSHOTS_KEY = 'fig_auto_backup_snapshots';
+const LEGACY_SNAPSHOTS_KEY = 'fig_auto_backup_snapshots';
 const DB_NAME = 'fig_autobackup_db';
-const STORE_NAME = 'handles';
+const DB_VERSION = 2;
+const HANDLE_STORE = 'handles';
+const SNAPSHOT_STORE = 'snapshots';
 const HANDLE_KEY = 'backup_dir_handle';
 const MAX_SNAPSHOTS = 10;
+
+/** Fired on window whenever a backup runs, so any open Backup tab can refresh its status. */
+export const AUTO_BACKUP_EVENT = 'fig-auto-backup-updated';
+
+export const BACKUP_SCHEMA_VERSION = '1.1.0';
 
 export const DEFAULT_AUTO_BACKUP_CONFIG: AutoBackupConfig = {
   enabled: false,
@@ -60,20 +67,80 @@ export function saveStoredAutoBackupConfig(config: AutoBackupConfig): void {
   }
 }
 
-/* ================= SNAPSHOT HISTORY HELPERS ================= */
+export function notifyAutoBackupUpdated(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(AUTO_BACKUP_EVENT));
+}
 
-export function getAutoBackupSnapshots(): AutoBackupSnapshot[] {
+/* ================= INDEXEDDB (folder handle + snapshot history) ================= */
+
+function openIdb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined' || !window.indexedDB) {
+      return reject(new Error('IndexedDB not supported'));
+    }
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(HANDLE_STORE)) {
+        db.createObjectStore(HANDLE_STORE);
+      }
+      if (!db.objectStoreNames.contains(SNAPSHOT_STORE)) {
+        db.createObjectStore(SNAPSHOT_STORE, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function idbRequest<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/** One-time move of old snapshots out of localStorage (which overflows at ~5 MB with logos). */
+async function migrateLegacySnapshots(db: IDBDatabase): Promise<void> {
+  let legacy: AutoBackupSnapshot[] = [];
+  try {
+    const raw = localStorage.getItem(LEGACY_SNAPSHOTS_KEY);
+    if (!raw) return;
+    legacy = JSON.parse(raw);
+  } catch {
+    /* ignore corrupt legacy data */
+  }
+  if (Array.isArray(legacy) && legacy.length > 0) {
+    const tx = db.transaction(SNAPSHOT_STORE, 'readwrite');
+    const store = tx.objectStore(SNAPSHOT_STORE);
+    for (const snap of legacy) store.put(snap);
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  try {
+    localStorage.removeItem(LEGACY_SNAPSHOTS_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function getAutoBackupSnapshots(): Promise<AutoBackupSnapshot[]> {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(SNAPSHOTS_KEY);
-    if (!raw) return [];
-    return JSON.parse(raw);
-  } catch {
+    const db = await openIdb();
+    await migrateLegacySnapshots(db);
+    const all = await idbRequest(db.transaction(SNAPSHOT_STORE, 'readonly').objectStore(SNAPSHOT_STORE).getAll());
+    return (all as AutoBackupSnapshot[]).sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  } catch (err) {
+    console.warn('Could not read backup snapshots:', err);
     return [];
   }
 }
 
-export function saveAutoBackupSnapshot(data: BackupData): AutoBackupSnapshot {
+export async function saveAutoBackupSnapshot(data: BackupData): Promise<AutoBackupSnapshot> {
   const timestamp = new Date().toISOString();
   const timestampStr = timestamp.replace(/[:.]/g, '-').slice(0, 19);
   const snapshot: AutoBackupSnapshot = {
@@ -88,58 +155,38 @@ export function saveAutoBackupSnapshot(data: BackupData): AutoBackupSnapshot {
 
   if (typeof window !== 'undefined') {
     try {
-      const existing = getAutoBackupSnapshots();
-      const updated = [snapshot, ...existing].slice(0, MAX_SNAPSHOTS);
-      localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(updated));
+      const db = await openIdb();
+      await idbRequest(db.transaction(SNAPSHOT_STORE, 'readwrite').objectStore(SNAPSHOT_STORE).put(snapshot));
+      // Keep only the newest MAX_SNAPSHOTS
+      const all = await getAutoBackupSnapshots();
+      const stale = all.slice(MAX_SNAPSHOTS);
+      if (stale.length > 0) {
+        const tx = db.transaction(SNAPSHOT_STORE, 'readwrite');
+        for (const s of stale) tx.objectStore(SNAPSHOT_STORE).delete(s.id);
+      }
     } catch (err) {
-      console.warn('Failed saving backup snapshot to storage:', err);
+      console.warn('Failed saving backup snapshot:', err);
     }
   }
 
   return snapshot;
 }
 
-export function deleteAutoBackupSnapshot(id: string): AutoBackupSnapshot[] {
+export async function deleteAutoBackupSnapshot(id: string): Promise<AutoBackupSnapshot[]> {
   if (typeof window === 'undefined') return [];
   try {
-    const existing = getAutoBackupSnapshots();
-    const updated = existing.filter((s) => s.id !== id);
-    localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(updated));
-    return updated;
+    const db = await openIdb();
+    await idbRequest(db.transaction(SNAPSHOT_STORE, 'readwrite').objectStore(SNAPSHOT_STORE).delete(id));
   } catch (err) {
     console.error('Failed to delete backup snapshot:', err);
-    return getAutoBackupSnapshots();
   }
-}
-
-// IndexedDB Helper to persist FileSystemDirectoryHandle across reloads
-function openIdb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    if (typeof window === 'undefined' || !window.indexedDB) {
-      return reject(new Error('IndexedDB not supported'));
-    }
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
+  return getAutoBackupSnapshots();
 }
 
 export async function saveDirectoryHandle(handle: FileSystemDirectoryHandle): Promise<void> {
   try {
     const db = await openIdb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.put(handle, HANDLE_KEY);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
-    });
+    await idbRequest(db.transaction(HANDLE_STORE, 'readwrite').objectStore(HANDLE_STORE).put(handle, HANDLE_KEY));
   } catch (err) {
     console.warn('Could not save folder handle to IndexedDB:', err);
   }
@@ -148,13 +195,8 @@ export async function saveDirectoryHandle(handle: FileSystemDirectoryHandle): Pr
 export async function getDirectoryHandle(): Promise<FileSystemDirectoryHandle | null> {
   try {
     const db = await openIdb();
-    return await new Promise<FileSystemDirectoryHandle | null>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.get(HANDLE_KEY);
-      req.onsuccess = () => resolve((req.result as FileSystemDirectoryHandle) || null);
-      req.onerror = () => reject(req.error);
-    });
+    const result = await idbRequest(db.transaction(HANDLE_STORE, 'readonly').objectStore(HANDLE_STORE).get(HANDLE_KEY));
+    return (result as FileSystemDirectoryHandle) || null;
   } catch (err) {
     console.warn('Could not retrieve folder handle from IndexedDB:', err);
     return null;
@@ -187,12 +229,12 @@ export async function executeBackupSave(
   folderHandle?: FileSystemDirectoryHandle | null,
   isUserInitiated: boolean = false
 ): Promise<{ success: boolean; mode: 'file-system' | 'download' | 'snapshot'; fileName: string; snapshot?: AutoBackupSnapshot }> {
-  // Always create an automatic local snapshot first (100% prompt-free)
-  const snapshot = saveAutoBackupSnapshot(backupData);
+  // Always create a local snapshot first (prompt-free)
+  const snapshot = await saveAutoBackupSnapshot(backupData);
   const fileName = snapshot.fileName;
   const jsonContent = JSON.stringify(backupData, null, 2);
 
-  // 1. Attempt direct silent File System Access API write if folderHandle is available
+  // 1. Silent File System Access API write if a folder is connected and permission is granted
   if (folderHandle) {
     try {
       const perm = await checkFolderPermission(folderHandle, isUserInitiated);
@@ -209,7 +251,7 @@ export async function executeBackupSave(
     }
   }
 
-  // 2. If no folder handle connected AND user explicitly clicked "Run Auto Backup Now", trigger browser download
+  // 2. User clicked "Run Auto Backup Now" without a folder: trigger a browser download
   if (isUserInitiated && !folderHandle) {
     const blob = new Blob([jsonContent], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -223,6 +265,24 @@ export async function executeBackupSave(
     return { success: true, mode: 'download', fileName, snapshot };
   }
 
-  // 3. For background timer runs or when folder handle is set, return snapshot mode silently with ZERO popups or save prompts!
+  // 3. Background runs: snapshot only, zero prompts
   return { success: true, mode: 'snapshot', fileName, snapshot };
+}
+
+/** Record that a backup just ran and schedule the next one. */
+export function markBackupCompleted(config: AutoBackupConfig, at: number = Date.now()): AutoBackupConfig {
+  const updated: AutoBackupConfig = {
+    ...config,
+    lastBackupTime: new Date(at).toISOString(),
+    nextBackupTime: calculateNextBackupTime(config.interval, at),
+  };
+  saveStoredAutoBackupConfig(updated);
+  notifyAutoBackupUpdated();
+  return updated;
+}
+
+export function isBackupDue(config: AutoBackupConfig, now: number = Date.now()): boolean {
+  if (!config.enabled || config.interval === 'off') return false;
+  const next = config.nextBackupTime ? new Date(config.nextBackupTime).getTime() : 0;
+  return !next || now >= next;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { ShieldCheck, HardDrive, AlertTriangle, X, Lock } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 
@@ -80,7 +81,14 @@ export function PrivacyModal({ isOpen, onClose }: PrivacyModalProps) {
           </div>
         </div>
 
-        <div className="flex justify-end pt-2 border-t border-gray-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-100">
+          <Link
+            href="/privacy"
+            onClick={onClose}
+            className="text-xs font-semibold text-gray-700 hover:text-black underline underline-offset-2"
+          >
+            Read the full privacy policy
+          </Link>
           <button
             onClick={onClose}
             className="w-full sm:w-auto px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs transition-colors cursor-pointer"
@@ -91,8 +99,4 @@ export function PrivacyModal({ isOpen, onClose }: PrivacyModalProps) {
       </div>
     </div>
   );
-}
-
-export function PrivacyBanner() {
-  return null;
 }

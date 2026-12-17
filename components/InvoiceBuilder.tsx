@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Invoice, 
   Client, 
@@ -11,14 +11,20 @@ import {
   PdfTemplateStyle,
   InvoiceLanguage,
   UNIT_TYPES,
-  PAYMENT_TERMS_OPTIONS
+  PAYMENT_TERMS_OPTIONS,
+  CURRENCIES,
+  ALL_TEMPLATE_STYLES
 } from '../lib/types';
 import { InvoicePreview } from './InvoicePreview';
-import { InvoiceTemplateRenderer } from './InvoiceTemplateRenderer';
-import { calculateInvoiceTotals, calculateLineItemTotal, formatCurrency } from '../lib/calculations';
+import { calculateInvoiceTotals, calculateLineItemTotal, formatCurrency, getInvoiceCurrency } from '../lib/calculations';
+import { computeDueDate } from '../lib/invoiceDefaults';
+import { isProTemplate } from '../lib/entitlements';
+import { downloadInvoicePdf, PdfDownloadError } from '../lib/pdfClient';
 import { saveClient } from '../lib/db';
 import { getSanitizedClientName } from '../lib/utils';
 import { useTranslation } from '../lib/i18n/LanguageContext';
+import { GuestQuotaNotice, useGuestQuota } from './QuotaBanner';
+import { useTurnstile } from './TurnstileWidget';
 import { 
   Plus, 
   Trash2, 
@@ -58,10 +64,13 @@ export function InvoiceBuilder({
   const { t } = useTranslation();
 
   const [invoice, setInvoice] = useState<Invoice>(() => {
+    const cur = getInvoiceCurrency(initialInvoice, businessProfile);
     return {
       ...initialInvoice,
       templateStyle: initialInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic',
       invoiceLanguage: initialInvoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en',
+      currencyCode: cur.code,
+      currencySymbol: cur.symbol,
     };
   });
   const [prevInitialInvoice, setPrevInitialInvoice] = useState<Invoice>(initialInvoice);
@@ -74,16 +83,25 @@ export function InvoiceBuilder({
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
-  const currencySymbol = businessProfile.defaultCurrencySymbol || '$';
-  const currencyCode = businessProfile.defaultCurrency || 'USD';
+  const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
+  const guestQuota = useGuestQuota();
+  const turnstile = useTurnstile();
+
+  // Report every edit upward so switching tabs or refreshing never loses unsaved work
+  useEffect(() => {
+    onChangeInvoice?.(invoice);
+  }, [invoice, onChangeInvoice]);
 
   // Adjust state when initialInvoice prop changes
   if (prevInitialInvoice !== initialInvoice) {
+    const cur = getInvoiceCurrency(initialInvoice, businessProfile);
     setPrevInitialInvoice(initialInvoice);
     setInvoice({
       ...initialInvoice,
       templateStyle: initialInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic',
       invoiceLanguage: initialInvoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en',
+      currencyCode: cur.code,
+      currencySymbol: cur.symbol,
     });
     setSelectedClientId(initialInvoice.clientId || '');
   }
@@ -111,33 +129,27 @@ export function InvoiceBuilder({
 
   // Handle style change
   const handleStyleChange = (style: PdfTemplateStyle) => {
-    const updated = { ...invoice, templateStyle: style };
-    setInvoice(updated);
-    if (onChangeInvoice) onChangeInvoice(updated);
+    setInvoice((prev) => ({ ...prev, templateStyle: style }));
   };
 
   // Handle invoice output language change
   const handleInvoiceLanguageChange = (lang: InvoiceLanguage) => {
-    const updated = { ...invoice, invoiceLanguage: lang };
-    setInvoice(updated);
-    if (onChangeInvoice) onChangeInvoice(updated);
+    setInvoice((prev) => ({ ...prev, invoiceLanguage: lang }));
+  };
+
+  // Per-invoice currency (snapshotted on the invoice so changing Settings never alters past invoices)
+  const handleCurrencyChange = (code: string) => {
+    const curr = CURRENCIES.find((c) => c.code === code);
+    setInvoice((prev) => ({ ...prev, currencyCode: code, currencySymbol: curr?.symbol || prev.currencySymbol }));
   };
 
   // Recalculate due date if payment terms change
   const handlePaymentTermsChange = (terms: string) => {
     const termObj = PAYMENT_TERMS_OPTIONS.find(t => t.label === terms);
-    let newDueDate = invoice.dueDate;
-
-    if (termObj && termObj.days >= 0) {
-      const baseDate = new Date(invoice.date || new Date().toISOString().split('T')[0]);
-      baseDate.setDate(baseDate.getDate() + termObj.days);
-      newDueDate = baseDate.toISOString().split('T')[0];
-    }
-
     setInvoice(prev => ({
       ...prev,
       paymentTerms: terms,
-      dueDate: newDueDate,
+      dueDate: termObj && termObj.days >= 0 ? computeDueDate(prev.date, terms) : prev.dueDate,
     }));
   };
 
@@ -298,6 +310,7 @@ export function InvoiceBuilder({
     setNotification(null);
 
     try {
+      let linkedClientId = invoice.clientId;
       if (saveManualClient && !selectedClientId && invoice.clientName.trim()) {
         const newClient: Client = {
           id: `client-${Date.now()}`,
@@ -313,10 +326,15 @@ export function InvoiceBuilder({
         await saveClient(newClient);
         onRefreshClients();
         setSaveManualClient(false);
+        setSelectedClientId(newClient.id);
+        linkedClientId = newClient.id;
       }
 
       const updatedInvoice: Invoice = {
         ...invoice,
+        clientId: linkedClientId,
+        currencyCode,
+        currencySymbol,
         subtotal: computedTotals.subtotal,
         discountTotal: computedTotals.discountTotal,
         taxableSubtotal: computedTotals.taxableSubtotal,
@@ -408,7 +426,7 @@ export function InvoiceBuilder({
     }
   };
 
-  // Direct PDF Download without popup (uses active templateStyle)
+  // Server-side PDF download (watermark, logo and daily limits are enforced on the server)
   const handleDirectPdfExport = async () => {
     if (!validateInvoice()) {
       setNotification({ type: 'error', message: 'Please fix validation errors before downloading PDF.' });
@@ -419,15 +437,24 @@ export function InvoiceBuilder({
     setNotification(null);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      // Dynamic import of pdf engine for performance
-      const { downloadInvoiceAsPDF } = await import('../lib/pdf');
-      await downloadInvoiceAsPDF('printable-invoice-export', `Invoice_${invoice.invoiceNumber || 'Draft'}`);
+      const token = await turnstile.getToken();
+      const result = await downloadInvoicePdf({
+        invoice: { ...invoice, ...computedTotals, currencyCode, currencySymbol },
+        profile: businessProfile,
+        turnstileToken: token,
+      });
+      guestQuota.update(result.quota);
       setNotification({ type: 'success', message: t('msgPdfSuccess') });
     } catch (err) {
-      console.error('PDF export failed:', err);
-      setNotification({ type: 'error', message: 'Failed to export PDF. Please check your document and try again.' });
+      if (err instanceof PdfDownloadError) {
+        if (err.quota) guestQuota.update(err.quota);
+        setNotification({ type: 'error', message: err.userMessage });
+      } else {
+        console.error('PDF export failed:', err);
+        setNotification({ type: 'error', message: 'Failed to export PDF. Please check your connection and try again.' });
+      }
     } finally {
+      turnstile.reset();
       setIsDownloadingPdf(false);
     }
   };
@@ -494,9 +521,13 @@ export function InvoiceBuilder({
         </div>
       </div>
 
+      {/* Guest daily PDF allowance */}
+      <GuestQuotaNotice quota={guestQuota.quota} />
+
       {/* Notifications & Validation Alerts */}
       {notification && (
         <div
+          role="status"
           className={`no-print p-3 rounded-sm border text-xs flex items-center justify-between ${
             notification.type === 'success'
               ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
@@ -504,7 +535,11 @@ export function InvoiceBuilder({
           }`}
         >
           <div className="flex items-center space-x-2">
-            <CheckCircle className="w-4 h-4 shrink-0" />
+            {notification.type === 'success' ? (
+              <CheckCircle className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
             <span>{notification.message}</span>
           </div>
           <button onClick={() => setNotification(null)} className="text-gray-400 hover:text-gray-600">
@@ -709,7 +744,17 @@ export function InvoiceBuilder({
                 <input
                   type="date"
                   value={invoice.date}
-                  onChange={(e) => setInvoice({ ...invoice, date: e.target.value })}
+                  onChange={(e) => {
+                    const date = e.target.value;
+                    setInvoice((prev) => {
+                      const term = PAYMENT_TERMS_OPTIONS.find((t) => t.label === prev.paymentTerms);
+                      return {
+                        ...prev,
+                        date,
+                        dueDate: term && term.days >= 0 && date ? computeDueDate(date, prev.paymentTerms) : prev.dueDate,
+                      };
+                    });
+                  }}
                   aria-label={t('lblInvoiceDate')}
                   className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
                 />
@@ -744,6 +789,25 @@ export function InvoiceBuilder({
                   aria-label={t('lblDueDate')}
                   className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
                 />
+              </div>
+
+              {/* Per-invoice currency */}
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                  Currency
+                </label>
+                <select
+                  value={currencyCode}
+                  onChange={(e) => handleCurrencyChange(e.target.value)}
+                  aria-label="Invoice currency"
+                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 font-medium focus:outline-none focus:border-gray-900"
+                >
+                  {CURRENCIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Invoice Output Language Selector */}
@@ -1142,63 +1206,55 @@ export function InvoiceBuilder({
                 <span className="font-bold uppercase text-[11px] text-gray-700">{t('lblTemplateStyle')}:</span>
               </div>
 
-              {/* Classic / Minimal / Compact Options */}
+              {/* All 5 templates (Modern & Bold are Pro) */}
               <div className="inline-flex rounded-sm border border-gray-200 p-0.5 bg-gray-50 w-full sm:w-auto overflow-x-auto">
-                {(['classic', 'minimal', 'compact'] as PdfTemplateStyle[]).map((style) => {
+                {ALL_TEMPLATE_STYLES.map((style) => {
                   const isActive = (invoice.templateStyle || 'classic') === style;
+                  const pro = isProTemplate(style);
                   return (
                     <button
                       key={style}
                       type="button"
                       onClick={() => handleStyleChange(style)}
-                      className={`flex-1 sm:flex-none px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-xs transition-all whitespace-nowrap ${
+                      className={`flex-1 sm:flex-none inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-xs transition-all whitespace-nowrap ${
                         isActive
                           ? 'bg-gray-900 text-white shadow-xs'
                           : 'text-gray-600 hover:text-gray-900'
                       }`}
                     >
-                      {style === 'classic' ? (
-                        <>
-                          Classic <span className="hidden sm:inline">(Default)</span>
-                        </>
-                      ) : style === 'minimal' ? (
-                        'Minimal'
-                      ) : (
-                        'Compact'
+                      <span className="capitalize">{style}</span>
+                      {pro && (
+                        <span
+                          className={`px-1 rounded-xs text-[8px] leading-tight border ${
+                            isActive ? 'border-white/60 text-white' : 'border-amber-300 bg-amber-50 text-amber-800'
+                          }`}
+                        >
+                          PRO
+                        </span>
                       )}
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            {(isProTemplate(invoice.templateStyle || 'classic') || businessProfile.logoBase64) && (
+              <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-sm px-2.5 py-1.5">
+                {isProTemplate(invoice.templateStyle || 'classic')
+                  ? 'Modern & Bold are Pro templates. Preview them here; downloads use Classic until Pro plans launch.'
+                  : 'Your logo shows in this preview. Exported PDFs include your logo on the Pro plan (coming soon).'}
+              </p>
+            )}
           </div>
 
-          {/* Sticky Live Preview Container */}
+          {/* Sticky Live Preview Container (guest preview shows the same watermark the PDF will have) */}
           <div className="sticky top-20">
-            <InvoicePreview invoice={invoice} businessProfile={businessProfile} />
+            <InvoicePreview invoice={invoice} businessProfile={businessProfile} watermark />
           </div>
         </div>
       </div>
 
-      {/* Offscreen element for PDF rendering - Only render when exporting PDF for maximum typing performance */}
-      {isDownloadingPdf && (
-        <div
-          style={{
-            position: 'absolute',
-            left: '-9999px',
-            top: '-9999px',
-            width: '800px',
-            pointerEvents: 'none',
-          }}
-        >
-          <InvoiceTemplateRenderer
-            id="printable-invoice-export"
-            invoice={invoice}
-            businessProfile={businessProfile}
-            templateStyle={invoice.templateStyle || 'classic'}
-          />
-        </div>
-      )}
+      {turnstile.widget}
     </div>
   );
 }

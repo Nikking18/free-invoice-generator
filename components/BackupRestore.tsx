@@ -12,7 +12,10 @@ import {
   saveDirectoryHandle,
   checkFolderPermission,
   getAutoBackupSnapshots,
-  deleteAutoBackupSnapshot
+  deleteAutoBackupSnapshot,
+  markBackupCompleted,
+  AUTO_BACKUP_EVENT,
+  BACKUP_SCHEMA_VERSION
 } from '../lib/autoBackup';
 import { 
   Download, 
@@ -61,7 +64,9 @@ export function BackupRestore({
   // Auto Backup State
   const [autoConfig, setAutoConfig] = useState<AutoBackupConfig>(() => getStoredAutoBackupConfig());
   const [dirHandle, setDirHandle] = useState<FileSystemDirectoryHandle | null>(null);
-  const [supportsDirectoryPicker, setSupportsDirectoryPicker] = useState<boolean>(false);
+  const [supportsDirectoryPicker] = useState<boolean>(
+    () => typeof window !== 'undefined' && 'showDirectoryPicker' in window
+  );
   const [permissionState, setPermissionState] = useState<PermissionState>('prompt');
   const [snapshots, setSnapshots] = useState<AutoBackupSnapshot[]>([]);
 
@@ -69,7 +74,7 @@ export function BackupRestore({
 
   // Refresh snapshots list
   const refreshSnapshots = useCallback(() => {
-    setSnapshots(getAutoBackupSnapshots());
+    void getAutoBackupSnapshots().then(setSnapshots);
   }, []);
 
   // Check folder permission status
@@ -86,7 +91,6 @@ export function BackupRestore({
   useEffect(() => {
     refreshSnapshots();
     if (typeof window !== 'undefined') {
-      setSupportsDirectoryPicker('showDirectoryPicker' in window);
       getDirectoryHandle().then((handle) => {
         if (handle) {
           setDirHandle(handle);
@@ -95,6 +99,16 @@ export function BackupRestore({
       }).catch((err) => console.warn('Directory handle load error:', err));
     }
   }, [refreshPermissionState, refreshSnapshots]);
+
+  // Background backups run from the page-level scheduler; refresh status when one completes
+  useEffect(() => {
+    const onUpdated = () => {
+      setAutoConfig(getStoredAutoBackupConfig());
+      refreshSnapshots();
+    };
+    window.addEventListener(AUTO_BACKUP_EVENT, onUpdated);
+    return () => window.removeEventListener(AUTO_BACKUP_EVENT, onUpdated);
+  }, [refreshSnapshots]);
 
   // Save config wrapper
   const updateAutoConfig = (newConfig: AutoBackupConfig) => {
@@ -105,7 +119,7 @@ export function BackupRestore({
   // Helper to generate full backup object
   const createBackupDataObject = useCallback((): BackupData => {
     return {
-      version: '1.0.0',
+      version: BACKUP_SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       businessProfile,
       clients,
@@ -114,21 +128,13 @@ export function BackupRestore({
     };
   }, [businessProfile, clients, items, invoices]);
 
-  // Execute backup (user initiated vs background timer)
-  const runAutoBackup = useCallback(async (isUserInitiated: boolean) => {
+  // Execute a backup on demand ("Run Auto Backup Now")
+  const runAutoBackup = useCallback(async () => {
     const backupData = createBackupDataObject();
-    const result = await executeBackupSave(backupData, dirHandle, isUserInitiated);
+    const result = await executeBackupSave(backupData, dirHandle, true);
 
-    const nowISO = new Date().toISOString();
-    const nextISO = calculateNextBackupTime(autoConfig.interval, Date.now());
-
-    const updated: AutoBackupConfig = {
-      ...autoConfig,
-      lastBackupTime: nowISO,
-      nextBackupTime: nextISO,
-    };
-
-    updateAutoConfig(updated);
+    const updated = markBackupCompleted(getStoredAutoBackupConfig());
+    setAutoConfig(updated);
     refreshSnapshots();
 
     if (dirHandle) {
@@ -148,24 +154,7 @@ export function BackupRestore({
       type: 'success',
       message: `${t('msgAutoBackupSuccess')} (${result.fileName} • ${modeMessage})`,
     });
-  }, [autoConfig, createBackupDataObject, dirHandle, refreshPermissionState, refreshSnapshots, t]);
-
-  // Periodic Timer effect to run auto backup when due
-  useEffect(() => {
-    if (!autoConfig.enabled || autoConfig.interval === 'off') return;
-
-    const intervalId = setInterval(() => {
-      const now = Date.now();
-      const nextTime = autoConfig.nextBackupTime ? new Date(autoConfig.nextBackupTime).getTime() : 0;
-      
-      if (!nextTime || now >= nextTime) {
-        // Background timer trigger -> isUserInitiated = false (Runs 100% silently with ZERO prompts!)
-        void runAutoBackup(false);
-      }
-    }, 15000); // Check every 15 seconds
-
-    return () => clearInterval(intervalId);
-  }, [autoConfig, runAutoBackup]);
+  }, [autoConfig.folderName, createBackupDataObject, dirHandle, refreshPermissionState, refreshSnapshots, t]);
 
   // Toggle Auto Backup
   const handleToggleAutoBackup = (enabled: boolean) => {
@@ -266,8 +255,7 @@ export function BackupRestore({
 
   // Delete snapshot
   const handleDeleteSnapshot = (id: string) => {
-    const updated = deleteAutoBackupSnapshot(id);
-    setSnapshots(updated);
+    void deleteAutoBackupSnapshot(id).then(setSnapshots);
   };
 
   // Manual Export JSON file
@@ -601,7 +589,7 @@ export function BackupRestore({
 
             <button
               type="button"
-              onClick={() => void runAutoBackup(true)}
+              onClick={() => void runAutoBackup()}
               className="inline-flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 rounded-sm shadow-xs transition-colors cursor-pointer shrink-0"
             >
               <Play className="w-3.5 h-3.5 fill-white" />

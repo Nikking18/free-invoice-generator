@@ -2,7 +2,8 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { BusinessProfile, CURRENCIES, PAYMENT_TERMS_OPTIONS, PdfTemplateStyle, InvoiceLanguage } from '../lib/types';
+import { BusinessProfile, CURRENCIES, PAYMENT_TERMS_OPTIONS, PdfTemplateStyle, InvoiceLanguage, ALL_TEMPLATE_STYLES } from '../lib/types';
+import { isProTemplate } from '../lib/entitlements';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { 
   Building2, 
@@ -154,6 +155,7 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
                   <div className="space-y-2">
                     <Upload className="w-8 h-8 text-gray-400 mx-auto" />
                     <p className="text-[11px] text-gray-500 font-medium">PNG or JPG up to 2MB</p>
+                    <p className="text-[10px] text-amber-800">Shows in your live preview. On exported PDFs with Pro.</p>
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
@@ -279,7 +281,7 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                Default Currency
+                Default Currency (new invoices)
               </label>
               <select
                 value={formData.defaultCurrency}
@@ -300,13 +302,16 @@ export function BusinessSettings({ profile, onSaveProfile, onClearProfile }: Bus
                 <span>{t('lblTemplateStyle')}</span>
               </label>
               <select
-                value={formData.defaultTemplateStyle || 'modern'}
+                value={formData.defaultTemplateStyle || 'classic'}
                 onChange={(e) => setFormData({ ...formData, defaultTemplateStyle: e.target.value as PdfTemplateStyle })}
                 className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900 font-medium"
               >
-                <option value="modern">Modern</option>
-                <option value="classic">Classic</option>
-                <option value="bold">Bold</option>
+                {ALL_TEMPLATE_STYLES.map((style) => (
+                  <option key={style} value={style}>
+                    {style.charAt(0).toUpperCase() + style.slice(1)}
+                    {isProTemplate(style) ? ' (Pro)' : ''}
+                  </option>
+                ))}
               </select>
             </div>
 

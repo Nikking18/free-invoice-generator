@@ -78,7 +78,7 @@ export function Header({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1218077&theme=neutral&t=1787308287940"
-                alt="Free Invoice Generator - Create professional invoices. No signup. 100% free. | Product Hunt"
+                alt="Free Invoice Generator on Product Hunt"
                 width={190}
                 height={41}
                 className="w-[190px] h-[41px]"
@@ -86,13 +86,13 @@ export function Header({
             </a>
 
             {/* Blog & News Page Link */}
-            <a
+            <Link
               href="/blog"
               className="inline-flex items-center gap-1.5 border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800 font-semibold text-xs rounded-sm px-2.5 py-1 transition-colors"
             >
               <BookOpen className="w-3.5 h-3.5 text-gray-900 shrink-0" />
               <span>{t('blogTitle')}</span>
-            </a>
+            </Link>
 
             {/* App Interface Language Switcher */}
             <div className="flex items-center space-x-1 border border-gray-200 bg-gray-50 rounded-sm px-2 py-1">
@@ -104,8 +104,8 @@ export function Header({
                 aria-label="Interface Language"
               >
                 <option value="en">English (EN)</option>
-                <option value="es">Español (ES)</option>
-                <option value="fr">Français (FR)</option>
+                <option value="es">EspaÃ±ol (ES)</option>
+                <option value="fr">FranÃ§ais (FR)</option>
                 <option value="de">Deutsch (DE)</option>
               </select>
             </div>

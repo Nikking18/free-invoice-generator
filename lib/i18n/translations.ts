@@ -5,8 +5,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
   en: {
     // Header & Tabs
     appName: 'FREE INVOICE',
-    clientSideNotice: '100% Client-Side',
-    tagline: 'No signup • No servers • All data stored locally',
+    clientSideNotice: 'Private Guest Mode',
+    tagline: 'No signup needed • Drafts stay in your browser',
     tabNewInvoice: 'New Invoice',
     tabSavedInvoices: 'Saved Invoices',
     tabClients: 'Clients',
@@ -112,29 +112,24 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     msgPdfSuccess: 'PDF downloaded successfully!',
 
     // Privacy Modal Translations
-    privacyModalTitle: 'Data Privacy & Local Storage Policy',
-    privacyModalSubtitle: '100% Private, Zero Cloud Footprint',
-    privacyModalBannerHeader: 'ALL DATA STORED LOCALLY',
-    privacyModalBannerSub: '100% Client-Side • No external APIs • Stored in browser IndexedDB/LocalStorage',
-    privacyModalStorageTitle: 'IndexedDB & LocalStorage Engine',
-    privacyModalStorageDesc: 'All client profiles, line items, saved invoices, business preferences, and logos are stored strictly inside your browser\'s local IndexedDB and LocalStorage.',
-    privacyModalZeroNetworkTitle: 'Zero Network Data Collection',
-    privacyModalZeroNetworkDesc: 'This application sends zero network requests containing your invoice or financial data. No registration, login, or tracking cookies exist.',
+    privacyModalTitle: 'Privacy & Data Storage',
+    privacyModalSubtitle: 'Private guest mode, with optional cloud accounts coming soon',
+    privacyModalBannerHeader: 'YOUR DRAFTS STAY IN YOUR BROWSER',
+    privacyModalBannerSub: 'Invoices, clients and settings are saved in this browser (IndexedDB / LocalStorage). We do not store them on our servers.',
+    privacyModalStorageTitle: 'Saved on this device',
+    privacyModalStorageDesc: 'Client profiles, line items, saved invoices, business preferences and logos are stored inside this browser\'s local storage.',
+    privacyModalZeroNetworkTitle: 'PDFs are made on our server and never stored',
+    privacyModalZeroNetworkDesc: 'When you download a PDF, the invoice is sent securely to our server, turned into a PDF and sent straight back. It is not saved. To keep guest downloads fair (2 per day), we keep an anonymous fingerprint of your network address that changes daily and is deleted within 24 hours.',
     privacyModalScopeTitle: 'Device & Browser Scope',
-    privacyModalScopeDesc: 'Because data is saved locally inside this specific browser, clearing site storage or switching browser profiles will hide saved invoices. Use the Backup tab to export JSON backups regularly.',
+    privacyModalScopeDesc: 'Because your data is saved in this specific browser, clearing site data or switching browsers will hide saved invoices. Use the Backup tab to export JSON backups regularly.',
     privacyModalBtnUnderstand: 'I Understand',
 
     // Footer Translations
     footerCreatedWith: 'Created with',
     footerBy: 'by',
     footerPrivacyNotice: 'Privacy & Storage Notice',
-    footerClientSide: '100% Client-Side',
-    footerCopyrightNotice: 'Free Invoice Generator. 100% Client-Side & Private.',
-    footerSupportTitle: 'Enjoying this free tool?',
-    footerSupportBadge: 'Support Independent Dev',
-    footerSupportDesc: 'If you find this invoice generator helpful, consider supporting independent development to keep tools like this free, private, and serverless.',
-    footerSupportBtn: 'Support me on Ko-fi',
-    footerSupportCaption: 'Every coffee fuels future free tools ☕',
+    footerClientSide: 'Private Guest Mode',
+    footerCopyrightNotice: 'Free Invoice Generator.',
 
     // Blog Translations
     blogTitle: 'Blog & Invoicing Guides',
@@ -147,12 +142,14 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     lblRelatedGuides: 'Related Guides',
     lblKeyTakeaway: 'Key Takeaway',
     lblCreateInvoice: 'Create Invoice',
+    footerPrivacyPolicy: 'Privacy Policy',
+    blogUpdateNote: 'Update (December 2026): freeinvoice.live now has a private guest mode with no sign-up: 2 PDF downloads per day with a small watermark, and drafts saved in your browser. Free and paid accounts with cloud storage are on the way. Custom logos on exported PDFs are part of the Pro plan; some details in this article were written before these changes.',
   },
   es: {
     // Header & Tabs
     appName: 'FACTURA GRATIS',
-    clientSideNotice: '100% Cliente',
-    tagline: 'Sin registro • Sin servidores • Todo guardado localmente',
+    clientSideNotice: 'Modo Invitado Privado',
+    tagline: 'Sin registro • Los borradores se quedan en tu navegador',
     tabNewInvoice: 'Nueva Factura',
     tabSavedInvoices: 'Facturas Guardadas',
     tabClients: 'Clientes',
@@ -258,29 +255,24 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     msgPdfSuccess: '¡PDF descargado con éxito!',
 
     // Privacy Modal Translations
-    privacyModalTitle: 'Política de Privacidad y Almacenamiento Local',
-    privacyModalSubtitle: '100% Privado, Sin Servidores en la Nube',
-    privacyModalBannerHeader: 'TODOS LOS DATOS GUARDADOS LOCALMENTE',
-    privacyModalBannerSub: '100% Côté Cliente • Sin APIs externas • Almacenado en IndexedDB / LocalStorage del navegador',
-    privacyModalStorageTitle: 'Motor IndexedDB y LocalStorage',
-    privacyModalStorageDesc: 'Todos los perfiles de clientes, conceptos, facturas e imágenes de logo se guardan estrictamente dentro de su navegador.',
-    privacyModalZeroNetworkTitle: 'Cero Recopilación de Datos en Red',
-    privacyModalZeroNetworkDesc: 'Esta aplicación no realiza ninguna solicitud de red que contenga sus datos financieros. Sin registro ni cookies de seguimiento.',
-    privacyModalScopeTitle: 'Ámbito de Dispositivo y Navegador',
-    privacyModalScopeDesc: 'Como los datos se guardan localmente en este navegador específico, borrar los datos de sitio ocultará las facturas. Utilice la pestaña Copia de Seguridad para exportar JSON.',
+    privacyModalTitle: 'Privacidad y Almacenamiento de Datos',
+    privacyModalSubtitle: 'Modo invitado privado, con cuentas en la nube opcionales muy pronto',
+    privacyModalBannerHeader: 'TUS BORRADORES SE QUEDAN EN TU NAVEGADOR',
+    privacyModalBannerSub: 'Facturas, clientes y ajustes se guardan en este navegador (IndexedDB / LocalStorage). No los guardamos en nuestros servidores.',
+    privacyModalStorageTitle: 'Guardado en este dispositivo',
+    privacyModalStorageDesc: 'Los perfiles de clientes, conceptos, facturas guardadas, preferencias y logotipos se almacenan en el almacenamiento local de este navegador.',
+    privacyModalZeroNetworkTitle: 'Los PDF se crean en nuestro servidor y nunca se guardan',
+    privacyModalZeroNetworkDesc: 'Al descargar un PDF, la factura se envía de forma segura a nuestro servidor, se convierte en PDF y se devuelve al instante. No se guarda. Para mantener justas las descargas de invitado (2 al día), guardamos una huella anónima de tu dirección de red que cambia cada día y se elimina en 24 horas.',
+    privacyModalScopeTitle: 'Alcance del Dispositivo y Navegador',
+    privacyModalScopeDesc: 'Como tus datos se guardan en este navegador, borrar los datos del sitio o cambiar de navegador ocultará tus facturas. Usa la pestaña Copia de Seguridad para exportar copias JSON con regularidad.',
     privacyModalBtnUnderstand: 'Entendido',
 
     // Footer Translations
     footerCreatedWith: 'Creado con',
     footerBy: 'por',
     footerPrivacyNotice: 'Aviso de Privacidad y Almacenamiento',
-    footerClientSide: '100% En el Cliente',
-    footerCopyrightNotice: 'Factura Gratis. 100% En el Cliente y Privado.',
-    footerSupportTitle: '¿Disfrutas de esta herramienta gratuita?',
-    footerSupportBadge: 'Apoya al Desarrollador Independiente',
-    footerSupportDesc: 'Si esta herramienta te resulta útil, considera apoyar el desarrollo independiente para mantenerla gratuita y privada.',
-    footerSupportBtn: 'Apoyarme en Ko-fi',
-    footerSupportCaption: 'Cada café impulsa futuras herramientas gratuitas ☕',
+    footerClientSide: 'Modo Invitado Privado',
+    footerCopyrightNotice: 'Generador de Facturas Gratis.',
 
     // Blog Translations
     blogTitle: 'Blog y Guías de Facturación',
@@ -293,12 +285,14 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     lblRelatedGuides: 'Guías Relacionadas',
     lblKeyTakeaway: 'Conclusión Clave',
     lblCreateInvoice: 'Crear Factura',
+    footerPrivacyPolicy: 'Política de Privacidad',
+    blogUpdateNote: 'Actualización (diciembre de 2026): freeinvoice.live ahora tiene un modo invitado privado sin registro: 2 descargas de PDF al día con una pequeña marca de agua y borradores guardados en tu navegador. Pronto llegarán cuentas gratuitas y de pago con almacenamiento en la nube. Los logotipos en los PDF exportados forman parte del plan Pro; algunos detalles de este artículo se escribieron antes de estos cambios.',
   },
   fr: {
     // Header & Tabs
     appName: 'FACTURE GRATUITE',
-    clientSideNotice: '100% Côté Client',
-    tagline: 'Sans inscription • Sans serveur • Données locales',
+    clientSideNotice: 'Mode Invité Privé',
+    tagline: 'Sans inscription • Vos brouillons restent dans votre navigateur',
     tabNewInvoice: 'Nouvelle Facture',
     tabSavedInvoices: 'Factures Enregistrées',
     tabClients: 'Clients',
@@ -404,29 +398,24 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     msgPdfSuccess: 'PDF téléchargé avec succès !',
 
     // Privacy Modal Translations
-    privacyModalTitle: 'Politique de Confidentialité et Stockage Local',
-    privacyModalSubtitle: '100% Privé, Zéro Serveur Cloud',
-    privacyModalBannerHeader: 'TOUTES LES DONNÉES SONT STOCKÉES LOCALEMENT',
-    privacyModalBannerSub: '100% Côté Client • Aucune API externe • Stockage IndexedDB / LocalStorage dans le navigateur',
-    privacyModalStorageTitle: 'Moteur IndexedDB & LocalStorage',
-    privacyModalStorageDesc: 'Tous vos profils clients, factures et logos sont conservés uniquement dans votre navigateur.',
-    privacyModalZeroNetworkTitle: 'Aucune Collecte de Données Réseau',
-    privacyModalZeroNetworkDesc: 'Cette application ne transmet aucune donnée financière sur le réseau. Aucun cookie de suivi.',
-    privacyModalScopeTitle: 'Périmètre Navigateur & Appareil',
-    privacyModalScopeDesc: 'Les données étant stockées sur ce navigateur, vider le stockage effacera vos factures. Exporter des sauvegardes JSON régulièrement.',
+    privacyModalTitle: 'Confidentialité et Stockage des Données',
+    privacyModalSubtitle: 'Mode invité privé, comptes cloud optionnels bientôt disponibles',
+    privacyModalBannerHeader: 'VOS BROUILLONS RESTENT DANS VOTRE NAVIGATEUR',
+    privacyModalBannerSub: 'Factures, clients et paramètres sont enregistrés dans ce navigateur (IndexedDB / LocalStorage). Nous ne les stockons pas sur nos serveurs.',
+    privacyModalStorageTitle: 'Enregistré sur cet appareil',
+    privacyModalStorageDesc: 'Les fiches clients, lignes de facture, factures enregistrées, préférences et logos sont stockés dans le stockage local de ce navigateur.',
+    privacyModalZeroNetworkTitle: 'Les PDF sont créés sur notre serveur et jamais conservés',
+    privacyModalZeroNetworkDesc: 'Lorsque vous téléchargez un PDF, la facture est envoyée de façon sécurisée à notre serveur, convertie en PDF puis renvoyée immédiatement. Elle n\'est pas conservée. Pour garder les téléchargements invités équitables (2 par jour), nous conservons une empreinte anonyme de votre adresse réseau qui change chaque jour et est supprimée sous 24 heures.',
+    privacyModalScopeTitle: 'Portée Appareil et Navigateur',
+    privacyModalScopeDesc: 'Vos données étant enregistrées dans ce navigateur, effacer les données du site ou changer de navigateur masquera vos factures. Utilisez l\'onglet Sauvegarde pour exporter régulièrement des sauvegardes JSON.',
     privacyModalBtnUnderstand: 'J\'ai Compris',
 
     // Footer Translations
     footerCreatedWith: 'Créé avec',
     footerBy: 'par',
     footerPrivacyNotice: 'Confidentialité & Stockage Local',
-    footerClientSide: '100% Côté Client',
-    footerCopyrightNotice: 'Facture Gratuite. 100% Côté Client & Privé.',
-    footerSupportTitle: 'Vous aimez cet outil gratuit ?',
-    footerSupportBadge: 'Soutenir le Développeur Indépendant',
-    footerSupportDesc: 'Si cet outil vous est utile, pensez à soutenir le développement indépendant pour le maintenir gratuit et privé.',
-    footerSupportBtn: 'Me soutenir sur Ko-fi',
-    footerSupportCaption: 'Chaque café finance les futurs outils gratuits ☕',
+    footerClientSide: 'Mode Invité Privé',
+    footerCopyrightNotice: 'Générateur de Factures Gratuit.',
 
     // Blog Translations
     blogTitle: 'Blog & Guides de Facturation',
@@ -439,12 +428,14 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     lblRelatedGuides: 'Guides Associés',
     lblKeyTakeaway: 'À Retenir',
     lblCreateInvoice: 'Créer une Facture',
+    footerPrivacyPolicy: 'Politique de Confidentialité',
+    blogUpdateNote: 'Mise à jour (décembre 2026) : freeinvoice.live propose désormais un mode invité privé sans inscription : 2 téléchargements PDF par jour avec un petit filigrane, et brouillons enregistrés dans votre navigateur. Des comptes gratuits et payants avec stockage cloud arrivent bientôt. Les logos sur les PDF exportés font partie du plan Pro ; certains détails de cet article ont été rédigés avant ces changements.',
   },
   de: {
     // Header & Tabs
     appName: 'KOSTENLOSE RECHNUNG',
-    clientSideNotice: '100% Client-Seitig',
-    tagline: 'Ohne Registrierung • Keine Server • Lokale Daten',
+    clientSideNotice: 'Privater Gastmodus',
+    tagline: 'Ohne Registrierung • Entwürfe bleiben in Ihrem Browser',
     tabNewInvoice: 'Neue Rechnung',
     tabSavedInvoices: 'Gespeicherte Rechnungen',
     tabClients: 'Kunden',
@@ -550,29 +541,24 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     msgPdfSuccess: 'PDF erfolgreich heruntergeladen!',
 
     // Privacy Modal Translations
-    privacyModalTitle: 'Datenschutz & Lokale Speicherung',
-    privacyModalSubtitle: '100% Privat, Keine Cloud-Server',
-    privacyModalBannerHeader: 'ALLE DATEN LOKAL GESPEICHERT',
-    privacyModalBannerSub: '100% Client-Seitig • Keine externen APIs • Gespeichert im IndexedDB des Browsers',
-    privacyModalStorageTitle: 'IndexedDB & LocalStorage Engine',
-    privacyModalStorageDesc: 'Alle Kundenprofile, Rechnungspositionen und Logos werden ausschließlich in Ihrem Browser gespeichert.',
-    privacyModalZeroNetworkTitle: 'Keine Netzwerk-Datenerfassung',
-    privacyModalZeroNetworkDesc: 'Diese Anwendung sendet keine Anfragen mit Ihren Finanzdaten über das Netzwerk. Keine Tracking-Cookies.',
+    privacyModalTitle: 'Datenschutz & Datenspeicherung',
+    privacyModalSubtitle: 'Privater Gastmodus, optionale Cloud-Konten folgen in Kürze',
+    privacyModalBannerHeader: 'IHRE ENTWÜRFE BLEIBEN IN IHREM BROWSER',
+    privacyModalBannerSub: 'Rechnungen, Kunden und Einstellungen werden in diesem Browser gespeichert (IndexedDB / LocalStorage). Wir speichern sie nicht auf unseren Servern.',
+    privacyModalStorageTitle: 'Auf diesem Gerät gespeichert',
+    privacyModalStorageDesc: 'Kundenprofile, Rechnungspositionen, gespeicherte Rechnungen, Einstellungen und Logos werden im lokalen Speicher dieses Browsers abgelegt.',
+    privacyModalZeroNetworkTitle: 'PDFs werden auf unserem Server erstellt und nie gespeichert',
+    privacyModalZeroNetworkDesc: 'Beim Herunterladen eines PDFs wird die Rechnung verschlüsselt an unseren Server gesendet, in ein PDF umgewandelt und sofort zurückgeschickt. Sie wird nicht gespeichert. Damit Gast-Downloads fair bleiben (2 pro Tag), speichern wir einen anonymen Fingerabdruck Ihrer Netzwerkadresse, der sich täglich ändert und innerhalb von 24 Stunden gelöscht wird.',
     privacyModalScopeTitle: 'Browser & Geräte-Umfang',
-    privacyModalScopeDesc: 'Da die Daten lokal gespeichert werden, führt das Löschen des Speicherstands zum Ausblenden der Rechnungen.',
+    privacyModalScopeDesc: 'Da Ihre Daten in diesem Browser gespeichert sind, werden Rechnungen nach dem Löschen der Websitedaten oder einem Browserwechsel ausgeblendet. Exportieren Sie regelmäßig JSON-Sicherungen im Tab Sicherung.',
     privacyModalBtnUnderstand: 'Verstanden',
 
     // Footer Translations
     footerCreatedWith: 'Erstellt mit',
     footerBy: 'von',
     footerPrivacyNotice: 'Datenschutz & Speicherung',
-    footerClientSide: '100% Client-Seitig',
-    footerCopyrightNotice: 'Kostenlose Rechnung. 100% Client-Seitig & Privat.',
-    footerSupportTitle: 'Gefällt Ihnen dieses kostenlose Tool?',
-    footerSupportBadge: 'Unabhängige Entwickler Unterstützen',
-    footerSupportDesc: 'Wenn Ihnen dieser Rechnungsgenerator hilft, unterstützen Sie die unabhängige Entwicklung, um das Tool kostenlos zu halten.',
-    footerSupportBtn: 'Auf Ko-fi unterstützen',
-    footerSupportCaption: 'Jeder Kaffee finanziert zukünftige kostenlose Tools ☕',
+    footerClientSide: 'Privater Gastmodus',
+    footerCopyrightNotice: 'Kostenloser Rechnungsgenerator.',
 
     // Blog Translations
     blogTitle: 'Blog & Rechnungs-Ratgeber',
@@ -585,6 +571,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     lblRelatedGuides: 'Verwandte Ratgeber',
     lblKeyTakeaway: 'Wichtige Erkenntnis',
     lblCreateInvoice: 'Rechnung Erstellen',
+    footerPrivacyPolicy: 'Datenschutzerklärung',
+    blogUpdateNote: 'Update (Dezember 2026): freeinvoice.live bietet jetzt einen privaten Gastmodus ohne Registrierung: 2 PDF-Downloads pro Tag mit einem kleinen Wasserzeichen, Entwürfe werden in Ihrem Browser gespeichert. Kostenlose und kostenpflichtige Konten mit Cloud-Speicher folgen. Logos auf exportierten PDFs sind Teil des Pro-Plans; einige Angaben in diesem Artikel stammen aus der Zeit vor diesen Änderungen.',
   },
 };
 
@@ -596,6 +584,7 @@ export const INVOICE_LABELS: Record<InvoiceLanguage, {
   dateDue: string;
   terms: string;
   poNumber: string;
+  project: string;
   description: string;
   qty: string;
   price: string;
@@ -622,6 +611,7 @@ export const INVOICE_LABELS: Record<InvoiceLanguage, {
     dateDue: 'DATE DUE',
     terms: 'TERMS',
     poNumber: 'PO NUMBER',
+    project: 'PROJECT',
     description: 'Description',
     qty: 'Qty',
     price: 'Price',
@@ -648,6 +638,7 @@ export const INVOICE_LABELS: Record<InvoiceLanguage, {
     dateDue: 'FECHA DE VENCIMIENTO',
     terms: 'TÉRMINOS',
     poNumber: 'Nº ORDEN COMPRA',
+    project: 'PROYECTO',
     description: 'Descripción',
     qty: 'Cant.',
     price: 'Precio',
@@ -674,6 +665,7 @@ export const INVOICE_LABELS: Record<InvoiceLanguage, {
     dateDue: 'DATE D\'ÉCHÉANCE',
     terms: 'CONDITIONS',
     poNumber: 'N° BON DE COMMANDE',
+    project: 'PROJET',
     description: 'Désignation',
     qty: 'Qté',
     price: 'Prix',
@@ -700,6 +692,7 @@ export const INVOICE_LABELS: Record<InvoiceLanguage, {
     dateDue: 'FÄLLIGKEITSDATUM',
     terms: 'ZAHLUNGSZIEL',
     poNumber: 'BESTELLNUMMER',
+    project: 'PROJEKT',
     description: 'Beschreibung',
     qty: 'Menge',
     price: 'Einzelpreis',

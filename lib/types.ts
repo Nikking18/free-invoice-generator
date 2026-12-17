@@ -4,7 +4,9 @@ export type { AppLanguage, InvoiceLanguage };
 
 export type InvoiceStatus = 'Draft' | 'Sent' | 'Paid' | 'Overdue' | 'Cancelled';
 
-export type PdfTemplateStyle = 'classic' | 'minimal' | 'compact';
+export type PdfTemplateStyle = 'classic' | 'minimal' | 'compact' | 'modern' | 'bold';
+
+export const ALL_TEMPLATE_STYLES: PdfTemplateStyle[] = ['classic', 'minimal', 'compact', 'modern', 'bold'];
 
 export type UnitType = 
   | 'hour' 
@@ -96,6 +98,10 @@ export interface Invoice {
   templateStyle?: PdfTemplateStyle;
   invoiceLanguage?: InvoiceLanguage;
 
+  // Currency snapshot (older invoices fall back to the business profile default)
+  currencyCode?: string;
+  currencySymbol?: string;
+
   // Line items & Financials
   lineItems: LineItem[];
   invoiceDiscountType: DiscountType;
@@ -172,7 +178,7 @@ export const CURRENCIES: CurrencyOption[] = [
   { code: 'MXN', symbol: 'MX$', name: 'Mexican Peso (MX$)', locale: 'es-MX' },
   { code: 'ZAR', symbol: 'R', name: 'South African Rand (R)', locale: 'en-ZA' },
   { code: 'NZD', symbol: 'NZ$', name: 'New Zealand Dollar (NZ$)', locale: 'en-NZ' },
-  { code: 'AED', symbol: 'AED', name: 'UAE Dirham (AED)', locale: 'ar-AE' },
+  { code: 'AED', symbol: 'AED', name: 'UAE Dirham (AED)', locale: 'en-AE' },
 ];
 
 export const UNIT_TYPES: { label: string; value: UnitType }[] = [

@@ -3,7 +3,7 @@
 
 import React, { useMemo, memo } from 'react';
 import { Invoice, BusinessProfile } from '../../lib/types';
-import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals } from '../../lib/calculations';
+import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals, getInvoiceCurrency } from '../../lib/calculations';
 import { getSanitizedClientName } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
 
@@ -14,8 +14,7 @@ interface TemplateProps {
 }
 
 export const CompactTemplate = memo(function CompactTemplate({ invoice, businessProfile, id }: TemplateProps) {
-  const currencySymbol = businessProfile.defaultCurrencySymbol || '$';
-  const currencyCode = businessProfile.defaultCurrency || 'USD';
+  const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
   const clientName = getSanitizedClientName(invoice.clientName);
 
   const lang = invoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en';
@@ -28,7 +27,8 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
       invoice.invoiceDiscountValue,
       invoice.taxRate,
       invoice.shippingFee,
-      invoice.amountPaid
+      invoice.amountPaid,
+      invoice.status
     );
   }, [
     invoice.lineItems,
@@ -37,6 +37,7 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
     invoice.taxRate,
     invoice.shippingFee,
     invoice.amountPaid,
+    invoice.status,
   ]);
 
   return (
@@ -140,6 +141,12 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
                   <span className="text-gray-700 text-right whitespace-nowrap ml-auto">{invoice.paymentTerms}</span>
                 </div>
               )}
+              {invoice.projectTitle && (
+                <div className="flex justify-between items-baseline gap-2 border-b border-gray-200 pb-1">
+                  <span className="text-[10px] uppercase font-bold text-gray-500 shrink-0">{labels.project}:</span>
+                  <span className="font-semibold text-gray-900 text-right ml-auto">{invoice.projectTitle}</span>
+                </div>
+              )}
               {invoice.poNumber && (
                 <div className="flex justify-between items-baseline gap-2">
                   <span className="text-[10px] uppercase font-bold text-gray-500 shrink-0">{labels.poNumber}:</span>
@@ -175,6 +182,11 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
                     <tr key={item.id || idx} className="divide-x divide-gray-200" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                       <td className="py-2.5 px-3 font-medium text-gray-900">
                         {item.description || 'Item'}
+                        {item.discount > 0 && (
+                          <span className="block text-[10px] font-normal text-emerald-700">
+                            {labels.discount}: -{formatCurrency(item.discount, currencyCode, currencySymbol)}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2.5 px-2 text-center text-gray-600 font-mono text-[11px]">
                         {item.quantity} {item.unitType}
@@ -252,14 +264,14 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
               <span className="font-mono">{formatCurrency(totals.grandTotal, currencyCode, currencySymbol)}</span>
             </div>
 
-            {invoice.amountPaid > 0 && (
+            {totals.balanceDue !== totals.grandTotal && (
               <div className="flex justify-between text-gray-600 text-[11px]">
                 <span>{labels.amountPaid}:</span>
-                <span className="font-mono">-{formatCurrency(invoice.amountPaid, currencyCode, currencySymbol)}</span>
+                <span className="font-mono">-{formatCurrency(totals.grandTotal - totals.balanceDue, currencyCode, currencySymbol)}</span>
               </div>
             )}
 
-            {invoice.amountPaid > 0 && (
+            {totals.balanceDue !== totals.grandTotal && (
               <div className="pt-2 border-t border-gray-300 flex justify-between font-bold text-sm text-gray-900">
                 <span>{labels.balanceDue}:</span>
                 <span className="font-mono">{formatCurrency(totals.balanceDue, currencyCode, currencySymbol)}</span>

@@ -3039,6 +3039,19 @@ const BLOG_TRANSLATIONS: Record<AppLanguage, Record<string, Partial<BlogPost>>> 
   },
 };
 
+/**
+ * Posts written when the app was 100% client-side and fully free.
+ * They show a short, translated update note (key `blogUpdateNote`) so readers get accurate information
+ * without changing the URLs (SEO).
+ */
+export const POSTS_WITH_UPDATE_NOTE: readonly string[] = [
+  'free-invoice-generator-with-logo-branding-guide',
+  'client-side-privacy-serverless-invoicing-benefits',
+  'how-to-create-free-invoice-online-without-registration',
+  'top-10-free-invoice-generators-freelancers-2026',
+  'data-ownership-saas-vs-local-storage-financial-records',
+];
+
 export function getBlogPosts(lang: AppLanguage = 'en'): BlogPost[] {
   if (lang === 'en' || !BLOG_TRANSLATIONS[lang]) {
     return BLOG_POSTS;

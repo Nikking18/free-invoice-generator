@@ -3,7 +3,7 @@
 
 import React, { useMemo } from 'react';
 import { Invoice, BusinessProfile } from '../../lib/types';
-import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals } from '../../lib/calculations';
+import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals, getInvoiceCurrency } from '../../lib/calculations';
 import { getSanitizedClientName } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
 
@@ -14,8 +14,7 @@ interface TemplateProps {
 }
 
 export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) {
-  const currencySymbol = businessProfile.defaultCurrencySymbol || '$';
-  const currencyCode = businessProfile.defaultCurrency || 'USD';
+  const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
   const clientName = getSanitizedClientName(invoice.clientName);
 
   const lang = invoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en';
@@ -28,7 +27,8 @@ export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) 
       invoice.invoiceDiscountValue,
       invoice.taxRate,
       invoice.shippingFee,
-      invoice.amountPaid
+      invoice.amountPaid,
+      invoice.status
     );
   }, [
     invoice.lineItems,
@@ -37,6 +37,7 @@ export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) 
     invoice.taxRate,
     invoice.shippingFee,
     invoice.amountPaid,
+    invoice.status,
   ]);
 
   const getStatusBadgeStyle = (status: string) => {
@@ -195,7 +196,12 @@ export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) 
                   return (
                     <tr key={item.id || idx} style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                       <td className="py-3 px-2 pr-4">
-                        <p className="font-semibold text-gray-900">{item.description || 'Item'}</p>
+                        <p className="font-semibold text-gray-900">{item.description || 'Item'}
+                        {item.discount > 0 && (
+                          <span className="block text-[10px] font-normal text-emerald-700">
+                            {labels.discount}: -{formatCurrency(item.discount, currencyCode, currencySymbol)}
+                          </span>
+                        )}</p>
                       </td>
                       <td className="py-3 px-2 text-center text-gray-500">
                         {item.quantity} <span className="text-[10px] text-gray-400 uppercase">{item.unitType}</span>
@@ -295,16 +301,16 @@ export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) 
               </span>
             </div>
 
-            {invoice.amountPaid > 0 && (
+            {totals.balanceDue !== totals.grandTotal && (
               <div className="flex justify-between text-gray-600 text-xs font-medium pt-1">
                 <span>{labels.amountPaid}</span>
                 <span className="font-mono">
-                  -{formatCurrency(invoice.amountPaid, currencyCode, currencySymbol)}
+                  -{formatCurrency(totals.grandTotal - totals.balanceDue, currencyCode, currencySymbol)}
                 </span>
               </div>
             )}
 
-            {invoice.amountPaid > 0 && (
+            {totals.balanceDue !== totals.grandTotal && (
               <div className="pt-2 border-t border-gray-200 flex justify-between font-bold text-sm text-gray-900">
                 <span>{labels.balanceDue}</span>
                 <span className="font-mono text-base text-gray-900">
@@ -313,10 +319,6 @@ export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) 
               </div>
             )}
           </div>
-        </div>
-
-        <div className="mt-8 pt-4 border-t border-gray-100 text-center text-[10px] text-gray-400 tracking-wider uppercase">
-          {labels.generatedNotice}
         </div>
       </div>
     </div>

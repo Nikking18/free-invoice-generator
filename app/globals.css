@@ -50,18 +50,26 @@
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
-/* Fix Ko-fi script injected image aspect ratio & prevent layout shifts */
-.kofiimg, img.kofiimg {
-  width: 25px !important;
-  height: 20px !important;
-  aspect-ratio: 285 / 229 !important;
-  object-fit: contain !important;
+/* Rotation used by the guest preview watermark */
+.-rotate-30 {
+  rotate: -30deg;
 }
-
-
 
 @media print {
   .no-print {
+    display: none !important;
+  }
+
+  /*
+   * Guest mode: printing the live preview (Ctrl+P) must not bypass the server PDF rules.
+   * Keep the watermark visible and hide the custom logo.
+   */
+  .guest-preview .guest-watermark {
+    display: block !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .guest-preview img {
     display: none !important;
   }
 
