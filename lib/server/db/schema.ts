@@ -1,0 +1,376 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  char,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+// ============================================================================
+// JSONB Snapshot Types (frozen at invoice save/send time)
+// ============================================================================
+export interface ClientSnapshot {
+  name: string;
+  company?: string;
+  email?: string;
+  phone?: string;
+  taxId?: string;
+  address: string;
+}
+
+export interface IssuerSnapshot {
+  name: string;
+  ownerName: string;
+  email: string;
+  phone: string;
+  website: string;
+  address: string;
+  taxId?: string;
+}
+
+// ============================================================================
+// 1. BETTER AUTH CORE + ORGANIZATION TABLES
+// ============================================================================
+export const user = pgTable('user', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+  emailVerified: boolean('email_verified').notNull().default(false),
+  image: text('image'),
+  /** Enforces strictly ONE 30-day Pro trial per user account. input: false in Better Auth. */
+  trialClaimedAt: timestamp('trial_claimed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const session = pgTable(
+  'session',
+  {
+    id: text('id').primaryKey(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    token: text('token').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    activeOrganizationId: text('active_organization_id'),
+  },
+  (t) => [index('session_user_id_idx').on(t.userId)]
+);
+
+export const account = pgTable(
+  'account',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+    scope: text('scope'),
+    password: text('password'), // Always NULL (passwordless app)
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('account_user_id_idx').on(t.userId)]
+);
+
+export const verification = pgTable(
+  'verification',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
+  },
+  (t) => [index('verification_identifier_idx').on(t.identifier)]
+);
+
+export const organization = pgTable('organization', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  logo: text('logo'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  metadata: text('metadata'),
+  // --- Custom SaaS columns (all input: false in Better Auth org plugin) ---
+  type: text('type', { enum: ['personal', 'team'] }).notNull().default('personal'),
+  plan: text('plan', { enum: ['free', 'pro', 'business'] }).notNull().default('free'),
+  subscriptionStatus: text('subscription_status', {
+    enum: ['active', 'trialing', 'past_due', 'canceled'],
+  })
+    .notNull()
+    .default('active'),
+  trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
+  gracePeriodEndsAt: timestamp('grace_period_ends_at', { withTimezone: true }),
+  seatsPurchased: integer('seats_purchased').notNull().default(1),
+  billingCustomerId: text('billing_customer_id').unique(),
+  billingSubscriptionId: text('billing_subscription_id').unique(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const member = pgTable(
+  'member',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    role: text('role').notNull().default('member'), // 'owner' | 'admin' | 'member' | 'viewer'
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('member_org_user_uidx').on(t.organizationId, t.userId),
+    index('member_user_id_idx').on(t.userId),
+  ]
+);
+
+export const invitation = pgTable(
+  'invitation',
+  {
+    id: text('id').primaryKey(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    role: text('role'),
+    status: text('status').notNull().default('pending'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    inviterId: text('inviter_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+  },
+  (t) => [index('invitation_org_email_idx').on(t.organizationId, t.email)]
+);
+
+// ============================================================================
+// 2. CORE INVOICING DOMAIN TABLES (ALL SCOPED BY organization_id)
+// ============================================================================
+export const businessProfiles = pgTable(
+  'business_profiles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    name: text('name').notNull().default(''),
+    ownerName: text('owner_name').notNull().default(''),
+    email: text('email').notNull().default(''),
+    emailVerified: boolean('email_verified').notNull().default(false), // Stage 4 Reply-To
+    phone: text('phone').notNull().default(''),
+    website: text('website').notNull().default(''),
+    address: text('address').notNull().default(''),
+    taxId: text('tax_id').notNull().default(''),
+    logoStorageKey: text('logo_storage_key'), // e.g. logos/{orgId}/{uuid}.png (never base64!)
+    logoContentType: text('logo_content_type'),
+    logoUpdatedAt: timestamp('logo_updated_at', { withTimezone: true }),
+    defaultCurrency: char('default_currency', { length: 3 }).notNull().default('USD'),
+    defaultCurrencySymbol: text('default_currency_symbol').notNull().default('$'),
+    defaultTaxRateBps: integer('default_tax_rate_bps').notNull().default(0),
+    defaultPaymentTerms: text('default_payment_terms').notNull().default('Net 15 Days'),
+    defaultNotes: text('default_notes').notNull().default(''),
+    defaultTerms: text('default_terms').notNull().default(''),
+    defaultTemplateStyle: text('default_template_style', {
+      enum: ['classic', 'minimal', 'compact', 'modern', 'bold'],
+    })
+      .notNull()
+      .default('classic'),
+    defaultInvoiceLanguage: char('default_invoice_language', { length: 2 })
+      .notNull()
+      .default('en'),
+    isDefault: boolean('is_default').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('business_profiles_org_default_uidx')
+      .on(t.organizationId)
+      .where(sql`${t.isDefault} = true`),
+  ]
+);
+
+export const clients = pgTable(
+  'clients',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    externalLocalId: text('external_local_id'),
+    name: text('name').notNull(),
+    company: text('company').notNull().default(''),
+    email: text('email').notNull().default(''),
+    phone: text('phone').notNull().default(''),
+    phoneE164: text('phone_e164'), // Stage 4 WhatsApp ready
+    taxId: text('tax_id').notNull().default(''),
+    address: text('address').notNull().default(''),
+    notes: text('notes').notNull().default(''),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('clients_org_ext_local_uidx').on(t.organizationId, t.externalLocalId),
+    index('clients_org_name_idx').on(t.organizationId, t.name),
+  ]
+);
+
+export const reusableItems = pgTable(
+  'reusable_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    externalLocalId: text('external_local_id'),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    unitType: text('unit_type').notNull().default('hour'),
+    /** Currency used when encoding defaultUnitPriceMu (protects 0-decimal JPY items). */
+    currencyCode: char('currency_code', { length: 3 }).notNull().default('USD'),
+    defaultUnitPriceMu: bigint('default_unit_price_mu', { mode: 'number' }).notNull().default(0),
+    taxable: boolean('taxable').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('reusable_items_org_ext_local_uidx').on(t.organizationId, t.externalLocalId),
+    index('reusable_items_org_name_idx').on(t.organizationId, t.name),
+  ]
+);
+
+export const invoices = pgTable(
+  'invoices',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    createdByUserId: text('created_by_user_id').references(() => user.id, { onDelete: 'set null' }),
+    businessProfileId: uuid('business_profile_id').references(() => businessProfiles.id, {
+      onDelete: 'set null',
+    }),
+    clientId: uuid('client_id').references(() => clients.id, { onDelete: 'set null' }),
+    externalLocalId: text('external_local_id'),
+
+    invoiceNumber: text('invoice_number').notNull(),
+    /** 160-bit cryptographically random URL-safe token for Stage 4 /i/{publicToken}. */
+    publicToken: text('public_token').notNull().unique(),
+    status: text('status', {
+      enum: ['Draft', 'Sent', 'Viewed', 'Paid', 'Overdue', 'Cancelled'],
+    })
+      .notNull()
+      .default('Draft'),
+    issueDate: date('issue_date', { mode: 'string' }).notNull(),
+    dueDate: date('due_date', { mode: 'string' }), // Nullable: empty string maps to NULL
+    paymentTerms: text('payment_terms').notNull().default('Net 15 Days'),
+    currencyCode: char('currency_code', { length: 3 }).notNull().default('USD'),
+    currencySymbol: text('currency_symbol').notNull().default('$'),
+    templateStyle: text('template_style', {
+      enum: ['classic', 'minimal', 'compact', 'modern', 'bold'],
+    })
+      .notNull()
+      .default('classic'),
+    invoiceLanguage: char('invoice_language', { length: 2 }).notNull().default('en'),
+
+    clientSnapshot: jsonb('client_snapshot').$type<ClientSnapshot>().notNull(),
+    issuerSnapshot: jsonb('issuer_snapshot').$type<IssuerSnapshot>(),
+    projectTitle: text('project_title').notNull().default(''),
+    poNumber: text('po_number').notNull().default(''),
+
+    // Monetary fields in integer minor units (mu) / basis points (bps)
+    discountType: text('discount_type', { enum: ['flat', 'percent'] }).notNull().default('flat'),
+    /** Minor units when discountType='flat'; basis points (0..10000) when discountType='percent'. */
+    discountValue: bigint('discount_value', { mode: 'number' }).notNull().default(0),
+    taxRateBps: integer('tax_rate_bps').notNull().default(0),
+    shippingFeeMu: bigint('shipping_fee_mu', { mode: 'number' }).notNull().default(0),
+    subtotalMu: bigint('subtotal_mu', { mode: 'number' }).notNull().default(0),
+    discountTotalMu: bigint('discount_total_mu', { mode: 'number' }).notNull().default(0),
+    taxableSubtotalMu: bigint('taxable_subtotal_mu', { mode: 'number' }).notNull().default(0),
+    taxTotalMu: bigint('tax_total_mu', { mode: 'number' }).notNull().default(0),
+    grandTotalMu: bigint('grand_total_mu', { mode: 'number' }).notNull().default(0),
+    amountPaidMu: bigint('amount_paid_mu', { mode: 'number' }).notNull().default(0),
+    balanceDueMu: bigint('balance_due_mu', { mode: 'number' }).notNull().default(0),
+
+    notes: text('notes').notNull().default(''),
+    paymentInstructions: text('payment_instructions').notNull().default(''),
+    terms: text('terms').notNull().default(''),
+
+    // Stage 4 ready fields
+    cachedPdfStorageKey: text('cached_pdf_storage_key'),
+    pdfContentHash: text('pdf_content_hash'),
+    lastViewedAt: timestamp('last_viewed_at', { withTimezone: true }),
+
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('invoices_org_number_uidx').on(t.organizationId, t.invoiceNumber),
+    uniqueIndex('invoices_org_ext_local_uidx').on(t.organizationId, t.externalLocalId),
+    index('invoices_org_updated_idx').on(t.organizationId, t.updatedAt),
+    index('invoices_org_status_idx').on(t.organizationId, t.status),
+  ]
+);
+
+export const invoiceLineItems = pgTable(
+  'invoice_line_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    invoiceId: uuid('invoice_id')
+      .notNull()
+      .references(() => invoices.id, { onDelete: 'cascade' }),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    description: text('description').notNull().default(''),
+    quantityMilli: bigint('quantity_milli', { mode: 'number' }).notNull().default(1000),
+    unitType: text('unit_type').notNull().default('hour'),
+    unitPriceMu: bigint('unit_price_mu', { mode: 'number' }).notNull().default(0),
+    discountMu: bigint('discount_mu', { mode: 'number' }).notNull().default(0),
+    taxable: boolean('taxable').notNull().default(false),
+  },
+  (t) => [
+    index('line_items_invoice_pos_idx').on(t.invoiceId, t.position),
+    index('line_items_org_idx').on(t.organizationId),
+  ]
+);
+
+// ============================================================================
+// 3. MONTHLY USAGE QUOTAS (FREE 10 PDFs/MONTH + STAGE 4 EMAIL METRICS)
+// ============================================================================
+export const usageMonthly = pgTable(
+  'usage_monthly',
+  {
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    month: char('month', { length: 7 }).notNull(), // UTC 'YYYY-MM'
+    pdfExportsCount: integer('pdf_exports_count').notNull().default(0),
+    emailsSentCount: integer('emails_sent_count').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.organizationId, t.month] })]
+);

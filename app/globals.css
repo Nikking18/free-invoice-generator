@@ -50,18 +50,28 @@
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
-/* Fix Ko-fi script injected image aspect ratio & prevent layout shifts */
-.kofiimg, img.kofiimg {
-  width: 25px !important;
-  height: 20px !important;
-  aspect-ratio: 285 / 229 !important;
-  object-fit: contain !important;
+/* Rotation used by the guest preview watermark */
+.-rotate-30 {
+  rotate: -30deg;
 }
-
-
 
 @media print {
   .no-print {
+    display: none !important;
+  }
+
+  /*
+   * Print hardening: printing the live preview (Ctrl+P) must not bypass server PDF rules.
+   * Split watermark and logo-export hiding so Free accounts (no watermark, no logo export)
+   * cannot print stripped logos either.
+   */
+  .preview-watermarked .guest-watermark,
+  .guest-preview .guest-watermark {
+    display: block !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .preview-no-logo-export img {
     display: none !important;
   }
 

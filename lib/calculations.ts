@@ -1,4 +1,4 @@
-import { LineItem, DiscountType, CURRENCIES } from './types';
+import { LineItem, DiscountType, CURRENCIES, Invoice, BusinessProfile } from './types';
 
 export interface InvoiceCalculations {
   subtotal: number;
@@ -102,11 +102,52 @@ export function formatCurrency(amount: number, currencyCode = 'USD', symbol = '$
   }
 }
 
+/**
+ * Parse a `YYYY-MM-DD` string as a LOCAL calendar date (not UTC midnight),
+ * so dates never shift by a day in timezones west of UTC.
+ */
+export function parseLocalDate(dateStr: string): Date | null {
+  if (!dateStr) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (m) {
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  const d = new Date(dateStr);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+/** Format a Date as a local `YYYY-MM-DD` string. */
+export function toLocalISODate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** Today's date as a local `YYYY-MM-DD` string. */
+export function localToday(): string {
+  return toLocalISODate(new Date());
+}
+
+/** Resolve the currency for an invoice: its own snapshot first, then the profile default. */
+export function getInvoiceCurrency(
+  invoice: Pick<Invoice, 'currencyCode' | 'currencySymbol'>,
+  profile: Pick<BusinessProfile, 'defaultCurrency' | 'defaultCurrencySymbol'>
+): { code: string; symbol: string } {
+  const code = invoice.currencyCode || profile.defaultCurrency || 'USD';
+  const symbol =
+    invoice.currencySymbol ||
+    CURRENCIES.find((c) => c.code === code)?.symbol ||
+    profile.defaultCurrencySymbol ||
+    '$';
+  return { code, symbol };
+}
+
 export function formatDate(dateStr: string): string {
   if (!dateStr) return '';
   try {
-    const d = new Date(dateStr + (dateStr.includes('T') ? '' : 'T00:00:00'));
-    if (isNaN(d.getTime())) return dateStr;
+    const d = parseLocalDate(dateStr);
+    if (!d) return dateStr;
     return d.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',

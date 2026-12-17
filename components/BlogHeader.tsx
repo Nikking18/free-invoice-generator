@@ -58,7 +58,7 @@ export function BlogHeader({ backLink = '/', backText, backTextKey, defaultBackT
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1218077&theme=neutral&t=1787308287940"
-              alt="Free Invoice Generator - Create professional invoices. No signup. 100% free. | Product Hunt"
+              alt="Free Invoice Generator on Product Hunt"
               width={190}
               height={41}
               className="w-[190px] h-[41px]"

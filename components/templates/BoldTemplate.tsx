@@ -2,8 +2,8 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Invoice, BusinessProfile } from '../../lib/types';
-import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals } from '../../lib/calculations';
+import { Invoice, BusinessProfile, getProfileLogoSrc } from '../../lib/types';
+import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals, getInvoiceCurrency } from '../../lib/calculations';
 import { getSanitizedClientName } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
 
@@ -14,9 +14,9 @@ interface TemplateProps {
 }
 
 export function BoldTemplate({ invoice, businessProfile, id }: TemplateProps) {
-  const currencySymbol = businessProfile.defaultCurrencySymbol || '$';
-  const currencyCode = businessProfile.defaultCurrency || 'USD';
+  const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
   const clientName = getSanitizedClientName(invoice.clientName);
+  const logoSrc = getProfileLogoSrc(businessProfile);
 
   const lang = invoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en';
   const labels = INVOICE_LABELS[lang] || INVOICE_LABELS.en;
@@ -28,7 +28,8 @@ export function BoldTemplate({ invoice, businessProfile, id }: TemplateProps) {
       invoice.invoiceDiscountValue,
       invoice.taxRate,
       invoice.shippingFee,
-      invoice.amountPaid
+      invoice.amountPaid,
+      invoice.status
     );
   }, [
     invoice.lineItems,
@@ -37,6 +38,7 @@ export function BoldTemplate({ invoice, businessProfile, id }: TemplateProps) {
     invoice.taxRate,
     invoice.shippingFee,
     invoice.amountPaid,
+    invoice.status,
   ]);
 
   return (
@@ -63,10 +65,10 @@ export function BoldTemplate({ invoice, businessProfile, id }: TemplateProps) {
           </div>
 
           <div className="text-right space-y-1 max-w-[240px]">
-            {businessProfile.logoBase64 ? (
+            {logoSrc ? (
               <div className="ml-auto mb-2 max-h-16 max-w-[180px] overflow-hidden bg-white/10 p-1.5 rounded-sm">
                 <img
-                  src={businessProfile.logoBase64}
+                  src={logoSrc}
                   alt="Business Logo"
                   className="max-h-14 object-contain ml-auto"
                 />
@@ -133,6 +135,11 @@ export function BoldTemplate({ invoice, businessProfile, id }: TemplateProps) {
                   <p className="text-gray-700 font-medium">{invoice.paymentTerms}</p>
                 </div>
               )}
+              {invoice.projectTitle && (
+                <p className="text-gray-800 font-semibold text-[11px] pt-1">
+                  <strong>{labels.project}:</strong> {invoice.projectTitle}
+                </p>
+              )}
               {invoice.poNumber && (
                 <p className="text-gray-700 font-mono text-[11px] pt-1">
                   <strong>{labels.poNumber}:</strong> {invoice.poNumber}
@@ -166,6 +173,11 @@ export function BoldTemplate({ invoice, businessProfile, id }: TemplateProps) {
                       <tr key={item.id || idx} className="even:bg-gray-50/80" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                         <td className="py-3 px-3 font-bold text-gray-900">
                           {item.description || 'Item'}
+                        {item.discount > 0 && (
+                          <span className="block text-[10px] font-normal text-emerald-700">
+                            {labels.discount}: -{formatCurrency(item.discount, currencyCode, currencySymbol)}
+                          </span>
+                        )}
                         </td>
                         <td className="py-3 px-3 text-center text-gray-700 font-bold">
                           {item.quantity} <span className="text-[9px] uppercase font-mono">{item.unitType}</span>
@@ -262,16 +274,16 @@ export function BoldTemplate({ invoice, businessProfile, id }: TemplateProps) {
                 </span>
               </div>
 
-              {invoice.amountPaid > 0 && (
+              {totals.balanceDue !== totals.grandTotal && (
                 <div className="flex justify-between text-gray-400 text-xs pt-1">
                   <span>{labels.amountPaid}</span>
                   <span className="font-mono text-white">
-                    -{formatCurrency(invoice.amountPaid, currencyCode, currencySymbol)}
+                    -{formatCurrency(totals.grandTotal - totals.balanceDue, currencyCode, currencySymbol)}
                   </span>
                 </div>
               )}
 
-              {invoice.amountPaid > 0 && (
+              {totals.balanceDue !== totals.grandTotal && (
                 <div className="pt-2 border-t border-gray-800 flex justify-between font-black text-sm text-white">
                   <span>{labels.balanceDue}</span>
                   <span className="font-mono text-amber-400">
@@ -281,10 +293,6 @@ export function BoldTemplate({ invoice, businessProfile, id }: TemplateProps) {
               )}
             </div>
           </div>
-        </div>
-
-        <div className="p-4 bg-gray-100 text-center text-[10px] text-gray-500 font-bold uppercase tracking-widest">
-          {labels.generatedNotice}
         </div>
       </div>
     </div>

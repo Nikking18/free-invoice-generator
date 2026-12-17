@@ -2,7 +2,10 @@
 
 import React, { useState } from 'react';
 import { Client } from '../lib/types';
+import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
+import { GUEST_PLAN_INFO, RepoError, type WorkspacePlanInfo } from '../lib/repo/types';
 import { useTranslation } from '../lib/i18n/LanguageContext';
+import { CloudCapAlert, CloudUsagePill } from './CloudCapBanner';
 import { 
   Users, 
   Search, 
@@ -21,13 +24,15 @@ import {
 
 interface ClientManagementProps {
   clients: Client[];
-  onSaveClient: (client: Client) => Promise<void>;
+  planInfo?: WorkspacePlanInfo;
+  onSaveClient: (client: Client) => Promise<Client | void>;
   onDeleteClient: (clientId: string) => Promise<void>;
   onCreateInvoiceForClient: (client: Client) => void;
 }
 
 export function ClientManagement({
   clients,
+  planInfo = GUEST_PLAN_INFO,
   onSaveClient,
   onDeleteClient,
   onCreateInvoiceForClient,
@@ -38,6 +43,8 @@ export function ClientManagement({
   const [editingClient, setEditingClient] = useState<Partial<Client> | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
+  const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const filteredClients = clients.filter(
     (c) =>
@@ -59,12 +66,14 @@ export function ClientManagement({
       notes: '',
     });
     setModalError(null);
+    setCapAlert(null);
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (client: Client) => {
     setEditingClient(client);
     setModalError(null);
+    setCapAlert(null);
     setIsModalOpen(true);
   };
 
@@ -96,10 +105,24 @@ export function ClientManagement({
       updatedAt: new Date().toISOString(),
     };
 
-    await onSaveClient(clientToSave);
-    setIsModalOpen(false);
-    setEditingClient(null);
+    setIsSaving(true);
     setModalError(null);
+    setCapAlert(null);
+    try {
+      await onSaveClient(clientToSave);
+      setIsModalOpen(false);
+      setEditingClient(null);
+    } catch (err) {
+      if (err instanceof RepoError && err.code === 'PLAN_LIMIT_REACHED') {
+        setCapAlert({ current: err.meta?.current, limit: err.meta?.limit });
+      } else if (err instanceof RepoError) {
+        setModalError(err.userMessage);
+      } else {
+        setModalError('Could not save client. Please try again.');
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -116,9 +139,18 @@ export function ClientManagement({
             <Users className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-gray-900 uppercase tracking-tight">
-              {t('tabClients')}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-gray-900 uppercase tracking-tight">
+                {t('tabClients')}
+              </h2>
+              {planInfo.effectivePlan === 'free' && (
+                <CloudUsagePill
+                  resource="clients"
+                  current={clients.length}
+                  limit={planInfo.cloudLimits?.maxClients ?? FREE_CLOUD_LIMITS.maxClients}
+                />
+              )}
+            </div>
             <p className="text-xs text-gray-500">
               Manage repeat client profiles for quick invoice pre-filling.
             </p>
@@ -262,6 +294,15 @@ export function ClientManagement({
               </button>
             </div>
 
+            {capAlert && (
+              <CloudCapAlert
+                resource="clients"
+                current={capAlert.current}
+                limit={capAlert.limit}
+                onDismiss={() => setCapAlert(null)}
+              />
+            )}
+
             {modalError && (
               <div className="p-2.5 rounded-sm bg-rose-50 border border-rose-300 text-xs text-rose-900 flex items-center space-x-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -360,9 +401,10 @@ export function ClientManagement({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm"
+                  disabled={isSaving}
+                  className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm disabled:opacity-50 cursor-pointer"
                 >
-                  Save Client
+                  {isSaving ? t('btnSaving') : 'Save Client'}
                 </button>
               </div>
             </form>

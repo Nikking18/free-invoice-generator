@@ -2,8 +2,8 @@
 'use client';
 
 import React, { useMemo, memo } from 'react';
-import { Invoice, BusinessProfile } from '../../lib/types';
-import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals } from '../../lib/calculations';
+import { Invoice, BusinessProfile, getProfileLogoSrc } from '../../lib/types';
+import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals, getInvoiceCurrency } from '../../lib/calculations';
 import { getSanitizedClientName } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
 
@@ -14,9 +14,9 @@ interface TemplateProps {
 }
 
 export const MinimalTemplate = memo(function MinimalTemplate({ invoice, businessProfile, id }: TemplateProps) {
-  const currencySymbol = businessProfile.defaultCurrencySymbol || '$';
-  const currencyCode = businessProfile.defaultCurrency || 'USD';
+  const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
   const clientName = getSanitizedClientName(invoice.clientName);
+  const logoSrc = getProfileLogoSrc(businessProfile);
 
   const lang = invoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en';
   const labels = INVOICE_LABELS[lang] || INVOICE_LABELS.en;
@@ -28,7 +28,8 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
       invoice.invoiceDiscountValue,
       invoice.taxRate,
       invoice.shippingFee,
-      invoice.amountPaid
+      invoice.amountPaid,
+      invoice.status
     );
   }, [
     invoice.lineItems,
@@ -37,6 +38,7 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
     invoice.taxRate,
     invoice.shippingFee,
     invoice.amountPaid,
+    invoice.status,
   ]);
 
   return (
@@ -49,9 +51,9 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
         {/* Minimal Header */}
         <div className="flex flex-row justify-between items-start pb-8 border-b border-gray-200 gap-6">
           <div className="space-y-1">
-            {businessProfile.logoBase64 ? (
+            {logoSrc ? (
               <img
-                src={businessProfile.logoBase64}
+                src={logoSrc}
                 alt="Business Logo"
                 className="max-h-14 object-contain mb-2"
               />
@@ -119,6 +121,12 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
                 <span className="text-gray-700 whitespace-nowrap shrink-0 ml-auto">{invoice.paymentTerms}</span>
               </div>
             )}
+            {invoice.projectTitle && (
+              <div className="flex justify-between sm:justify-end sm:gap-6 border-b border-gray-100 pb-1 items-baseline">
+                <span className="text-[10px] uppercase font-bold text-gray-400 min-w-0">{labels.project}:</span>
+                <span className="font-semibold text-gray-900 ml-auto">{invoice.projectTitle}</span>
+              </div>
+            )}
             {invoice.poNumber && (
               <div className="flex justify-between sm:justify-end sm:gap-6 items-baseline">
                 <span className="text-[10px] uppercase font-bold text-gray-400 min-w-0">{labels.poNumber}:</span>
@@ -153,6 +161,11 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
                     <tr key={item.id || idx} style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                       <td className="py-3 pr-4 font-medium text-gray-900">
                         {item.description || 'Item'}
+                        {item.discount > 0 && (
+                          <span className="block text-[10px] font-normal text-emerald-700">
+                            {labels.discount}: -{formatCurrency(item.discount, currencyCode, currencySymbol)}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-3 text-center text-gray-600 font-mono text-[11px]">
                         {item.quantity} {item.unitType}
@@ -242,14 +255,14 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
               <span className="font-mono">{formatCurrency(totals.grandTotal, currencyCode, currencySymbol)}</span>
             </div>
 
-            {invoice.amountPaid > 0 && (
+            {totals.balanceDue !== totals.grandTotal && (
               <div className="flex justify-between text-gray-600 text-[11px]">
                 <span>{labels.amountPaid}:</span>
-                <span className="font-mono">-{formatCurrency(invoice.amountPaid, currencyCode, currencySymbol)}</span>
+                <span className="font-mono">-{formatCurrency(totals.grandTotal - totals.balanceDue, currencyCode, currencySymbol)}</span>
               </div>
             )}
 
-            {invoice.amountPaid > 0 && (
+            {totals.balanceDue !== totals.grandTotal && (
               <div className="pt-2 border-t border-gray-300 flex justify-between font-bold text-sm text-gray-900">
                 <span>{labels.balanceDue}:</span>
                 <span className="font-mono">{formatCurrency(totals.balanceDue, currencyCode, currencySymbol)}</span>

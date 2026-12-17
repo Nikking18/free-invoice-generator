@@ -4,7 +4,9 @@ export type { AppLanguage, InvoiceLanguage };
 
 export type InvoiceStatus = 'Draft' | 'Sent' | 'Paid' | 'Overdue' | 'Cancelled';
 
-export type PdfTemplateStyle = 'classic' | 'minimal' | 'compact';
+export type PdfTemplateStyle = 'classic' | 'minimal' | 'compact' | 'modern' | 'bold';
+
+export const ALL_TEMPLATE_STYLES: PdfTemplateStyle[] = ['classic', 'minimal', 'compact', 'modern', 'bold'];
 
 export type UnitType = 
   | 'hour' 
@@ -27,6 +29,8 @@ export interface BusinessProfile {
   address: string;
   taxId?: string;
   logoBase64?: string;
+  /** Cloud-synced logo URL (e.g. '/api/v1/logo?v=...'). Null when no cloud logo is set. */
+  logoUrl?: string | null;
   defaultCurrency: string;
   defaultCurrencySymbol: string;
   defaultTaxRate: number;
@@ -35,6 +39,17 @@ export interface BusinessProfile {
   defaultTerms: string;
   defaultTemplateStyle?: PdfTemplateStyle;
   defaultInvoiceLanguage?: InvoiceLanguage;
+}
+
+/** Resolve the displayable logo source (cloud URL first, local base64 fallback). */
+export function getProfileLogoSrc(
+  profile: Pick<BusinessProfile, 'logoUrl' | 'logoBase64'>
+): string | undefined {
+  const url = profile.logoUrl?.trim();
+  if (url) return url;
+  const base64 = profile.logoBase64?.trim();
+  if (base64) return base64;
+  return undefined;
 }
 
 export interface Client {
@@ -74,6 +89,8 @@ export interface LineItem {
 export interface Invoice {
   id: string;
   invoiceNumber: string;
+  /** Cryptographically random URL-safe token for Stage 4 shareable invoice links. */
+  publicToken?: string;
   date: string;
   dueDate: string;
   paymentTerms: string;
@@ -95,6 +112,10 @@ export interface Invoice {
   // Template Style & Language
   templateStyle?: PdfTemplateStyle;
   invoiceLanguage?: InvoiceLanguage;
+
+  // Currency snapshot (older invoices fall back to the business profile default)
+  currencyCode?: string;
+  currencySymbol?: string;
 
   // Line items & Financials
   lineItems: LineItem[];
@@ -172,7 +193,7 @@ export const CURRENCIES: CurrencyOption[] = [
   { code: 'MXN', symbol: 'MX$', name: 'Mexican Peso (MX$)', locale: 'es-MX' },
   { code: 'ZAR', symbol: 'R', name: 'South African Rand (R)', locale: 'en-ZA' },
   { code: 'NZD', symbol: 'NZ$', name: 'New Zealand Dollar (NZ$)', locale: 'en-NZ' },
-  { code: 'AED', symbol: 'AED', name: 'UAE Dirham (AED)', locale: 'ar-AE' },
+  { code: 'AED', symbol: 'AED', name: 'UAE Dirham (AED)', locale: 'en-AE' },
 ];
 
 export const UNIT_TYPES: { label: string; value: UnitType }[] = [

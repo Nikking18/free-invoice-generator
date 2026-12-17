@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import { LanguageProvider } from '../lib/i18n/LanguageContext';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -21,11 +22,13 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-mono',
 });
 
+const DESCRIPTION =
+  'Create and download professional PDF invoices in seconds. No signup needed: private guest mode keeps your drafts in your browser. Multi-currency, 4 languages, 5 templates.';
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.freeinvoice.live'),
-  title: 'Free Invoice Generator - 100% Client-Side, Private & Serverless PDF Maker',
-  description:
-    'Create, customize, and download professional PDF invoices instantly in your browser. 100% private, no signup, no servers, full client-side security.',
+  title: 'Free Invoice Generator - Private Guest Mode, No Signup PDF Invoices',
+  description: DESCRIPTION,
   keywords: [
     'free invoice generator',
     'invoice generator no signup',
@@ -33,11 +36,10 @@ export const metadata: Metadata = {
     'pdf invoice maker online',
     'free invoice template',
     'freelancer invoice generator',
-    'client side invoice app',
-    'serverless invoice generator',
     'business invoice builder',
     'download invoice pdf',
     'tax invoice generator free',
+    'gst invoice generator',
   ],
   authors: [{ name: 'Nikhil Khanpara', url: 'https://github.com/Nikking18' }],
   creator: 'Nikhil Khanpara',
@@ -52,9 +54,9 @@ export const metadata: Metadata = {
     apple: [{ url: '/favicon.png' }],
   },
   openGraph: {
-    title: 'Free Invoice Generator - 100% Private & Client-Side PDF Maker',
+    title: 'Free Invoice Generator - Private, No Signup PDF Invoices',
     description:
-      'Build professional invoices in seconds without signups or backend servers. Complete data privacy directly in your browser.',
+      'Build professional invoices in seconds without signing up. Drafts stay private in your browser; download crisp PDF invoices instantly.',
     url: 'https://www.freeinvoice.live',
     siteName: 'Free Invoice Generator',
     images: [
@@ -70,9 +72,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Invoice Generator - 100% Client-Side & Private',
-    description:
-      'Create and download PDF invoices instantly. 100% serverless, private, and free forever.',
+    title: 'Free Invoice Generator - Private, No Signup',
+    description: 'Create and download PDF invoices instantly. No signup needed; drafts stay in your browser.',
     images: ['/favicon.png'],
     creator: '@nikhilkhanpara',
   },
@@ -95,15 +96,13 @@ export const metadata: Metadata = {
   },
 };
 
-import { LanguageProvider } from '../lib/i18n/LanguageContext';
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const webAppJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: 'Free Invoice Generator',
     url: 'https://www.freeinvoice.live',
-    description: '100% Client-Side & Private Invoice Builder for Freelancers, Agencies, and Small Businesses.',
+    description: 'Invoice generator for freelancers, agencies and small businesses, with a private no-signup guest mode.',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Any Web Browser',
     offers: {
@@ -118,42 +117,24 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     },
   };
 
-  const softwareJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'Free Invoice Generator',
-    operatingSystem: 'All Modern Web Browsers',
-    applicationCategory: 'FinanceApplication',
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.9',
-      ratingCount: '1280',
-    },
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
-  };
-
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: [
       {
         '@type': 'Question',
-        name: 'Is this invoice generator completely free?',
+        name: 'Is this invoice generator free?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes! Free Invoice Generator is 100% free forever with unlimited PDF downloads and zero hidden fees or subscription paywalls.',
+          text: 'Yes. You can create invoices for free without an account. Guests can download 2 PDF invoices per day, which include a small freeinvoice.live watermark.',
         },
       },
       {
         '@type': 'Question',
-        name: 'Is my financial data stored on remote servers?',
+        name: 'Is my financial data stored on your servers?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'No. All invoice calculations, client details, and PDF exports are processed 100% client-side inside your web browser using HTML5 IndexedDB.',
+          text: 'In guest mode, your invoices, clients and settings are saved only in your browser. When you download a PDF, the invoice is sent securely to our server to create the file and is not stored.',
         },
       },
       {
@@ -161,7 +142,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         name: 'Do I need to register or create an account?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'No registration or login is required. You can start typing and download vector PDF invoices instantly in under 60 seconds.',
+          text: 'No registration is required. Private Guest Mode lets you create and download 2 PDFs per day with drafts saved in your browser. You can optionally sign in with Google or an email magic link for a free account with 10 watermark-free PDFs per month and cloud sync.',
         },
       },
       {
@@ -169,7 +150,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         name: 'Can I export a backup of my invoices and clients?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes! You can export your entire database as a single JSON file anytime and restore it on any browser or computer instantly.',
+          text: 'Yes. You can export all your data as a single JSON file at any time and restore it on any browser or computer.',
         },
       },
     ],
@@ -186,66 +167,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon.png" type="image/png" />
         <link rel="apple-touch-icon" href="/favicon.png" />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppJsonLd) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  if (typeof window !== 'undefined') {
-                    var _fetch = window.fetch;
-                    function makeWritable(obj) {
-                      if (!obj) return;
-                      try {
-                        Object.defineProperty(obj, 'fetch', {
-                          get: function() { return _fetch; },
-                          set: function(v) { _fetch = v; },
-                          configurable: true,
-                          enumerable: true
-                        });
-                      } catch(e) {}
-                    }
-                    makeWritable(window);
-                    if (typeof Window !== 'undefined' && Window.prototype) {
-                      makeWritable(Window.prototype);
-                    }
-                    if (typeof globalThis !== 'undefined') {
-                      makeWritable(globalThis);
-                    }
-                    if (typeof window.location !== 'undefined') {
-                      var host = window.location.hostname;
-                      if (host === 'free-invoice-generator-two.vercel.app' || host.endsWith('.vercel.app')) {
-                        window.location.replace('https://www.freeinvoice.live' + window.location.pathname + window.location.search);
-                      }
-                    }
-                  }
-                } catch(e) {}
-
-                try {
-                  var dark = localStorage.getItem('fig_dark_mode');
-                  if (dark === 'true') {
-                    document.documentElement.classList.add('dark');
-                  } else if (dark === 'false') {
-                    document.documentElement.classList.remove('dark');
-                  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                    document.documentElement.classList.add('dark');
-                  }
-                } catch(e) {}
-              })();
-            `,
-          }}
-        />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppJsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       </head>
       <body suppressHydrationWarning>
         <LanguageProvider>{children}</LanguageProvider>

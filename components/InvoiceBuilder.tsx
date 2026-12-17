@@ -1,24 +1,34 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { 
-  Invoice, 
-  Client, 
-  ReusableItem, 
-  BusinessProfile, 
-  LineItem, 
+import React, { useState, useMemo, useEffect } from 'react';
+import Link from 'next/link';
+import {
+  Invoice,
+  Client,
+  ReusableItem,
+  BusinessProfile,
+  LineItem,
   InvoiceStatus,
   PdfTemplateStyle,
   InvoiceLanguage,
   UNIT_TYPES,
-  PAYMENT_TERMS_OPTIONS
+  PAYMENT_TERMS_OPTIONS,
+  CURRENCIES,
+  ALL_TEMPLATE_STYLES,
+  getProfileLogoSrc,
 } from '../lib/types';
 import { InvoicePreview } from './InvoicePreview';
-import { InvoiceTemplateRenderer } from './InvoiceTemplateRenderer';
-import { calculateInvoiceTotals, calculateLineItemTotal, formatCurrency } from '../lib/calculations';
-import { saveClient } from '../lib/db';
+import { calculateInvoiceTotals, calculateLineItemTotal, formatCurrency, getInvoiceCurrency } from '../lib/calculations';
+import { computeDueDate } from '../lib/invoiceDefaults';
+import { getEntitlements, isProTemplate, isTemplateAllowed } from '../lib/entitlements';
+import { downloadInvoicePdf, PdfDownloadError, type PdfQuotaState, type QuotaInfo } from '../lib/pdfClient';
+import { flushDraftInvoice } from '../lib/draft';
+import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { getSanitizedClientName } from '../lib/utils';
 import { useTranslation } from '../lib/i18n/LanguageContext';
+import { QuotaBanner } from './QuotaBanner';
+import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
+import { useTurnstile } from './TurnstileWidget';
 import { 
   Plus, 
   Trash2, 
@@ -39,9 +49,13 @@ interface InvoiceBuilderProps {
   businessProfile: BusinessProfile;
   clients: Client[];
   items: ReusableItem[];
-  onSaveInvoice: (invoice: Invoice) => Promise<void>;
+  mode?: WorkspaceMode;
+  planInfo?: WorkspacePlanInfo;
+  quotaState?: PdfQuotaState;
+  onQuotaUpdated?: (quota?: QuotaInfo) => void;
+  onSaveInvoice: (invoice: Invoice) => Promise<Invoice>;
+  onSaveClient: (client: Client) => Promise<Client>;
   onNewInvoice: () => void;
-  onRefreshClients: () => void;
   onChangeInvoice?: (invoice: Invoice) => void;
 }
 
@@ -50,18 +64,25 @@ export function InvoiceBuilder({
   businessProfile,
   clients,
   items,
+  mode = 'guest',
+  planInfo = GUEST_PLAN_INFO,
+  quotaState,
+  onQuotaUpdated,
   onSaveInvoice,
+  onSaveClient,
   onNewInvoice,
-  onRefreshClients,
   onChangeInvoice,
 }: InvoiceBuilderProps) {
   const { t } = useTranslation();
 
   const [invoice, setInvoice] = useState<Invoice>(() => {
+    const cur = getInvoiceCurrency(initialInvoice, businessProfile);
     return {
       ...initialInvoice,
       templateStyle: initialInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic',
       invoiceLanguage: initialInvoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en',
+      currencyCode: cur.code,
+      currencySymbol: cur.symbol,
     };
   });
   const [prevInitialInvoice, setPrevInitialInvoice] = useState<Invoice>(initialInvoice);
@@ -71,19 +92,40 @@ export function InvoiceBuilder({
   
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
-  const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [notification, setNotification] = useState<{
+    type: 'success' | 'error';
+    message: string;
+    ctaHref?: string;
+    ctaLabel?: string;
+  } | null>(null);
+  const [capAlert, setCapAlert] = useState<{
+    resource: CloudCapResource;
+    current?: number;
+    limit?: number;
+    extraHint?: string;
+  } | null>(null);
+  const [invoiceNumberError, setInvoiceNumberError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
-  const currencySymbol = businessProfile.defaultCurrencySymbol || '$';
-  const currencyCode = businessProfile.defaultCurrency || 'USD';
+  const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
+  const entitlements = getEntitlements(planInfo.effectivePlan);
+  const turnstile = useTurnstile();
+
+  // Report every edit upward so switching tabs or refreshing never loses unsaved work
+  useEffect(() => {
+    onChangeInvoice?.(invoice);
+  }, [invoice, onChangeInvoice]);
 
   // Adjust state when initialInvoice prop changes
   if (prevInitialInvoice !== initialInvoice) {
+    const cur = getInvoiceCurrency(initialInvoice, businessProfile);
     setPrevInitialInvoice(initialInvoice);
     setInvoice({
       ...initialInvoice,
       templateStyle: initialInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic',
       invoiceLanguage: initialInvoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en',
+      currencyCode: cur.code,
+      currencySymbol: cur.symbol,
     });
     setSelectedClientId(initialInvoice.clientId || '');
   }
@@ -111,33 +153,27 @@ export function InvoiceBuilder({
 
   // Handle style change
   const handleStyleChange = (style: PdfTemplateStyle) => {
-    const updated = { ...invoice, templateStyle: style };
-    setInvoice(updated);
-    if (onChangeInvoice) onChangeInvoice(updated);
+    setInvoice((prev) => ({ ...prev, templateStyle: style }));
   };
 
   // Handle invoice output language change
   const handleInvoiceLanguageChange = (lang: InvoiceLanguage) => {
-    const updated = { ...invoice, invoiceLanguage: lang };
-    setInvoice(updated);
-    if (onChangeInvoice) onChangeInvoice(updated);
+    setInvoice((prev) => ({ ...prev, invoiceLanguage: lang }));
+  };
+
+  // Per-invoice currency (snapshotted on the invoice so changing Settings never alters past invoices)
+  const handleCurrencyChange = (code: string) => {
+    const curr = CURRENCIES.find((c) => c.code === code);
+    setInvoice((prev) => ({ ...prev, currencyCode: code, currencySymbol: curr?.symbol || prev.currencySymbol }));
   };
 
   // Recalculate due date if payment terms change
   const handlePaymentTermsChange = (terms: string) => {
     const termObj = PAYMENT_TERMS_OPTIONS.find(t => t.label === terms);
-    let newDueDate = invoice.dueDate;
-
-    if (termObj && termObj.days >= 0) {
-      const baseDate = new Date(invoice.date || new Date().toISOString().split('T')[0]);
-      baseDate.setDate(baseDate.getDate() + termObj.days);
-      newDueDate = baseDate.toISOString().split('T')[0];
-    }
-
     setInvoice(prev => ({
       ...prev,
       paymentTerms: terms,
-      dueDate: newDueDate,
+      dueDate: termObj && termObj.days >= 0 ? computeDueDate(prev.date, terms) : prev.dueDate,
     }));
   };
 
@@ -296,8 +332,11 @@ export function InvoiceBuilder({
 
     setIsSaving(true);
     setNotification(null);
+    setCapAlert(null);
+    setInvoiceNumberError(null);
 
     try {
+      let linkedClientId = invoice.clientId;
       if (saveManualClient && !selectedClientId && invoice.clientName.trim()) {
         const newClient: Client = {
           id: `client-${Date.now()}`,
@@ -310,13 +349,31 @@ export function InvoiceBuilder({
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
-        await saveClient(newClient);
-        onRefreshClients();
-        setSaveManualClient(false);
+        try {
+          const savedClient = await onSaveClient(newClient);
+          setSaveManualClient(false);
+          setSelectedClientId(savedClient.id);
+          linkedClientId = savedClient.id;
+        } catch (clientErr) {
+          if (clientErr instanceof RepoError && clientErr.code === 'PLAN_LIMIT_REACHED') {
+            setCapAlert({
+              resource: 'clients',
+              current: clientErr.meta?.current,
+              limit: clientErr.meta?.limit,
+              extraHint:
+                'Uncheck "Save this client to client library" below to still save this invoice.',
+            });
+            return;
+          }
+          throw clientErr;
+        }
       }
 
       const updatedInvoice: Invoice = {
         ...invoice,
+        clientId: linkedClientId,
+        currencyCode,
+        currencySymbol,
         subtotal: computedTotals.subtotal,
         discountTotal: computedTotals.discountTotal,
         taxableSubtotal: computedTotals.taxableSubtotal,
@@ -326,12 +383,38 @@ export function InvoiceBuilder({
         updatedAt: new Date().toISOString(),
       };
 
-      await onSaveInvoice(updatedInvoice);
-      setInvoice(updatedInvoice);
-      setNotification({ type: 'success', message: t('msgSaveSuccess') });
+      const saved = await onSaveInvoice(updatedInvoice);
+      setInvoice(saved);
+      setNotification({
+        type: 'success',
+        message: mode === 'cloud' ? t('msgSaveSuccessCloud') : t('msgSaveSuccess'),
+      });
     } catch (err) {
-      console.error('Save invoice error:', err);
-      setNotification({ type: 'error', message: 'Failed to save invoice.' });
+      if (err instanceof RepoError) {
+        if (err.code === 'PLAN_LIMIT_REACHED') {
+          setCapAlert({
+            resource: err.meta?.resource ?? 'invoices',
+            current: err.meta?.current,
+            limit: err.meta?.limit,
+          });
+        } else if (err.code === 'CONFLICT') {
+          const msg = `Invoice #${invoice.invoiceNumber} already exists. Please use a different invoice number.`;
+          setInvoiceNumberError(msg);
+          setNotification({ type: 'error', message: msg });
+        } else if (err.code === 'UNAUTHORIZED') {
+          setNotification({
+            type: 'error',
+            message: err.userMessage,
+            ctaHref: '/login?reason=session_expired',
+            ctaLabel: t('btnSignIn'),
+          });
+        } else {
+          setNotification({ type: 'error', message: err.userMessage });
+        }
+      } else {
+        console.error('Save invoice error:', err);
+        setNotification({ type: 'error', message: 'Failed to save invoice.' });
+      }
     } finally {
       setIsSaving(false);
     }
@@ -361,9 +444,24 @@ export function InvoiceBuilder({
       balanceDue: 0,
       updatedAt: new Date().toISOString(),
     };
-    setInvoice(updated);
-    await onSaveInvoice(updated);
-    setNotification({ type: 'success', message: 'Invoice marked as Paid!' });
+    setCapAlert(null);
+    try {
+      const saved = await onSaveInvoice(updated);
+      setInvoice(saved);
+      setNotification({ type: 'success', message: 'Invoice marked as Paid!' });
+    } catch (err) {
+      if (err instanceof RepoError && err.code === 'PLAN_LIMIT_REACHED') {
+        setCapAlert({
+          resource: 'invoices',
+          current: err.meta?.current,
+          limit: err.meta?.limit,
+        });
+      } else if (err instanceof RepoError) {
+        setNotification({ type: 'error', message: err.userMessage });
+      } else {
+        setNotification({ type: 'error', message: 'Failed to update invoice status.' });
+      }
+    }
   };
 
   // Duplicate Invoice
@@ -398,17 +496,28 @@ export function InvoiceBuilder({
       updatedAt: new Date().toISOString(),
     };
 
+    setCapAlert(null);
     try {
-      await onSaveInvoice(dup);
-      setInvoice(dup);
-      setNotification({ type: 'success', message: `Duplicated invoice draft #${dup.invoiceNumber}!` });
+      const saved = await onSaveInvoice(dup);
+      setInvoice(saved);
+      setNotification({ type: 'success', message: `Duplicated invoice draft #${saved.invoiceNumber}!` });
     } catch (err) {
-      console.error('Duplicate invoice error:', err);
-      setNotification({ type: 'error', message: 'Failed to save duplicated invoice.' });
+      if (err instanceof RepoError && err.code === 'PLAN_LIMIT_REACHED') {
+        setCapAlert({
+          resource: 'invoices',
+          current: err.meta?.current,
+          limit: err.meta?.limit,
+        });
+      } else if (err instanceof RepoError) {
+        setNotification({ type: 'error', message: err.userMessage });
+      } else {
+        console.error('Duplicate invoice error:', err);
+        setNotification({ type: 'error', message: 'Failed to save duplicated invoice.' });
+      }
     }
   };
 
-  // Direct PDF Download without popup (uses active templateStyle)
+  // Server-side PDF download (watermark, logo and plan limits are enforced on the server)
   const handleDirectPdfExport = async () => {
     if (!validateInvoice()) {
       setNotification({ type: 'error', message: 'Please fix validation errors before downloading PDF.' });
@@ -419,15 +528,30 @@ export function InvoiceBuilder({
     setNotification(null);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      // Dynamic import of pdf engine for performance
-      const { downloadInvoiceAsPDF } = await import('../lib/pdf');
-      await downloadInvoiceAsPDF('printable-invoice-export', `Invoice_${invoice.invoiceNumber || 'Draft'}`);
+      const token = mode === 'guest' ? await turnstile.getToken() : undefined;
+      const result = await downloadInvoicePdf({
+        invoice: { ...invoice, ...computedTotals, currencyCode, currencySymbol },
+        profile: businessProfile,
+        turnstileToken: token,
+        mode,
+      });
+      onQuotaUpdated?.(result.quota);
       setNotification({ type: 'success', message: t('msgPdfSuccess') });
     } catch (err) {
-      console.error('PDF export failed:', err);
-      setNotification({ type: 'error', message: 'Failed to export PDF. Please check your document and try again.' });
+      if (err instanceof PdfDownloadError) {
+        if (err.quota) onQuotaUpdated?.(err.quota);
+        setNotification({
+          type: 'error',
+          message: err.userMessage,
+          ctaHref: err.code === 'quota' && mode === 'guest' ? '/login?reason=guest_limit' : undefined,
+          ctaLabel: err.code === 'quota' && mode === 'guest' ? t('quotaGuestCta') : undefined,
+        });
+      } else {
+        console.error('PDF export failed:', err);
+        setNotification({ type: 'error', message: 'Failed to export PDF. Please check your connection and try again.' });
+      }
     } finally {
+      if (mode === 'guest') turnstile.reset();
       setIsDownloadingPdf(false);
     }
   };
@@ -494,20 +618,48 @@ export function InvoiceBuilder({
         </div>
       </div>
 
+      {/* Plan-aware PDF allowance & trial banner */}
+      <QuotaBanner quotaState={quotaState} mode={mode} />
+
+      {/* Free cloud cap alert */}
+      {capAlert && (
+        <CloudCapAlert
+          resource={capAlert.resource}
+          current={capAlert.current}
+          limit={capAlert.limit}
+          extraHint={capAlert.extraHint}
+          onDismiss={() => setCapAlert(null)}
+        />
+      )}
+
       {/* Notifications & Validation Alerts */}
       {notification && (
         <div
-          className={`no-print p-3 rounded-sm border text-xs flex items-center justify-between ${
+          role="status"
+          className={`no-print p-3 rounded-sm border text-xs flex flex-wrap items-center justify-between gap-2 ${
             notification.type === 'success'
               ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
               : 'bg-rose-50 text-rose-900 border-rose-300'
           }`}
         >
           <div className="flex items-center space-x-2">
-            <CheckCircle className="w-4 h-4 shrink-0" />
+            {notification.type === 'success' ? (
+              <CheckCircle className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
             <span>{notification.message}</span>
+            {notification.ctaHref && notification.ctaLabel && (
+              <Link
+                href={notification.ctaHref}
+                onClick={() => flushDraftInvoice()}
+                className="ml-1 inline-flex items-center px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm transition-colors"
+              >
+                {notification.ctaLabel} →
+              </Link>
+            )}
           </div>
-          <button onClick={() => setNotification(null)} className="text-gray-400 hover:text-gray-600">
+          <button onClick={() => setNotification(null)} className="text-gray-400 hover:text-gray-600 cursor-pointer">
             ✕
           </button>
         </div>
@@ -677,11 +829,22 @@ export function InvoiceBuilder({
                 <input
                   type="text"
                   value={invoice.invoiceNumber}
-                  onChange={(e) => setInvoice({ ...invoice, invoiceNumber: e.target.value })}
+                  onChange={(e) => {
+                    setInvoice({ ...invoice, invoiceNumber: e.target.value });
+                    if (invoiceNumberError) setInvoiceNumberError(null);
+                  }}
                   placeholder="INV-0001"
                   aria-label={t('lblInvoiceNumber')}
-                  className="w-full font-mono rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  aria-invalid={Boolean(invoiceNumberError)}
+                  className={`w-full font-mono rounded-sm border bg-white text-gray-900 p-2 focus:outline-none ${
+                    invoiceNumberError
+                      ? 'border-rose-500 focus:border-rose-600'
+                      : 'border-gray-200 focus:border-gray-900'
+                  }`}
                 />
+                {invoiceNumberError && (
+                  <p className="text-[11px] text-rose-700 mt-1">{invoiceNumberError}</p>
+                )}
               </div>
 
               <div>
@@ -709,7 +872,17 @@ export function InvoiceBuilder({
                 <input
                   type="date"
                   value={invoice.date}
-                  onChange={(e) => setInvoice({ ...invoice, date: e.target.value })}
+                  onChange={(e) => {
+                    const date = e.target.value;
+                    setInvoice((prev) => {
+                      const term = PAYMENT_TERMS_OPTIONS.find((t) => t.label === prev.paymentTerms);
+                      return {
+                        ...prev,
+                        date,
+                        dueDate: term && term.days >= 0 && date ? computeDueDate(date, prev.paymentTerms) : prev.dueDate,
+                      };
+                    });
+                  }}
                   aria-label={t('lblInvoiceDate')}
                   className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
                 />
@@ -744,6 +917,25 @@ export function InvoiceBuilder({
                   aria-label={t('lblDueDate')}
                   className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
                 />
+              </div>
+
+              {/* Per-invoice currency */}
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                  Currency
+                </label>
+                <select
+                  value={currencyCode}
+                  onChange={(e) => handleCurrencyChange(e.target.value)}
+                  aria-label="Invoice currency"
+                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 font-medium focus:outline-none focus:border-gray-900"
+                >
+                  {CURRENCIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Invoice Output Language Selector */}
@@ -1142,63 +1334,95 @@ export function InvoiceBuilder({
                 <span className="font-bold uppercase text-[11px] text-gray-700">{t('lblTemplateStyle')}:</span>
               </div>
 
-              {/* Classic / Minimal / Compact Options */}
+              {/* All 5 templates (Modern & Bold unlocked on Pro Trial / Pro / Business) */}
               <div className="inline-flex rounded-sm border border-gray-200 p-0.5 bg-gray-50 w-full sm:w-auto overflow-x-auto">
-                {(['classic', 'minimal', 'compact'] as PdfTemplateStyle[]).map((style) => {
+                {ALL_TEMPLATE_STYLES.map((style) => {
                   const isActive = (invoice.templateStyle || 'classic') === style;
+                  const pro = isProTemplate(style);
+                  const locked = !isTemplateAllowed(planInfo.effectivePlan, style);
                   return (
                     <button
                       key={style}
                       type="button"
                       onClick={() => handleStyleChange(style)}
-                      className={`flex-1 sm:flex-none px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-xs transition-all whitespace-nowrap ${
+                      className={`flex-1 sm:flex-none inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-xs transition-all whitespace-nowrap cursor-pointer ${
                         isActive
                           ? 'bg-gray-900 text-white shadow-xs'
                           : 'text-gray-600 hover:text-gray-900'
                       }`}
                     >
-                      {style === 'classic' ? (
-                        <>
-                          Classic <span className="hidden sm:inline">(Default)</span>
-                        </>
-                      ) : style === 'minimal' ? (
-                        'Minimal'
-                      ) : (
-                        'Compact'
+                      <span className="capitalize">{style}</span>
+                      {locked && (
+                        <span
+                          className={`px-1 rounded-xs text-[8px] leading-tight border ${
+                            isActive ? 'border-white/60 text-white' : 'border-amber-300 bg-amber-50 text-amber-800'
+                          }`}
+                        >
+                          PRO
+                        </span>
+                      )}
+                      {pro && !locked && planInfo.isTrial && (
+                        <span
+                          className={`px-1 rounded-xs text-[8px] leading-tight border ${
+                            isActive ? 'border-emerald-300/70 text-emerald-200' : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                          }`}
+                        >
+                          TRIAL
+                        </span>
                       )}
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            {(() => {
+              const activeStyle = invoice.templateStyle || 'classic';
+              const activeLocked = !isTemplateAllowed(planInfo.effectivePlan, activeStyle);
+              const hasLogo = Boolean(getProfileLogoSrc(businessProfile));
+
+              if (activeLocked) {
+                return (
+                  <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-sm px-2.5 py-1.5">
+                    Modern &amp; Bold are Pro templates. Preview them here; PDF downloads use Classic.
+                  </p>
+                );
+              }
+
+              if (!entitlements.logoOnExport && hasLogo) {
+                return (
+                  <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-sm px-2.5 py-1.5">
+                    Your logo shows in live preview. Unlock Pro (coming soon) to include your logo on exported PDFs.
+                  </p>
+                );
+              }
+
+              if (planInfo.isTrial && (isProTemplate(activeStyle) || hasLogo)) {
+                return (
+                  <p className="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-sm px-2.5 py-1.5">
+                    Active with your Pro Trial — your downloaded PDF will use this template
+                    {hasLogo ? ' and include your business logo' : ''}.
+                  </p>
+                );
+              }
+
+              return null;
+            })()}
           </div>
 
           {/* Sticky Live Preview Container */}
           <div className="sticky top-20">
-            <InvoicePreview invoice={invoice} businessProfile={businessProfile} />
+            <InvoicePreview
+              invoice={invoice}
+              businessProfile={businessProfile}
+              watermark={entitlements.watermark}
+              logoOnExport={entitlements.logoOnExport}
+            />
           </div>
         </div>
       </div>
 
-      {/* Offscreen element for PDF rendering - Only render when exporting PDF for maximum typing performance */}
-      {isDownloadingPdf && (
-        <div
-          style={{
-            position: 'absolute',
-            left: '-9999px',
-            top: '-9999px',
-            width: '800px',
-            pointerEvents: 'none',
-          }}
-        >
-          <InvoiceTemplateRenderer
-            id="printable-invoice-export"
-            invoice={invoice}
-            businessProfile={businessProfile}
-            templateStyle={invoice.templateStyle || 'classic'}
-          />
-        </div>
-      )}
+      {mode === 'guest' && turnstile.widget}
     </div>
   );
 }

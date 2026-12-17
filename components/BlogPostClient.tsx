@@ -9,14 +9,14 @@ import {
   FileText, 
   BookOpen, 
   ArrowRight,
-  ShieldCheck
+  Info
 } from 'lucide-react';
-import { getBlogPostBySlug, getBlogPosts } from '../lib/blogs';
+import { getBlogPostBySlug, getBlogPosts, POSTS_WITH_UPDATE_NOTE } from '../lib/blogs';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { BlogHeader } from './BlogHeader';
-import { KofiFooterSection, KofiOverlayWidget } from './KofiWidgets';
 import { FeedbackWidget } from './FeedbackWidget';
 import { PrivacyModal } from './PrivacyBanner';
+import { SiteFooter } from './SiteFooter';
 
 interface BlogPostClientProps {
   slug: string;
@@ -85,6 +85,12 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
         </div>
 
         {/* Article Content Body */}
+        {POSTS_WITH_UPDATE_NOTE.includes(post.slug) && (
+          <div role="note" className="flex items-start gap-3 p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-sm leading-relaxed">
+            <Info className="w-5 h-5 shrink-0 mt-0.5 text-amber-700" />
+            <p>{t('blogUpdateNote')}</p>
+          </div>
+        )}
         <article className="bg-white border border-gray-200 rounded-xl p-6 sm:p-8 space-y-8 text-black leading-relaxed">
           <p className="text-base sm:text-lg leading-relaxed text-gray-800 font-normal">
             {post.content.intro}
@@ -188,39 +194,12 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
 
       </main>
 
-      {/* Support & Footer */}
-      <KofiFooterSection />
-
-      <footer className="bg-white text-gray-800 border-t border-gray-200 py-6 text-xs text-center">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-gray-600">
-            © {new Date().getFullYear()} {t('footerCopyrightNotice')}
-          </p>
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => setShowPrivacyModal(true)}
-              className="inline-flex items-center gap-1.5 text-gray-700 hover:text-black transition-colors font-medium cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-black" />
-              <span>{t('footerPrivacyNotice')}</span>
-            </button>
-            <span className="text-gray-300">•</span>
-            <Link href="/" className="text-black font-semibold hover:underline">
-              {t('appName')}
-            </Link>
-            <span className="text-gray-300">•</span>
-            <Link href="/blog" className="text-black font-semibold hover:underline">
-              {t('blogTitle')}
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter onShowPrivacy={() => setShowPrivacyModal(true)} />
 
       {/* Privacy Notice Modal */}
       <PrivacyModal isOpen={showPrivacyModal} onClose={() => setShowPrivacyModal(false)} />
 
       {/* Floating Widgets */}
-      <KofiOverlayWidget />
       <FeedbackWidget />
     </div>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { memo } from 'react';
-import { Invoice, BusinessProfile, PdfTemplateStyle } from '../lib/types';
+import { Invoice, BusinessProfile, PdfTemplateStyle, getProfileLogoSrc } from '../lib/types';
 import { InvoiceTemplateRenderer } from './InvoiceTemplateRenderer';
 
 interface InvoicePreviewProps {
@@ -9,6 +9,10 @@ interface InvoicePreviewProps {
   businessProfile: BusinessProfile;
   templateStyle?: PdfTemplateStyle;
   id?: string;
+  /** Show the same guest watermark the downloaded PDF will carry. */
+  watermark?: boolean;
+  /** Whether custom logos are exported on PDFs (blocks Ctrl+P print bypass when false). */
+  logoOnExport?: boolean;
 }
 
 export const InvoicePreview = memo(function InvoicePreview({
@@ -16,13 +20,46 @@ export const InvoicePreview = memo(function InvoicePreview({
   businessProfile,
   templateStyle,
   id = 'printable-invoice',
+  watermark = false,
+  logoOnExport = false,
 }: InvoicePreviewProps) {
+  const hasLogo = Boolean(getProfileLogoSrc(businessProfile));
+  const showFreeLogoPill = !watermark && !logoOnExport && hasLogo;
+
   return (
-    <InvoiceTemplateRenderer
-      invoice={invoice}
-      businessProfile={businessProfile}
-      templateStyle={templateStyle || invoice.templateStyle}
-      id={id}
-    />
+    <div
+      className={`relative ${watermark ? 'preview-watermarked guest-preview' : ''} ${
+        !logoOnExport ? 'preview-no-logo-export' : ''
+      }`}
+    >
+      {showFreeLogoPill && (
+        <div className="no-print absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-sm bg-amber-50/95 border border-amber-300 text-amber-900 text-[10px] font-bold shadow-xs pointer-events-none">
+          Logo preview · Unlock on Pro for PDF export
+        </div>
+      )}
+
+      <InvoiceTemplateRenderer
+        invoice={invoice}
+        businessProfile={businessProfile}
+        templateStyle={templateStyle || invoice.templateStyle}
+        id={id}
+      />
+
+      {watermark && (
+        <div
+          aria-hidden="true"
+          className="guest-watermark pointer-events-none absolute inset-0 overflow-hidden select-none"
+        >
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="-rotate-30 text-5xl sm:text-6xl font-bold tracking-widest text-gray-900/[0.06] whitespace-nowrap">
+              freeinvoice.live
+            </span>
+          </div>
+          <div className="absolute bottom-3 left-0 right-0 text-center text-[10px] text-gray-500">
+            Created with freeinvoice.live · Sign up free to remove this
+          </div>
+        </div>
+      )}
+    </div>
   );
 });

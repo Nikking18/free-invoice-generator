@@ -1,10 +1,17 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { Invoice, InvoiceStatus, BusinessProfile } from '../lib/types';
-import { formatCurrency, formatDate } from '../lib/calculations';
-import { InvoiceTemplateRenderer } from './InvoiceTemplateRenderer';
+import { formatCurrency, formatDate, getInvoiceCurrency, parseLocalDate } from '../lib/calculations';
+import { downloadInvoicePdf, PdfDownloadError, type PdfQuotaState, type QuotaInfo } from '../lib/pdfClient';
+import { flushDraftInvoice } from '../lib/draft';
+import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
+import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
 import { useTranslation } from '../lib/i18n/LanguageContext';
+import { QuotaBanner } from './QuotaBanner';
+import { CloudCapAlert, CloudUsagePill } from './CloudCapBanner';
+import { useTurnstile } from './TurnstileWidget';
 import { 
   Search, 
   Plus, 
@@ -22,8 +29,12 @@ import {
 interface SavedInvoicesProps {
   invoices: Invoice[];
   businessProfile: BusinessProfile;
+  mode?: WorkspaceMode;
+  planInfo?: WorkspacePlanInfo;
+  quotaState?: PdfQuotaState;
+  onQuotaUpdated?: (quota?: QuotaInfo) => void;
   onOpenInvoice: (invoice: Invoice) => void;
-  onDuplicateInvoice: (invoice: Invoice) => void;
+  onDuplicateInvoice: (invoice: Invoice) => Promise<unknown>;
   onMarkAsPaid: (invoiceId: string) => Promise<void>;
   onDeleteInvoice: (invoiceId: string) => Promise<void>;
   onCreateNewClick: () => void;
@@ -32,6 +43,10 @@ interface SavedInvoicesProps {
 export function SavedInvoices({
   invoices,
   businessProfile,
+  mode = 'guest',
+  planInfo = GUEST_PLAN_INFO,
+  quotaState,
+  onQuotaUpdated,
   onOpenInvoice,
   onDuplicateInvoice,
   onMarkAsPaid,
@@ -43,67 +58,117 @@ export function SavedInvoices({
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
-  const [selectedPdfInvoice, setSelectedPdfInvoice] = useState<Invoice | null>(null);
-  const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
+  const [exportingId, setExportingId] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<{ message: string; showSignUp?: boolean } | null>(null);
+  const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
+  const turnstile = useTurnstile();
 
-  const currencySymbol = businessProfile.defaultCurrencySymbol || '$';
-  const currencyCode = businessProfile.defaultCurrency || 'USD';
+  const defaultCurrencyCode = businessProfile.defaultCurrency || 'USD';
+  const defaultCurrencySymbol = businessProfile.defaultCurrencySymbol || '$';
 
-  // Direct PDF Download without modal (uses invoice's saved templateStyle)
+  const fmt = (amount: number, inv: Invoice) => {
+    const cur = getInvoiceCurrency(inv, businessProfile);
+    return formatCurrency(amount, cur.code, cur.symbol);
+  };
+
+  // Server-side PDF download (keeps the invoice's saved template)
   const handleDirectPdfExport = async (inv: Invoice) => {
-    setSelectedPdfInvoice(inv);
-    setIsExportingPdf(true);
-
+    setExportingId(inv.id);
+    setExportError(null);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      const { downloadInvoiceAsPDF } = await import('../lib/pdf');
-      await downloadInvoiceAsPDF('saved-invoice-pdf-export', `Invoice_${inv.invoiceNumber || 'Draft'}`);
+      const token = mode === 'guest' ? await turnstile.getToken() : undefined;
+      const result = await downloadInvoicePdf({
+        invoice: inv,
+        profile: businessProfile,
+        turnstileToken: token,
+        mode,
+      });
+      onQuotaUpdated?.(result.quota);
     } catch (err) {
-      console.error('PDF Export failed:', err);
-      alert('Failed to export PDF.');
+      if (err instanceof PdfDownloadError) {
+        if (err.quota) onQuotaUpdated?.(err.quota);
+        setExportError({
+          message: err.userMessage,
+          showSignUp: err.code === 'quota' && mode === 'guest',
+        });
+      } else {
+        console.error('PDF Export failed:', err);
+        setExportError({
+          message: 'Failed to export PDF. Please check your connection and try again.',
+        });
+      }
     } finally {
-      setIsExportingPdf(false);
-      setSelectedPdfInvoice(null);
+      if (mode === 'guest') turnstile.reset();
+      setExportingId(null);
     }
   };
 
-  // Metrics summary
+  const handleDuplicate = async (inv: Invoice) => {
+    setCapAlert(null);
+    setExportError(null);
+    try {
+      await onDuplicateInvoice(inv);
+    } catch (err) {
+      if (err instanceof RepoError && err.code === 'PLAN_LIMIT_REACHED') {
+        setCapAlert({ current: err.meta?.current, limit: err.meta?.limit });
+      } else if (err instanceof RepoError) {
+        setExportError({ message: err.userMessage });
+      } else {
+        setExportError({ message: 'Failed to duplicate invoice. Please try again.' });
+      }
+    }
+  };
+
+  /**
+   * Dashboard metrics, per currency (adding USD and EUR together would be meaningless).
+   * - Total Invoiced: excludes Drafts and Cancelled invoices
+   * - Total Paid: includes partial payments
+   * - Outstanding: balance on Sent and Overdue invoices only
+   */
   const metrics = useMemo(() => {
-    let totalInvoiced = 0;
-    let totalPaid = 0;
-    let totalOutstanding = 0;
-    let thisMonthTotal = 0;
+    type Bucket = { totalInvoiced: number; totalPaid: number; totalOutstanding: number; thisMonthTotal: number; symbol: string };
+    const byCurrency = new Map<string, Bucket>();
 
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
 
     invoices.forEach((inv) => {
+      if (inv.status === 'Draft' || inv.status === 'Cancelled') return;
+      const cur = getInvoiceCurrency(inv, businessProfile);
+      const b =
+        byCurrency.get(cur.code) ??
+        { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0, thisMonthTotal: 0, symbol: cur.symbol };
+
       const grandTotal = inv.grandTotal || 0;
       const balance = inv.balanceDue || 0;
 
-      totalInvoiced += grandTotal;
-      if (inv.status === 'Paid') {
-        totalPaid += grandTotal;
-      } else {
-        totalOutstanding += balance;
+      b.totalInvoiced += grandTotal;
+      b.totalPaid += Math.max(0, grandTotal - balance);
+      if (inv.status === 'Sent' || inv.status === 'Overdue') {
+        b.totalOutstanding += balance;
       }
 
-      if (inv.date) {
-        const invDate = new Date(inv.date);
-        if (invDate.getMonth() === currentMonth && invDate.getFullYear() === currentYear) {
-          thisMonthTotal += grandTotal;
-        }
+      const invDate = parseLocalDate(inv.date);
+      if (invDate && invDate.getMonth() === currentMonth && invDate.getFullYear() === currentYear) {
+        b.thisMonthTotal += grandTotal;
       }
+      byCurrency.set(cur.code, b);
     });
 
-    return {
-      totalInvoiced,
-      totalPaid,
-      totalOutstanding,
-      thisMonthTotal,
-    };
-  }, [invoices]);
+    const primary =
+      byCurrency.get(defaultCurrencyCode) ??
+      { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0, thisMonthTotal: 0, symbol: defaultCurrencySymbol };
+    const others = [...byCurrency.entries()].filter(([code]) => code !== defaultCurrencyCode);
+
+    return { primary, others };
+  }, [invoices, businessProfile, defaultCurrencyCode, defaultCurrencySymbol]);
+
+  const otherCurrencyLine = (key: 'totalInvoiced' | 'totalPaid' | 'totalOutstanding' | 'thisMonthTotal') =>
+    metrics.others
+      .filter(([, b]) => b[key] > 0)
+      .map(([code, b]) => formatCurrency(b[key], code, b.symbol))
+      .join(' · ');
 
   // Search & Status filtering
   const filteredInvoices = useMemo(() => {
@@ -138,6 +203,38 @@ export function SavedInvoices({
 
   return (
     <div className="space-y-6 font-sans">
+      <QuotaBanner quotaState={quotaState} mode={mode} />
+
+      {capAlert && (
+        <CloudCapAlert
+          resource="invoices"
+          current={capAlert.current}
+          limit={capAlert.limit}
+          onDismiss={() => setCapAlert(null)}
+        />
+      )}
+
+      {exportError && (
+        <div role="status" className="p-3 rounded-sm border text-xs flex flex-wrap items-center justify-between gap-2 bg-rose-50 text-rose-900 border-rose-300">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{exportError.message}</span>
+            {exportError.showSignUp && (
+              <Link
+                href="/login?reason=guest_limit"
+                onClick={() => flushDraftInvoice()}
+                className="ml-1 inline-flex items-center px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm"
+              >
+                {t('quotaGuestCta')} →
+              </Link>
+            )}
+          </span>
+          <button onClick={() => setExportError(null)} className="text-gray-400 hover:text-gray-600 cursor-pointer" aria-label="Dismiss">
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Top Metrics Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-gray-200 rounded-sm p-4 space-y-1 shadow-xs">
@@ -146,8 +243,13 @@ export function SavedInvoices({
             <Receipt className="w-4 h-4 text-gray-400" />
           </div>
           <p className="text-lg sm:text-xl font-bold font-mono text-gray-900">
-            {formatCurrency(metrics.totalInvoiced, currencyCode, currencySymbol)}
+            {formatCurrency(metrics.primary.totalInvoiced, defaultCurrencyCode, metrics.primary.symbol)}
           </p>
+          {otherCurrencyLine('totalInvoiced') && (
+            <p className="text-[10px] font-mono text-gray-500 truncate" title={otherCurrencyLine('totalInvoiced')}>
+              + {otherCurrencyLine('totalInvoiced')}
+            </p>
+          )}
         </div>
 
         <div className="bg-white border border-gray-200 rounded-sm p-4 space-y-1 shadow-xs">
@@ -156,8 +258,13 @@ export function SavedInvoices({
             <CheckCircle className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="text-lg sm:text-xl font-bold font-mono text-emerald-800">
-            {formatCurrency(metrics.totalPaid, currencyCode, currencySymbol)}
+            {formatCurrency(metrics.primary.totalPaid, defaultCurrencyCode, metrics.primary.symbol)}
           </p>
+          {otherCurrencyLine('totalPaid') && (
+            <p className="text-[10px] font-mono text-gray-500 truncate" title={otherCurrencyLine('totalPaid')}>
+              + {otherCurrencyLine('totalPaid')}
+            </p>
+          )}
         </div>
 
         <div className="bg-white border border-gray-200 rounded-sm p-4 space-y-1 shadow-xs">
@@ -166,8 +273,13 @@ export function SavedInvoices({
             <Clock className="w-4 h-4 text-rose-600" />
           </div>
           <p className="text-lg sm:text-xl font-bold font-mono text-rose-800">
-            {formatCurrency(metrics.totalOutstanding, currencyCode, currencySymbol)}
+            {formatCurrency(metrics.primary.totalOutstanding, defaultCurrencyCode, metrics.primary.symbol)}
           </p>
+          {otherCurrencyLine('totalOutstanding') && (
+            <p className="text-[10px] font-mono text-gray-500 truncate" title={otherCurrencyLine('totalOutstanding')}>
+              + {otherCurrencyLine('totalOutstanding')}
+            </p>
+          )}
         </div>
 
         <div className="bg-white border border-gray-200 rounded-sm p-4 space-y-1 shadow-xs">
@@ -176,8 +288,13 @@ export function SavedInvoices({
             <DollarSign className="w-4 h-4 text-gray-400" />
           </div>
           <p className="text-lg sm:text-xl font-bold font-mono text-gray-900">
-            {formatCurrency(metrics.thisMonthTotal, currencyCode, currencySymbol)}
+            {formatCurrency(metrics.primary.thisMonthTotal, defaultCurrencyCode, metrics.primary.symbol)}
           </p>
+          {otherCurrencyLine('thisMonthTotal') && (
+            <p className="text-[10px] font-mono text-gray-500 truncate" title={otherCurrencyLine('thisMonthTotal')}>
+              + {otherCurrencyLine('thisMonthTotal')}
+            </p>
+          )}
         </div>
       </div>
 
@@ -203,8 +320,15 @@ export function SavedInvoices({
           })}
         </div>
 
-        {/* Search & New Invoice */}
+        {/* Search, Usage Pill & New Invoice */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {planInfo.effectivePlan === 'free' && (
+            <CloudUsagePill
+              resource="invoices"
+              current={invoices.length}
+              limit={planInfo.cloudLimits?.maxInvoices ?? FREE_CLOUD_LIMITS.maxInvoices}
+            />
+          )}
           <div className="relative">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -234,6 +358,8 @@ export function SavedInvoices({
           <p className="text-xs text-gray-500 max-w-sm mx-auto">
             {searchQuery || statusFilter !== 'All'
               ? 'No invoices match your search filters.'
+              : mode === 'cloud'
+              ? 'Create your first invoice to save it to your cloud workspace.'
               : 'Create your first invoice to store it locally in browser storage.'}
           </p>
           <button
@@ -294,17 +420,17 @@ export function SavedInvoices({
                     </td>
 
                     <td className="py-3.5 px-4 text-right font-mono font-bold text-gray-900">
-                      {formatCurrency(inv.grandTotal, currencyCode, currencySymbol)}
+                      {fmt(inv.grandTotal, inv)}
                     </td>
 
                     <td className="py-3.5 px-4 text-right font-mono font-bold">
                       {inv.balanceDue > 0 ? (
                         <span className="text-rose-700">
-                          {formatCurrency(inv.balanceDue, currencyCode, currencySymbol)}
+                          {fmt(inv.balanceDue, inv)}
                         </span>
                       ) : (
                         <span className="text-emerald-700">
-                          {formatCurrency(0, currencyCode, currencySymbol)}
+                          {fmt(0, inv)}
                         </span>
                       )}
                     </td>
@@ -321,7 +447,8 @@ export function SavedInvoices({
 
                         <button
                           onClick={() => handleDirectPdfExport(inv)}
-                          disabled={isExportingPdf && selectedPdfInvoice?.id === inv.id}
+                          disabled={exportingId !== null}
+                          aria-busy={exportingId === inv.id}
                           className="p-1.5 text-gray-600 hover:text-gray-900 rounded-sm hover:bg-gray-100 transition-colors disabled:opacity-50"
                           title="Download PDF"
                         >
@@ -329,7 +456,7 @@ export function SavedInvoices({
                         </button>
 
                         <button
-                          onClick={() => onDuplicateInvoice(inv)}
+                          onClick={() => void handleDuplicate(inv)}
                           className="p-1.5 text-gray-600 hover:text-gray-900 rounded-sm hover:bg-gray-100 transition-colors"
                           title="Duplicate Invoice"
                         >
@@ -372,7 +499,9 @@ export function SavedInvoices({
               <h3 className="text-sm font-bold uppercase tracking-tight">Delete Invoice?</h3>
             </div>
             <p className="text-xs text-gray-600">
-              Are you sure you want to remove this invoice from local browser storage? This cannot be undone.
+              {mode === 'cloud'
+                ? 'Are you sure you want to remove this invoice from your cloud workspace? This cannot be undone.'
+                : 'Are you sure you want to remove this invoice from local browser storage? This cannot be undone.'}
             </p>
             <div className="flex justify-end space-x-2 pt-2">
               <button
@@ -395,25 +524,7 @@ export function SavedInvoices({
         </div>
       )}
 
-      {/* Offscreen element for Saved Invoices PDF Export */}
-      {selectedPdfInvoice && (
-        <div
-          style={{
-            position: 'absolute',
-            left: '-9999px',
-            top: '-9999px',
-            width: '800px',
-            pointerEvents: 'none',
-          }}
-        >
-          <InvoiceTemplateRenderer
-            id="saved-invoice-pdf-export"
-            invoice={selectedPdfInvoice}
-            businessProfile={businessProfile}
-            templateStyle={selectedPdfInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic'}
-          />
-        </div>
-      )}
+      {mode === 'guest' && turnstile.widget}
     </div>
   );
 }

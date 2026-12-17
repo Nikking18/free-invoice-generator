@@ -125,7 +125,7 @@ export function BlogSection() {
         <div className="text-center py-12 bg-white rounded-xl border border-gray-200 space-y-3">
           <BookOpen className="w-8 h-8 text-gray-400 mx-auto" />
           <p className="text-sm font-semibold text-black">
-            No articles found matching "{searchQuery}"
+            No articles found matching &quot;{searchQuery}&quot;
           </p>
           <button
             onClick={() => {

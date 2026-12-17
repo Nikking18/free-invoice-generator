@@ -1,0 +1,334 @@
+import { randomBytes } from 'node:crypto';
+import { calculateInvoiceTotals } from '../calculations';
+import {
+  CURRENCIES,
+  type BusinessProfile,
+  type Client,
+  type Invoice,
+  type InvoiceLanguage,
+  type InvoiceStatus,
+  type LineItem,
+  type PdfTemplateStyle,
+  type ReusableItem,
+} from '../types';
+import type * as schema from './db/schema';
+import {
+  bpsToPercent,
+  fromMinorUnits,
+  milliToQuantity,
+  percentToBps,
+  quantityToMilli,
+  toMinorUnits,
+} from './money';
+import type { InvoiceWriteInput } from './schemas';
+
+export type ProfileRow = typeof schema.businessProfiles.$inferSelect;
+export type ClientRow = typeof schema.clients.$inferSelect;
+export type ItemRow = typeof schema.reusableItems.$inferSelect;
+export type InvoiceRow = typeof schema.invoices.$inferSelect;
+export type LineItemRow = typeof schema.invoiceLineItems.$inferSelect;
+
+export function normalizePhoneE164(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(/[\s().-]/g, '');
+  if (/^\+[1-9]\d{7,14}$/.test(cleaned)) {
+    return cleaned;
+  }
+  return null;
+}
+
+export function generatePublicToken(): string {
+  return randomBytes(20).toString('base64url');
+}
+
+export function buildLogoUrl(
+  logoStorageKey: string | null | undefined,
+  logoUpdatedAt: Date | null | undefined
+): string | null {
+  if (!logoStorageKey) return null;
+  const version = logoUpdatedAt ? logoUpdatedAt.getTime() : 1;
+  return `/api/v1/logo?v=${version}`;
+}
+
+export function serializeProfile(row: ProfileRow | null): BusinessProfile {
+  if (!row) {
+    return {
+      name: '',
+      ownerName: '',
+      email: '',
+      phone: '',
+      website: '',
+      address: '',
+      taxId: '',
+      logoBase64: '',
+      logoUrl: null,
+      defaultCurrency: 'USD',
+      defaultCurrencySymbol: '$',
+      defaultTaxRate: 0,
+      defaultPaymentTerms: 'Net 15 Days',
+      defaultNotes: '',
+      defaultTerms: '',
+      defaultTemplateStyle: 'classic',
+      defaultInvoiceLanguage: 'en',
+    };
+  }
+
+  return {
+    name: row.name,
+    ownerName: row.ownerName,
+    email: row.email,
+    phone: row.phone,
+    website: row.website,
+    address: row.address,
+    taxId: row.taxId,
+    logoBase64: '',
+    logoUrl: buildLogoUrl(row.logoStorageKey, row.logoUpdatedAt),
+    defaultCurrency: row.defaultCurrency.trim() || 'USD',
+    defaultCurrencySymbol: row.defaultCurrencySymbol || '$',
+    defaultTaxRate: bpsToPercent(row.defaultTaxRateBps),
+    defaultPaymentTerms: row.defaultPaymentTerms,
+    defaultNotes: row.defaultNotes,
+    defaultTerms: row.defaultTerms,
+    defaultTemplateStyle: (row.defaultTemplateStyle || 'classic') as PdfTemplateStyle,
+    defaultInvoiceLanguage: (row.defaultInvoiceLanguage.trim() || 'en') as InvoiceLanguage,
+  };
+}
+
+export function serializeClient(row: ClientRow): Client {
+  return {
+    id: row.id,
+    name: row.name,
+    company: row.company,
+    email: row.email,
+    phone: row.phone,
+    taxId: row.taxId,
+    address: row.address,
+    notes: row.notes,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function serializeItem(row: ItemRow): ReusableItem {
+  const currency = row.currencyCode.trim() || 'USD';
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    unitType: row.unitType,
+    defaultUnitPrice: fromMinorUnits(row.defaultUnitPriceMu, currency),
+    taxable: row.taxable,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invoice {
+  const currencyCode = row.currencyCode.trim() || 'USD';
+  const invoiceLanguage = (row.invoiceLanguage.trim() || 'en') as InvoiceLanguage;
+  const status: InvoiceStatus = row.status === 'Viewed' ? 'Sent' : row.status;
+  const snap = row.clientSnapshot ?? { name: '', address: '' };
+
+  const lineItems: LineItem[] = lineRows.map((li) => ({
+    id: li.id,
+    description: li.description,
+    quantity: milliToQuantity(li.quantityMilli),
+    unitType: li.unitType,
+    unitPrice: fromMinorUnits(li.unitPriceMu, currencyCode),
+    discount: fromMinorUnits(li.discountMu, currencyCode),
+    taxable: li.taxable,
+  }));
+
+  const invoiceDiscountValue =
+    row.discountType === 'percent'
+      ? bpsToPercent(row.discountValue)
+      : fromMinorUnits(row.discountValue, currencyCode);
+
+  return {
+    id: row.id,
+    invoiceNumber: row.invoiceNumber,
+    publicToken: row.publicToken,
+    date: row.issueDate,
+    dueDate: row.dueDate ?? '',
+    paymentTerms: row.paymentTerms,
+    status,
+    clientId: row.clientId ?? undefined,
+    clientName: snap.name ?? '',
+    clientCompany: snap.company ?? '',
+    clientEmail: snap.email ?? '',
+    clientPhone: snap.phone ?? '',
+    clientTaxId: snap.taxId ?? '',
+    clientAddress: snap.address ?? '',
+    projectTitle: row.projectTitle,
+    poNumber: row.poNumber,
+    templateStyle: row.templateStyle as PdfTemplateStyle,
+    invoiceLanguage,
+    currencyCode,
+    currencySymbol: row.currencySymbol,
+    lineItems,
+    invoiceDiscountType: row.discountType,
+    invoiceDiscountValue,
+    taxRate: bpsToPercent(row.taxRateBps),
+    shippingFee: fromMinorUnits(row.shippingFeeMu, currencyCode),
+    amountPaid: fromMinorUnits(row.amountPaidMu, currencyCode),
+    notes: row.notes,
+    paymentInstructions: row.paymentInstructions,
+    terms: row.terms,
+    subtotal: fromMinorUnits(row.subtotalMu, currencyCode),
+    discountTotal: fromMinorUnits(row.discountTotalMu, currencyCode),
+    taxableSubtotal: fromMinorUnits(row.taxableSubtotalMu, currencyCode),
+    taxTotal: fromMinorUnits(row.taxTotalMu, currencyCode),
+    grandTotal: fromMinorUnits(row.grandTotalMu, currencyCode),
+    balanceDue: fromMinorUnits(row.balanceDueMu, currencyCode),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function resolveCurrencySymbol(
+  currencyCode: string,
+  explicitSymbol?: string,
+  fallbackSymbol = '$'
+): string {
+  if (explicitSymbol && explicitSymbol.trim()) return explicitSymbol.trim();
+  const matched = CURRENCIES.find((c) => c.code === currencyCode);
+  return matched?.symbol || fallbackSymbol || '$';
+}
+
+export function buildIssuerSnapshot(
+  profile: ProfileRow | null
+): schema.IssuerSnapshot | null {
+  if (!profile) return null;
+  return {
+    name: profile.name,
+    ownerName: profile.ownerName,
+    email: profile.email,
+    phone: profile.phone,
+    website: profile.website,
+    address: profile.address,
+    taxId: profile.taxId || undefined,
+  };
+}
+
+export interface EncodedInvoiceRecord {
+  invoiceValues: Omit<
+    typeof schema.invoices.$inferInsert,
+    'id' | 'publicToken' | 'organizationId' | 'createdByUserId'
+  >;
+  lineItemValues: Array<
+    Omit<typeof schema.invoiceLineItems.$inferInsert, 'id' | 'invoiceId' | 'organizationId'>
+  >;
+}
+
+/**
+ * Recomputes all invoice financials server-side and encodes monetary fields
+ * into integer minor units / basis points / milli-quantities.
+ */
+export function encodeInvoiceWrite(
+  input: InvoiceWriteInput,
+  opts: {
+    defaultProfile: ProfileRow | null;
+    verifiedClientId: string | null;
+  }
+): EncodedInvoiceRecord {
+  const currencyCode = (
+    input.currencyCode ||
+    opts.defaultProfile?.defaultCurrency.trim() ||
+    'USD'
+  ).toUpperCase();
+  const currencySymbol = resolveCurrencySymbol(
+    currencyCode,
+    input.currencySymbol,
+    opts.defaultProfile?.defaultCurrencySymbol || '$'
+  );
+
+  const normalizedLines: LineItem[] = input.lineItems.map((li, idx) => ({
+    id: li.id || `line-${idx}`,
+    description: li.description,
+    quantity: li.quantity,
+    unitType: li.unitType,
+    unitPrice: li.unitPrice,
+    discount: li.discount,
+    taxable: li.taxable,
+  }));
+
+  const totals = calculateInvoiceTotals(
+    normalizedLines,
+    input.invoiceDiscountType,
+    input.invoiceDiscountValue,
+    input.taxRate,
+    input.shippingFee,
+    input.amountPaid,
+    input.status
+  );
+
+  const discountValueEncoded =
+    input.invoiceDiscountType === 'percent'
+      ? percentToBps(Math.min(100, input.invoiceDiscountValue))
+      : toMinorUnits(input.invoiceDiscountValue, currencyCode);
+
+  const grandTotalMu = toMinorUnits(totals.grandTotal, currencyCode);
+  const amountPaidMu =
+    input.status === 'Paid'
+      ? grandTotalMu
+      : toMinorUnits(input.amountPaid, currencyCode);
+  const balanceDueMu = toMinorUnits(totals.balanceDue, currencyCode);
+
+  const clientSnapshot: schema.ClientSnapshot = {
+    name: input.clientName,
+    company: input.clientCompany || undefined,
+    email: input.clientEmail || undefined,
+    phone: input.clientPhone || undefined,
+    taxId: input.clientTaxId || undefined,
+    address: input.clientAddress,
+  };
+
+  return {
+    invoiceValues: {
+      businessProfileId: opts.defaultProfile?.id ?? null,
+      clientId: opts.verifiedClientId,
+      invoiceNumber: input.invoiceNumber,
+      status: input.status,
+      issueDate: input.date,
+      dueDate: input.dueDate ? input.dueDate : null,
+      paymentTerms: input.paymentTerms,
+      currencyCode,
+      currencySymbol,
+      templateStyle:
+        input.templateStyle ||
+        (opts.defaultProfile?.defaultTemplateStyle as PdfTemplateStyle) ||
+        'classic',
+      invoiceLanguage:
+        input.invoiceLanguage ||
+        (opts.defaultProfile?.defaultInvoiceLanguage.trim() as InvoiceLanguage) ||
+        'en',
+      clientSnapshot,
+      issuerSnapshot: buildIssuerSnapshot(opts.defaultProfile),
+      projectTitle: input.projectTitle,
+      poNumber: input.poNumber,
+      discountType: input.invoiceDiscountType,
+      discountValue: discountValueEncoded,
+      taxRateBps: percentToBps(input.taxRate),
+      shippingFeeMu: toMinorUnits(input.shippingFee, currencyCode),
+      subtotalMu: toMinorUnits(totals.subtotal, currencyCode),
+      discountTotalMu: toMinorUnits(totals.discountTotal, currencyCode),
+      taxableSubtotalMu: toMinorUnits(totals.taxableSubtotal, currencyCode),
+      taxTotalMu: toMinorUnits(totals.taxTotal, currencyCode),
+      grandTotalMu,
+      amountPaidMu,
+      balanceDueMu,
+      notes: input.notes,
+      paymentInstructions: input.paymentInstructions,
+      terms: input.terms,
+    },
+    lineItemValues: normalizedLines.map((li, position) => ({
+      position,
+      description: li.description,
+      quantityMilli: quantityToMilli(li.quantity),
+      unitType: li.unitType,
+      unitPriceMu: toMinorUnits(li.unitPrice, currencyCode),
+      discountMu: toMinorUnits(li.discount, currencyCode),
+      taxable: li.taxable,
+    })),
+  };
+}

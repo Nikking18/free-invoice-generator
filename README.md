@@ -1,6 +1,6 @@
 # Free Invoice Generator 📄✨
 
-> **100% Client-Side, Serverless & Private Invoice Builder** for freelancers, agencies, contractors, and small businesses. Create, manage, and export professional PDF invoices directly in your browser with complete data privacy.
+> **Private, no-signup invoice builder** for freelancers, agencies, contractors, and small businesses. Create, manage, and export professional PDF invoices in your browser. Drafts stay on your device in guest mode; optional cloud accounts are on the way.
 
 [![Product Hunt](https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1218077&theme=neutral&t=1787308287940)](https://www.producthunt.com/products/free-invoice-generator-23?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-free-invoice-generator-5b070a33-64e9-4f15-b14b-a0653c2d0ffd)
 
@@ -21,15 +21,25 @@
 
 ## ✨ Features
 
-- 🔒 **100% Private & Client-Side:** No sign-up required, no backend servers. All your business profiles, client records, and invoice histories remain safely stored in your browser's local storage (IndexedDB).
-- 🎨 **Multiple Professional Templates:** Switch seamlessly between Modern, Classic, Minimal, Compact, and Bold PDF invoice layouts.
+- 🔒 **Private Guest Mode:** No sign-up required. Business profile, clients and invoice history stay in your browser (IndexedDB). PDFs are generated on the server and never stored.
+- 🧾 **Crisp Vector PDFs:** Server-side rendering with `@react-pdf/renderer` and bundled Noto fonts (₹ € £ ¥ supported), selectable text, small files.
+- 🛡️ **Fair-Use Limits:** Guests get 2 watermarked PDFs per day per network, enforced on the server with a privacy-preserving daily IP fingerprint and Cloudflare Turnstile bot protection.
+- 🎨 **5 Templates:** Classic, Minimal and Compact for everyone; Modern and Bold for Pro (coming soon).
 - 👥 **Client Management Directory:** Save recurring client details for 1-click invoice auto-fill.
-- 📦 **Item & Service Library:** Pre-save standard line items, unit pricing, and default taxes to build invoices in seconds.
-- 📊 **Saved Invoices & Status Tracking:** Track unpaid, paid, and overdue invoices with clean visual filters.
-- 🌍 **Internationalization & Multi-Currency:** Customize currency symbols, tax rules, payment terms, and select from multiple app languages.
-- 💾 **Data Backup & Restore:** Export your full application state as a single JSON file and restore it on any device anytime.
-- 🖨️ **High-Resolution PDF Export:** One-click PDF download optimized for clean printing without UI elements.
-- ☕ **Independent Developer Support:** Integrated Ko-fi widget and interactive Google Form feedback section.
+- 📦 **Item & Service Library:** Pre-save standard line items, unit pricing, and default taxes.
+- 📊 **Saved Invoices & Status Tracking:** Per-currency dashboard totals; Draft, Sent, Paid, Overdue and Cancelled filters.
+- 🌍 **Multi-Currency & 4 Languages:** Per-invoice currency (15 currencies) and EN/ES/FR/DE for both the app and the PDF.
+- 💾 **Backup & Restore:** Export everything as JSON, restore on any device, and schedule automatic backups that run on every tab.
+
+### Plans (rolling out in stages)
+
+| Plan | Price | Invoices | Watermark | Logo on PDF |
+| :--- | :--- | :--- | :--- | :--- |
+| Guest | Free, no login | 2 / day | Yes | No |
+| Free account | Free | 10 / month | No | Preview only |
+| Pro | $10/mo or $96/yr | Unlimited | No | Yes |
+| Business | $19.99/mo incl. 3 seats, +$4.99/seat | Unlimited | No | Yes |
+
 
 ---
 
@@ -40,8 +50,10 @@
 - **Language:** [TypeScript](https://www.typescriptlang.org/)
 - **Styling:** [TailwindCSS 4](https://tailwindcss.com/)
 - **Icons:** [Lucide React](https://lucide.dev/)
-- **PDF Generation:** [jsPDF](https://github.com/parallax/jsPDF) & [html2canvas](https://html2canvas.hertzen.com/)
-- **Storage:** Browser LocalStorage & IndexedDB
+- **PDF Generation:** [@react-pdf/renderer](https://react-pdf.org/) (server-side, Node.js route)
+- **Rate limiting:** [Upstash Redis](https://upstash.com/) + [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/)
+- **Storage:** Browser IndexedDB & LocalStorage (guest mode)
+- **Testing:** [Vitest](https://vitest.dev/)
 - **Deployment:** [Vercel](https://vercel.com/)
 
 ---
@@ -65,13 +77,28 @@
    npm install
    ```
 
-3. **Start the local development server:**
+3. **Configure environment variables (optional for local development):**
+   ```bash
+   cp .env.example .env.local
+   ```
+   Without keys, guest limits use an in-memory counter and the bot check is skipped. See `.env.example` for details.
+
+4. **Start the local development server:**
    ```bash
    npm run dev
    ```
 
-4. **Open in Browser:**
+5. **Open in Browser:**
    Navigate to [http://localhost:3000](http://localhost:3000) in your web browser.
+
+### Checks
+
+```bash
+npm run typecheck   # TypeScript
+npm run lint        # ESLint
+npm test            # Vitest unit tests (includes real PDF rendering)
+npm run build       # Production build
+```
 
 ---
 
@@ -80,27 +107,29 @@
 ```text
 free-invoice-generator/
 ├── app/
-│   ├── globals.css         # Design system tokens & global utility styles
-│   ├── layout.tsx          # Root layout & dark mode script initialization
+│   ├── api/pdf/            # Server PDF rendering + guest quota endpoints
+│   ├── blog/               # SEO knowledge hub
+│   ├── privacy/            # Privacy policy
+│   ├── layout.tsx          # Root layout & metadata
 │   └── page.tsx            # Main application tab views & layout
+├── assets/fonts/           # Noto Sans / Noto Serif TTFs embedded in PDFs
 ├── components/
-│   ├── templates/          # PDF invoice templates (Classic, Modern, Bold, etc.)
-│   ├── BackupRestore.tsx   # Data import/export & system wipe modal
-│   ├── BusinessSettings.tsx# Business profile management
-│   ├── ClientManagement.tsx# Client directory table & form
-│   ├── FeedbackWidget.tsx  # Floating user feedback form widget
-│   ├── Header.tsx          # App header bar, navigation tabs & language selector
-│   ├── InvoiceBuilder.tsx  # Interactive live invoice builder & previewer
-│   ├── ItemLibrary.tsx     # Reusable items & pricing presets
-│   ├── KofiWidgets.tsx     # Ko-fi support banner & floating chat widget
-│   ├── PrivacyBanner.tsx   # Privacy disclosure modal
-│   └── SavedInvoices.tsx   # Invoice history dashboard
-├── lib/
-│   ├── db.ts               # IndexedDB database manager
-│   ├── storage.ts          # LocalStorage helper functions
-│   ├── pdf.ts              # PDF generation & download handlers
-│   └── types.ts            # TypeScript interfaces & types
-└── public/                 # Static branding assets
+│   ├── templates/          # HTML preview templates (Classic, Minimal, Compact, Modern, Bold)
+│   ├── InvoiceBuilder.tsx  # Live invoice builder & previewer
+│   ├── SavedInvoices.tsx   # Invoice history dashboard
+│   ├── QuotaBanner.tsx     # Guest daily allowance notice
+│   ├── TurnstileWidget.tsx # Invisible bot check
+│   └── ...
+├── hooks/
+│   └── useAutoBackupScheduler.ts # Background JSON backups on every tab
+└── lib/
+    ├── entitlements.ts     # Plan rules (single source of truth)
+    ├── invoiceDefaults.ts  # New-invoice factory
+    ├── pdf/                # Server PDF document, fonts, watermark
+    ├── server/             # IP fingerprint, quota, Turnstile, request validation
+    ├── pdfClient.ts        # Browser side of PDF download
+    ├── db.ts               # IndexedDB database manager
+    └── __tests__/          # Vitest unit tests
 ```
 
 ---
@@ -110,7 +139,6 @@ free-invoice-generator/
 If you find this tool helpful, consider supporting independent open-source development:
 
 - 🚀 **Upvote on Product Hunt:** [Product Hunt Launch](https://www.producthunt.com/products/free-invoice-generator-23?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-free-invoice-generator-5b070a33-64e9-4f15-b14b-a0653c2d0ffd)
-- ☕ **Buy me a coffee:** [Support on Ko-fi](https://ko-fi.com/Y0H123WFGA)
 - 💬 **Share Suggestions:** [Submit Feedback Form](https://docs.google.com/forms/d/e/1FAIpQLScUP7c8Av1NXwCB5oKcO51P0cdisGfSnpc8kVa6osjpa37jZQ/viewform?usp=header)
 
 ---
