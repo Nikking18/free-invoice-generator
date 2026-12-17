@@ -6,8 +6,24 @@ import { useSearchParams } from 'next/navigation';
 import { SignUp } from '@clerk/nextjs';
 import { ArrowLeft, Check, Globe, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { isClerkEnabled } from '../../../lib/auth-client';
+import {
+  clampBusinessSeats,
+  computePlanCostCents,
+  formatUsdCents,
+  PLAN_PRICING,
+  type BillingInterval,
+  type PaidPlan,
+} from '../../../lib/billing/plans';
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
 import type { AppLanguage } from '../../../lib/i18n/translations';
+
+interface UpgradeContext {
+  plan: PaidPlan;
+  interval: BillingInterval;
+  seats: number;
+  headline: string;
+  subtext: string;
+}
 
 function sanitizeNextPath(raw: string | null): string {
   if (!raw) return '/';
@@ -17,10 +33,82 @@ function sanitizeNextPath(raw: string | null): string {
   return trimmed;
 }
 
+function parseUpgradeContext(
+  safeNext: string,
+  directSearchParams: Pick<URLSearchParams, 'get'>
+): UpgradeContext | null {
+  let nextParams: URLSearchParams | null = null;
+  if (safeNext.startsWith('/pricing')) {
+    const qIdx = safeNext.indexOf('?');
+    if (qIdx !== -1) {
+      nextParams = new URLSearchParams(safeNext.slice(qIdx + 1));
+    }
+  }
+
+  const rawPlan = nextParams?.get('plan') ?? directSearchParams.get('plan');
+  if (rawPlan !== 'pro' && rawPlan !== 'business') return null;
+
+  const plan: PaidPlan = rawPlan;
+  const rawInterval = nextParams?.get('interval') ?? directSearchParams.get('interval');
+  const interval: BillingInterval = rawInterval === 'month' ? 'month' : 'year';
+  const rawSeats = nextParams?.get('seats') ?? directSearchParams.get('seats');
+  const parsedSeats = rawSeats ? Number(rawSeats) : PLAN_PRICING[plan].includedSeats;
+  const seats =
+    plan === 'business' ? clampBusinessSeats(parsedSeats) : PLAN_PRICING.pro.includedSeats;
+
+  const cost = computePlanCostCents(plan, interval, seats);
+
+  if (plan === 'pro') {
+    const priceDetail =
+      interval === 'year'
+        ? `${formatUsdCents(cost.totalCents)}/yr billed annually · ${formatUsdCents(cost.effectiveMonthlyCents)}/mo`
+        : `${formatUsdCents(cost.totalCents)}/mo · cancel anytime`;
+    return {
+      plan,
+      interval,
+      seats,
+      headline: `Step 1 of 2: Create your free account to activate FreeInvoice Pro (${priceDetail})`,
+      subtext:
+        'Step 2 is Stripe-secured checkout with our 14-day money-back guarantee. Your selected plan stays ready right after sign-up.',
+    };
+  }
+
+  const seatLabel = `${seats} ${seats === 1 ? 'seat' : 'seats'}`;
+  const priceDetail =
+    interval === 'year'
+      ? `${seatLabel} · ${formatUsdCents(cost.totalCents)}/yr billed annually`
+      : `${seatLabel} · ${formatUsdCents(cost.totalCents)}/mo · cancel anytime`;
+
+  return {
+    plan,
+    interval,
+    seats,
+    headline: `Step 1 of 2: Create your free account to activate FreeInvoice Business (${priceDetail})`,
+    subtext:
+      'Step 2 is Stripe-secured checkout with our 14-day money-back guarantee. Your selected team seats stay ready right after sign-up.',
+  };
+}
+
 function SignUpContent() {
   const searchParams = useSearchParams();
   const { appLanguage, setAppLanguage, t } = useTranslation();
-  const safeNext = useMemo(() => sanitizeNextPath(searchParams.get('next')), [searchParams]);
+  const safeNext = useMemo(
+    () => sanitizeNextPath(searchParams.get('next') ?? searchParams.get('redirect_url')),
+    [searchParams]
+  );
+  const upgradeContext = useMemo(
+    () => parseUpgradeContext(safeNext, searchParams),
+    [safeNext, searchParams]
+  );
+  const effectiveNext = useMemo(() => {
+    if (safeNext !== '/') return safeNext;
+    if (!upgradeContext) return '/';
+    return `/pricing?plan=${upgradeContext.plan}&interval=${upgradeContext.interval}${
+      upgradeContext.plan === 'business' ? `&seats=${upgradeContext.seats}` : ''
+    }`;
+  }, [safeNext, upgradeContext]);
+  const signInHref =
+    effectiveNext !== '/' ? `/login?next=${encodeURIComponent(effectiveNext)}` : '/login';
   const clerkActive = isClerkEnabled();
 
   return (
@@ -61,7 +149,35 @@ function SignUpContent() {
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
-        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+        <div className="w-full max-w-5xl space-y-5">
+          {upgradeContext && (
+            <div
+              role="status"
+              className="w-full rounded-2xl bg-emerald-50 border border-emerald-200 px-4 sm:px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+            >
+              <div className="flex items-start gap-2.5">
+                <span className="w-6 h-6 rounded-full bg-[#047857] text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                </span>
+                <div className="space-y-0.5">
+                  <p className="text-xs sm:text-sm font-bold text-emerald-950 leading-snug">
+                    {upgradeContext.headline}
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-emerald-800 leading-relaxed">
+                    {upgradeContext.subtext}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/pricing"
+                className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950 underline underline-offset-2 shrink-0 self-start sm:self-center"
+              >
+                Change plan
+              </Link>
+            </div>
+          )}
+
+          <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* Left: Editorial Trust Panel (below sign-up card on mobile so CTA stays above the fold) */}
           <div className="order-2 lg:order-1 lg:col-span-5 bg-[#0F172A] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
             <div className="space-y-5">
@@ -91,7 +207,7 @@ function SignUpContent() {
                 {[
                   '10 watermark-free PDFs every month ($0 forever)',
                   'Sync up to 25 invoices, 5 clients & 10 reusable items',
-                  'Import existing browser drafts in 1 click',
+                  'Import existing browser drafts in 1 click + free 30-day Pro trial',
                   'Upgrade to Pro or Business anytime with 14-day guarantee',
                 ].map((benefit) => (
                   <li key={benefit} className="flex items-start gap-2.5">
@@ -130,8 +246,8 @@ function SignUpContent() {
                 <SignUp
                   routing="path"
                   path="/sign-up"
-                  signInUrl="/login"
-                  fallbackRedirectUrl={safeNext}
+                  signInUrl={signInHref}
+                  fallbackRedirectUrl={effectiveNext}
                   appearance={{
                     variables: {
                       colorPrimary: '#047857',
@@ -162,13 +278,14 @@ function SignUpContent() {
                   Sign up seamlessly with our passwordless email link on the sign-in page.
                 </p>
                 <Link
-                  href={`/login?next=${encodeURIComponent(safeNext)}`}
+                  href={signInHref}
                   className="inline-flex items-center justify-center px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg transition-colors"
                 >
                   Continue to Sign In
                 </Link>
               </div>
             )}
+          </div>
           </div>
         </div>
       </main>

@@ -9,8 +9,10 @@ import {
   Building2,
   Check,
   CreditCard,
+  Info,
   Loader2,
   Lock,
+  Mail,
   Minus,
   Plus,
   ShieldCheck,
@@ -20,9 +22,11 @@ import {
 } from 'lucide-react';
 import {
   BUSINESS_INCLUDED_SEATS,
+  clampBusinessSeats,
   computePlanCostCents,
   formatUsdCents,
   MAX_BUSINESS_SEATS,
+  PLAN_PRICING,
   type BillingInterval,
 } from '../../lib/billing/plans';
 import { useSession } from '../../lib/auth-client';
@@ -37,64 +41,69 @@ interface ComparisonRow {
   business: string | boolean;
 }
 
-const COMPARISON_ROWS: ComparisonRow[] = [
-  {
-    feature: 'PDF downloads',
-    guest: '2 / day (per network)',
-    free: '10 / month',
-    pro: 'Unlimited',
-    business: 'Unlimited',
-  },
-  {
-    feature: 'Watermark-free PDFs',
-    guest: false,
-    free: true,
-    pro: true,
-    business: true,
-  },
-  {
-    feature: 'Custom logo on exported PDFs',
-    guest: false,
-    free: 'Preview only',
-    pro: true,
-    business: true,
-  },
-  {
-    feature: 'Invoice templates',
-    guest: '3 (Classic, Minimal, Compact)',
-    free: '3 (Classic, Minimal, Compact)',
-    pro: 'All 5 (+ Modern & Bold)',
-    business: 'All 5 (+ Modern & Bold)',
-  },
-  {
-    feature: 'Cloud sync across devices',
-    guest: 'Browser only',
-    free: '25 invoices · 5 clients · 10 items',
-    pro: 'Unlimited',
-    business: 'Unlimited',
-  },
-  {
-    feature: 'Multi-currency, discounts & tax',
-    guest: true,
-    free: true,
-    pro: true,
-    business: true,
-  },
-  {
-    feature: 'Direct Email & WhatsApp send',
-    guest: false,
-    free: false,
-    pro: true,
-    business: true,
-  },
-  {
-    feature: 'Team seats & role permissions',
-    guest: false,
-    free: false,
-    pro: '1 owner',
-    business: '3 seats incl. (+ $4.99/seat)',
-  },
-];
+function getComparisonRows(interval: BillingInterval): ComparisonRow[] {
+  return [
+    {
+      feature: 'PDF downloads',
+      guest: '2 / day (per network)',
+      free: '10 / month',
+      pro: 'Unlimited',
+      business: 'Unlimited',
+    },
+    {
+      feature: 'Watermark-free PDFs',
+      guest: false,
+      free: true,
+      pro: true,
+      business: true,
+    },
+    {
+      feature: 'Custom logo on exported PDFs',
+      guest: 'Preview only',
+      free: 'Preview only',
+      pro: true,
+      business: true,
+    },
+    {
+      feature: 'Invoice templates',
+      guest: '3 (Classic, Minimal, Compact)',
+      free: '3 (Classic, Minimal, Compact)',
+      pro: 'All 5 (+ Modern & Bold)',
+      business: 'All 5 (+ Modern & Bold)',
+    },
+    {
+      feature: 'Cloud sync across devices',
+      guest: 'Browser only',
+      free: '25 invoices · 5 clients · 10 items',
+      pro: 'Unlimited',
+      business: 'Unlimited',
+    },
+    {
+      feature: 'Multi-currency, discounts & tax',
+      guest: true,
+      free: true,
+      pro: true,
+      business: true,
+    },
+    {
+      feature: 'Direct Email & WhatsApp send',
+      guest: false,
+      free: false,
+      pro: true,
+      business: true,
+    },
+    {
+      feature: 'Team seats & role permissions',
+      guest: false,
+      free: false,
+      pro: '1 owner',
+      business:
+        interval === 'year'
+          ? '3 seats incl. (+ $4/seat/mo)'
+          : '3 seats incl. (+ $4.99/seat/mo)',
+    },
+  ];
+}
 
 const FAQS = [
   {
@@ -131,10 +140,15 @@ function PricingContent() {
 
   const initialInterval: BillingInterval =
     searchParams.get('interval') === 'month' ? 'month' : 'year';
+  const rawSeats = searchParams.get('seats');
+  const initialSeats = rawSeats ? clampBusinessSeats(Number(rawSeats)) : BUSINESS_INCLUDED_SEATS;
+  const requestedPlanParam = searchParams.get('plan');
+  const requestedPlan: 'pro' | 'business' | null =
+    requestedPlanParam === 'pro' || requestedPlanParam === 'business' ? requestedPlanParam : null;
   const checkoutCanceled = searchParams.get('checkout') === 'canceled';
 
   const [interval, setInterval] = useState<BillingInterval>(initialInterval);
-  const [businessSeats, setBusinessSeats] = useState<number>(BUSINESS_INCLUDED_SEATS);
+  const [businessSeats, setBusinessSeats] = useState<number>(initialSeats);
   const [workspace, setWorkspace] = useState<WorkspaceApiResponse | null>(null);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -160,7 +174,15 @@ function PricingContent() {
   const isOwner = !workspace || workspace.role === 'owner';
 
   const proCost = computePlanCostCents('pro', interval, 1);
+  const proAnnualSavingsCents = PLAN_PRICING.pro.monthlyCents * 12 - PLAN_PRICING.pro.yearlyCents;
   const bizCost = computePlanCostCents('business', interval, businessSeats);
+  const bizMonthlyAnnualizedCents =
+    computePlanCostCents('business', 'month', businessSeats).totalCents * 12;
+  const bizYearlyTotalCents = computePlanCostCents('business', 'year', businessSeats).totalCents;
+  const bizAnnualSavingsDollars = Math.round(
+    (bizMonthlyAnnualizedCents - bizYearlyTotalCents) / 100
+  );
+  const comparisonRows = getComparisonRows(interval);
 
   const handleCheckout = async (plan: 'pro' | 'business') => {
     setErrorMsg(null);
@@ -321,6 +343,38 @@ function PricingContent() {
             </div>
           </div>
 
+          {session?.user && requestedPlan && !hasActivePaidSub && !checkoutCanceled && (
+            <div className="max-w-xl mx-auto px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left">
+              <span>
+                <strong>Step 2 of 2:</strong> You&apos;re signed in! Ready to activate{' '}
+                <strong>
+                  {requestedPlan === 'pro'
+                    ? `FreeInvoice Pro (${formatUsdCents(proCost.totalCents)}/${interval === 'year' ? 'yr' : 'mo'})`
+                    : `FreeInvoice Business (${businessSeats} seats · ${formatUsdCents(bizCost.totalCents)}/${interval === 'year' ? 'yr' : 'mo'})`}
+                </strong>
+                .
+              </span>
+              <button
+                type="button"
+                disabled={loadingAction !== null}
+                onClick={() => void handleCheckout(requestedPlan)}
+                className="shrink-0 px-3.5 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                {loadingAction === requestedPlan ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Redirecting...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Continue to Stripe</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
           {checkoutCanceled && (
             <div className="max-w-lg mx-auto px-4 py-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-xl">
               Checkout was canceled — no charges were made. Choose any plan below whenever you are ready.
@@ -337,10 +391,10 @@ function PricingContent() {
           )}
         </section>
 
-        {/* 4 Tier Cards */}
+        {/* 4 Tier Cards — Mobile-first conversion order (Pro -> Business -> Free -> Guest), desktop ladder (Guest -> Free -> Pro -> Business) */}
         <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch">
           {/* 1. Guest */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-6 shadow-2xs">
+          <div className="order-4 lg:order-1 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-6 shadow-2xs">
             <div className="space-y-4">
               <div>
                 <p className="text-xs font-semibold text-slate-500">No login needed</p>
@@ -357,15 +411,25 @@ function PricingContent() {
               </div>
               <ul className="space-y-2.5 text-xs text-slate-700">
                 {[
-                  '2 PDF downloads per day',
-                  'Small footer watermark',
-                  'Browser-only local storage',
-                  '3 classic invoice templates',
-                  'JSON backup & restore',
+                  { text: '2 PDF downloads per day', limitation: false },
+                  { text: 'Small footer watermark', limitation: true },
+                  { text: 'Browser-only local storage', limitation: false },
+                  { text: '3 classic invoice templates', limitation: false },
+                  { text: 'JSON backup & restore', limitation: false },
                 ].map((f) => (
-                  <li key={f} className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
-                    <span>{f}</span>
+                  <li key={f.text} className="flex items-start gap-2">
+                    {f.limitation ? (
+                      <Info
+                        className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Check
+                        className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className={f.limitation ? 'text-slate-500' : undefined}>{f.text}</span>
                   </li>
                 ))}
               </ul>
@@ -380,7 +444,7 @@ function PricingContent() {
           </div>
 
           {/* 2. Free Account */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-6 shadow-2xs">
+          <div className="order-3 lg:order-2 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-6 shadow-2xs">
             <div className="space-y-4">
               <div>
                 <p className="text-xs font-semibold text-slate-500">Personal cloud</p>
@@ -429,7 +493,7 @@ function PricingContent() {
           </div>
 
           {/* 3. Pro (Most Popular) */}
-          <div className="bg-white border-2 border-emerald-700 rounded-2xl p-6 flex flex-col justify-between space-y-6 relative shadow-lg ring-4 ring-emerald-500/10">
+          <div className="order-1 lg:order-3 bg-white border-2 border-emerald-700 rounded-2xl p-6 flex flex-col justify-between space-y-6 relative shadow-lg ring-4 ring-emerald-500/10">
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-[#047857] text-white text-[11px] font-semibold rounded-full whitespace-nowrap shadow-xs">
               Most Popular
             </div>
@@ -447,9 +511,16 @@ function PricingContent() {
                   <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  {interval === 'year'
-                    ? `Billed ${formatUsdCents(proCost.totalCents)}/year (2 months free)`
-                    : 'Billed monthly · cancel anytime'}
+                  {interval === 'year' ? (
+                    <>
+                      Billed {formatUsdCents(proCost.totalCents)}/year ·{' '}
+                      <span className="font-semibold text-emerald-700">
+                        Save 20% ({formatUsdCents(proAnnualSavingsCents)}/yr off)
+                      </span>
+                    </>
+                  ) : (
+                    'Billed monthly · cancel anytime'
+                  )}
                 </p>
               </div>
               <ul className="space-y-2.5 text-xs text-slate-700">
@@ -501,7 +572,7 @@ function PricingContent() {
           </div>
 
           {/* 4. Business */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-6 shadow-2xs">
+          <div className="order-2 lg:order-4 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-6 shadow-2xs">
             <div className="space-y-4">
               <div>
                 <p className="text-xs font-semibold text-slate-500">Teams &amp; agencies</p>
@@ -520,9 +591,16 @@ function PricingContent() {
                     <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
-                    {interval === 'year'
-                      ? `Billed ${formatUsdCents(bizCost.totalCents)}/year for ${businessSeats} seats`
-                      : `Billed ${formatUsdCents(bizCost.totalCents)}/month for ${businessSeats} seats`}
+                    {interval === 'year' ? (
+                      <>
+                        Billed {formatUsdCents(bizCost.totalCents)}/year for {businessSeats} seats ·{' '}
+                        <span className="font-semibold text-emerald-700">
+                          Save 20% (${bizAnnualSavingsDollars}/yr off)
+                        </span>
+                      </>
+                    ) : (
+                      `Billed ${formatUsdCents(bizCost.totalCents)}/month for ${businessSeats} seats`
+                    )}
                   </p>
                 </div>
 
@@ -531,7 +609,7 @@ function PricingContent() {
                   <div className="text-[11px]">
                     <span className="font-semibold text-slate-900">Team Seats</span>
                     <span className="block text-slate-500">
-                      3 incl. · +{interval === 'year' ? '$48/yr' : '$4.99/mo'} extra
+                      3 incl. · +{interval === 'year' ? '$4/mo ($48/yr)' : '$4.99/mo'} extra
                     </span>
                   </div>
                   <div className="inline-flex items-center gap-1.5">
@@ -612,21 +690,72 @@ function PricingContent() {
           </div>
         </section>
 
-        {/* Trust strip */}
-        <section className="bg-white border border-slate-200 rounded-2xl px-6 py-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-slate-600 shadow-2xs">
-          <span className="inline-flex items-center gap-2 font-semibold text-slate-900">
-            <ShieldCheck className="w-4 h-4 text-emerald-700" />
-            Secure checkout powered by Stripe
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-slate-400" />
-            14-day money-back guarantee
-          </span>
-          <span>Cancel in 1 click — your data is never deleted</span>
+        {/* 30-Day Pro Trial Callout Banner & Enhanced Trust Strip */}
+        <section className="space-y-4">
+          <div className="bg-emerald-50/75 border border-emerald-200 rounded-2xl px-5 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0 mt-0.5">
+                <Sparkles className="w-4 h-4 text-emerald-800" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                  Returning Guest Bonus · Free 30-Day Pro Trial
+                </p>
+                <p className="text-xs sm:text-sm text-slate-800 leading-relaxed">
+                  Already have drafts saved in this browser? Create a Free Account to import them in
+                  1 click and unlock a free 30-day Pro Trial (no credit card required).
+                </p>
+              </div>
+            </div>
+            <Link
+              href={session?.user ? '/' : '/sign-up'}
+              className="shrink-0 px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors shadow-xs min-h-[40px]"
+            >
+              <span>{session?.user ? 'Open Workspace' : 'Create Free Account'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 text-xs text-slate-600 shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+              <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>Stripe-secured checkout</span>
+            </span>
+            <span className="hidden sm:inline text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>14-day no-hoops money-back guarantee</span>
+            </span>
+            <span className="hidden sm:inline text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <span>1-click JSON export</span>
+            <span className="hidden sm:inline text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <span>We never delete your data on downgrade</span>
+            <span className="hidden sm:inline text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>
+                Support:{' '}
+                <a
+                  href="mailto:support@freeinvoice.live"
+                  className="font-semibold text-emerald-800 hover:underline"
+                >
+                  support@freeinvoice.live
+                </a>
+              </span>
+            </span>
+          </div>
         </section>
 
         {/* Full Comparison Table */}
-        <section className="space-y-5">
+        <section className="space-y-4">
           <div className="text-center space-y-1">
             <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
               Compare Plans Side by Side
@@ -635,11 +764,16 @@ function PricingContent() {
               Every tier includes multi-currency support, discounts, tax calculation, and JSON portability.
             </p>
           </div>
+          <p className="md:hidden text-right text-[11px] font-medium text-slate-500">
+            Swipe to compare all plans →
+          </p>
           <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
             <table className="w-full text-left border-collapse min-w-[640px]">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <th className="py-3.5 px-5">Feature</th>
+                  <th className="py-3.5 px-4 sm:px-5 sticky left-0 bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
+                    Feature
+                  </th>
                   <th className="py-3.5 px-4 text-center">Guest</th>
                   <th className="py-3.5 px-4 text-center">Free Account</th>
                   <th className="py-3.5 px-4 text-center text-emerald-800 bg-emerald-50/40">
@@ -649,9 +783,11 @@ function PricingContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
-                {COMPARISON_ROWS.map((row) => (
-                  <tr key={row.feature} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3.5 px-5 font-semibold text-slate-900">{row.feature}</td>
+                {comparisonRows.map((row) => (
+                  <tr key={row.feature} className="group hover:bg-slate-50/60 transition-colors">
+                    <td className="py-3.5 px-4 sm:px-5 font-semibold text-slate-900 sticky left-0 bg-white group-hover:bg-slate-50 z-10 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]">
+                      {row.feature}
+                    </td>
                     <td className="py-3.5 px-4 text-center">{renderCell(row.guest)}</td>
                     <td className="py-3.5 px-4 text-center">{renderCell(row.free)}</td>
                     <td className="py-3.5 px-4 text-center bg-emerald-50/25">

@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Check,
   Loader2,
+  ShieldCheck,
   Sparkles,
   Users,
   X,
@@ -33,17 +34,17 @@ const REASON_COPY: Record<UpgradeReason, { title: string; subtitle: string }> = 
   quota: {
     title: 'Unlock unlimited watermark-free PDFs',
     subtitle:
-      'You have reached your Free monthly PDF allowance. Upgrade to Pro for unlimited PDFs, custom logos on export, and all 5 templates.',
+      'You have reached your Free monthly PDF allowance. Upgrade to Pro for unlimited watermark-free PDFs, custom logos on export, instant Email & WhatsApp send, and all 5 templates.',
   },
   logo: {
     title: 'Put your business logo on every PDF',
     subtitle:
-      'Free accounts preview your logo on screen. Upgrade to Pro to render your crisp high-resolution logo on every exported PDF invoice.',
+      'Guest and Free modes preview your logo on screen. Upgrade to Pro to render your crisp high-resolution logo on every exported PDF invoice.',
   },
   template: {
     title: 'Unlock Modern & Bold invoice templates',
     subtitle:
-      'Stand out with our executive Modern and Bold layouts, plus unlimited PDFs, cloud storage, and custom logo exports.',
+      'Stand out with our executive Modern and Bold layouts (5 templates total), plus unlimited PDFs, custom logo exports, and instant Email & WhatsApp delivery.',
   },
   cloud_limit: {
     title: 'Upgrade for unlimited cloud storage',
@@ -58,16 +59,16 @@ const REASON_COPY: Record<UpgradeReason, { title: string; subtitle: string }> = 
   general: {
     title: 'Upgrade your FreeInvoice workspace',
     subtitle:
-      'Unlimited PDF exports, custom logos on every invoice, all 5 templates, and unlimited cloud sync.',
+      'Unlimited watermark-free PDFs, custom logos on every export, instant Email & WhatsApp delivery, all 5 templates, and unlimited cloud sync.',
   },
 };
 
 const PRO_HIGHLIGHTS = [
   'Unlimited watermark-free vector PDF exports',
   'Custom business logo & brand accent color on every PDF',
+  'Instant Email + PDF, 1-click WhatsApp & hosted client links (with Viewed tracking)',
+  'All 5 templates (3 free + Modern & Bold)',
   'Unlimited cloud invoices, clients & item library',
-  'All 5 templates including Modern & Bold',
-  'Direct email + PDF, WhatsApp & hosted client links',
 ];
 
 export function UpgradeModal({
@@ -96,9 +97,10 @@ export function UpgradeModal({
   const startCheckout = async (plan: 'pro' | 'business') => {
     if (mode === 'guest') {
       flushDraftInvoice();
-      window.location.href = `/login?next=${encodeURIComponent(
-        `/pricing?plan=${plan}&interval=${interval}`
-      )}`;
+      const nextPath = `/pricing?plan=${plan}&interval=${interval}${
+        plan === 'business' ? '&seats=3' : ''
+      }`;
+      window.location.href = `/login?next=${encodeURIComponent(nextPath)}`;
       return;
     }
 
@@ -138,7 +140,7 @@ export function UpgradeModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border border-slate-200 rounded-xl shadow-2xl max-w-lg w-full overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
         <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
@@ -212,7 +214,9 @@ export function UpgradeModal({
                   <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  {interval === 'year' ? 'Billed $96/year' : 'Billed monthly'}
+                  {interval === 'year'
+                    ? 'Billed $96/year · Save 20% ($24/yr off)'
+                    : 'Billed monthly · Cancel anytime'}
                 </p>
               </div>
             </div>
@@ -256,10 +260,12 @@ export function UpgradeModal({
               </div>
               <div className="text-xs">
                 <p className="font-bold text-slate-900 tabular-nums">
-                  Business Team — {interval === 'year' ? '$192/yr' : '$19.99/mo'}
+                  Business Team —{' '}
+                  {interval === 'year' ? '$16/mo ($192/yr · Save 20%)' : '$19.99/mo'}
                 </p>
                 <p className="text-slate-600 mt-0.5">
-                  Includes 3 team seats + {interval === 'year' ? '$48/yr' : '$4.99/mo'} per extra seat, with RBAC roles &amp; shared workspace.
+                  Includes 3 team seats + {interval === 'year' ? '$4/seat/mo ($48/yr)' : '$4.99/seat/mo'}{' '}
+                  extra, with RBAC roles &amp; Accountant viewer access.
                 </p>
               </div>
             </div>
@@ -279,12 +285,18 @@ export function UpgradeModal({
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
-            <span>14-day money-back guarantee · Cancel anytime</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-2 border-t border-slate-100">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+              <span>14-day money-back guarantee · Stripe checkout · Cancel anytime</span>
+            </span>
             <Link
               href="/pricing"
-              onClick={onClose}
-              className="font-semibold text-slate-900 hover:underline"
+              onClick={() => {
+                if (mode === 'guest') flushDraftInvoice();
+                onClose();
+              }}
+              className="font-semibold text-emerald-800 hover:underline"
             >
               Compare all plans
             </Link>

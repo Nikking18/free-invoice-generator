@@ -21,6 +21,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { flushDraftInvoice } from '../lib/draft';
 import { getEntitlements } from '../lib/entitlements';
 import type { BusinessProfile, Invoice } from '../lib/types';
 import type { WorkspaceMode, WorkspacePlanInfo } from '../lib/repo/types';
@@ -363,15 +364,21 @@ export function SendInvoiceModal({
                 <Sparkles className="w-3 h-3" />
                 <span>Pro &amp; Business Feature</span>
               </div>
-              <h3 className="text-base font-bold text-slate-900">
-                Send invoices directly via Email &amp; WhatsApp
-              </h3>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-slate-900">
+                  Send invoices directly via Email, WhatsApp &amp; Hosted Link
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Deliver polished invoices in 1 click and see when your client views them — starting
+                  at $8/mo billed yearly ($10/mo monthly).
+                </p>
+              </div>
               <ul className="space-y-2 text-xs text-slate-700">
                 {[
                   'Email clients straight from FreeInvoice with your PDF attached & verified Reply-To',
-                  '1-click WhatsApp invoice messages + mobile native PDF share ($0 extra fees)',
+                  'Instant 1-click WhatsApp invoice messages + mobile native PDF share ($0 extra fees)',
                   'Hosted freeinvoice.live/i/... client links with Pay Now button & automatic Viewed tracking',
-                  'Unlimited PDFs, custom logo on exports, and all 5 templates',
+                  'Unlimited watermark-free PDFs, custom logo on exports & all 5 templates (3 free + Modern & Bold)',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
@@ -381,22 +388,31 @@ export function SendInvoiceModal({
               </ul>
             </div>
 
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
-              >
-                Maybe later
-              </button>
-              <Link
-                href={mode === 'guest' ? '/login?next=/pricing' : '/pricing'}
-                onClick={onClose}
-                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5"
-              >
-                <span>Upgrade to Pro ($10/mo)</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-600">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span>14-day money-back guarantee · Cancel anytime</span>
+              </span>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                >
+                  Maybe later
+                </button>
+                <Link
+                  href="/pricing"
+                  onClick={() => {
+                    if (mode === 'guest') flushDraftInvoice();
+                    onClose();
+                  }}
+                  className="px-4 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs"
+                >
+                  <span>Upgrade to Pro ($10/mo)</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
             </div>
           </div>
         ) : (
