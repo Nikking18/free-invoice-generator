@@ -75,8 +75,8 @@ export function BlogHeader({ backLink = '/', backText, backTextKey, defaultBackT
               aria-label="Interface Language"
             >
               <option value="en">English (EN)</option>
-              <option value="es">EspaÃ±ol (ES)</option>
-              <option value="fr">FranÃ§ais (FR)</option>
+              <option value="es">Español (ES)</option>
+              <option value="fr">Français (FR)</option>
               <option value="de">Deutsch (DE)</option>
             </select>
           </div>

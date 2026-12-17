@@ -2,13 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { 
-  FileText, 
-  Receipt, 
-  Users, 
-  Package, 
-  Building2, 
-  Database, 
+import {
+  FileText,
+  Receipt,
+  Users,
+  Package,
+  Building2,
+  Database,
   Globe,
   BookOpen
 } from 'lucide-react';
@@ -104,8 +104,8 @@ export function Header({
                 aria-label="Interface Language"
               >
                 <option value="en">English (EN)</option>
-                <option value="es">EspaÃ±ol (ES)</option>
-                <option value="fr">FranÃ§ais (FR)</option>
+                <option value="es">Español (ES)</option>
+                <option value="fr">Français (FR)</option>
                 <option value="de">Deutsch (DE)</option>
               </select>
             </div>
@@ -121,21 +121,19 @@ export function Header({
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`flex items-center space-x-2 h-full px-2.5 sm:px-3.5 font-medium whitespace-nowrap transition-colors border-b-2 ${
-                  isActive
-                    ? 'border-gray-900 text-gray-900 font-bold'
-                    : 'border-transparent text-gray-500 hover:text-gray-900'
-                }`}
+                className={`flex items-center space-x-2 h-full px-2.5 sm:px-3.5 font-medium whitespace-nowrap transition-colors border-b-2 ${isActive
+                  ? 'border-gray-900 text-gray-900 font-bold'
+                  : 'border-transparent text-gray-500 hover:text-gray-900'
+                  }`}
               >
                 <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-gray-900' : 'text-gray-400'}`} />
                 <span>{item.customLabel || t(item.labelKey)}</span>
                 {item.badge !== undefined && item.badge > 0 && (
                   <span
-                    className={`ml-1 px-1.5 py-0.2 text-[10px] font-mono font-bold rounded-sm ${
-                      isActive
-                        ? 'bg-gray-900 text-white'
-                        : 'bg-gray-100 text-gray-700 border border-gray-200'
-                    }`}
+                    className={`ml-1 px-1.5 py-0.2 text-[10px] font-mono font-bold rounded-sm ${isActive
+                      ? 'bg-gray-900 text-white'
+                      : 'bg-gray-100 text-gray-700 border border-gray-200'
+                      }`}
                   >
                     {item.badge}
                   </span>
