@@ -30,9 +30,11 @@ function formatTrialEnd(iso: string | null): string {
 interface QuotaBannerProps {
   quotaState?: PdfQuotaState;
   mode: WorkspaceMode;
+  /** True when a returning guest already has local invoices, clients, custom items, or customized business profile. */
+  hasLocalData?: boolean;
 }
 
-export function QuotaBanner({ quotaState, mode }: QuotaBannerProps) {
+export function QuotaBanner({ quotaState, mode, hasLocalData = false }: QuotaBannerProps) {
   const { t } = useTranslation();
 
   if (!quotaState) return null;
@@ -95,7 +97,7 @@ export function QuotaBanner({ quotaState, mode }: QuotaBannerProps) {
       return (
         <div
           role="status"
-          className="no-print p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="no-print p-3.5 sm:p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
@@ -105,6 +107,7 @@ export function QuotaBanner({ quotaState, mode }: QuotaBannerProps) {
               </p>
               <p className="text-amber-900">
                 {t('quotaGuestExhaustedDesc')} {formatDailyReset(quota.resetsAt)}.
+                {hasLocalData ? ` ${t('quotaGuestTrialNote')}` : ''}
               </p>
             </div>
           </div>
@@ -113,7 +116,7 @@ export function QuotaBanner({ quotaState, mode }: QuotaBannerProps) {
             onClick={() => flushDraftInvoice()}
             className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors"
           >
-            <span>{t('quotaGuestCta')}</span>
+            <span>{hasLocalData ? t('quotaGuestTrialCta') : t('quotaGuestCta')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -121,22 +124,31 @@ export function QuotaBanner({ quotaState, mode }: QuotaBannerProps) {
     }
 
     return (
-      <div className="no-print px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <div className="flex items-center gap-2">
-          <Info className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-          <span>
+      <div className="no-print px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="flex items-start sm:items-center gap-2 min-w-0">
+          {hasLocalData ? (
+            <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0 text-emerald-700" />
+          ) : (
+            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0 text-slate-400" />
+          )}
+          <span className="leading-snug">
             <strong className="text-slate-900 font-semibold tabular-nums">
               {quota.remaining} of {quota.limit}
             </strong>{' '}
             {t('quotaGuestLeft')}
+            {hasLocalData && (
+              <span className="text-emerald-800 font-medium">
+                {' '}· {t('quotaGuestTrialNote')}
+              </span>
+            )}
           </span>
         </div>
         <Link
-          href="/login?reason=guest_upsell"
+          href={hasLocalData ? '/login?reason=guest_trial' : '/login?reason=guest_upsell'}
           onClick={() => flushDraftInvoice()}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap transition-colors"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap transition-colors shrink-0 self-start sm:self-auto"
         >
-          <span>{t('quotaGuestUpsell')}</span>
+          <span>{hasLocalData ? t('quotaGuestTrialCta') : t('quotaGuestUpsell')}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>

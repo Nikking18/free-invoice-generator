@@ -1,23 +1,18 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
-  ArrowUpRight,
   CheckCircle2,
-  Cloud,
-  FileCheck2,
   Loader2,
-  Lock,
   RefreshCw,
-  Sparkles,
   X,
 } from 'lucide-react';
 import type { Client, Invoice, ReusableItem } from '../lib/types';
-import { flushDraftInvoice } from '../lib/draft';
+import { filterCustomItems, isCustomBusinessProfile } from '../lib/localDataDetect';
 import { Header, TabType } from '../components/Header';
-import { PrivacyModal } from '../components/PrivacyBanner';
+import { PrivacyModal, PrivacyStrip } from '../components/PrivacyBanner';
 import { MigrationWizard } from '../components/MigrationWizard';
 import { InvoiceBuilder } from '../components/InvoiceBuilder';
 import { SavedInvoices } from '../components/SavedInvoices';
@@ -31,11 +26,51 @@ import { useAutoBackupScheduler } from '../hooks/useAutoBackupScheduler';
 import { useRepository } from '../hooks/useRepository';
 
 const PRIVACY_ACK_KEY = 'fig_privacy_ack';
+const PRIVACY_ACK_EVENT = 'fig-privacy-ack-change';
+
+function subscribePrivacyAck(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onChange = () => callback();
+  window.addEventListener('storage', onChange);
+  window.addEventListener(PRIVACY_ACK_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(PRIVACY_ACK_EVENT, onChange);
+  };
+}
+
+function getPrivacyAckSnapshot(): boolean {
+  try {
+    return localStorage.getItem(PRIVACY_ACK_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function getPrivacyAckServerSnapshot(): boolean {
+  return true;
+}
+
+function persistPrivacyAck(): void {
+  try {
+    localStorage.setItem(PRIVACY_ACK_KEY, 'true');
+  } catch {
+    /* storage blocked */
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(PRIVACY_ACK_EVENT));
+  }
+}
 
 export default function Page() {
   const [activeTab, setActiveTab] = useState<TabType>('builder');
   const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
   const [emailVerifyNotice, setEmailVerifyNotice] = useState<string | null>(null);
+  const isPrivacyAcknowledged = useSyncExternalStore(
+    subscribePrivacyAck,
+    getPrivacyAckSnapshot,
+    getPrivacyAckServerSnapshot
+  );
 
   useEffect(() => {
     const status = new URLSearchParams(window.location.search).get('email_verify');
@@ -61,28 +96,17 @@ export default function Page() {
     invoices: ws.invoices,
   });
 
-  // Auto-show the privacy notice once after 5s ONLY in Guest Mode and never over MigrationWizard
-  useEffect(() => {
-    if (ws.isSessionPending || ws.mode !== 'guest' || ws.showMigrationWizard) return;
-    let acknowledged = false;
-    try {
-      acknowledged = localStorage.getItem(PRIVACY_ACK_KEY) === 'true';
-    } catch {
-      /* storage blocked */
-    }
-    if (acknowledged) return;
-    const timer = setTimeout(() => setShowPrivacyModal(true), 5000);
-    return () => clearTimeout(timer);
-  }, [ws.isSessionPending, ws.mode, ws.showMigrationWizard]);
-
   const handleClosePrivacyModal = () => {
     setShowPrivacyModal(false);
-    try {
-      localStorage.setItem(PRIVACY_ACK_KEY, 'true');
-    } catch {
-      /* storage blocked */
-    }
+    persistPrivacyAck();
   };
+
+  const hasReturningLocalData =
+    ws.mode === 'guest' &&
+    (ws.invoices.length > 0 ||
+      ws.clients.length > 0 ||
+      filterCustomItems(ws.items).length > 0 ||
+      isCustomBusinessProfile(ws.profile));
 
   const handleTabChange = (tab: TabType) => {
     if (activeTab === 'builder') {
@@ -150,44 +174,21 @@ export default function Page() {
         onOpenMigrationWizard={() => void ws.openMigrationWizard()}
         onSwitchWorkspace={ws.switchWorkspace}
         onSignOut={ws.signOut}
+        onShowPrivacyModal={() => setShowPrivacyModal(true)}
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 min-h-[820px]">
-        {/* Compact High-Trust Guest Value Strip (preserves instant above-the-fold builder access) */}
-        {ws.mode === 'guest' && activeTab === 'builder' && !ws.workspaceError && (
-          <div className="no-print mb-5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
-              <span className="font-semibold text-slate-900">
-                Create &amp; export PDF invoices — no signup required
-              </span>
-              <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
-                <span className="inline-flex items-center gap-1">
-                  <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  Drafts saved in browser
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  5 editorial templates
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <FileCheck2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  Vector PDF export
-                </span>
-              </div>
-            </div>
-
-            <Link
-              href="/login?reason=guest_strip"
-              onClick={() => flushDraftInvoice()}
-              className="inline-flex items-center gap-1.5 self-start md:self-auto px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-            >
-              <Cloud className="w-3.5 h-3.5 shrink-0" />
-              <span>Free Cloud Sync</span>
-              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
-            </Link>
-          </div>
-        )}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-3.5 sm:py-5 min-h-[820px]">
+        {/* Non-blocking, dismissible privacy & capability strip for first-time Guest visitors */}
+        {ws.mode === 'guest' &&
+          activeTab === 'builder' &&
+          !ws.workspaceError &&
+          !isPrivacyAcknowledged && (
+            <PrivacyStrip
+              onOpenDetails={() => setShowPrivacyModal(true)}
+              onDismiss={persistPrivacyAck}
+            />
+          )}
 
         {/* Read-only Viewer (Accountant) role notice */}
         {ws.mode === 'cloud' && ws.planInfo.role === 'viewer' && (
@@ -303,9 +304,12 @@ export default function Page() {
                 mode={ws.mode}
                 planInfo={ws.planInfo}
                 quotaState={ws.quotaState}
+                hasLocalData={hasReturningLocalData}
                 onQuotaUpdated={ws.updateQuotaFromHeaders}
                 onSaveInvoice={ws.saveInvoice}
                 onSaveClient={ws.saveClient}
+                onSaveProfile={ws.saveProfile}
+                onOpenSettings={() => handleTabChange('settings')}
                 onNewInvoice={() => void handleNewInvoiceClick()}
                 onChangeInvoice={ws.handleBuilderChange}
               />

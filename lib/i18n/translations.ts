@@ -27,6 +27,10 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     btnSaveInvoice: 'Save Invoice',
     btnSaving: 'Saving...',
     btnEdit: 'Edit',
+    btnPreview: 'Preview',
+    btnPricing: 'Pricing',
+    btnBlogShort: 'Blog',
+    btnLogoBrandColor: 'Logo & Brand Color',
     btnDelete: 'Delete',
     btnCancel: 'Cancel',
     btnConfirm: 'Confirm',
@@ -57,6 +61,7 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     msgAutoBackupSuccess: 'Auto backup executed successfully!',
 
     // Section Titles
+    secYourBusiness: 'From — Your Business',
     secClientInfo: '1. Client Information',
     secInvoiceDetails: '2. Invoice Details & Dates',
     secLineItems: '3. Line Items',
@@ -65,6 +70,9 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     secLivePreview: 'Live Preview',
 
     // Form Labels
+    lblBusinessName: 'Business Name',
+    lblOwnerName: 'Your Name / Contact',
+    lblBusinessAddress: 'Business Address',
     lblSelectClient: 'Select Saved Client',
     lblClientName: 'Client Name',
     lblCompany: 'Company Name (Optional)',
@@ -148,6 +156,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     // Quota Banner
     quotaGuestLeft: 'free guest PDFs left today. Guest PDFs include a small watermark.',
     quotaGuestUpsell: 'Sign up free (10 clean PDFs/mo)',
+    quotaGuestTrialNote: 'Local drafts detected — claim a free 30-day Pro Trial when you sign up.',
+    quotaGuestTrialCta: 'Claim 30-day Pro Trial',
     quotaGuestExhaustedTitle: 'free guest PDFs used today on this network.',
     quotaGuestExhaustedDesc: 'Your invoice stays safely saved in this browser. Guest downloads reset at',
     quotaGuestCta: 'Create Free Account',
@@ -182,6 +192,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     clearLocalCopyDesc: 'Remove the old browser copy from IndexedDB/LocalStorage on this device (recommended on shared computers). Your cloud workspace will NOT be affected.',
 
     // Privacy Modal Translations
+    privacyStripText: 'Drafts stay private in your browser · 3 free templates · 2 Pro · Vector PDF export',
+    privacyStripDetails: 'Privacy',
     privacyModalTitle: 'Privacy & Data Storage',
     privacyModalSubtitle: 'Private guest mode or optional free cloud sync',
     privacyModalBannerHeader: 'PRIVATE GUEST MODE — DRAFTS STAY IN YOUR BROWSER',
@@ -244,6 +256,10 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     btnSaveInvoice: 'Guardar Factura',
     btnSaving: 'Guardando...',
     btnEdit: 'Editar',
+    btnPreview: 'Vista Previa',
+    btnPricing: 'Precios',
+    btnBlogShort: 'Blog',
+    btnLogoBrandColor: 'Logo y Color',
     btnDelete: 'Eliminar',
     btnCancel: 'Cancelar',
     btnConfirm: 'Confirmar',
@@ -274,6 +290,7 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     msgAutoBackupSuccess: '¡Copia de seguridad automática ejecutada con éxito!',
 
     // Section Titles
+    secYourBusiness: 'De — Tu Empresa',
     secClientInfo: '1. Información del Cliente',
     secInvoiceDetails: '2. Detalles y Fechas de Factura',
     secLineItems: '3. Ítems de la Factura',
@@ -282,6 +299,9 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     secLivePreview: 'Vista Previa en Vivo',
 
     // Form Labels
+    lblBusinessName: 'Nombre de Empresa',
+    lblOwnerName: 'Tu Nombre / Contacto',
+    lblBusinessAddress: 'Dirección de Empresa',
     lblSelectClient: 'Seleccionar Cliente Guardado',
     lblClientName: 'Nombre del Cliente',
     lblCompany: 'Nombre de Empresa (Opcional)',
@@ -365,6 +385,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     // Quota Banner
     quotaGuestLeft: 'PDFs gratuitos de invitado hoy. Incluyen una pequeña marca de agua.',
     quotaGuestUpsell: 'Regístrate gratis (10 PDFs limpios/mes)',
+    quotaGuestTrialNote: 'Borradores locales detectados — obtén 30 días gratis de Prueba Pro al registrarte.',
+    quotaGuestTrialCta: 'Activar 30 días Pro',
     quotaGuestExhaustedTitle: 'PDFs gratuitos de invitado usados hoy en esta red.',
     quotaGuestExhaustedDesc: 'Tu factura sigue guardada en este navegador. Se restablece a las',
     quotaGuestCta: 'Crear Cuenta Gratis',
@@ -399,6 +421,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     clearLocalCopyDesc: 'Elimina la copia local en este navegador (recomendado en equipos compartidos). Tu espacio en la nube NO se verá afectado.',
 
     // Privacy Modal Translations
+    privacyStripText: 'Borradores privados en tu navegador · 3 plantillas gratis · 2 Pro · PDF vectorial',
+    privacyStripDetails: 'Privacidad',
     privacyModalTitle: 'Privacidad y Almacenamiento de Datos',
     privacyModalSubtitle: 'Modo invitado privado o sincronización gratuita opcional en la nube',
     privacyModalBannerHeader: 'MODO INVITADO PRIVADO — BORRADORES EN TU NAVEGADOR',
@@ -461,6 +485,10 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     btnSaveInvoice: 'Enregistrer Facture',
     btnSaving: 'Enregistrement...',
     btnEdit: 'Modifier',
+    btnPreview: 'Aperçu',
+    btnPricing: 'Tarifs',
+    btnBlogShort: 'Blog',
+    btnLogoBrandColor: 'Logo & Couleur',
     btnDelete: 'Supprimer',
     btnCancel: 'Annuler',
     btnConfirm: 'Confirmer',
@@ -491,6 +519,7 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     msgAutoBackupSuccess: 'Sauvegarde automatique exécutée avec succès !',
 
     // Section Titles
+    secYourBusiness: 'De — Votre Entreprise',
     secClientInfo: '1. Informations Client',
     secInvoiceDetails: '2. Détails & Dates de Facture',
     secLineItems: '3. Articles & Services',
@@ -499,6 +528,9 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     secLivePreview: 'Aperçu en Direct',
 
     // Form Labels
+    lblBusinessName: 'Nom de l\'Entreprise',
+    lblOwnerName: 'Votre Nom / Contact',
+    lblBusinessAddress: 'Adresse de l\'Entreprise',
     lblSelectClient: 'Sélectionner un Client Enregistré',
     lblClientName: 'Nom du Client',
     lblCompany: 'Nom de l\'Entreprise (Optionnel)',
@@ -582,6 +614,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     // Quota Banner
     quotaGuestLeft: 'PDF invités gratuits restants aujourd\'hui. Incluent un petit filigrane.',
     quotaGuestUpsell: 'Compte gratuit (10 PDF propres/mois)',
+    quotaGuestTrialNote: 'Données locales détectées — bénéficiez de 30 jours d\'essai Pro gratuit.',
+    quotaGuestTrialCta: 'Essai Pro 30 jours',
     quotaGuestExhaustedTitle: 'PDF invités gratuits utilisés aujourd\'hui sur ce réseau.',
     quotaGuestExhaustedDesc: 'Votre facture reste enregistrée dans ce navigateur. Réinitialisation à',
     quotaGuestCta: 'Créer un Compte Gratuit',
@@ -616,6 +650,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     clearLocalCopyDesc: 'Supprime l\'ancienne copie locale de ce navigateur (recommandé sur ordinateur partagé). Votre espace cloud reste intact.',
 
     // Privacy Modal Translations
+    privacyStripText: 'Brouillons privés dans votre navigateur · 3 modèles gratuits · 2 Pro · PDF vectoriel',
+    privacyStripDetails: 'Confidentialité',
     privacyModalTitle: 'Confidentialité et Stockage des Données',
     privacyModalSubtitle: 'Mode invité privé ou synchronisation cloud gratuite optionnelle',
     privacyModalBannerHeader: 'MODE INVITÉ PRIVÉ — BROUILLONS DANS VOTRE NAVIGATEUR',
@@ -678,6 +714,10 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     btnSaveInvoice: 'Rechnung Speichern',
     btnSaving: 'Speichern...',
     btnEdit: 'Bearbeiten',
+    btnPreview: 'Vorschau',
+    btnPricing: 'Preise',
+    btnBlogShort: 'Blog',
+    btnLogoBrandColor: 'Logo & Farbe',
     btnDelete: 'Löschen',
     btnCancel: 'Abbrechen',
     btnConfirm: 'Bestätigen',
@@ -708,6 +748,7 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     msgAutoBackupSuccess: 'Automatische Sicherung erfolgreich ausgeführt!',
 
     // Section Titles
+    secYourBusiness: 'Von — Ihr Unternehmen',
     secClientInfo: '1. Kundeninformationen',
     secInvoiceDetails: '2. Rechnungsdetails & Termine',
     secLineItems: '3. Rechnungspositionen',
@@ -716,6 +757,9 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     secLivePreview: 'Live-Vorschau',
 
     // Form Labels
+    lblBusinessName: 'Firmenname',
+    lblOwnerName: 'Ihr Name / Kontakt',
+    lblBusinessAddress: 'Geschäftsadresse',
     lblSelectClient: 'Gespeicherten Kunden Auswählen',
     lblClientName: 'Kundenname',
     lblCompany: 'Firmenname (Optional)',
@@ -799,6 +843,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     // Quota Banner
     quotaGuestLeft: 'kostenlose Gast-PDFs heute übrig. Gast-PDFs enthalten ein kleines Wasserzeichen.',
     quotaGuestUpsell: 'Kostenlos anmelden (10 saubere PDFs/Monat)',
+    quotaGuestTrialNote: 'Lokale Entwürfe erkannt — sichern Sie sich 30 Tage Pro kostenlos bei der Anmeldung.',
+    quotaGuestTrialCta: '30 Tage Pro testen',
     quotaGuestExhaustedTitle: 'kostenlose Gast-PDFs heute in diesem Netzwerk verbraucht.',
     quotaGuestExhaustedDesc: 'Ihre Rechnung bleibt sicher im Browser gespeichert. Zurücksetzung um',
     quotaGuestCta: 'Kostenloses Konto erstellen',
@@ -833,6 +879,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     clearLocalCopyDesc: 'Entfernt die alte Browserkopie aus IndexedDB/LocalStorage auf diesem Gerät (empfohlen bei geteilten Computern). Ihr Cloud-Arbeitsbereich bleibt unberührt.',
 
     // Privacy Modal Translations
+    privacyStripText: 'Entwürfe bleiben privat im Browser · 3 kostenlose Vorlagen · 2 Pro · Vektor-PDF',
+    privacyStripDetails: 'Datenschutz',
     privacyModalTitle: 'Datenschutz & Datenspeicherung',
     privacyModalSubtitle: 'Privater Gastmodus oder optionale kostenlose Cloud-Synchronisierung',
     privacyModalBannerHeader: 'PRIVATER GASTMODUS — ENTWÜRFE BLEIBEN IM BROWSER',

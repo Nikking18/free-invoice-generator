@@ -14,7 +14,7 @@ export const DEFAULT_BUSINESS_PROFILE: BusinessProfile = {
   logoBase64: '',
   defaultCurrency: 'USD',
   defaultCurrencySymbol: '$',
-  defaultTaxRate: 8.25,
+  defaultTaxRate: 0,
   defaultPaymentTerms: 'Net 15 Days',
   defaultNotes: 'Thank you for your business! Please remit payment within the agreed terms.',
   defaultTerms: 'Payment due within terms. Late payments subject to 1.5% monthly service fee.',

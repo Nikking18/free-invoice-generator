@@ -599,11 +599,11 @@ export function BusinessSettings({
               <div className="sm:col-span-2">
                 <label className={LABEL_CLS}>Business Address</label>
                 <textarea
-                  rows={2}
+                  rows={4}
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   placeholder="100 Market St, Suite 400&#10;San Francisco, CA 94105"
-                  className={INPUT_CLS}
+                  className={`${INPUT_CLS} leading-relaxed py-2.5 min-h-[96px] resize-y`}
                 />
               </div>
             </div>

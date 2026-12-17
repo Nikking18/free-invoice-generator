@@ -24,8 +24,21 @@ describe('createBlankInvoice', () => {
     expect(inv.status).toBe('Draft');
   });
 
-  it('computes correct totals for the starter invoice (tax included)', () => {
+  it('computes correct totals for the starter invoice with global-friendly 0% default tax', () => {
     const inv = createBlankInvoice(DEFAULT_BUSINESS_PROFILE, 'INV-0001', { now, withSampleItem: true });
+    expect(inv.taxRate).toBe(0);
+    expect(inv.subtotal).toBe(100);
+    expect(inv.taxTotal).toBe(0);
+    expect(inv.grandTotal).toBe(100);
+    expect(inv.balanceDue).toBe(100);
+  });
+
+  it('applies a custom profile defaultTaxRate when configured', () => {
+    const inv = createBlankInvoice(
+      { ...DEFAULT_BUSINESS_PROFILE, defaultTaxRate: 8.25 },
+      'INV-0002',
+      { now, withSampleItem: true }
+    );
     expect(inv.taxRate).toBe(8.25);
     expect(inv.subtotal).toBe(100);
     expect(inv.taxTotal).toBe(8.25);

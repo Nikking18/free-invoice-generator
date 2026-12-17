@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Invoice,
@@ -17,6 +17,8 @@ import {
   ALL_TEMPLATE_STYLES,
   getProfileLogoSrc,
 } from '../lib/types';
+import { DEFAULT_BUSINESS_PROFILE, saveStoredBusinessProfile } from '../lib/storage';
+import { isCustomBusinessProfile } from '../lib/localDataDetect';
 import { InvoicePreview } from './InvoicePreview';
 import {
   calculateInvoiceTotals,
@@ -56,7 +58,14 @@ import {
   PenLine,
   Lock,
   X,
+  Building2,
+  ChevronDown,
+  ChevronUp,
+  ArrowRight,
+  Palette,
 } from 'lucide-react';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface InvoiceBuilderProps {
   initialInvoice: Invoice;
@@ -66,9 +75,12 @@ interface InvoiceBuilderProps {
   mode?: WorkspaceMode;
   planInfo?: WorkspacePlanInfo;
   quotaState?: PdfQuotaState;
+  hasLocalData?: boolean;
   onQuotaUpdated?: (quota?: QuotaInfo) => void;
   onSaveInvoice: (invoice: Invoice) => Promise<Invoice>;
   onSaveClient: (client: Client) => Promise<Client>;
+  onSaveProfile?: (profile: BusinessProfile) => Promise<unknown>;
+  onOpenSettings?: () => void;
   onNewInvoice: () => void;
   onChangeInvoice?: (invoice: Invoice) => void;
 }
@@ -77,11 +89,11 @@ const TEMPLATE_SWATCH_META: Record<
   PdfTemplateStyle,
   { label: string; desc: string }
 > = {
-  classic: { label: 'Classic', desc: 'Serif letterhead' },
-  minimal: { label: 'Minimal', desc: 'Swiss airy' },
-  compact: { label: 'Compact', desc: '3-col B2B' },
-  modern: { label: 'Modern', desc: 'Accent bar' },
-  bold: { label: 'Bold', desc: 'Dark banner' },
+  classic: { label: 'Classic', desc: 'Serif' },
+  minimal: { label: 'Minimal', desc: 'Swiss' },
+  compact: { label: 'Compact', desc: '3-col' },
+  modern: { label: 'Modern', desc: 'Accent' },
+  bold: { label: 'Bold', desc: 'Dark' },
 };
 
 function TemplateMiniSwatch({
@@ -95,7 +107,7 @@ function TemplateMiniSwatch({
 }) {
   const lineBg = active ? 'bg-slate-400' : 'bg-slate-300';
   return (
-    <div className="w-8 h-9 rounded border border-slate-200 bg-white overflow-hidden flex flex-col shrink-0">
+    <div className="w-9 h-9 rounded border border-slate-200 bg-white overflow-hidden flex flex-col shrink-0">
       {style === 'bold' && <div className="h-2.5 w-full bg-slate-900" />}
       {style === 'modern' && <div className="h-1 w-full" style={{ backgroundColor: accent }} />}
       <div className="p-1 space-y-1 flex-1">
@@ -156,13 +168,33 @@ export function InvoiceBuilder({
   mode = 'guest',
   planInfo = GUEST_PLAN_INFO,
   quotaState,
+  hasLocalData = false,
   onQuotaUpdated,
   onSaveInvoice,
   onSaveClient,
+  onSaveProfile,
+  onOpenSettings,
   onNewInvoice,
   onChangeInvoice,
 }: InvoiceBuilderProps) {
   const { t } = useTranslation();
+
+  const [localProfile, setLocalProfile] = useState<BusinessProfile>(businessProfile);
+  const [prevBusinessProfile, setPrevBusinessProfile] = useState<BusinessProfile>(businessProfile);
+  const [isProfileDirty, setIsProfileDirty] = useState<boolean>(false);
+  const [profileSaveStatus, setProfileSaveStatus] = useState<
+    'idle' | 'saving' | 'saved' | 'invalid_email'
+  >('idle');
+  const canEditProfile =
+    mode === 'guest' || planInfo.role === 'owner' || planInfo.role === 'admin';
+  const [isFromExpanded, setIsFromExpanded] = useState<boolean>(
+    () => canEditProfile && (!isCustomBusinessProfile(businessProfile) || !businessProfile.name.trim())
+  );
+
+  const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingProfileRef = useRef<BusinessProfile | null>(null);
+  const profileEditSeqRef = useRef<number>(0);
+  const onSaveProfileRef = useRef(onSaveProfile);
 
   const [invoice, setInvoice] = useState<Invoice>(() => {
     const cur = getInvoiceCurrency(initialInvoice, businessProfile);
@@ -198,33 +230,63 @@ export function InvoiceBuilder({
   const [invoiceNumberError, setInvoiceNumberError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
-  const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
-  const entitlements = getEntitlements(planInfo.effectivePlan);
   const turnstile = useTurnstile();
 
-  const brandAccent =
-    businessProfile.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(businessProfile.brandAccentColor)
-      ? businessProfile.brandAccentColor
-      : '#047857';
+  useEffect(() => {
+    onSaveProfileRef.current = onSaveProfile;
+  }, [onSaveProfile]);
+
+  useEffect(() => {
+    return () => {
+      if (profileSaveTimerRef.current) {
+        clearTimeout(profileSaveTimerRef.current);
+        profileSaveTimerRef.current = null;
+      }
+      const pending = pendingProfileRef.current;
+      if (pending && onSaveProfileRef.current) {
+        const trimmedEmail = pending.email.trim();
+        if (!trimmedEmail || EMAIL_RE.test(trimmedEmail)) {
+          pendingProfileRef.current = null;
+          void onSaveProfileRef.current(pending).catch(() => {});
+        }
+      }
+    };
+  }, []);
 
   // Report every edit upward so switching tabs or refreshing never loses unsaved work
   useEffect(() => {
     onChangeInvoice?.(invoice);
   }, [invoice, onChangeInvoice]);
 
-  // Adjust state when initialInvoice prop changes
-  if (prevInitialInvoice !== initialInvoice) {
-    const cur = getInvoiceCurrency(initialInvoice, businessProfile);
-    setPrevInitialInvoice(initialInvoice);
-    setInvoice({
-      ...initialInvoice,
-      templateStyle: initialInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic',
-      invoiceLanguage: initialInvoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en',
-      currencyCode: cur.code,
-      currencySymbol: cur.symbol,
-    });
-    setSelectedClientId(initialInvoice.clientId || '');
-  }
+  const flushProfileSave = useCallback(async () => {
+    if (profileSaveTimerRef.current) {
+      clearTimeout(profileSaveTimerRef.current);
+      profileSaveTimerRef.current = null;
+    }
+    const toSave = pendingProfileRef.current;
+    if (!toSave || !onSaveProfileRef.current) return;
+
+    const trimmedEmail = toSave.email.trim();
+    if (mode === 'cloud' && trimmedEmail && !EMAIL_RE.test(trimmedEmail)) {
+      setProfileSaveStatus('invalid_email');
+      return;
+    }
+
+    const seq = profileEditSeqRef.current;
+    pendingProfileRef.current = null;
+    setProfileSaveStatus('saving');
+    try {
+      await onSaveProfileRef.current(toSave);
+      if (profileEditSeqRef.current === seq) {
+        setIsProfileDirty(false);
+        setProfileSaveStatus('saved');
+      }
+    } catch {
+      if (profileEditSeqRef.current === seq) {
+        setProfileSaveStatus('idle');
+      }
+    }
+  }, [mode]);
 
   // Memoize invoice totals
   const computedTotals = useMemo(() => {
@@ -246,6 +308,79 @@ export function InvoiceBuilder({
     invoice.amountPaid,
     invoice.status,
   ]);
+
+  // Adjust state when external businessProfile prop changes (e.g. from Settings tab or workspace load)
+  if (prevBusinessProfile !== businessProfile) {
+    setPrevBusinessProfile(businessProfile);
+    if (!isProfileDirty) {
+      setLocalProfile(businessProfile);
+    }
+  }
+
+  // Adjust state when initialInvoice prop changes
+  if (prevInitialInvoice !== initialInvoice) {
+    const cur = getInvoiceCurrency(initialInvoice, businessProfile);
+    setPrevInitialInvoice(initialInvoice);
+    setInvoice({
+      ...initialInvoice,
+      templateStyle: initialInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic',
+      invoiceLanguage: initialInvoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en',
+      currencyCode: cur.code,
+      currencySymbol: cur.symbol,
+    });
+    setSelectedClientId(initialInvoice.clientId || '');
+  }
+
+  const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, localProfile);
+  const entitlements = getEntitlements(planInfo.effectivePlan);
+  const isSendLocked = mode !== 'cloud' || !entitlements.email;
+
+  const brandAccent =
+    localProfile.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(localProfile.brandAccentColor)
+      ? localProfile.brandAccentColor
+      : '#047857';
+
+  const handleInlineProfileChange = (
+    field: 'name' | 'ownerName' | 'email' | 'address',
+    value: string
+  ) => {
+    if (!canEditProfile) return;
+
+    const prev = localProfile;
+    const next: BusinessProfile = { ...prev, [field]: value };
+
+    // When a first-time visitor replaces the sample Acme name/email, clear hidden Acme placeholder fields
+    if (
+      (field === 'name' &&
+        prev.name === DEFAULT_BUSINESS_PROFILE.name &&
+        value.trim() !== DEFAULT_BUSINESS_PROFILE.name) ||
+      (field === 'email' &&
+        prev.email === DEFAULT_BUSINESS_PROFILE.email &&
+        value.trim() !== DEFAULT_BUSINESS_PROFILE.email)
+    ) {
+      if (next.phone === DEFAULT_BUSINESS_PROFILE.phone) next.phone = '';
+      if (next.website === DEFAULT_BUSINESS_PROFILE.website) next.website = '';
+      if (next.taxId === DEFAULT_BUSINESS_PROFILE.taxId) next.taxId = '';
+    }
+
+    profileEditSeqRef.current += 1;
+    pendingProfileRef.current = next;
+    setLocalProfile(next);
+    setIsProfileDirty(true);
+    setProfileSaveStatus('idle');
+
+    if (mode === 'guest') {
+      saveStoredBusinessProfile(next);
+    }
+
+    if (profileSaveTimerRef.current) {
+      clearTimeout(profileSaveTimerRef.current);
+    }
+    const delayMs = mode === 'cloud' ? 700 : 300;
+    profileSaveTimerRef.current = setTimeout(() => {
+      void flushProfileSave();
+    }, delayMs);
+  };
 
   const handleStyleChange = (style: PdfTemplateStyle) => {
     setInvoice((prev) => ({ ...prev, templateStyle: style }));
@@ -418,9 +553,13 @@ export function InvoiceBuilder({
 
   const handleSave = async () => {
     if (!validateInvoice()) {
+      setMobileView('edit');
       setNotification({ type: 'error', message: 'Please fix validation errors before saving.' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+
+    await flushProfileSave();
 
     setIsSaving(true);
     setNotification(null);
@@ -610,10 +749,13 @@ export function InvoiceBuilder({
 
   const handleDirectPdfExport = async () => {
     if (!validateInvoice()) {
+      setMobileView('edit');
       setNotification({ type: 'error', message: 'Please fix validation errors before downloading PDF.' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
+    await flushProfileSave();
     setIsDownloadingPdf(true);
     setNotification(null);
 
@@ -621,7 +763,7 @@ export function InvoiceBuilder({
       const token = mode === 'guest' ? await turnstile.getToken() : undefined;
       const result = await downloadInvoicePdf({
         invoice: { ...invoice, ...computedTotals, currencyCode, currencySymbol },
-        profile: businessProfile,
+        profile: localProfile,
         turnstileToken: token,
         mode,
       });
@@ -682,12 +824,14 @@ export function InvoiceBuilder({
             ? 'bg-slate-100 text-slate-700 border-slate-200'
             : 'bg-amber-50 text-amber-800 border-amber-200';
 
+  const isUsingSampleBusiness = localProfile.name.trim() === DEFAULT_BUSINESS_PROFILE.name;
+
   return (
-    <div className="space-y-5 font-sans">
+    <div className="space-y-3.5 sm:space-y-4 pb-24 lg:pb-0 font-sans">
       {/* Top Action Toolbar */}
-      <div className="no-print bg-white border border-slate-200 rounded-xl px-4 py-3.5 sm:px-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+      <div className="no-print bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 sm:px-5 sm:py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="hidden sm:block text-sm sm:text-base font-bold text-slate-900 tracking-tight">
             {t('tabNewInvoice')}
           </h2>
           <span className="text-xs font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md tabular-nums">
@@ -698,18 +842,18 @@ export function InvoiceBuilder({
           >
             {invoice.status}
           </span>
-          <span className="hidden sm:inline-flex items-center text-xs text-slate-400">·</span>
-          <span className="hidden sm:inline-flex items-center text-xs font-mono font-bold text-slate-900 tabular-nums">
+          <span className="hidden lg:inline-flex items-center text-xs text-slate-400">·</span>
+          <span className="hidden lg:inline-flex items-center text-xs font-mono font-bold text-slate-900 tabular-nums">
             {formatCurrency(computedTotals.grandTotal, currencyCode, currencySymbol)}
           </span>
         </div>
 
-        {/* 3-Tier Action Hierarchy: Ghost Utilities -> Outlined Secondary -> Primary CTA */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* 3-Tier Action Hierarchy: Ghost Utilities -> Secondary Actions -> Bold Emerald Primary PDF CTA */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onNewInvoice}
-            className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
             title="Start new invoice"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -719,7 +863,7 @@ export function InvoiceBuilder({
           <button
             type="button"
             onClick={handleDuplicateInvoice}
-            className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
             title="Duplicate invoice"
           >
             <Copy className="w-3.5 h-3.5" />
@@ -732,7 +876,7 @@ export function InvoiceBuilder({
             <button
               type="button"
               onClick={handleMarkAsPaid}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
             >
               <CheckCircle className="w-3.5 h-3.5 text-emerald-700" />
               <span>{t('btnMarkPaid')}</span>
@@ -741,38 +885,55 @@ export function InvoiceBuilder({
 
           <button
             type="button"
-            onClick={() => setShowSendModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg transition-colors cursor-pointer"
-            title="Send via Email, WhatsApp or Hosted Link"
+            onClick={() => {
+              void flushProfileSave();
+              setShowSendModal(true);
+            }}
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+              isSendLocked
+                ? 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200'
+                : 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border-emerald-300'
+            }`}
+            title={
+              isSendLocked
+                ? 'Send via Email, WhatsApp or Hosted Link (Pro feature)'
+                : 'Send via Email, WhatsApp or Hosted Link'
+            }
           >
-            <Send className="w-3.5 h-3.5 text-emerald-700" />
+            <Send className={`w-3.5 h-3.5 ${isSendLocked ? 'text-slate-500' : 'text-emerald-700'}`} />
             <span>Send</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDirectPdfExport}
-            disabled={isDownloadingPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 text-slate-700" />
-            <span>{isDownloadingPdf ? t('btnGeneratingPdf') : t('btnDownloadPdf')}</span>
+            {isSendLocked && (
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100/90 text-amber-900 border border-amber-200 text-[9px] font-bold uppercase tracking-wide leading-none">
+                <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                <span>Pro</span>
+              </span>
+            )}
           </button>
 
           <button
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5" />
+            <Save className="w-3.5 h-3.5 text-slate-700" />
             <span>{isSaving ? t('btnSaving') : t('btnSaveInvoice')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDirectPdfExport}
+            disabled={isDownloadingPdf}
+            className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{isDownloadingPdf ? t('btnGeneratingPdf') : t('btnDownloadPdf')}</span>
           </button>
         </div>
       </div>
 
       {/* Plan-aware PDF allowance & trial banner */}
-      <QuotaBanner quotaState={quotaState} mode={mode} />
+      <QuotaBanner quotaState={quotaState} mode={mode} hasLocalData={hasLocalData} />
 
       {/* Free cloud cap alert */}
       {capAlert && (
@@ -840,53 +1001,163 @@ export function InvoiceBuilder({
         </div>
       )}
 
-      {/* Sticky Mobile / Tablet Segmented Switcher (< lg) */}
-      <div className="lg:hidden no-print sticky top-2 z-20 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl p-1.5 shadow-sm flex items-center justify-between gap-2">
-        <div className="grid grid-cols-2 gap-1 flex-1">
-          <button
-            type="button"
-            onClick={() => setMobileView('edit')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-              mobileView === 'edit'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <PenLine className="w-3.5 h-3.5" />
-            <span>Edit Invoice</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileView('preview')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-              mobileView === 'preview'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Live Preview</span>
-          </button>
-        </div>
-
-        <div className="px-2.5 text-right shrink-0 border-l border-slate-200">
-          <span className="block text-[9px] uppercase tracking-wider text-slate-500 font-semibold">
-            Total
-          </span>
-          <span className="text-xs font-mono font-bold text-slate-900 tabular-nums">
-            {formatCurrency(computedTotals.grandTotal, currencyCode, currencySymbol)}
-          </span>
-        </div>
-      </div>
-
       {/* Main Split-Pane Grid: Form Editor (Left) & Drafting-Desk Live Preview (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 xl:gap-8 items-start">
         {/* Editor Form Panel */}
         <div
-          className={`no-print lg:col-span-6 space-y-5 ${
+          className={`no-print lg:col-span-6 space-y-4 sm:space-y-5 ${
             mobileView === 'edit' ? 'block' : 'hidden lg:block'
           }`}
         >
+          {/* From — Your Business (Inline Letterhead Editor) */}
+          <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-6 h-6 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 inline-flex items-center justify-center shrink-0">
+                  <Building2 className="w-3.5 h-3.5" />
+                </span>
+                <h3 className="text-sm font-bold text-slate-900 truncate">
+                  {t('secYourBusiness')}
+                </h3>
+                {isUsingSampleBusiness && canEditProfile && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold whitespace-nowrap">
+                    Sample
+                  </span>
+                )}
+                {profileSaveStatus === 'saving' && (
+                  <span className="text-[11px] text-slate-400 font-medium">Saving...</span>
+                )}
+                {profileSaveStatus === 'saved' && (
+                  <span className="text-[11px] text-emerald-700 font-medium">Saved</span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {onOpenSettings && canEditProfile && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void flushProfileSave();
+                      onOpenSettings();
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Palette className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{t('btnLogoBrandColor')}</span>
+                    <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+
+                {canEditProfile && (
+                  <button
+                    type="button"
+                    onClick={() => setIsFromExpanded((prev) => !prev)}
+                    aria-expanded={isFromExpanded}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                  >
+                    <span>{isFromExpanded ? 'Hide' : t('btnEdit')}</span>
+                    {isFromExpanded ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {!isFromExpanded ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                <div className="min-w-0 truncate">
+                  <span className="font-semibold text-slate-900">
+                    {localProfile.name || 'Your Business'}
+                  </span>
+                  {localProfile.ownerName ? (
+                    <span className="text-slate-500"> · {localProfile.ownerName}</span>
+                  ) : null}
+                  {localProfile.email ? (
+                    <span className="text-slate-500"> · {localProfile.email}</span>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-3 border-t border-slate-100">
+                <div>
+                  <label className={LABEL_CLS}>{t('lblBusinessName')}</label>
+                  <input
+                    type="text"
+                    value={localProfile.name}
+                    onChange={(e) => handleInlineProfileChange('name', e.target.value)}
+                    onFocus={(e) => {
+                      if (e.target.value === DEFAULT_BUSINESS_PROFILE.name) e.target.select();
+                    }}
+                    onBlur={() => void flushProfileSave()}
+                    placeholder="e.g. Studio Lin Design LLC"
+                    aria-label={t('lblBusinessName')}
+                    className={INPUT_CLS}
+                  />
+                </div>
+
+                <div>
+                  <label className={LABEL_CLS}>{t('lblOwnerName')}</label>
+                  <input
+                    type="text"
+                    value={localProfile.ownerName}
+                    onChange={(e) => handleInlineProfileChange('ownerName', e.target.value)}
+                    onFocus={(e) => {
+                      if (e.target.value === DEFAULT_BUSINESS_PROFILE.ownerName) e.target.select();
+                    }}
+                    onBlur={() => void flushProfileSave()}
+                    placeholder="e.g. Maya Lin"
+                    aria-label={t('lblOwnerName')}
+                    className={INPUT_CLS}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className={LABEL_CLS}>{t('lblEmail')}</label>
+                  <input
+                    type="email"
+                    value={localProfile.email}
+                    onChange={(e) => handleInlineProfileChange('email', e.target.value)}
+                    onFocus={(e) => {
+                      if (e.target.value === DEFAULT_BUSINESS_PROFILE.email) e.target.select();
+                    }}
+                    onBlur={() => void flushProfileSave()}
+                    placeholder="hello@yourbusiness.com"
+                    aria-label={`Business ${t('lblEmail')}`}
+                    className={`${INPUT_CLS} ${
+                      profileSaveStatus === 'invalid_email'
+                        ? 'border-amber-400 focus:border-amber-600 focus:ring-amber-500/15'
+                        : ''
+                    }`}
+                  />
+                  {profileSaveStatus === 'invalid_email' && (
+                    <p className="text-[11px] text-amber-800 mt-1">
+                      Enter a valid email address (e.g. hello@company.com) to sync to cloud.
+                    </p>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className={LABEL_CLS}>{t('lblBusinessAddress')}</label>
+                  <textarea
+                    rows={3}
+                    value={localProfile.address}
+                    onChange={(e) => handleInlineProfileChange('address', e.target.value)}
+                    onFocus={(e) => {
+                      if (e.target.value === DEFAULT_BUSINESS_PROFILE.address) e.target.select();
+                    }}
+                    onBlur={() => void flushProfileSave()}
+                    placeholder="100 Market St, Suite 400&#10;San Francisco, CA 94105"
+                    aria-label={t('lblBusinessAddress')}
+                    className={`${INPUT_CLS} leading-snug resize-y`}
+                  />
+                </div>
+              </div>
+            )}
+          </section>
+
           {/* Section 1: Client & Billing */}
           <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1637,7 +1908,7 @@ export function InvoiceBuilder({
             </div>
 
             {/* 5 Visual Template Swatches */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               {ALL_TEMPLATE_STYLES.map((style) => {
                 const isActive = (invoice.templateStyle || 'classic') === style;
                 const pro = isProTemplate(style);
@@ -1648,29 +1919,34 @@ export function InvoiceBuilder({
                     key={style}
                     type="button"
                     onClick={() => handleStyleChange(style)}
-                    className={`flex items-center gap-2 p-2 rounded-lg border text-left transition-all cursor-pointer ${
+                    className={`flex flex-col items-center justify-center text-center gap-1.5 px-1.5 py-2.5 rounded-lg border transition-all cursor-pointer ${
                       isActive
                         ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
                     }`}
                   >
                     <TemplateMiniSwatch style={style} active={isActive} accent={brandAccent} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1">
-                        <span className="text-[11px] font-semibold text-slate-900 truncate">
-                          {meta.label}
-                        </span>
-                        {locked && (
-                          <Lock className="w-2.5 h-2.5 text-amber-600 shrink-0" aria-label="Pro template" />
-                        )}
-                      </div>
-                      <span className="block text-[9px] text-slate-500 truncate">
-                        {locked
-                          ? 'Pro'
-                          : pro && planInfo.isTrial
-                            ? 'Trial'
-                            : meta.desc}
+                    <div className="flex flex-col items-center gap-0.5">
+                      <span className="text-[11px] font-semibold text-slate-900 whitespace-nowrap leading-tight">
+                        {meta.label}
                       </span>
+                      {locked ? (
+                        <span
+                          aria-label="Pro template"
+                          className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-700 leading-none whitespace-nowrap"
+                        >
+                          <Lock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                          <span>Pro</span>
+                        </span>
+                      ) : pro && planInfo.isTrial ? (
+                        <span className="text-[10px] font-semibold text-emerald-700 leading-none whitespace-nowrap">
+                          Trial
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-slate-500 leading-none whitespace-nowrap">
+                          {meta.desc}
+                        </span>
+                      )}
                     </div>
                   </button>
                 );
@@ -1680,7 +1956,7 @@ export function InvoiceBuilder({
             {(() => {
               const activeStyle = invoice.templateStyle || 'classic';
               const activeLocked = !isTemplateAllowed(planInfo.effectivePlan, activeStyle);
-              const hasLogo = Boolean(getProfileLogoSrc(businessProfile));
+              const hasLogo = Boolean(getProfileLogoSrc(localProfile));
 
               if (activeLocked) {
                 return (
@@ -1731,7 +2007,7 @@ export function InvoiceBuilder({
           <div className="lg:sticky lg:top-20 bg-[#EAEFF5] border border-slate-200/80 rounded-xl p-3 sm:p-5 print:bg-transparent print:border-0 print:p-0">
             <InvoicePreview
               invoice={invoice}
-              businessProfile={businessProfile}
+              businessProfile={localProfile}
               watermark={entitlements.watermark}
               logoOnExport={entitlements.logoOnExport}
             />
@@ -1739,10 +2015,57 @@ export function InvoiceBuilder({
         </div>
       </div>
 
+      {/* Sticky Mobile Bottom Action Bar (< lg) */}
+      <div className="lg:hidden no-print fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5 shadow-lg">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:pr-36">
+          <div className="min-w-0">
+            <span className="block text-[9px] uppercase tracking-wider font-semibold text-slate-500 leading-none">
+              Total
+            </span>
+            <span className="block text-sm font-mono font-bold text-slate-900 tabular-nums truncate mt-0.5">
+              {formatCurrency(computedTotals.grandTotal, currencyCode, currencySymbol)}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileView((prev) => (prev === 'edit' ? 'preview' : 'edit'));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[40px] rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {mobileView === 'edit' ? (
+                <>
+                  <Eye className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  <span>{t('btnPreview')}</span>
+                </>
+              ) : (
+                <>
+                  <PenLine className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  <span>{t('btnEdit')}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDirectPdfExport}
+              disabled={isDownloadingPdf}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[40px] rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>{isDownloadingPdf ? t('btnGeneratingPdf') : t('btnDownloadPdf')}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <SendInvoiceModal
         open={showSendModal}
         invoice={invoice}
-        businessProfile={businessProfile}
+        businessProfile={localProfile}
         mode={mode}
         planInfo={planInfo}
         onClose={() => setShowSendModal(false)}
