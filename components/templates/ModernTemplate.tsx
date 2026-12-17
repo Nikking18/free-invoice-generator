@@ -1,9 +1,15 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, memo } from 'react';
 import { Invoice, BusinessProfile, getProfileLogoSrc } from '../../lib/types';
-import { formatCurrency, formatDate, calculateLineItemTotal, calculateInvoiceTotals, getInvoiceCurrency } from '../../lib/calculations';
+import {
+  formatCurrency,
+  formatDate,
+  calculateLineItemTotal,
+  calculateInvoiceTotals,
+  getInvoiceCurrency,
+} from '../../lib/calculations';
 import { getSanitizedClientName } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
 
@@ -13,10 +19,27 @@ interface TemplateProps {
   id?: string;
 }
 
-export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) {
+function getSafePaymentLink(raw?: string): string | null {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return null;
+  try {
+    const u = new URL(trimmed);
+    return u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'upi:' ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
+export const ModernTemplate = memo(function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) {
   const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
   const clientName = getSanitizedClientName(invoice.clientName);
   const logoSrc = getProfileLogoSrc(businessProfile);
+  const safePayLink = getSafePaymentLink(invoice.paymentLink);
+
+  const accent =
+    businessProfile.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(businessProfile.brandAccentColor)
+      ? businessProfile.brandAccentColor
+      : '#047857';
 
   const lang = invoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en';
   const labels = INVOICE_LABELS[lang] || INVOICE_LABELS.en;
@@ -41,197 +64,216 @@ export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) 
     invoice.status,
   ]);
 
+  const paidAmount = Math.max(0, totals.grandTotal - totals.balanceDue);
+
   const getStatusBadgeStyle = (status: string) => {
     switch (status) {
       case 'Paid':
-        return 'bg-emerald-50 text-emerald-800 border-emerald-300';
+        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
       case 'Overdue':
-        return 'bg-rose-50 text-rose-800 border-rose-300';
+        return 'bg-rose-50 text-rose-800 border-rose-200';
+      case 'Viewed':
+        return 'bg-sky-50 text-sky-800 border-sky-200';
       case 'Sent':
-        return 'bg-gray-100 text-gray-900 border-gray-300';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
       case 'Cancelled':
-        return 'bg-gray-100 text-gray-500 border-gray-300';
+        return 'bg-slate-100 text-slate-500 border-slate-200';
       default:
-        return 'bg-amber-50 text-amber-800 border-amber-300';
+        return 'bg-amber-50 text-amber-800 border-amber-200';
     }
   };
 
   return (
     <div
       id={id}
-      className="bg-white p-8 sm:p-10 text-gray-900 font-sans text-xs w-full max-w-[800px] min-h-[1060px] mx-auto border-2 border-gray-900 shadow-sm flex flex-col justify-between"
+      className="bg-white text-slate-900 font-sans text-xs w-full max-w-[800px] min-h-[1040px] mx-auto flex flex-col justify-between overflow-hidden"
       style={{ boxSizing: 'border-box' }}
     >
       <div>
-        {/* Header */}
-        <div className="flex flex-row justify-between items-start gap-6 pb-8 border-b border-gray-200">
-          {/* Left Title */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-serif italic text-gray-900 tracking-tight">
-                {labels.title}
-              </h1>
-              <span
-                className={`inline-block px-2.5 py-0.5 text-[10px] font-bold border rounded-sm uppercase tracking-widest ${getStatusBadgeStyle(
-                  invoice.status
-                )}`}
-              >
-                {invoice.status}
-              </span>
-            </div>
-            <p className="text-xs font-mono text-gray-500 tracking-tight">
-              #{invoice.invoiceNumber || 'INV-0000'}
-            </p>
-          </div>
+        {/* Brand Accent Top Bar */}
+        <div className="h-1.5 w-full" style={{ backgroundColor: accent }} />
 
-          {/* Right Sender */}
-          <div className="text-right space-y-1 max-w-[240px]">
-            {logoSrc ? (
-              <div className="ml-auto mb-2 max-h-14 max-w-[160px] overflow-hidden">
-                <img
-                  src={logoSrc}
-                  alt="Business Logo"
-                  className="max-h-14 object-contain ml-auto"
-                />
+        <div className="p-4 sm:p-10 pb-0">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pb-7 border-b border-slate-200">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: accent }}>
+                  {labels.title}
+                </h1>
+                <span
+                  className={`inline-flex items-center px-2.5 py-0.5 text-[10px] font-semibold border rounded-full uppercase tracking-wider ${getStatusBadgeStyle(
+                    invoice.status
+                  )}`}
+                >
+                  {invoice.status}
+                </span>
               </div>
-            ) : (
-              <p className="font-bold text-xs text-gray-900 uppercase tracking-wide">
-                {businessProfile.name || 'YOUR BUSINESS NAME'}
+              <p className="text-xs font-mono font-semibold text-slate-500 tabular-nums">
+                #{invoice.invoiceNumber || 'INV-0000'}
               </p>
-            )}
-
-            <div className="text-xs text-gray-500 space-y-0.5 leading-relaxed">
-              {businessProfile.name && <p className="font-semibold text-gray-800">{businessProfile.name}</p>}
-              {businessProfile.ownerName && <p>Attn: {businessProfile.ownerName}</p>}
-              {businessProfile.address && <p className="whitespace-pre-line">{businessProfile.address}</p>}
-              {businessProfile.email && <p>{businessProfile.email}</p>}
-              {businessProfile.phone && <p>{businessProfile.phone}</p>}
-              {businessProfile.taxId && <p>Tax ID / GST: {businessProfile.taxId}</p>}
             </div>
-          </div>
-        </div>
 
-        {/* Bill To & Dates Grid */}
-        <div className="grid grid-cols-2 gap-8 py-8 border-b border-gray-200 text-xs">
-          {/* Bill To */}
-          <div>
-            <p className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-2">
-              {labels.billTo}
-            </p>
-            <div className="space-y-0.5 text-gray-700">
-              {clientName ? (
-                <p className="font-bold text-sm text-gray-900">{clientName}</p>
+            <div className="sm:text-right space-y-1 max-w-[260px]">
+              {logoSrc ? (
+                <div className="sm:ml-auto mb-2 max-h-14 max-w-[170px] overflow-hidden">
+                  <img
+                    src={logoSrc}
+                    alt="Business Logo"
+                    className="max-h-14 object-contain sm:ml-auto"
+                  />
+                </div>
               ) : (
-                <p className="font-medium text-xs text-gray-400 italic">{labels.noClient}</p>
-              )}
-              {invoice.clientCompany && (
-                <p className="font-medium text-gray-800">{invoice.clientCompany}</p>
-              )}
-              {invoice.clientAddress && (
-                <p className="whitespace-pre-line text-gray-500">
-                  {invoice.clientAddress}
+                <p className="font-bold text-sm text-slate-900 tracking-tight">
+                  {businessProfile.name || 'Your Business Name'}
                 </p>
               )}
-              {invoice.clientEmail && <p>Email: {invoice.clientEmail}</p>}
-              {invoice.clientPhone && <p>Tel: {invoice.clientPhone}</p>}
-              {invoice.clientTaxId && <p>{labels.clientTaxId}: {invoice.clientTaxId}</p>}
+
+              <div className="text-[11px] text-slate-500 space-y-0.5 leading-relaxed">
+                {logoSrc && businessProfile.name && (
+                  <p className="font-semibold text-slate-800">{businessProfile.name}</p>
+                )}
+                {businessProfile.ownerName && <p>Attn: {businessProfile.ownerName}</p>}
+                {businessProfile.address && <p className="whitespace-pre-line">{businessProfile.address}</p>}
+                {businessProfile.email && <p>{businessProfile.email}</p>}
+                {businessProfile.phone && <p>{businessProfile.phone}</p>}
+                {businessProfile.taxId && <p className="font-mono text-[10px]">Tax ID: {businessProfile.taxId}</p>}
+              </div>
             </div>
           </div>
 
-          {/* Dates */}
-          <div className="text-right space-y-3">
+          {/* Bill To & Metadata */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-7 border-b border-slate-100 text-xs">
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-0.5">
-                {labels.dateIssued}
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 mb-2">
+                {labels.billTo}
               </p>
-              <p className="text-xs font-medium text-gray-900">{formatDate(invoice.date)}</p>
+              <div className="space-y-0.5 text-slate-700">
+                {clientName ? (
+                  <p className="font-semibold text-sm text-slate-900">{clientName}</p>
+                ) : (
+                  <p className="font-medium text-xs text-slate-500 italic">{labels.noClient}</p>
+                )}
+                {invoice.clientCompany && <p className="font-medium text-slate-800">{invoice.clientCompany}</p>}
+                {invoice.clientAddress && (
+                  <p className="whitespace-pre-line text-slate-500 text-[11px] leading-relaxed">
+                    {invoice.clientAddress}
+                  </p>
+                )}
+                {invoice.clientEmail && <p className="text-[11px] text-slate-600">{invoice.clientEmail}</p>}
+                {invoice.clientPhone && <p className="text-[11px] text-slate-600">{invoice.clientPhone}</p>}
+                {invoice.clientTaxId && (
+                  <p className="text-[11px] font-mono text-slate-500">
+                    {labels.clientTaxId}: {invoice.clientTaxId}
+                  </p>
+                )}
+              </div>
             </div>
-            <div>
-              <p className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-0.5">
-                {labels.dateDue}
-              </p>
-              <p className="text-xs font-bold text-gray-900">{formatDate(invoice.dueDate)}</p>
-            </div>
-            {invoice.paymentTerms && (
+
+            <div className="sm:text-right grid grid-cols-2 sm:grid-cols-1 gap-2.5 sm:space-y-2">
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-0.5">
-                  {labels.terms}
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                  {labels.dateIssued}
                 </p>
-                <p className="text-xs text-gray-600">{invoice.paymentTerms}</p>
+                <p className="text-xs font-medium text-slate-900 tabular-nums mt-0.5">
+                  {formatDate(invoice.date)}
+                </p>
               </div>
-            )}
-            {(invoice.projectTitle || invoice.poNumber) && (
-              <div className="pt-2 border-t border-gray-100">
-                {invoice.projectTitle && (
-                  <p className="font-medium text-gray-800">{invoice.projectTitle}</p>
-                )}
-                {invoice.poNumber && (
-                  <p className="text-gray-500 font-mono text-[11px]">{labels.poNumber}: {invoice.poNumber}</p>
-                )}
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                  {labels.dateDue}
+                </p>
+                <p className="text-xs font-semibold text-slate-900 tabular-nums mt-0.5">
+                  {formatDate(invoice.dueDate)}
+                </p>
               </div>
-            )}
-          </div>
-        </div>
-
-        {/* Table */}
-        <div className="py-6">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b-2 border-gray-900 text-gray-900 uppercase text-[10px] tracking-widest font-bold">
-                <th className="py-2.5 px-2">{labels.description}</th>
-                <th className="py-2.5 px-2 text-center">{labels.qty}</th>
-                <th className="py-2.5 px-2 text-right">{labels.price}</th>
-                <th className="py-2.5 px-2 text-right">{labels.amount}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {invoice.lineItems.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="py-6 text-center text-gray-400 italic">
-                    {labels.noItems}
-                  </td>
-                </tr>
-              ) : (
-                invoice.lineItems.map((item, idx) => {
-                  const lineTotal = calculateLineItemTotal(item);
-                  return (
-                    <tr key={item.id || idx} style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                      <td className="py-3 px-2 pr-4">
-                        <p className="font-semibold text-gray-900">{item.description || 'Item'}
-                        {item.discount > 0 && (
-                          <span className="block text-[10px] font-normal text-emerald-700">
-                            {labels.discount}: -{formatCurrency(item.discount, currencyCode, currencySymbol)}
-                          </span>
-                        )}</p>
-                      </td>
-                      <td className="py-3 px-2 text-center text-gray-500">
-                        {item.quantity} <span className="text-[10px] text-gray-400 uppercase">{item.unitType}</span>
-                      </td>
-                      <td className="py-3 px-2 text-right text-gray-500 font-mono">
-                        {formatCurrency(item.unitPrice, currencyCode, currencySymbol)}
-                      </td>
-                      <td className="py-3 px-2 text-right font-bold text-gray-900 font-mono">
-                        {formatCurrency(lineTotal, currencyCode, currencySymbol)}
-                      </td>
-                    </tr>
-                  );
-                })
+              {invoice.paymentTerms && (
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                    {labels.terms}
+                  </p>
+                  <p className="text-xs text-slate-600 mt-0.5">{invoice.paymentTerms}</p>
+                </div>
               )}
-            </tbody>
-          </table>
+              {(invoice.projectTitle || invoice.poNumber) && (
+                <div className="col-span-2 sm:col-span-1 pt-2 border-t border-slate-100 space-y-0.5">
+                  {invoice.projectTitle && (
+                    <p className="font-medium text-slate-800">{invoice.projectTitle}</p>
+                  )}
+                  {invoice.poNumber && (
+                    <p className="text-slate-500 font-mono text-[11px] tabular-nums">
+                      {labels.poNumber}: {invoice.poNumber}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Line Items */}
+          <div className="py-5 sm:py-6 overflow-x-auto">
+            <table className="w-full text-left text-[11px] sm:text-xs border-collapse">
+              <thead>
+                <tr
+                  className="text-slate-700 uppercase text-[9px] sm:text-[10px] tracking-wider font-semibold border-b-2"
+                  style={{ borderBottomColor: accent }}
+                >
+                  <th className="py-2 sm:py-2.5 px-1.5 sm:px-2">{labels.description}</th>
+                  <th className="py-2 sm:py-2.5 px-1.5 sm:px-2 text-center sm:w-24 whitespace-nowrap">{labels.qty}</th>
+                  <th className="py-2 sm:py-2.5 px-1.5 sm:px-2 text-right sm:w-28 whitespace-nowrap">{labels.price}</th>
+                  <th className="py-2 sm:py-2.5 px-1.5 sm:px-2 text-right sm:w-28 whitespace-nowrap">{labels.amount}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {invoice.lineItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-slate-500 italic">
+                      {labels.noItems}
+                    </td>
+                  </tr>
+                ) : (
+                  invoice.lineItems.map((item, idx) => {
+                    const lineTotal = calculateLineItemTotal(item);
+                    return (
+                      <tr key={item.id || idx} style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+                        <td className="py-2.5 sm:py-3 px-1.5 sm:px-2 pr-2 sm:pr-4">
+                          <p className="font-semibold text-slate-900">{item.description || 'Item'}</p>
+                          {item.discount > 0 && (
+                            <span className="block text-[10px] font-normal text-emerald-700 mt-0.5 tabular-nums">
+                              {labels.discount}: -{formatCurrency(item.discount, currencyCode, currencySymbol)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 sm:py-3 px-1.5 sm:px-2 text-center text-slate-600 font-mono tabular-nums text-[10px] sm:text-[11px] whitespace-nowrap">
+                          {item.quantity}{' '}
+                          <span className="text-[9px] sm:text-[10px] text-slate-500 font-sans uppercase">{item.unitType}</span>
+                        </td>
+                        <td className="py-2.5 sm:py-3 px-1.5 sm:px-2 text-right text-slate-600 font-mono tabular-nums whitespace-nowrap">
+                          {formatCurrency(item.unitPrice, currencyCode, currencySymbol)}
+                        </td>
+                        <td className="py-2.5 sm:py-3 px-1.5 sm:px-2 text-right font-semibold text-slate-900 font-mono tabular-nums whitespace-nowrap">
+                          {formatCurrency(lineTotal, currencyCode, currencySymbol)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      {/* Summary Totals & Notes */}
-      <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-        <div className="grid grid-cols-12 gap-8 pt-6 border-t border-gray-200 text-xs">
-          <div className="col-span-7 space-y-4">
+      {/* Soft Tinted Totals Panel & Notes */}
+      <div className="p-4 sm:p-10 pt-0" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 pt-6 border-t border-slate-200 text-xs">
+          <div className="sm:col-span-7 space-y-3.5">
             {invoice.notes && (
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1">
                   {labels.notes}
                 </p>
-                <p className="text-gray-600 whitespace-pre-line leading-relaxed text-xs">
+                <p className="text-slate-600 whitespace-pre-line leading-relaxed text-[11px]">
                   {invoice.notes}
                 </p>
               </div>
@@ -239,31 +281,51 @@ export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) 
 
             {invoice.paymentInstructions && (
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1">
                   {labels.paymentInstructions}
                 </p>
-                <p className="text-gray-600 whitespace-pre-line leading-relaxed text-xs">
+                <p className="text-slate-600 whitespace-pre-line leading-relaxed text-[11px]">
                   {invoice.paymentInstructions}
                 </p>
               </div>
             )}
 
+            {safePayLink && (
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                <p className="text-[10px] uppercase tracking-wider font-semibold mb-1" style={{ color: accent }}>
+                  Pay Online
+                </p>
+                <a
+                  href={safePayLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-medium underline break-all"
+                  style={{ color: accent }}
+                >
+                  {safePayLink}
+                </a>
+              </div>
+            )}
+
             {invoice.terms && (
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1">
+                <p className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1">
                   {labels.termsConditions}
                 </p>
-                <p className="text-gray-500 text-[11px] whitespace-pre-line leading-relaxed">
+                <p className="text-slate-500 text-[11px] whitespace-pre-line leading-relaxed">
                   {invoice.terms}
                 </p>
               </div>
             )}
           </div>
 
-          <div className="col-span-5 space-y-2 font-sans pt-1">
-            <div className="flex justify-between text-gray-500 text-xs">
+          <div
+            className="sm:col-span-5 rounded-xl bg-slate-50/90 border border-slate-200 p-4 space-y-2 self-start"
+            style={{ borderTopWidth: '3px', borderTopColor: accent }}
+          >
+            <div className="flex justify-between text-slate-500 text-xs">
               <span>{labels.subtotal}</span>
-              <span className="font-mono font-medium text-gray-900">
+              <span className="font-mono tabular-nums font-medium text-slate-900">
                 {formatCurrency(totals.subtotal, currencyCode, currencySymbol)}
               </span>
             </div>
@@ -271,50 +333,52 @@ export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) 
             {totals.discountTotal > 0 && (
               <div className="flex justify-between text-emerald-700 text-xs">
                 <span>{labels.discount}</span>
-                <span className="font-mono font-medium">
+                <span className="font-mono tabular-nums font-medium">
                   -{formatCurrency(totals.discountTotal, currencyCode, currencySymbol)}
                 </span>
               </div>
             )}
 
             {invoice.taxRate > 0 && (
-              <div className="flex justify-between text-gray-500 text-xs">
-                <span>{labels.tax} ({invoice.taxRate}%)</span>
-                <span className="font-mono font-medium text-gray-900">
+              <div className="flex justify-between text-slate-500 text-xs">
+                <span>
+                  {labels.tax} ({invoice.taxRate}%)
+                </span>
+                <span className="font-mono tabular-nums font-medium text-slate-900">
                   {formatCurrency(totals.taxTotal, currencyCode, currencySymbol)}
                 </span>
               </div>
             )}
 
             {invoice.shippingFee > 0 && (
-              <div className="flex justify-between text-gray-500 text-xs">
+              <div className="flex justify-between text-slate-500 text-xs">
                 <span>{labels.shipping}</span>
-                <span className="font-mono font-medium text-gray-900">
+                <span className="font-mono tabular-nums font-medium text-slate-900">
                   {formatCurrency(invoice.shippingFee, currencyCode, currencySymbol)}
                 </span>
               </div>
             )}
 
-            <div className="pt-3 border-t-2 border-gray-900 flex justify-between font-bold text-base text-gray-900">
+            <div className="pt-2.5 border-t border-slate-200 flex justify-between items-baseline font-bold text-sm text-slate-900">
               <span>{labels.total}</span>
-              <span className="font-mono">
+              <span className="font-mono tabular-nums text-base" style={{ color: accent }}>
                 {formatCurrency(totals.grandTotal, currencyCode, currencySymbol)}
               </span>
             </div>
 
-            {totals.balanceDue !== totals.grandTotal && (
-              <div className="flex justify-between text-gray-600 text-xs font-medium pt-1">
+            {paidAmount > 0 && (
+              <div className="flex justify-between text-slate-600 text-[11px] pt-0.5">
                 <span>{labels.amountPaid}</span>
-                <span className="font-mono">
-                  -{formatCurrency(totals.grandTotal - totals.balanceDue, currencyCode, currencySymbol)}
+                <span className="font-mono tabular-nums">
+                  -{formatCurrency(paidAmount, currencyCode, currencySymbol)}
                 </span>
               </div>
             )}
 
             {totals.balanceDue !== totals.grandTotal && (
-              <div className="pt-2 border-t border-gray-200 flex justify-between font-bold text-sm text-gray-900">
+              <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-bold text-sm text-slate-900">
                 <span>{labels.balanceDue}</span>
-                <span className="font-mono text-base text-gray-900">
+                <span className="font-mono tabular-nums text-base text-slate-900">
                   {formatCurrency(totals.balanceDue, currencyCode, currencySymbol)}
                 </span>
               </div>
@@ -324,4 +388,4 @@ export function ModernTemplate({ invoice, businessProfile, id }: TemplateProps) 
       </div>
     </div>
   );
-}
+});

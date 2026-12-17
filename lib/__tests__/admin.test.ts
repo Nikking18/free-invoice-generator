@@ -1,10 +1,19 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { estimateOrgMrrCents, isAdminEmail } from '../server/admin';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  estimateOrgMrrCents,
+  getAdminEmails,
+  isAdminEmail,
+  requireAdminContext,
+  SUPER_ADMIN_EMAIL,
+} from '../server/admin';
+import * as sessionMod from '../server/session';
+import { ApiError } from '../server/http';
 
-describe('Founder Admin Panel: allowlist & MRR calculations', () => {
+describe('Founder Admin Panel: sole Super Admin lockdown & MRR calculations', () => {
   const originalAdminEmails = process.env.ADMIN_EMAILS;
 
   afterEach(() => {
+    vi.restoreAllMocks();
     if (originalAdminEmails === undefined) {
       delete process.env.ADMIN_EMAILS;
     } else {
@@ -12,16 +21,93 @@ describe('Founder Admin Panel: allowlist & MRR calculations', () => {
     }
   });
 
-  it('enforces fail-closed ADMIN_EMAILS allowlist case-insensitively', () => {
-    delete process.env.ADMIN_EMAILS;
-    expect(isAdminEmail('founder@example.com')).toBe(false);
+  it('locks admin allowlist strictly to SUPER_ADMIN_EMAIL and rejects all other emails including support@striipz.com', () => {
+    expect(SUPER_ADMIN_EMAIL).toBe('nikhilkhanpara@gmail.com');
 
-    process.env.ADMIN_EMAILS = 'Nikhil@Example.com, support@striipz.com ';
-    expect(isAdminEmail('nikhil@example.com')).toBe(true);
-    expect(isAdminEmail('SUPPORT@STRIIPZ.COM')).toBe(true);
-    expect(isAdminEmail('random@customer.com')).toBe(false);
+    delete process.env.ADMIN_EMAILS;
+    expect(getAdminEmails()).toEqual([]);
+    expect(isAdminEmail('nikhilkhanpara@gmail.com')).toBe(false);
+    expect(isAdminEmail('support@striipz.com')).toBe(false);
+
+    // Even if support@striipz.com or another email is injected into ADMIN_EMAILS, it MUST be rejected
+    process.env.ADMIN_EMAILS = 'support@striipz.com, founder@example.com, NikhilKhanpara@gmail.com ';
+    expect(getAdminEmails()).toEqual(['nikhilkhanpara@gmail.com']);
+    expect(isAdminEmail('nikhilkhanpara@gmail.com')).toBe(true);
+    expect(isAdminEmail('NIKHILKHANPARA@GMAIL.COM')).toBe(true);
+    expect(isAdminEmail('support@striipz.com')).toBe(false);
+    expect(isAdminEmail('SUPPORT@STRIIPZ.COM')).toBe(false);
+    expect(isAdminEmail('founder@example.com')).toBe(false);
     expect(isAdminEmail('')).toBe(false);
     expect(isAdminEmail(null)).toBe(false);
+
+    // If SUPER_ADMIN_EMAIL is not configured in ADMIN_EMAILS, fail closed
+    process.env.ADMIN_EMAILS = 'support@striipz.com';
+    expect(getAdminEmails()).toEqual([]);
+    expect(isAdminEmail('nikhilkhanpara@gmail.com')).toBe(false);
+    expect(isAdminEmail('support@striipz.com')).toBe(false);
+  });
+
+  it('requireAdminContext enforces 401 unauthenticated, 403 unverified or non-admin, and allows verified Super Admin', async () => {
+    process.env.ADMIN_EMAILS = 'nikhilkhanpara@gmail.com';
+    const req = new Request('https://www.freeinvoice.live/api/admin/overview');
+
+    vi.spyOn(sessionMod, 'getAuthenticatedIdentity').mockResolvedValueOnce(null);
+    await expect(requireAdminContext(req)).rejects.toMatchObject({
+      status: 401,
+      code: 'unauthorized',
+    } satisfies Partial<ApiError>);
+
+    vi.spyOn(sessionMod, 'getAuthenticatedIdentity').mockResolvedValueOnce({
+      user: {
+        id: 'usr_unverified',
+        email: 'nikhilkhanpara@gmail.com',
+        emailVerified: false,
+        name: 'Nikhil',
+        image: null,
+        trialClaimedAt: null,
+        activeOrganizationId: null,
+      },
+      sessionId: null,
+      provider: 'clerk',
+    });
+    await expect(requireAdminContext(req)).rejects.toMatchObject({
+      status: 403,
+      code: 'forbidden',
+    } satisfies Partial<ApiError>);
+
+    vi.spyOn(sessionMod, 'getAuthenticatedIdentity').mockResolvedValueOnce({
+      user: {
+        id: 'usr_other',
+        email: 'support@striipz.com',
+        emailVerified: true,
+        name: 'Support',
+        image: null,
+        trialClaimedAt: null,
+        activeOrganizationId: null,
+      },
+      sessionId: null,
+      provider: 'clerk',
+    });
+    await expect(requireAdminContext(req)).rejects.toMatchObject({
+      status: 403,
+      code: 'forbidden',
+    } satisfies Partial<ApiError>);
+
+    const validIdentity: sessionMod.AuthenticatedIdentity = {
+      user: {
+        id: 'usr_super',
+        email: 'nikhilkhanpara@gmail.com',
+        emailVerified: true,
+        name: 'Nikhil',
+        image: null,
+        trialClaimedAt: null,
+        activeOrganizationId: 'org_1',
+      },
+      sessionId: null,
+      provider: 'clerk',
+    };
+    vi.spyOn(sessionMod, 'getAuthenticatedIdentity').mockResolvedValueOnce(validIdentity);
+    await expect(requireAdminContext(req)).resolves.toEqual(validIdentity);
   });
 
   it('computes accurate MRR across Free, Trial, Pro, Business, and Extra Seats', () => {

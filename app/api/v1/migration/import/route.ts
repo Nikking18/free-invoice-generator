@@ -5,6 +5,7 @@ import {
   parseJsonBody,
 } from '../../../../../lib/server/http';
 import { runMigrationImport } from '../../../../../lib/server/migration';
+import { enforceRateLimit } from '../../../../../lib/server/rateLimit';
 import { MigrationImportSchema } from '../../../../../lib/server/schemas';
 import { assertOrgRole, requireOrgContext } from '../../../../../lib/server/session';
 
@@ -18,6 +19,12 @@ export async function POST(req: Request) {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner', 'admin']);
+    await enforceRateLimit({
+      key: `migration:${ctx.organization.id}`,
+      limit: 20,
+      windowSeconds: 300,
+      req,
+    });
 
     const payload = await parseJsonBody(
       req,

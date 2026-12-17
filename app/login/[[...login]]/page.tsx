@@ -11,9 +11,11 @@ import {
   Mail,
   MailCheck,
   AlertCircle,
+  ShieldCheck,
   Sparkles,
   ExternalLink,
   Loader2,
+  Lock,
 } from 'lucide-react';
 import { isClerkEnabled, signIn, useSession } from '../../../lib/auth-client';
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
@@ -183,93 +185,116 @@ function LoginPageContent() {
   })();
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-gray-900 flex flex-col">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-slate-900 flex flex-col">
+      <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-bold text-gray-700 hover:text-gray-900 transition-colors"
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>{t('loginBackToApp')}</span>
+            <span>{t('btnBackToGenerator')}</span>
           </Link>
 
-          <div className="flex items-center space-x-1 border border-gray-200 bg-gray-50 rounded-sm px-2 py-1">
-            <Globe className="w-3.5 h-3.5 text-gray-500 shrink-0" />
-            <select
-              value={appLanguage}
-              onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
-              className="bg-transparent text-xs font-semibold text-gray-800 focus:outline-none cursor-pointer"
-              aria-label="Interface Language"
+          <div className="flex items-center gap-2">
+            <Link
+              href="/pricing"
+              className="hidden sm:inline-flex items-center px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
             >
-              <option value="en">English (EN)</option>
-              <option value="es">Español (ES)</option>
-              <option value="fr">Français (FR)</option>
-              <option value="de">Deutsch (DE)</option>
-            </select>
+              Pricing
+            </Link>
+            <div className="flex items-center gap-1 border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 min-h-[34px]">
+              <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <select
+                value={appLanguage}
+                onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
+                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
+                aria-label="Interface Language"
+              >
+                <option value="en">EN</option>
+                <option value="es">ES</option>
+                <option value="fr">FR</option>
+                <option value="de">DE</option>
+              </select>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-          {/* Left: Benefits */}
-          <div className="md:col-span-5 bg-white border border-gray-200 rounded-sm p-6 space-y-5 shadow-xs">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 bg-gray-900 text-white flex items-center justify-center rounded-sm shrink-0">
-                <div className="w-4 h-[2px] bg-white" />
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
+        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          {/* Left: Dark Slate & Emerald Editorial Trust Panel */}
+          <div className="lg:col-span-5 bg-[#0F172A] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
+            <div className="space-y-5">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-white/10 border border-white/15 text-white flex items-center justify-center rounded-lg shrink-0">
+                  <div className="flex flex-col gap-1 w-4">
+                    <span className="h-[2px] w-4 bg-white rounded-full" />
+                    <span className="h-[2px] w-2.5 bg-emerald-400 rounded-full" />
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm font-bold tracking-tight text-white">{t('appName')}</p>
+                  <p className="text-[11px] text-emerald-300 font-medium">Cloud Workspace</p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs font-extrabold uppercase tracking-tight text-gray-900">
-                  {t('appName')}
+
+              <div className="space-y-2">
+                <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white leading-tight">
+                  {t('loginTitle')}
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  {t('loginSubtitle')}
                 </p>
-                <p className="text-[11px] text-gray-500">Cloud Workspace</p>
               </div>
+
+              {reasonBanner && (
+                <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-100 text-xs leading-relaxed">
+                  {reasonBanner}
+                </div>
+              )}
+
+              <ul className="space-y-3 text-xs sm:text-[13px] text-slate-200 pt-1">
+                {[
+                  '10 watermark-free PDFs / month on Free ($0 forever)',
+                  'Cloud sync for invoices, clients & item library',
+                  '1-click browser import + 30-day Pro trial for returning guests',
+                  'Upgrade anytime for custom logo, email & WhatsApp send',
+                ].map((benefit) => (
+                  <li key={benefit} className="flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3 h-3 text-emerald-300" />
+                    </span>
+                    <span className="leading-relaxed">{benefit}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <div className="space-y-1.5">
-              <h1 className="text-xl font-extrabold tracking-tight text-gray-900">
-                {t('loginTitle')}
-              </h1>
-              <p className="text-xs text-gray-600 leading-relaxed">{t('loginSubtitle')}</p>
-            </div>
-
-            {reasonBanner && (
-              <div className="p-3 rounded-sm bg-amber-50 border border-amber-200 text-amber-950 text-xs leading-relaxed">
-                {reasonBanner}
+            {/* Guest Mode Escape Hatch */}
+            <div className="pt-5 border-t border-slate-800 space-y-3">
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>Need a quick invoice without an account?</span>
+                </span>
               </div>
-            )}
-
-            <ul className="space-y-2.5 text-xs text-gray-700 pt-1">
-              {[
-                '10 watermark-free PDFs / month on Free',
-                'Cloud sync for invoices, clients & item library',
-                '1-click import from browser + 30-day Pro trial for returning users',
-                'Upgrade anytime for unlimited PDFs, custom logo, email & WhatsApp send',
-              ].map((benefit) => (
-                <li key={benefit} className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
-                  <span>{benefit}</span>
-                </li>
-              ))}
-            </ul>
-
-            <div className="pt-3 border-t border-gray-100 space-y-2">
-              <p className="text-[11px] text-gray-500 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                <span>Need a quick invoice without an account?</span>
-              </p>
               <Link
                 href="/"
-                className="w-full py-2 px-3 border border-gray-300 bg-gray-50 hover:bg-gray-100 text-gray-900 text-xs font-bold rounded-sm inline-flex items-center justify-center transition-colors"
+                className="w-full py-2.5 px-4 border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors"
               >
-                Continue in Private Guest Mode (2 PDFs/day)
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Continue in Private Guest Mode (2 PDFs/day)</span>
               </Link>
+              <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
+                <Lock className="w-3 h-3 text-emerald-400" />
+                <span>Zero tracking cookies · TLS encrypted</span>
+              </p>
             </div>
           </div>
 
           {/* Right: Clerk SignIn OR Better Auth Magic Link Fallback */}
-          <div className="md:col-span-7 flex flex-col items-center">
+          <div className="lg:col-span-7 flex flex-col items-center justify-center">
             {clerkActive ? (
               <div className="w-full flex justify-center">
                 <SignIn
@@ -278,22 +303,33 @@ function LoginPageContent() {
                   signUpUrl="/sign-up"
                   fallbackRedirectUrl={safeNext}
                   appearance={{
+                    variables: {
+                      colorPrimary: '#047857',
+                      borderRadius: '0.75rem',
+                    },
                     elements: {
                       rootBox: 'w-full flex justify-center',
-                      card: 'shadow-xs border border-gray-200 rounded-sm w-full',
+                      card: 'shadow-sm border border-slate-200 rounded-2xl w-full bg-white',
+                      headerTitle: 'text-slate-900 font-bold tracking-tight',
+                      headerSubtitle: 'text-slate-600',
                       formButtonPrimary:
-                        'bg-gray-900 hover:bg-gray-800 text-white rounded-sm text-xs font-bold uppercase tracking-wider',
+                        'bg-[#047857] hover:bg-[#065F46] text-white rounded-lg text-xs font-semibold shadow-xs',
+                      socialButtonsBlockButton:
+                        'border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-800 font-medium',
+                      formFieldInput:
+                        'rounded-lg border-slate-300 focus:border-emerald-700 text-sm',
+                      footerActionLink: 'text-emerald-700 hover:text-emerald-800 font-semibold',
                     },
                   }}
                 />
               </div>
             ) : (
-              <div className="w-full max-w-md bg-white border border-gray-200 rounded-sm p-6 sm:p-7 shadow-xs space-y-5">
-                <div className="space-y-1">
-                  <h2 className="text-base font-extrabold text-gray-900">
+              <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+                <div className="space-y-1.5">
+                  <h2 className="text-lg font-bold text-slate-900 tracking-tight">
                     Sign in with Email Link
                   </h2>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-slate-600 leading-relaxed">
                     No password required — we&apos;ll email you a secure 1-click sign-in link.
                   </p>
                 </div>
@@ -301,7 +337,7 @@ function LoginPageContent() {
                 {errorMsg && (
                   <div
                     role="alert"
-                    className="p-3 rounded-sm bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2"
+                    className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5"
                   >
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{errorMsg}</span>
@@ -309,12 +345,12 @@ function LoginPageContent() {
                 )}
 
                 {sentToEmail ? (
-                  <div className="p-4 rounded-sm bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-3 text-xs">
+                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-3 text-xs">
                     <div className="flex items-start gap-2.5">
                       <MailCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
                       <div className="space-y-1">
                         <p className="font-bold">Check your inbox</p>
-                        <p>
+                        <p className="leading-relaxed">
                           We sent a 1-click sign-in link to <strong>{sentToEmail}</strong>.
                         </p>
                       </div>
@@ -323,7 +359,7 @@ function LoginPageContent() {
                     {devMagicLinkUrl && (
                       <a
                         href={devMagicLinkUrl}
-                        className="w-full py-2 px-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-sm inline-flex items-center justify-center gap-1.5"
+                        className="w-full py-2.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-lg inline-flex items-center justify-center gap-1.5"
                       >
                         <span>Open Dev Sign-In Link</span>
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -342,7 +378,7 @@ function LoginPageContent() {
                         Use a different email
                       </button>
                       {resendCooldown > 0 && (
-                        <span className="text-emerald-800">Resend in {resendCooldown}s</span>
+                        <span className="text-emerald-800 tabular-nums">Resend in {resendCooldown}s</span>
                       )}
                     </div>
                   </div>
@@ -351,12 +387,12 @@ function LoginPageContent() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="login-email"
-                        className="block text-[11px] font-bold uppercase tracking-wider text-gray-700"
+                        className="block text-xs font-semibold text-slate-700"
                       >
-                        Email Address
+                        Email address
                       </label>
                       <div className="relative">
-                        <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           id="login-email"
                           type="email"
@@ -365,7 +401,7 @@ function LoginPageContent() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="you@company.com"
-                          className="w-full pl-9 pr-3 py-2.5 text-sm border border-gray-300 rounded-sm focus:outline-none focus:border-gray-900"
+                          className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-700"
                         />
                       </div>
                     </div>
@@ -373,7 +409,7 @@ function LoginPageContent() {
                     <button
                       type="submit"
                       disabled={isSendingLink || !providersLoaded}
-                      className="w-full py-2.5 px-4 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold uppercase tracking-wider rounded-sm inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+                      className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs min-h-[42px]"
                     >
                       {isSendingLink ? (
                         <>
@@ -401,7 +437,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center text-xs text-gray-500">
+        <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center text-xs text-slate-500">
           Loading sign-in...
         </div>
       }

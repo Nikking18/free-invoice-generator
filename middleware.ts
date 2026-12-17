@@ -5,7 +5,25 @@ const clerkConfigured = Boolean(
   process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY
 );
 
-const runClerkMiddleware = clerkMiddleware();
+const runClerkMiddleware = clerkMiddleware(async (auth, req) => {
+  const { pathname } = req.nextUrl;
+  if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'unauthorized', message: 'Please sign in to access the Founder Admin Panel.' },
+        {
+          status: 401,
+          headers: {
+            'Cache-Control': 'no-store',
+            'X-Robots-Tag': 'noindex, nofollow',
+          },
+        }
+      );
+    }
+  }
+  return NextResponse.next();
+});
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
   if (!clerkConfigured) {

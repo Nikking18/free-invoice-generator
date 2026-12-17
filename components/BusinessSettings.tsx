@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   BusinessProfile,
   CURRENCIES,
@@ -28,10 +28,22 @@ import {
   Cloud,
   Loader2,
   Sparkles,
+  Check,
+  X,
 } from 'lucide-react';
 
 const ALLOWED_LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
+
+const ACCENT_SWATCHES = [
+  { hex: '#0F172A', label: 'Slate' },
+  { hex: '#047857', label: 'Emerald' },
+  { hex: '#1D4ED8', label: 'Royal Blue' },
+  { hex: '#0369A1', label: 'Ocean' },
+  { hex: '#7C3AED', label: 'Violet' },
+  { hex: '#B45309', label: 'Amber' },
+  { hex: '#BE123C', label: 'Crimson' },
+];
 
 interface BusinessSettingsProps {
   profile: BusinessProfile;
@@ -42,6 +54,10 @@ interface BusinessSettingsProps {
   onUploadLogo?: (file: File) => Promise<{ logoBase64?: string; logoUrl?: string }>;
   onRemoveLogo?: () => Promise<void>;
 }
+
+const INPUT_CLS =
+  'w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-3 py-2 text-xs focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10';
+const LABEL_CLS = 'block text-[11px] font-semibold text-slate-600 mb-1.5';
 
 export function BusinessSettings({
   profile,
@@ -57,11 +73,21 @@ export function BusinessSettings({
   const [prevProfile, setPrevProfile] = useState<BusinessProfile>(profile);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
+  const [isDraggingLogo, setIsDraggingLogo] = useState<boolean>(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!showClearConfirm) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowClearConfirm(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showClearConfirm]);
 
   if (prevProfile !== profile) {
     const onlyLogoChanged =
@@ -93,13 +119,12 @@ export function BusinessSettings({
   }
 
   const logoSrc = getProfileLogoSrc(formData);
+  const activeAccent =
+    formData.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(formData.brandAccentColor)
+      ? formData.brandAccentColor
+      : '#0F172A';
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    // Clear input value so re-selecting the same file still fires onChange
-    e.target.value = '';
-    if (!file) return;
-
+  const processLogoFile = async (file: File) => {
     setLogoError(null);
 
     if (!ALLOWED_LOGO_TYPES.has(file.type)) {
@@ -137,7 +162,6 @@ export function BusinessSettings({
       return;
     }
 
-    // Guest Mode local preview/storage
     const reader = new FileReader();
     reader.onload = (event) => {
       const base64 = event.target?.result as string;
@@ -147,6 +171,21 @@ export function BusinessSettings({
       setLogoError('Could not read the selected image file.');
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await processLogoFile(file);
+  };
+
+  const handleLogoDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDraggingLogo(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    await processLogoFile(file);
   };
 
   const handleRemoveLogoClick = async () => {
@@ -235,11 +274,11 @@ export function BusinessSettings({
     if (planInfo.isTrial) {
       return (
         <div className="space-y-1 text-center">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
             <Sparkles className="w-3 h-3" />
             <span>{t('logoBadgeTrial')}</span>
           </span>
-          <p className="text-[10px] text-emerald-800">
+          <p className="text-[11px] text-emerald-800">
             Included on exported PDFs ({planInfo.trialDaysLeft} {t('daysLeft')} in trial).
           </p>
         </div>
@@ -249,10 +288,10 @@ export function BusinessSettings({
     if (planInfo.effectivePlan === 'pro' || planInfo.effectivePlan === 'business') {
       return (
         <div className="space-y-1 text-center">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold">
             {t('logoBadgePro')}
           </span>
-          <p className="text-[10px] text-emerald-800">Included on every exported PDF.</p>
+          <p className="text-[11px] text-emerald-800">Included on every exported PDF.</p>
         </div>
       );
     }
@@ -260,34 +299,34 @@ export function BusinessSettings({
     if (planInfo.effectivePlan === 'free') {
       return (
         <div className="space-y-1 text-center">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-amber-50 border border-amber-300 text-amber-800 text-[10px] font-bold uppercase tracking-wider">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold">
             {t('logoBadgeFree')}
           </span>
-          <p className="text-[10px] text-amber-900">{t('logoDescFree')}</p>
+          <p className="text-[11px] text-amber-900">{t('logoDescFree')}</p>
         </div>
       );
     }
 
     return (
-      <p className="text-[10px] text-amber-800 text-center">
+      <p className="text-[11px] text-amber-800 text-center">
         Shows in live preview. Exported PDFs include your logo on Pro.
       </p>
     );
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 font-sans">
+    <div className="max-w-4xl mx-auto space-y-5 font-sans">
       {/* Header Info */}
-      <div className="bg-white border border-gray-200 rounded-sm p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center space-x-3">
-          <div className="p-3 bg-gray-100 text-gray-900 rounded-sm border border-gray-200">
-            <Building2 className="w-6 h-6" />
+      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 bg-slate-100 text-slate-900 rounded-xl border border-slate-200 flex items-center justify-center shrink-0">
+            <Building2 className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-gray-900 uppercase tracking-tight">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
               {t('tabSettings')}
             </h2>
-            <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
+            <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
               {mode === 'cloud' ? (
                 <>
                   <Cloud className="w-3.5 h-3.5 text-emerald-600" />
@@ -296,7 +335,7 @@ export function BusinessSettings({
               ) : (
                 <>
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Saved locally in browser storage.</span>
+                  <span>Saved privately in browser storage.</span>
                 </>
               )}
             </p>
@@ -307,13 +346,13 @@ export function BusinessSettings({
       {notification && (
         <div
           role="status"
-          className={`p-3 rounded-sm border text-xs flex items-center justify-between ${
+          className={`px-4 py-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
             notification.type === 'error'
-              ? 'bg-rose-50 text-rose-900 border-rose-300'
-              : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+              ? 'bg-rose-50 text-rose-950 border-rose-200'
+              : 'bg-emerald-50 text-emerald-950 border-emerald-200'
           }`}
         >
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             {notification.type === 'error' ? (
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             ) : (
@@ -322,33 +361,49 @@ export function BusinessSettings({
             <span>{notification.message}</span>
           </div>
           <button
+            type="button"
             onClick={() => setNotification(null)}
-            className="text-gray-400 hover:text-gray-600 cursor-pointer"
+            className="text-slate-500 hover:text-slate-800 min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-lg cursor-pointer"
             aria-label="Dismiss"
           >
-            ✕
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* Section 1: Business Identity & Logo */}
-        <div className="bg-white border border-gray-200 rounded-sm p-6 space-y-5 shadow-xs">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 border-b border-gray-100 pb-3">
-            1. Business Information &amp; Branding
-          </h3>
+      <form onSubmit={handleSave} className="space-y-5">
+        {/* Section 1: Business Identity & Branding */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-mono text-xs font-bold inline-flex items-center justify-center">
+              1
+            </span>
+            <h3 className="text-sm font-bold text-slate-900">
+              Business Information &amp; Branding
+            </h3>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Logo Uploader */}
-            <div className="space-y-2.5">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
-                Business Logo
-              </label>
+            {/* Interactive Logo Dropzone + Live Mini Header Preview */}
+            <div className="space-y-3">
+              <label className={LABEL_CLS}>Business Logo</label>
 
-              <div className="border border-dashed border-gray-300 rounded-sm p-4 text-center bg-gray-50 flex flex-col items-center justify-center min-h-[150px] space-y-3">
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingLogo(true);
+                }}
+                onDragLeave={() => setIsDraggingLogo(false)}
+                onDrop={(e) => void handleLogoDrop(e)}
+                className={`border-2 border-dashed rounded-xl p-4 text-center flex flex-col items-center justify-center min-h-[156px] space-y-3 transition-colors ${
+                  isDraggingLogo
+                    ? 'border-emerald-500 bg-emerald-50/50'
+                    : 'border-slate-300 bg-slate-50/80 hover:border-slate-400'
+                }`}
+              >
                 {isUploadingLogo ? (
-                  <div className="flex flex-col items-center gap-2 text-xs text-gray-600">
-                    <Loader2 className="w-6 h-6 animate-spin text-gray-900" />
+                  <div className="flex flex-col items-center gap-2 text-xs text-slate-600">
+                    <Loader2 className="w-6 h-6 animate-spin text-slate-900" />
                     <span>Updating logo...</span>
                   </div>
                 ) : logoSrc ? (
@@ -362,7 +417,7 @@ export function BusinessSettings({
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center space-x-1 px-2.5 py-1 text-[11px] font-semibold text-gray-800 bg-white border border-gray-300 rounded-sm hover:bg-gray-50 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
                       >
                         <Upload className="w-3 h-3" />
                         <span>Replace</span>
@@ -370,21 +425,23 @@ export function BusinessSettings({
                       <button
                         type="button"
                         onClick={() => void handleRemoveLogoClick()}
-                        className="inline-flex items-center space-x-1 px-2.5 py-1 text-[11px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-sm hover:bg-rose-100 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3 h-3" />
-                        <span>Remove Logo</span>
+                        <span>Remove</span>
                       </button>
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <Upload className="w-8 h-8 text-gray-400 mx-auto" />
-                    <p className="text-[11px] text-gray-500 font-medium">PNG, JPG, or WebP up to 2 MB</p>
+                    <Upload className="w-7 h-7 text-slate-400 mx-auto" />
+                    <p className="text-[11px] text-slate-500 font-medium">
+                      Drop PNG, JPG, or WebP here (max 2 MB)
+                    </p>
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1.5 text-xs font-semibold text-gray-800 bg-white border border-gray-300 rounded-sm hover:bg-gray-50 transition-colors cursor-pointer"
+                      className="px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
                     >
                       Upload Logo Image
                     </button>
@@ -400,10 +457,43 @@ export function BusinessSettings({
                 />
               </div>
 
+              {/* Live Mini Invoice Header Preview */}
+              <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+                <div className="h-1.5 w-full" style={{ backgroundColor: activeAccent }} />
+                <div className="p-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {logoSrc ? (
+                      <img src={logoSrc} alt="" className="h-6 w-auto max-w-[60px] object-contain" />
+                    ) : (
+                      <div
+                        className="w-6 h-6 rounded flex items-center justify-center text-white text-[10px] font-bold shrink-0"
+                        style={{ backgroundColor: activeAccent }}
+                      >
+                        {(formData.name || 'B')[0]?.toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold text-slate-900 truncate">
+                        {formData.name || 'Your Business'}
+                      </p>
+                      <p className="text-[9px] text-slate-500 truncate">
+                        {formData.email || 'hello@company.com'}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className="text-[9px] font-bold uppercase tracking-wider shrink-0"
+                    style={{ color: activeAccent }}
+                  >
+                    Invoice
+                  </span>
+                </div>
+              </div>
+
               {logoError && (
                 <div
                   role="alert"
-                  className="p-2 rounded-sm bg-rose-50 border border-rose-300 text-[11px] text-rose-900 flex items-start gap-1.5"
+                  className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-900 flex items-start gap-1.5"
                 >
                   <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
                   <span>{logoError}</span>
@@ -413,10 +503,10 @@ export function BusinessSettings({
               <div className="pt-0.5">{renderLogoStatusBadge()}</div>
             </div>
 
-            {/* Inputs */}
+            {/* Business Details Inputs */}
             <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                <label className={LABEL_CLS}>
                   Business / Company Name <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -425,106 +515,119 @@ export function BusinessSettings({
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g. Acme Creative Studio LLC"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  Owner / Contact Name
-                </label>
+                <label className={LABEL_CLS}>Owner / Contact Name</label>
                 <input
                   type="text"
                   value={formData.ownerName}
                   onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
                   placeholder="e.g. John Doe"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  Email Address
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="text-[11px] font-semibold text-slate-600">
+                    Email Address
+                  </label>
+                  {mode === 'cloud' && formData.email && (
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                        profile.emailVerified
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      {profile.emailVerified ? (
+                        <>
+                          <Check className="w-2.5 h-2.5" />
+                          <span>Verified Reply-To</span>
+                        </>
+                      ) : (
+                        <span>Unverified</span>
+                      )}
+                    </span>
+                  )}
+                </div>
                 <input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="hello@acme.example"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  Phone Number
-                </label>
+                <label className={LABEL_CLS}>Phone Number</label>
                 <input
                   type="text"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="(555) 123-4567"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  Website URL
-                </label>
+                <label className={LABEL_CLS}>Website URL</label>
                 <input
                   type="text"
                   value={formData.website}
                   onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                   placeholder="www.acme.example"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  Tax ID / GST Number
-                </label>
+                <label className={LABEL_CLS}>Tax ID / GST Number</label>
                 <input
                   type="text"
                   value={formData.taxId || ''}
                   onChange={(e) => setFormData({ ...formData, taxId: e.target.value })}
                   placeholder="XX-XXXXXXX"
-                  className="w-full font-mono rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} font-mono`}
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  Business Address
-                </label>
+                <label className={LABEL_CLS}>Business Address</label>
                 <textarea
                   rows={2}
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   placeholder="100 Market St, Suite 400&#10;San Francisco, CA 94105"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Section 2: Default Invoice Settings */}
-        <div className="bg-white border border-gray-200 rounded-sm p-6 space-y-5 shadow-xs">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 border-b border-gray-100 pb-3">
-            2. Default Invoice Defaults &amp; Preferences
-          </h3>
+        {/* Section 2: Default Invoice Settings & Brand Accent */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-mono text-xs font-bold inline-flex items-center justify-center">
+              2
+            </span>
+            <h3 className="text-sm font-bold text-slate-900">
+              Default Invoice Settings &amp; Preferences
+            </h3>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                Default Currency (new invoices)
-              </label>
+              <label className={LABEL_CLS}>Default Currency</label>
               <select
                 value={formData.defaultCurrency}
                 onChange={(e) => handleCurrencyChange(e.target.value)}
-                className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                className={INPUT_CLS}
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -535,8 +638,8 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1 flex items-center gap-1">
-                <Layout className="w-3 h-3 text-gray-500" />
+              <label className={`${LABEL_CLS} flex items-center gap-1.5`}>
+                <Layout className="w-3.5 h-3.5 text-slate-400" />
                 <span>{t('lblTemplateStyle')}</span>
               </label>
               <select
@@ -544,7 +647,7 @@ export function BusinessSettings({
                 onChange={(e) =>
                   setFormData({ ...formData, defaultTemplateStyle: e.target.value as PdfTemplateStyle })
                 }
-                className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900 font-medium"
+                className={`${INPUT_CLS} font-medium`}
               >
                 {ALL_TEMPLATE_STYLES.map((style) => {
                   const locked = !isTemplateAllowed(planInfo.effectivePlan, style);
@@ -559,8 +662,8 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1 flex items-center gap-1">
-                <Globe className="w-3 h-3 text-gray-500" />
+              <label className={`${LABEL_CLS} flex items-center gap-1.5`}>
+                <Globe className="w-3.5 h-3.5 text-slate-400" />
                 <span>Default PDF Language</span>
               </label>
               <select
@@ -568,7 +671,7 @@ export function BusinessSettings({
                 onChange={(e) =>
                   setFormData({ ...formData, defaultInvoiceLanguage: e.target.value as InvoiceLanguage })
                 }
-                className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900 font-medium"
+                className={`${INPUT_CLS} font-medium`}
               >
                 <option value="en">English (EN)</option>
                 <option value="es">Español (ES)</option>
@@ -578,9 +681,7 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                Default Tax Rate (%)
-              </label>
+              <label className={LABEL_CLS}>Default Tax Rate (%)</label>
               <input
                 type="number"
                 step="any"
@@ -594,18 +695,16 @@ export function BusinessSettings({
                 }
                 onFocus={(e) => e.target.select()}
                 placeholder="0.00"
-                className="w-full font-mono rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                className={`${INPUT_CLS} font-mono tabular-nums text-right`}
               />
             </div>
 
-            <div className="sm:col-span-2 md:col-span-2">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                Default Payment Terms
-              </label>
+            <div className="sm:col-span-2">
+              <label className={LABEL_CLS}>Default Payment Terms</label>
               <select
                 value={formData.defaultPaymentTerms}
                 onChange={(e) => setFormData({ ...formData, defaultPaymentTerms: e.target.value })}
-                className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                className={INPUT_CLS}
               >
                 {PAYMENT_TERMS_OPTIONS.map((term) => (
                   <option key={term.label} value={term.label}>
@@ -616,10 +715,10 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+              <label className={LABEL_CLS}>
                 Invoice Prefix{' '}
                 {planInfo.effectivePlan === 'guest' || planInfo.effectivePlan === 'free' ? (
-                  <span className="text-[9px] text-amber-700">(Pro)</span>
+                  <span className="text-[10px] text-amber-700 font-semibold">(Pro)</span>
                 ) : null}
               </label>
               <input
@@ -628,42 +727,58 @@ export function BusinessSettings({
                 value={formData.invoiceNumberPrefix || 'INV-'}
                 onChange={(e) => setFormData({ ...formData, invoiceNumberPrefix: e.target.value })}
                 placeholder="INV-"
-                className="w-full font-mono rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                className={`${INPUT_CLS} font-mono`}
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+              <label className={LABEL_CLS}>
                 Brand Accent Color{' '}
                 {planInfo.effectivePlan === 'guest' || planInfo.effectivePlan === 'free' ? (
-                  <span className="text-[9px] text-amber-700">(Pro)</span>
+                  <span className="text-[10px] text-amber-700 font-semibold">(Pro)</span>
                 ) : null}
               </label>
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={
-                    formData.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(formData.brandAccentColor)
-                      ? formData.brandAccentColor
-                      : '#111827'
-                  }
+                  value={activeAccent}
                   onChange={(e) => setFormData({ ...formData, brandAccentColor: e.target.value })}
                   aria-label="Brand accent color"
-                  className="h-9 w-12 rounded-sm border border-gray-200 bg-white p-0.5 cursor-pointer"
+                  className="h-9 w-11 rounded-lg border border-slate-200 bg-white p-0.5 cursor-pointer shrink-0"
                 />
                 <input
                   type="text"
                   maxLength={7}
-                  value={formData.brandAccentColor || '#111827'}
+                  value={formData.brandAccentColor || '#0F172A'}
                   onChange={(e) => setFormData({ ...formData, brandAccentColor: e.target.value })}
-                  placeholder="#111827"
-                  className="flex-1 font-mono rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  placeholder="#0F172A"
+                  className={`${INPUT_CLS} font-mono`}
                 />
+              </div>
+              <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                {ACCENT_SWATCHES.map((swatch) => {
+                  const selected = activeAccent.toLowerCase() === swatch.hex.toLowerCase();
+                  return (
+                    <button
+                      key={swatch.hex}
+                      type="button"
+                      onClick={() => setFormData({ ...formData, brandAccentColor: swatch.hex })}
+                      title={swatch.label}
+                      aria-label={`Select ${swatch.label} accent color`}
+                      className={`w-6 h-6 rounded-full border transition-transform cursor-pointer ${
+                        selected
+                          ? 'ring-2 ring-offset-1 ring-slate-900 scale-110 border-white'
+                          : 'border-slate-200 hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: swatch.hex }}
+                    />
+                  );
+                })}
               </div>
             </div>
 
             <div className="sm:col-span-2 md:col-span-4">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+              <label className={LABEL_CLS}>
                 Default Pay Now Link (Stripe Payment Link, PayPal.me, UPI, etc.)
               </label>
               <input
@@ -671,9 +786,9 @@ export function BusinessSettings({
                 value={formData.defaultPaymentLink || ''}
                 onChange={(e) => setFormData({ ...formData, defaultPaymentLink: e.target.value })}
                 placeholder="https://buy.stripe.com/... or https://paypal.me/yourname"
-                className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                className={INPUT_CLS}
               />
-              <p className="text-[11px] text-gray-500 mt-1">
+              <p className="text-[11px] text-slate-500 mt-1.5">
                 Pre-filled on new invoices and shown as a clickable Pay Now button on hosted invoice pages &amp; PDFs.
               </p>
             </div>
@@ -681,39 +796,35 @@ export function BusinessSettings({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                Default Notes &amp; Remarks
-              </label>
+              <label className={LABEL_CLS}>Default Notes &amp; Remarks</label>
               <textarea
                 rows={3}
                 value={formData.defaultNotes}
                 onChange={(e) => setFormData({ ...formData, defaultNotes: e.target.value })}
                 placeholder="Thank you for your business!"
-                className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                className={INPUT_CLS}
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                Default Terms &amp; Conditions
-              </label>
+              <label className={LABEL_CLS}>Default Terms &amp; Conditions</label>
               <textarea
                 rows={3}
                 value={formData.defaultTerms}
                 onChange={(e) => setFormData({ ...formData, defaultTerms: e.target.value })}
                 placeholder="Payment due within agreed terms."
-                className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                className={INPUT_CLS}
               />
             </div>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center justify-between pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <button
             type="button"
             onClick={() => setShowClearConfirm(true)}
-            className="flex items-center space-x-1.5 px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Settings</span>
@@ -722,7 +833,7 @@ export function BusinessSettings({
           <button
             type="submit"
             disabled={isSaving}
-            className="flex items-center space-x-2 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{isSaving ? t('btnSaving') : t('btnSaveSettings')}</span>
@@ -732,21 +843,31 @@ export function BusinessSettings({
 
       {/* Clear Confirmation Modal */}
       {showClearConfirm && (
-        <div className="fixed inset-0 bg-gray-900/60 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-sm border border-gray-200 p-6 max-w-sm w-full space-y-4 shadow-lg">
-            <div className="flex items-center space-x-2 text-rose-600">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-settings-title"
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowClearConfirm(false);
+          }}
+        >
+          <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-sm w-full space-y-4 shadow-xl">
+            <div className="flex items-center gap-2.5 text-rose-600">
               <AlertCircle className="w-5 h-5 shrink-0" />
-              <h3 className="text-sm font-bold uppercase tracking-tight">Reset Business Settings?</h3>
+              <h3 id="reset-settings-title" className="text-sm font-bold text-slate-900">
+                Reset Business Settings?
+              </h3>
             </div>
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               This will restore all default business profile settings to original values
               {mode === 'cloud' ? ' and remove your synced logo' : ''}.
             </p>
-            <div className="flex justify-end space-x-2 pt-2">
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowClearConfirm(false)}
-                className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-sm cursor-pointer"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
               >
                 {t('btnCancel')}
               </button>
@@ -754,7 +875,7 @@ export function BusinessSettings({
                 type="button"
                 disabled={isResetting}
                 onClick={() => void handleClear()}
-                className="px-3 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-sm disabled:opacity-60 cursor-pointer"
+                className="px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg disabled:opacity-60 cursor-pointer"
               >
                 {isResetting ? 'Resetting...' : t('btnConfirm')}
               </button>

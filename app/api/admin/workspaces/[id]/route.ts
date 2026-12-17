@@ -12,6 +12,7 @@ import {
   parseJsonBody,
 } from '../../../../../lib/server/http';
 import { utcMonth } from '../../../../../lib/server/monthlyQuota';
+import { enforceRateLimit } from '../../../../../lib/server/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -39,7 +40,13 @@ export async function PATCH(
 ) {
   try {
     assertSameOrigin(req);
-    await requireAdminContext(req);
+    const admin = await requireAdminContext(req);
+    await enforceRateLimit({
+      key: `admin:${admin.user.id}`,
+      limit: 60,
+      windowSeconds: 60,
+      req,
+    });
     const { id } = await context.params;
     const input = await parseJsonBody(req, AdminWorkspaceActionSchema, 8_000);
     const db = await ensureDbReady();
@@ -78,6 +85,19 @@ export async function PATCH(
         .where(eq(schema.organization.id, id))
         .returning();
 
+      console.info(
+        '[admin-audit]',
+        JSON.stringify({
+          adminEmail: admin.user.email,
+          action: input.action,
+          orgId: id,
+          plan: input.plan,
+          seatsPurchased: nextSeats,
+          trialDays: input.trialDays ?? 0,
+          timestamp: now.toISOString(),
+        })
+      );
+
       return jsonNoStore({
         ok: true,
         workspace: {
@@ -103,6 +123,17 @@ export async function PATCH(
         .where(eq(schema.organization.id, id))
         .returning();
 
+      console.info(
+        '[admin-audit]',
+        JSON.stringify({
+          adminEmail: admin.user.email,
+          action: input.action,
+          orgId: id,
+          paused: input.paused,
+          timestamp: now.toISOString(),
+        })
+      );
+
       return jsonNoStore({
         ok: true,
         emailSendingPaused: updated.emailSendingPaused,
@@ -120,6 +151,17 @@ export async function PATCH(
           eq(schema.usageMonthly.month, month)
         )
       );
+
+    console.info(
+      '[admin-audit]',
+      JSON.stringify({
+        adminEmail: admin.user.email,
+        action: input.action,
+        orgId: id,
+        month,
+        timestamp: now.toISOString(),
+      })
+    );
 
     return jsonNoStore({ ok: true, month, pdfExportsCount: 0 });
   } catch (err) {

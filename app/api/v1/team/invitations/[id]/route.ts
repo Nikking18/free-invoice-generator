@@ -7,6 +7,7 @@ import {
   handleApiError,
   jsonNoStore,
 } from '../../../../../../lib/server/http';
+import { enforceRateLimit, ipRateLimitIdentifier } from '../../../../../../lib/server/rateLimit';
 import {
   assertOrgRole,
   getAuthenticatedIdentity,
@@ -28,6 +29,12 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await enforceRateLimit({
+      key: `invite-token:${ipRateLimitIdentifier(req)}`,
+      limit: 20,
+      windowSeconds: 300,
+      req,
+    });
     const { id } = await context.params;
     const db = await ensureDbReady();
 

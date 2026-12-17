@@ -6,6 +6,7 @@ import { ensureDbReady } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import { handleApiError, jsonNoStore } from '../../../../lib/server/http';
 import { utcMonth } from '../../../../lib/server/monthlyQuota';
+import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,12 @@ function detectKeyMode(key: string | undefined, livePrefix: string, testPrefix: 
 export async function GET(req: Request) {
   try {
     const admin = await requireAdminContext(req);
+    await enforceRateLimit({
+      key: `admin:${admin.user.id}`,
+      limit: 60,
+      windowSeconds: 60,
+      req,
+    });
     const db = await ensureDbReady();
     const now = new Date();
     const d7 = new Date(now.getTime() - 7 * 86_400_000);

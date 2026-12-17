@@ -33,12 +33,41 @@
   --color-red-700: #b91c1c;
 }
 
+:root {
+  --bg-canvas: #F6F7F9;
+  --bg-surface: #FFFFFF;
+  --bg-desk: #EAEFF5;
+  --ink-primary: #0F172A;
+  --ink-secondary: #475569;
+  --ink-muted: #64748B;
+  --accent-emerald: #047857;
+  --accent-emerald-hover: #065F46;
+  --border-hairline: #E2E8F0;
+}
+
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
   body {
-    background-color: #F8F9FA;
-    color: #111827;
-    font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--accent-emerald);
+    outline-offset: 2px;
   }
 }
 
@@ -47,12 +76,30 @@
 }
 
 .font-mono {
-  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+  font-family: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Rotation used by the guest preview watermark */
 .-rotate-30 {
   rotate: -30deg;
+}
+
+@page {
+  size: auto;
+  margin: 12mm;
 }
 
 @media print {

@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { sanitizeSafeUrl } from './schemas';
 
 export interface DevMagicLinkEntry {
   email: string;
@@ -18,7 +19,14 @@ export function isResendConfigured(): boolean {
 }
 
 export function isDevMagicLinkEnabled(): boolean {
-  return process.env.NODE_ENV !== 'production' && !isResendConfigured();
+  const clerkConfigured = Boolean(
+    process.env.CLERK_SECRET_KEY && process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+  );
+  return (
+    process.env.NODE_ENV !== 'production' &&
+    !isResendConfigured() &&
+    !clerkConfigured
+  );
 }
 
 /** Dev-only: retrieve the latest magic link for an email when Resend is not configured. */
@@ -236,13 +244,27 @@ export async function sendInvoiceEmail(params: {
   const safeBizDisplay = sanitizeDisplayName(params.businessName);
   const subject = `Invoice ${params.invoiceNumber} from ${safeBizDisplay} (${params.amountFormatted})`;
 
+  const safeHostedUrl = sanitizeSafeUrl(params.hostedUrl, ['https:', 'http:']);
+  if (!safeHostedUrl) {
+    throw new Error('Invalid hosted invoice URL.');
+  }
+
+  let safePaymentLink = '';
+  if (params.paymentLink && params.paymentLink.trim()) {
+    const validated = sanitizeSafeUrl(params.paymentLink, ['https:', 'http:', 'upi:']);
+    if (!validated) {
+      throw new Error('Invalid payment link URL.');
+    }
+    safePaymentLink = validated;
+  }
+
   if (!apiKey) {
     if (process.env.NODE_ENV === 'production') {
       throw new Error('RESEND_API_KEY is required in production to send invoices.');
     }
     const fakeId = `dev_msg_${Date.now()}`;
     console.info(
-      `\n[email][dev-invoice] To: ${params.to} | Reply-To: ${params.replyTo} | Subject: ${subject}\nHosted: ${params.hostedUrl}\nPDF: ${params.pdfFilename} (${params.pdfBuffer.length} bytes)\n`
+      `\n[email][dev-invoice] To: ${params.to} | Reply-To: ${params.replyTo} | Subject: ${subject}\nHosted: ${safeHostedUrl}\nPDF: ${params.pdfFilename} (${params.pdfBuffer.length} bytes)\n`
     );
     return { id: fakeId };
   }
@@ -257,12 +279,12 @@ export async function sendInvoiceEmail(params: {
   const safeInvNo = escapeHtmlAttr(params.invoiceNumber);
   const safeAmount = escapeHtmlAttr(params.amountFormatted);
   const safeDue = escapeHtmlAttr(params.dueDateFormatted);
-  const safeHosted = escapeHtmlAttr(params.hostedUrl);
+  const safeHosted = escapeHtmlAttr(safeHostedUrl);
   const safeNoteHtml = params.personalNote
     ? `<p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #374151; white-space: pre-line; background: #f9fafb; border-left: 3px solid #111827; padding: 12px 14px;">${escapeHtmlAttr(params.personalNote)}</p>`
     : '';
-  const safePayButton = params.paymentLink
-    ? `<a href="${escapeHtmlAttr(params.paymentLink)}" style="display: inline-block; background: #047857; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 4px; font-weight: 700; font-size: 14px; margin-right: 10px;">Pay Now</a>`
+  const safePayButton = safePaymentLink
+    ? `<a href="${escapeHtmlAttr(safePaymentLink)}" style="display: inline-block; background: #047857; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 4px; font-weight: 700; font-size: 14px; margin-right: 10px;">Pay Now</a>`
     : '';
 
   const textLines = [
@@ -270,8 +292,8 @@ export async function sendInvoiceEmail(params: {
     `Amount due: ${params.amountFormatted}`,
     params.dueDateFormatted ? `Due date: ${params.dueDateFormatted}` : '',
     params.personalNote ? `\n${params.personalNote}\n` : '',
-    `View & download invoice: ${params.hostedUrl}`,
-    params.paymentLink ? `Pay online: ${params.paymentLink}` : '',
+    `View & download invoice: ${safeHostedUrl}`,
+    safePaymentLink ? `Pay online: ${safePaymentLink}` : '',
     '',
     `The PDF invoice is also attached to this email. Reply directly to contact ${safeBizDisplay}.`,
   ].filter(Boolean);

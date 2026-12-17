@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { Invoice, InvoiceStatus, BusinessProfile } from '../lib/types';
 import { formatCurrency, formatDate, getInvoiceCurrency, parseLocalDate } from '../lib/calculations';
@@ -13,19 +13,20 @@ import { QuotaBanner } from './QuotaBanner';
 import { CloudCapAlert, CloudUsagePill } from './CloudCapBanner';
 import { SendInvoiceModal } from './SendInvoiceModal';
 import { useTurnstile } from './TurnstileWidget';
-import { 
-  Search, 
-  Plus, 
-  Edit, 
-  Copy, 
-  Trash2, 
-  Download, 
-  CheckCircle, 
+import {
+  Search,
+  Plus,
+  Edit,
+  Copy,
+  Trash2,
+  Download,
+  CheckCircle,
   Receipt,
   AlertCircle,
   Clock,
   DollarSign,
-  Send
+  Send,
+  X,
 } from 'lucide-react';
 
 interface SavedInvoicesProps {
@@ -42,6 +43,8 @@ interface SavedInvoicesProps {
   onRefreshInvoices?: () => Promise<unknown>;
   onCreateNewClick: () => void;
 }
+
+const FILTER_STATUSES = ['All', 'Draft', 'Sent', 'Viewed', 'Paid', 'Overdue', 'Cancelled'] as const;
 
 export function SavedInvoices({
   invoices,
@@ -68,6 +71,15 @@ export function SavedInvoices({
   const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
   const turnstile = useTurnstile();
 
+  useEffect(() => {
+    if (!deleteConfirmId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDeleteConfirmId(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [deleteConfirmId]);
+
   const defaultCurrencyCode = businessProfile.defaultCurrency || 'USD';
   const defaultCurrencySymbol = businessProfile.defaultCurrencySymbol || '$';
 
@@ -76,7 +88,6 @@ export function SavedInvoices({
     return formatCurrency(amount, cur.code, cur.symbol);
   };
 
-  // Server-side PDF download (keeps the invoice's saved template)
   const handleDirectPdfExport = async (inv: Invoice) => {
     setExportingId(inv.id);
     setExportError(null);
@@ -124,14 +135,14 @@ export function SavedInvoices({
     }
   };
 
-  /**
-   * Dashboard metrics, per currency (adding USD and EUR together would be meaningless).
-   * - Total Invoiced: excludes Drafts and Cancelled invoices
-   * - Total Paid: includes partial payments
-   * - Outstanding: balance on Sent and Overdue invoices only
-   */
   const metrics = useMemo(() => {
-    type Bucket = { totalInvoiced: number; totalPaid: number; totalOutstanding: number; thisMonthTotal: number; symbol: string };
+    type Bucket = {
+      totalInvoiced: number;
+      totalPaid: number;
+      totalOutstanding: number;
+      thisMonthTotal: number;
+      symbol: string;
+    };
     const byCurrency = new Map<string, Bucket>();
 
     const now = new Date();
@@ -143,14 +154,20 @@ export function SavedInvoices({
       const cur = getInvoiceCurrency(inv, businessProfile);
       const b =
         byCurrency.get(cur.code) ??
-        { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0, thisMonthTotal: 0, symbol: cur.symbol };
+        {
+          totalInvoiced: 0,
+          totalPaid: 0,
+          totalOutstanding: 0,
+          thisMonthTotal: 0,
+          symbol: cur.symbol,
+        };
 
       const grandTotal = inv.grandTotal || 0;
       const balance = inv.balanceDue || 0;
 
       b.totalInvoiced += grandTotal;
       b.totalPaid += Math.max(0, grandTotal - balance);
-      if (inv.status === 'Sent' || inv.status === 'Overdue') {
+      if (inv.status === 'Sent' || inv.status === 'Overdue' || inv.status === 'Viewed') {
         b.totalOutstanding += balance;
       }
 
@@ -163,26 +180,47 @@ export function SavedInvoices({
 
     const primary =
       byCurrency.get(defaultCurrencyCode) ??
-      { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0, thisMonthTotal: 0, symbol: defaultCurrencySymbol };
+      {
+        totalInvoiced: 0,
+        totalPaid: 0,
+        totalOutstanding: 0,
+        thisMonthTotal: 0,
+        symbol: defaultCurrencySymbol,
+      };
     const others = [...byCurrency.entries()].filter(([code]) => code !== defaultCurrencyCode);
 
     return { primary, others };
   }, [invoices, businessProfile, defaultCurrencyCode, defaultCurrencySymbol]);
 
-  const otherCurrencyLine = (key: 'totalInvoiced' | 'totalPaid' | 'totalOutstanding' | 'thisMonthTotal') =>
+  const otherCurrencyLine = (
+    key: 'totalInvoiced' | 'totalPaid' | 'totalOutstanding' | 'thisMonthTotal'
+  ) =>
     metrics.others
       .filter(([, b]) => b[key] > 0)
       .map(([code, b]) => formatCurrency(b[key], code, b.symbol))
       .join(' · ');
 
-  // Search & Status filtering
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: invoices.length };
+    for (const s of FILTER_STATUSES) {
+      if (s !== 'All') counts[s] = 0;
+    }
+    invoices.forEach((inv) => {
+      counts[inv.status] = (counts[inv.status] || 0) + 1;
+    });
+    return counts;
+  }, [invoices]);
+
+  const draftCount = statusCounts.Draft ?? 0;
+
   const filteredInvoices = useMemo(() => {
+    const q = searchQuery.toLowerCase();
     return invoices.filter((inv) => {
       const matchQuery =
-        inv.invoiceNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        inv.clientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (inv.clientTaxId || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (inv.projectTitle || '').toLowerCase().includes(searchQuery.toLowerCase());
+        inv.invoiceNumber.toLowerCase().includes(q) ||
+        inv.clientName.toLowerCase().includes(q) ||
+        (inv.clientTaxId || '').toLowerCase().includes(q) ||
+        (inv.projectTitle || '').toLowerCase().includes(q);
 
       const matchStatus = statusFilter === 'All' || inv.status === statusFilter;
 
@@ -193,23 +231,23 @@ export function SavedInvoices({
   const getStatusBadgeStyle = (status: InvoiceStatus) => {
     switch (status) {
       case 'Paid':
-        return 'bg-emerald-50 text-emerald-800 border-emerald-300';
+        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
       case 'Overdue':
-        return 'bg-rose-50 text-rose-800 border-rose-300';
+        return 'bg-rose-50 text-rose-800 border-rose-200';
       case 'Sent':
-        return 'bg-gray-100 text-gray-800 border-gray-300';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
       case 'Viewed':
-        return 'bg-sky-50 text-sky-800 border-sky-300';
+        return 'bg-sky-50 text-sky-800 border-sky-200';
       case 'Cancelled':
-        return 'bg-gray-100 text-gray-500 border-gray-300';
+        return 'bg-slate-100 text-slate-500 border-slate-200';
       case 'Draft':
       default:
-        return 'bg-amber-50 text-amber-800 border-amber-300';
+        return 'bg-amber-50 text-amber-800 border-amber-200';
     }
   };
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-5 font-sans">
       <QuotaBanner quotaState={quotaState} mode={mode} />
 
       {capAlert && (
@@ -222,113 +260,147 @@ export function SavedInvoices({
       )}
 
       {exportError && (
-        <div role="status" className="p-3 rounded-sm border text-xs flex flex-wrap items-center justify-between gap-2 bg-rose-50 text-rose-900 border-rose-300">
+        <div
+          role="status"
+          className="px-4 py-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 bg-rose-50 text-rose-950 border-rose-200"
+        >
           <span className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{exportError.message}</span>
             {exportError.showSignUp && (
               <Link
                 href="/login?reason=guest_limit"
                 onClick={() => flushDraftInvoice()}
-                className="ml-1 inline-flex items-center px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm"
+                className="ml-1 inline-flex items-center px-3 py-1 text-[11px] font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
               >
-                {t('quotaGuestCta')} →
+                {t('quotaGuestCta')}
               </Link>
             )}
           </span>
-          <button onClick={() => setExportError(null)} className="text-gray-400 hover:text-gray-600 cursor-pointer" aria-label="Dismiss">
-            ✕
+          <button
+            type="button"
+            onClick={() => setExportError(null)}
+            className="text-slate-500 hover:text-slate-800 min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-lg cursor-pointer"
+            aria-label="Dismiss"
+          >
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* Top Metrics Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-gray-200 rounded-sm p-4 space-y-1 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-bold text-gray-500 uppercase tracking-wider">
+      {/* 4 Health-First KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        <div className="bg-white border border-slate-200 border-l-[3px] border-l-slate-900 rounded-xl p-4 space-y-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
             <span>{t('metricTotalInvoiced')}</span>
-            <Receipt className="w-4 h-4 text-gray-400" />
+            <Receipt className="w-4 h-4 text-slate-400 shrink-0" />
           </div>
-          <p className="text-lg sm:text-xl font-bold font-mono text-gray-900">
+          <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-slate-900 truncate">
             {formatCurrency(metrics.primary.totalInvoiced, defaultCurrencyCode, metrics.primary.symbol)}
           </p>
+          {draftCount > 0 && (
+            <p className="text-[11px] text-slate-500">
+              Excludes {draftCount} draft{draftCount === 1 ? '' : 's'}
+            </p>
+          )}
           {otherCurrencyLine('totalInvoiced') && (
-            <p className="text-[10px] font-mono text-gray-500 truncate" title={otherCurrencyLine('totalInvoiced')}>
+            <p
+              className="text-[10px] font-mono tabular-nums text-slate-500 truncate"
+              title={otherCurrencyLine('totalInvoiced')}
+            >
               + {otherCurrencyLine('totalInvoiced')}
             </p>
           )}
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-sm p-4 space-y-1 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-bold text-emerald-700 uppercase tracking-wider">
-            <span>{t('metricTotalPaid')}</span>
-            <CheckCircle className="w-4 h-4 text-emerald-600" />
+        <div className="bg-white border border-slate-200 border-l-[3px] border-l-emerald-600 rounded-xl p-4 space-y-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-700">
+            <span>Collected</span>
+            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
           </div>
-          <p className="text-lg sm:text-xl font-bold font-mono text-emerald-800">
+          <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-emerald-800 truncate">
             {formatCurrency(metrics.primary.totalPaid, defaultCurrencyCode, metrics.primary.symbol)}
           </p>
           {otherCurrencyLine('totalPaid') && (
-            <p className="text-[10px] font-mono text-gray-500 truncate" title={otherCurrencyLine('totalPaid')}>
+            <p
+              className="text-[10px] font-mono tabular-nums text-slate-500 truncate"
+              title={otherCurrencyLine('totalPaid')}
+            >
               + {otherCurrencyLine('totalPaid')}
             </p>
           )}
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-sm p-4 space-y-1 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-bold text-rose-700 uppercase tracking-wider">
+        <div className="bg-white border border-slate-200 border-l-[3px] border-l-rose-600 rounded-xl p-4 space-y-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-rose-700">
             <span>{t('metricOutstanding')}</span>
-            <Clock className="w-4 h-4 text-rose-600" />
+            <Clock className="w-4 h-4 text-rose-600 shrink-0" />
           </div>
-          <p className="text-lg sm:text-xl font-bold font-mono text-rose-800">
+          <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-rose-800 truncate">
             {formatCurrency(metrics.primary.totalOutstanding, defaultCurrencyCode, metrics.primary.symbol)}
           </p>
           {otherCurrencyLine('totalOutstanding') && (
-            <p className="text-[10px] font-mono text-gray-500 truncate" title={otherCurrencyLine('totalOutstanding')}>
+            <p
+              className="text-[10px] font-mono tabular-nums text-slate-500 truncate"
+              title={otherCurrencyLine('totalOutstanding')}
+            >
               + {otherCurrencyLine('totalOutstanding')}
             </p>
           )}
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-sm p-4 space-y-1 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-bold text-gray-500 uppercase tracking-wider">
+        <div className="bg-white border border-slate-200 border-l-[3px] border-l-sky-600 rounded-xl p-4 space-y-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
             <span>{t('metricThisMonth')}</span>
-            <DollarSign className="w-4 h-4 text-gray-400" />
+            <DollarSign className="w-4 h-4 text-sky-600 shrink-0" />
           </div>
-          <p className="text-lg sm:text-xl font-bold font-mono text-gray-900">
+          <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-slate-900 truncate">
             {formatCurrency(metrics.primary.thisMonthTotal, defaultCurrencyCode, metrics.primary.symbol)}
           </p>
           {otherCurrencyLine('thisMonthTotal') && (
-            <p className="text-[10px] font-mono text-gray-500 truncate" title={otherCurrencyLine('thisMonthTotal')}>
+            <p
+              className="text-[10px] font-mono tabular-nums text-slate-500 truncate"
+              title={otherCurrencyLine('thisMonthTotal')}
+            >
               + {otherCurrencyLine('thisMonthTotal')}
             </p>
           )}
         </div>
       </div>
 
-      {/* Action Bar & Search Filters */}
-      <div className="bg-white border border-gray-200 rounded-sm p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Status Pills Filter */}
-        <div className="flex items-center space-x-1 overflow-x-auto scrollbar-none pb-1 md:pb-0 text-xs font-semibold">
-          {['All', 'Draft', 'Sent', 'Paid', 'Overdue', 'Cancelled'].map((status) => {
+      {/* Filter Pills, Search & Primary CTA */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        {/* Status Filter Pills with Live Counts */}
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 lg:pb-0 text-xs">
+          {FILTER_STATUSES.map((status) => {
             const isActive = statusFilter === status;
+            const count = statusCounts[status] ?? 0;
             return (
               <button
                 key={status}
+                type="button"
                 onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1.5 rounded-sm whitespace-nowrap transition-colors uppercase tracking-wider ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap font-semibold transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-gray-900 text-white font-bold'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
-                {status === 'All' ? t('filterAll') : status}
+                <span>{status === 'All' ? t('filterAll') : status}</span>
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
+                    isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}
         </div>
 
         {/* Search, Usage Pill & New Invoice */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           {planInfo.effectivePlan === 'free' && (
             <CloudUsagePill
               resource="invoices"
@@ -337,19 +409,21 @@ export function SavedInvoices({
             />
           )}
           <div className="relative">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('searchInvoicesPlaceholder')}
-              className="pl-9 pr-4 py-2 text-xs rounded-sm border border-gray-200 bg-gray-50 text-gray-900 w-full sm:w-64 focus:outline-none focus:border-gray-900"
+              aria-label={t('searchInvoicesPlaceholder')}
+              className="pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 w-full sm:w-60 focus:outline-none focus:border-slate-900 focus:bg-white transition-colors"
             />
           </div>
 
           <button
+            type="button"
             onClick={onCreateNewClick}
-            className="flex items-center justify-center space-x-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{t('btnNewInvoice')}</span>
@@ -357,180 +431,329 @@ export function SavedInvoices({
         </div>
       </div>
 
-      {/* Invoices List Table - Responsive Overflow Container */}
+      {/* Invoices List */}
       {filteredInvoices.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-sm p-12 text-center space-y-3">
-          <Receipt className="w-10 h-10 text-gray-300 mx-auto" />
-          <p className="text-sm font-semibold text-gray-700">{t('msgNoInvoices')}</p>
-          <p className="text-xs text-gray-500 max-w-sm mx-auto">
+        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 flex items-center justify-center mx-auto">
+            <Receipt className="w-6 h-6" />
+          </div>
+          <p className="text-sm font-bold text-slate-900">{t('msgNoInvoices')}</p>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
             {searchQuery || statusFilter !== 'All'
-              ? 'No invoices match your search filters.'
+              ? 'No invoices match your current search or status filter.'
               : mode === 'cloud'
-              ? 'Create your first invoice to save it to your cloud workspace.'
-              : 'Create your first invoice to store it locally in browser storage.'}
+                ? 'Create your first invoice to save it to your cloud workspace.'
+                : 'Create your first invoice to store it privately in your browser.'}
           </p>
           <button
+            type="button"
             onClick={onCreateNewClick}
-            className="inline-flex items-center space-x-1.5 px-4 py-2 text-xs font-bold text-white bg-gray-900 rounded-sm hover:bg-gray-800 transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{t('btnNewInvoice')}</span>
           </button>
         </div>
       ) : (
-        <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse min-w-[700px]">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 uppercase text-[10px] tracking-wider font-bold">
-                  <th className="py-3 px-4">Invoice #</th>
-                  <th className="py-3 px-4">Client / Project</th>
-                  <th className="py-3 px-4">Date & Due</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Grand Total</th>
-                  <th className="py-3 px-4 text-right">Balance Due</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {filteredInvoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-gray-50/80 transition-colors group">
-                    <td className="py-3.5 px-4 font-mono font-bold text-gray-900">
-                      #{inv.invoiceNumber}
-                      {inv.templateStyle && (
-                        <span className="block text-[9px] font-sans font-normal text-gray-400 uppercase tracking-widest">
-                          {inv.templateStyle}
+        <>
+          {/* Desktop Dense Ledger Table (md+) */}
+          <div className="hidden md:block bg-white border border-slate-200 rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] tracking-wider font-semibold">
+                    <th className="py-3 px-4">Invoice #</th>
+                    <th className="py-3 px-4">Client / Project</th>
+                    <th className="py-3 px-4">Issued &amp; Due</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Total</th>
+                    <th className="py-3 px-4 text-right">Balance Due</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredInvoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-slate-50/90 transition-colors group">
+                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900 tabular-nums">
+                        <button
+                          type="button"
+                          onClick={() => onOpenInvoice(inv)}
+                          className="min-h-[24px] inline-flex items-center hover:underline text-left cursor-pointer"
+                        >
+                          #{inv.invoiceNumber}
+                        </button>
+                        {inv.templateStyle && (
+                          <span className="block text-[10px] font-sans font-normal text-slate-500 capitalize mt-0.5">
+                            {inv.templateStyle}
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-4 max-w-[240px]">
+                        <p className="font-semibold text-slate-900 truncate">{inv.clientName || 'No Client'}</p>
+                        {inv.projectTitle && (
+                          <p className="text-slate-500 text-[11px] mt-0.5 truncate">{inv.projectTitle}</p>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-4 space-y-0.5 tabular-nums whitespace-nowrap">
+                        <p className="text-slate-900 font-medium">{formatDate(inv.date)}</p>
+                        <p className="text-[11px] text-slate-500">Due {formatDate(inv.dueDate)}</p>
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-semibold border rounded-full ${getStatusBadgeStyle(
+                            inv.status
+                          )}`}
+                        >
+                          {inv.status}
                         </span>
-                      )}
-                    </td>
+                      </td>
 
-                    <td className="py-3.5 px-4">
-                      <p className="font-bold text-gray-900">{inv.clientName || 'No Client'}</p>
-                      {inv.projectTitle && (
-                        <p className="text-gray-500 text-[11px] mt-0.5 truncate">{inv.projectTitle}</p>
-                      )}
-                    </td>
+                      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                        {fmt(inv.grandTotal, inv)}
+                      </td>
 
-                    <td className="py-3.5 px-4 space-y-0.5">
-                      <p className="text-gray-900 font-medium">{formatDate(inv.date)}</p>
-                      <p className="text-[11px] text-gray-500">Due {formatDate(inv.dueDate)}</p>
-                    </td>
+                      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-semibold whitespace-nowrap">
+                        {inv.balanceDue > 0 ? (
+                          <span className="text-rose-700">{fmt(inv.balanceDue, inv)}</span>
+                        ) : (
+                          <span className="text-emerald-700">{fmt(0, inv)}</span>
+                        )}
+                      </td>
 
-                    <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1 opacity-85 group-hover:opacity-100 transition-opacity">
+                          <button
+                            type="button"
+                            onClick={() => onOpenInvoice(inv)}
+                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                            title="Open & Edit Invoice"
+                            aria-label={`Edit ${inv.invoiceNumber}`}
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setSendTargetInvoice(inv)}
+                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-emerald-700 hover:text-emerald-900 rounded-lg hover:bg-emerald-50 transition-colors cursor-pointer"
+                            title="Send via Email, WhatsApp or Link"
+                            aria-label={`Send ${inv.invoiceNumber}`}
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDirectPdfExport(inv)}
+                            disabled={exportingId !== null}
+                            aria-busy={exportingId === inv.id}
+                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors disabled:opacity-50 cursor-pointer"
+                            title="Download PDF"
+                            aria-label={`Download PDF ${inv.invoiceNumber}`}
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => void handleDuplicate(inv)}
+                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                            title="Duplicate Invoice"
+                            aria-label={`Duplicate ${inv.invoiceNumber}`}
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+
+                          {inv.status !== 'Paid' && (
+                            <button
+                              type="button"
+                              onClick={() => onMarkAsPaid(inv.id)}
+                              className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                              title="Mark as Paid"
+                              aria-label={`Mark ${inv.invoiceNumber} as paid`}
+                            >
+                              <CheckCircle className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setDeleteConfirmId(inv.id)}
+                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                            title="Delete Invoice"
+                            aria-label={`Delete ${inv.invoiceNumber}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Mobile Structured Ledger Cards (< md, zero horizontal overflow) */}
+          <div className="md:hidden space-y-3">
+            {filteredInvoices.map((inv) => (
+              <div
+                key={inv.id}
+                className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => onOpenInvoice(inv)}
+                        className="min-h-[24px] inline-flex items-center font-mono font-bold text-sm text-slate-900 hover:underline tabular-nums cursor-pointer"
+                      >
+                        #{inv.invoiceNumber}
+                      </button>
                       <span
-                        className={`inline-block px-2.5 py-0.5 text-[10px] font-bold border rounded-sm uppercase tracking-wider ${getStatusBadgeStyle(
+                        className={`px-2 py-0.5 text-[10px] font-semibold border rounded-full ${getStatusBadgeStyle(
                           inv.status
                         )}`}
                       >
                         {inv.status}
                       </span>
-                    </td>
+                    </div>
+                    <p className="text-xs font-semibold text-slate-800 mt-1 truncate">
+                      {inv.clientName || 'No Client'}
+                    </p>
+                    {inv.projectTitle && (
+                      <p className="text-[11px] text-slate-500 truncate">{inv.projectTitle}</p>
+                    )}
+                  </div>
 
-                    <td className="py-3.5 px-4 text-right font-mono font-bold text-gray-900">
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-mono font-bold text-slate-900 tabular-nums">
                       {fmt(inv.grandTotal, inv)}
-                    </td>
+                    </p>
+                    <p
+                      className={`text-[11px] font-mono tabular-nums mt-0.5 ${
+                        inv.balanceDue > 0 ? 'text-rose-700 font-semibold' : 'text-emerald-700'
+                      }`}
+                    >
+                      {inv.balanceDue > 0 ? `Due ${fmt(inv.balanceDue, inv)}` : 'Settled'}
+                    </p>
+                  </div>
+                </div>
 
-                    <td className="py-3.5 px-4 text-right font-mono font-bold">
-                      {inv.balanceDue > 0 ? (
-                        <span className="text-rose-700">
-                          {fmt(inv.balanceDue, inv)}
-                        </span>
-                      ) : (
-                        <span className="text-emerald-700">
-                          {fmt(0, inv)}
-                        </span>
-                      )}
-                    </td>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+                  <span>Issued {formatDate(inv.date)}</span>
+                  <span>Due {formatDate(inv.dueDate)}</span>
+                </div>
 
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end space-x-1">
-                        <button
-                          onClick={() => onOpenInvoice(inv)}
-                          className="p-1.5 text-gray-600 hover:text-gray-900 rounded-sm hover:bg-gray-100 transition-colors"
-                          title="Open & Edit Invoice"
-                        >
-                          <Edit className="w-3.5 h-3.5" />
-                        </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onOpenInvoice(inv)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDirectPdfExport(inv)}
+                      disabled={exportingId !== null}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg disabled:opacity-50 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSendTargetInvoice(inv)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Send</span>
+                    </button>
+                  </div>
 
-                        <button
-                          onClick={() => setSendTargetInvoice(inv)}
-                          className="p-1.5 text-emerald-700 hover:text-emerald-900 rounded-sm hover:bg-emerald-50 transition-colors cursor-pointer"
-                          title="Send via Email, WhatsApp or Link"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                        </button>
-
-                        <button
-                          onClick={() => handleDirectPdfExport(inv)}
-                          disabled={exportingId !== null}
-                          aria-busy={exportingId === inv.id}
-                          className="p-1.5 text-gray-600 hover:text-gray-900 rounded-sm hover:bg-gray-100 transition-colors disabled:opacity-50"
-                          title="Download PDF"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                        </button>
-
-                        <button
-                          onClick={() => void handleDuplicate(inv)}
-                          className="p-1.5 text-gray-600 hover:text-gray-900 rounded-sm hover:bg-gray-100 transition-colors"
-                          title="Duplicate Invoice"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-
-                        {inv.status !== 'Paid' && (
-                          <button
-                            onClick={() => onMarkAsPaid(inv.id)}
-                            className="p-1.5 text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-sm transition-colors"
-                            title="Mark as Paid"
-                          >
-                            <CheckCircle className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-
-                        <button
-                          onClick={() => setDeleteConfirmId(inv.id)}
-                          className="p-1.5 text-gray-500 hover:text-rose-600 rounded-sm hover:bg-rose-50 transition-colors"
-                          title="Delete Invoice"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                  <div className="flex items-center gap-1">
+                    {inv.status !== 'Paid' && (
+                      <button
+                        type="button"
+                        onClick={() => onMarkAsPaid(inv.id)}
+                        className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg cursor-pointer"
+                        title="Mark as Paid"
+                        aria-label={`Mark ${inv.invoiceNumber} as paid`}
+                      >
+                        <CheckCircle className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void handleDuplicate(inv)}
+                      className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                      title="Duplicate Invoice"
+                      aria-label={`Duplicate ${inv.invoiceNumber}`}
+                    >
+                      <Copy className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmId(inv.id)}
+                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                      title="Delete Invoice"
+                      aria-label={`Delete ${inv.invoiceNumber}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+        </>
       )}
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 bg-gray-900/60 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-sm border border-gray-200 p-6 max-w-sm w-full space-y-4 shadow-lg">
-            <div className="flex items-center space-x-2 text-rose-600">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-invoice-title"
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDeleteConfirmId(null);
+          }}
+        >
+          <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-sm w-full space-y-4 shadow-xl">
+            <div className="flex items-center gap-2.5 text-rose-600">
               <AlertCircle className="w-5 h-5 shrink-0" />
-              <h3 className="text-sm font-bold uppercase tracking-tight">Delete Invoice?</h3>
+              <h3 id="delete-invoice-title" className="text-sm font-bold text-slate-900">
+                Delete Invoice?
+              </h3>
             </div>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-slate-600 leading-relaxed">
               {mode === 'cloud'
-                ? 'Are you sure you want to remove this invoice from your cloud workspace? This cannot be undone.'
-                : 'Are you sure you want to remove this invoice from local browser storage? This cannot be undone.'}
+                ? 'Are you sure you want to remove this invoice from your cloud workspace? This action cannot be undone.'
+                : 'Are you sure you want to remove this invoice from local browser storage? This action cannot be undone.'}
             </p>
-            <div className="flex justify-end space-x-2 pt-2">
+            <div className="flex justify-end gap-2 pt-2">
               <button
+                type="button"
                 onClick={() => setDeleteConfirmId(null)}
-                className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-sm"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
               >
                 {t('btnCancel')}
               </button>
               <button
+                type="button"
                 onClick={async () => {
                   await onDeleteInvoice(deleteConfirmId);
                   setDeleteConfirmId(null);
                 }}
-                className="px-3 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-sm"
+                className="px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
               >
                 {t('btnConfirm')}
               </button>

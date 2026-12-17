@@ -24,15 +24,24 @@ export const dynamic = 'force-dynamic';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+function resolveClampedTodayIso(todayParam: string | undefined, now: Date = new Date()): string {
+  const serverIso = now.toISOString().slice(0, 10);
+  if (!todayParam || !ISO_DATE_RE.test(todayParam)) return serverIso;
+  const parsedMs = Date.parse(`${todayParam}T00:00:00.000Z`);
+  if (!Number.isFinite(parsedMs) || new Date(parsedMs).toISOString().slice(0, 10) !== todayParam) {
+    return serverIso;
+  }
+  const serverMs = Date.parse(`${serverIso}T00:00:00.000Z`);
+  const diffDays = Math.abs(parsedMs - serverMs) / 86_400_000;
+  return diffDays <= 2 ? todayParam : serverIso;
+}
+
 export async function GET(req: Request) {
   try {
     const ctx = await requireOrgContext(req);
     const { searchParams } = new URL(req.url);
     const todayParam = searchParams.get('today')?.trim();
-    const todayIso =
-      todayParam && ISO_DATE_RE.test(todayParam)
-        ? todayParam
-        : new Date().toISOString().slice(0, 10);
+    const todayIso = resolveClampedTodayIso(todayParam);
 
     await ctx.scoped.markOverdueInvoices(todayIso);
     const records = await ctx.scoped.listInvoicesWithItems();

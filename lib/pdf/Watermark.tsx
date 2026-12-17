@@ -27,8 +27,8 @@ export function Watermark() {
           style={{
             fontSize: 64,
             fontWeight: 700,
-            color: '#111827',
-            opacity: 0.06,
+            color: '#0F172A',
+            opacity: 0.055,
             transform: 'rotate(-30deg)',
           }}
         >
@@ -36,7 +36,7 @@ export function Watermark() {
         </Text>
       </View>
       <View fixed style={{ position: 'absolute', bottom: 14, left: 0, right: 0, alignItems: 'center' }}>
-        <Link src="https://www.freeinvoice.live" style={{ fontSize: 8, color: '#6b7280', textDecoration: 'none' }}>
+        <Link src="https://www.freeinvoice.live" style={{ fontSize: 8, color: '#64748B', textDecoration: 'none' }}>
           {WATERMARK_FOOTER}
         </Link>
       </View>

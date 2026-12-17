@@ -8,7 +8,8 @@ import {
   jsonNoStore,
   parseJsonBody,
 } from '../../../../lib/server/http';
-import { requireOrgContext } from '../../../../lib/server/session';
+import { enforceRateLimit } from '../../../../lib/server/rateLimit';
+import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,13 @@ export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
+    assertOrgRole(ctx, ['owner', 'admin']);
+    await enforceRateLimit({
+      key: `billing:${ctx.user.id}`,
+      limit: 20,
+      windowSeconds: 300,
+      req,
+    });
     const { sessionId } = await parseJsonBody(req, SyncSchema, 8_000);
 
     const updated = await syncOrgFromCheckoutSession(ctx.organization.id, sessionId);

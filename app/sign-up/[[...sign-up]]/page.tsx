@@ -4,8 +4,10 @@ import React, { Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { SignUp } from '@clerk/nextjs';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Check, Globe, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { isClerkEnabled } from '../../../lib/auth-client';
+import { useTranslation } from '../../../lib/i18n/LanguageContext';
+import type { AppLanguage } from '../../../lib/i18n/translations';
 
 function sanitizeNextPath(raw: string | null): string {
   if (!raw) return '/';
@@ -17,52 +19,158 @@ function sanitizeNextPath(raw: string | null): string {
 
 function SignUpContent() {
   const searchParams = useSearchParams();
+  const { appLanguage, setAppLanguage, t } = useTranslation();
   const safeNext = useMemo(() => sanitizeNextPath(searchParams.get('next')), [searchParams]);
   const clerkActive = isClerkEnabled();
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-gray-900 flex flex-col">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-slate-900 flex flex-col">
+      <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-bold text-gray-700 hover:text-gray-900"
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Invoice Generator</span>
           </Link>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/pricing"
+              className="hidden sm:inline-flex items-center px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
+            >
+              Pricing
+            </Link>
+            <div className="flex items-center gap-1 border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 min-h-[34px]">
+              <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <select
+                value={appLanguage}
+                onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
+                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
+                aria-label="Interface Language"
+              >
+                <option value="en">EN</option>
+                <option value="es">ES</option>
+                <option value="fr">FR</option>
+                <option value="de">DE</option>
+              </select>
+            </div>
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        {clerkActive ? (
-          <SignUp
-            routing="path"
-            path="/sign-up"
-            signInUrl="/login"
-            fallbackRedirectUrl={safeNext}
-            appearance={{
-              elements: {
-                card: 'shadow-xs border border-gray-200 rounded-sm',
-                formButtonPrimary:
-                  'bg-gray-900 hover:bg-gray-800 text-white rounded-sm text-xs font-bold uppercase tracking-wider',
-              },
-            }}
-          />
-        ) : (
-          <div className="max-w-sm w-full bg-white border border-gray-200 rounded-sm p-6 text-center space-y-3">
-            <h1 className="text-base font-extrabold text-gray-900">Create your Free Account</h1>
-            <p className="text-xs text-gray-600">
-              Sign up seamlessly with our passwordless email link on the sign-in page.
-            </p>
-            <Link
-              href={`/login?next=${encodeURIComponent(safeNext)}`}
-              className="inline-block px-4 py-2 bg-gray-900 text-white text-xs font-bold uppercase tracking-wider rounded-sm"
-            >
-              Continue to Sign In
-            </Link>
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
+        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          {/* Left: Editorial Trust Panel */}
+          <div className="lg:col-span-5 bg-[#0F172A] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
+            <div className="space-y-5">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 bg-white/10 border border-white/15 text-white flex items-center justify-center rounded-lg shrink-0">
+                  <div className="flex flex-col gap-1 w-4">
+                    <span className="h-[2px] w-4 bg-white rounded-full" />
+                    <span className="h-[2px] w-2.5 bg-emerald-400 rounded-full" />
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm font-bold tracking-tight text-white">{t('appName')}</p>
+                  <p className="text-[11px] text-emerald-300 font-medium">Free Cloud Account</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white leading-tight">
+                  Create your free workspace
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  No credit card required. Unlock clean, watermark-free PDFs and instant cloud sync across devices.
+                </p>
+              </div>
+
+              <ul className="space-y-3 text-xs sm:text-[13px] text-slate-200 pt-1">
+                {[
+                  '10 watermark-free PDFs every month ($0 forever)',
+                  'Sync up to 25 invoices, 5 clients & 10 reusable items',
+                  'Import existing browser drafts in 1 click',
+                  'Upgrade to Pro or Business anytime with 14-day guarantee',
+                ].map((benefit) => (
+                  <li key={benefit} className="flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0 mt-0.5">
+                      <Check className="w-3 h-3 text-emerald-300" />
+                    </span>
+                    <span className="leading-relaxed">{benefit}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="pt-5 border-t border-slate-800 space-y-3">
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Prefer not to create an account?</span>
+              </div>
+              <Link
+                href="/"
+                className="w-full py-2.5 px-4 border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Continue in Private Guest Mode</span>
+              </Link>
+              <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
+                <Lock className="w-3 h-3 text-emerald-400" />
+                <span>Zero tracking cookies · TLS encrypted</span>
+              </p>
+            </div>
           </div>
-        )}
+
+          {/* Right: Clerk SignUp or Magic-Link Redirect */}
+          <div className="lg:col-span-7 flex flex-col items-center justify-center">
+            {clerkActive ? (
+              <div className="w-full flex justify-center">
+                <SignUp
+                  routing="path"
+                  path="/sign-up"
+                  signInUrl="/login"
+                  fallbackRedirectUrl={safeNext}
+                  appearance={{
+                    variables: {
+                      colorPrimary: '#047857',
+                      borderRadius: '0.75rem',
+                    },
+                    elements: {
+                      rootBox: 'w-full flex justify-center',
+                      card: 'shadow-sm border border-slate-200 rounded-2xl w-full bg-white',
+                      headerTitle: 'text-slate-900 font-bold tracking-tight',
+                      headerSubtitle: 'text-slate-600',
+                      formButtonPrimary:
+                        'bg-[#047857] hover:bg-[#065F46] text-white rounded-lg text-xs font-semibold shadow-xs',
+                      socialButtonsBlockButton:
+                        'border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-800 font-medium',
+                      formFieldInput:
+                        'rounded-lg border-slate-300 focus:border-emerald-700 text-sm',
+                      footerActionLink: 'text-emerald-700 hover:text-emerald-800 font-semibold',
+                    },
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+                <h2 className="text-lg font-bold text-slate-900 tracking-tight">
+                  Create your Free Account
+                </h2>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Sign up seamlessly with our passwordless email link on the sign-in page.
+                </p>
+                <Link
+                  href={`/login?next=${encodeURIComponent(safeNext)}`}
+                  className="inline-flex items-center justify-center px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg transition-colors"
+                >
+                  Continue to Sign In
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
       </main>
     </div>
   );
@@ -72,7 +180,7 @@ export default function SignUpPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center text-xs text-gray-500">
+        <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center text-xs text-slate-500">
           Loading sign-up...
         </div>
       }

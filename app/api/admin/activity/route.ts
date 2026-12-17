@@ -4,13 +4,20 @@ import { ensureDbReady } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import { handleApiError, jsonNoStore } from '../../../../lib/server/http';
 import { fromMinorUnits } from '../../../../lib/server/money';
+import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   try {
-    await requireAdminContext(req);
+    const admin = await requireAdminContext(req);
+    await enforceRateLimit({
+      key: `admin:${admin.user.id}`,
+      limit: 60,
+      windowSeconds: 60,
+      req,
+    });
     const db = await ensureDbReady();
 
     const [billingEvents, deliveries, recentUsers, recentInvoices] = await Promise.all([

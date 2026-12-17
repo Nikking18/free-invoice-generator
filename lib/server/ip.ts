@@ -5,10 +5,11 @@ import { createHmac } from 'node:crypto';
  * On Vercel, `x-vercel-forwarded-for` is overwritten by Vercel's edge and cannot be spoofed by the client.
  */
 export function clientIp(headers: Headers): string {
+  const forwarded = process.env.VERCEL === '1' ? null : headers.get('x-forwarded-for');
   const raw =
     headers.get('x-vercel-forwarded-for') ??
     headers.get('x-real-ip') ??
-    headers.get('x-forwarded-for') ??
+    forwarded ??
     '';
   const first = raw.split(',')[0]?.trim() ?? '';
   return normalizeIp(first || '0.0.0.0');

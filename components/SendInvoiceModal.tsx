@@ -70,6 +70,8 @@ interface SendInvoiceModalProps {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const INPUT_CLS =
+  'w-full px-3 py-2 text-xs border border-slate-200 bg-white rounded-lg text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10';
 
 export function SendInvoiceModal({
   open,
@@ -324,7 +326,7 @@ export function SendInvoiceModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[1px] p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="send-invoice-title"
@@ -332,14 +334,14 @@ export function SendInvoiceModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white border border-gray-200 rounded-sm shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
           <div>
-            <h2 id="send-invoice-title" className="text-base font-extrabold text-gray-900">
-              Send Invoice {resolvedInvoice.invoiceNumber}
+            <h2 id="send-invoice-title" className="text-base font-bold text-slate-900">
+              Send Invoice <span className="font-mono">#{resolvedInvoice.invoiceNumber}</span>
             </h2>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-slate-500 mt-0.5">
               Email with PDF attachment, WhatsApp share, and hosted client link
             </p>
           </div>
@@ -347,7 +349,7 @@ export function SendInvoiceModal({
             type="button"
             onClick={onClose}
             aria-label="Close send modal"
-            className="p-1 text-gray-400 hover:text-gray-900 cursor-pointer"
+            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -356,15 +358,15 @@ export function SendInvoiceModal({
         {/* Non-Pro Gate */}
         {!canSend ? (
           <div className="p-6 space-y-5">
-            <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-sm">
+            <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
                 <Sparkles className="w-3 h-3" />
                 <span>Pro &amp; Business Feature</span>
               </div>
-              <h3 className="text-base font-extrabold text-gray-900">
+              <h3 className="text-base font-bold text-slate-900">
                 Send invoices directly via Email &amp; WhatsApp
               </h3>
-              <ul className="space-y-2 text-xs text-gray-700">
+              <ul className="space-y-2 text-xs text-slate-700">
                 {[
                   'Email clients straight from FreeInvoice with your PDF attached & verified Reply-To',
                   '1-click WhatsApp invoice messages + mobile native PDF share ($0 extra fees)',
@@ -372,7 +374,7 @@ export function SendInvoiceModal({
                   'Unlimited PDFs, custom logo on exports, and all 5 templates',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                    <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -383,14 +385,14 @@ export function SendInvoiceModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-gray-900 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
               >
                 Maybe later
               </button>
               <Link
                 href={mode === 'guest' ? '/login?next=/pricing' : '/pricing'}
                 onClick={onClose}
-                className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-1.5"
+                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5"
               >
                 <span>Upgrade to Pro ($10/mo)</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -400,7 +402,7 @@ export function SendInvoiceModal({
         ) : (
           <>
             {/* Tabs */}
-            <div className="px-6 pt-3 border-b border-gray-200 flex items-center gap-1 text-xs font-bold">
+            <div className="px-6 pt-3 border-b border-slate-200 flex items-center gap-1 text-xs font-semibold">
               {[
                 { id: 'email' as const, label: 'Email + PDF', icon: Mail },
                 { id: 'whatsapp' as const, label: 'WhatsApp', icon: MessageCircle },
@@ -413,10 +415,10 @@ export function SendInvoiceModal({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`px-3 py-2.5 border-b-2 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`px-3.5 py-2.5 border-b-2 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                       active
-                        ? 'border-gray-900 text-gray-900'
-                        : 'border-transparent text-gray-500 hover:text-gray-900'
+                        ? 'border-slate-900 text-slate-900'
+                        : 'border-transparent text-slate-500 hover:text-slate-900'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -428,7 +430,7 @@ export function SendInvoiceModal({
 
             <div className="p-6 space-y-4">
               {loadingMeta && !meta && (
-                <div className="flex items-center justify-center py-6 text-xs text-gray-500 gap-2">
+                <div className="flex items-center justify-center py-6 text-xs text-slate-500 gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Preparing hosted invoice link...</span>
                 </div>
@@ -437,7 +439,7 @@ export function SendInvoiceModal({
               {feedback && (
                 <div
                   role="status"
-                  className={`p-3 rounded-sm border text-xs flex items-start gap-2 ${
+                  className={`p-3 rounded-xl border text-xs flex items-start gap-2 ${
                     feedback.kind === 'ok'
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
                       : 'bg-rose-50 border-rose-200 text-rose-800'
@@ -455,20 +457,19 @@ export function SendInvoiceModal({
               {/* TAB 1: EMAIL */}
               {activeTab === 'email' && meta && (
                 <form onSubmit={(e) => void handleSendEmail(e)} className="space-y-4">
-                  {/* Reply-To Verification Bar */}
-                  <div className="p-3 rounded-sm bg-gray-50 border border-gray-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <ShieldCheck
                         className={`w-4 h-4 shrink-0 ${
                           meta.replyToVerified ? 'text-emerald-700' : 'text-amber-600'
                         }`}
                       />
-                      <span className="truncate">
-                        Replies go to: <strong className="text-gray-900">{meta.replyToEmail}</strong>
+                      <span className="truncate text-slate-600">
+                        Replies go to: <strong className="text-slate-900">{meta.replyToEmail}</strong>
                       </span>
                     </div>
                     {meta.replyToVerified ? (
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 shrink-0">
+                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full shrink-0">
                         Verified
                       </span>
                     ) : (
@@ -476,7 +477,7 @@ export function SendInvoiceModal({
                         type="button"
                         disabled={verifyingReplyTo}
                         onClick={() => void handleVerifyReplyTo()}
-                        className="shrink-0 px-2.5 py-1 bg-amber-900 hover:bg-amber-800 text-white text-[11px] font-bold rounded-sm cursor-pointer disabled:opacity-60"
+                        className="shrink-0 px-3 py-1 bg-amber-900 hover:bg-amber-800 text-white text-[11px] font-semibold rounded-lg cursor-pointer disabled:opacity-60"
                       >
                         {verifyingReplyTo ? 'Sending...' : 'Verify Reply-To Email'}
                       </button>
@@ -484,19 +485,19 @@ export function SendInvoiceModal({
                   </div>
 
                   {verifySentMsg && (
-                    <p className="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-sm px-3 py-2">
+                    <p className="text-xs text-emerald-950 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
                       {verifySentMsg}
                     </p>
                   )}
 
                   {meta.emailSendingPaused && (
-                    <p className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-sm px-3 py-2">
+                    <p className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5">
                       Email sending is paused for this workspace due to recent bounces or complaints.
                     </p>
                   )}
 
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-semibold text-slate-600">
                       Client Email Address <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -505,12 +506,12 @@ export function SendInvoiceModal({
                       value={recipientEmail}
                       onChange={(e) => setRecipientEmail(e.target.value)}
                       placeholder="client@company.com"
-                      className="w-full px-3 py-2 text-xs border border-gray-300 rounded-sm focus:outline-none focus:border-gray-900"
+                      className={INPUT_CLS}
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-semibold text-slate-600">
                       Personal Note (Plain Text, Optional)
                     </label>
                     <textarea
@@ -519,18 +520,18 @@ export function SendInvoiceModal({
                       value={personalNote}
                       onChange={(e) => setPersonalNote(e.target.value)}
                       placeholder="Hi! Please find your invoice attached. Let me know if you have any questions."
-                      className="w-full px-3 py-2 text-xs border border-gray-300 rounded-sm focus:outline-none focus:border-gray-900"
+                      className={INPUT_CLS}
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 pt-1">
-                    <span className="text-[11px] text-gray-500">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <span className="text-[11px] text-slate-500 tabular-nums">
                       PDF attached + hosted link · {meta.dailyEmailRemaining}/{meta.dailyEmailLimit} left today
                     </span>
                     <button
                       type="submit"
                       disabled={sendingEmail || !meta.replyToVerified || meta.emailSendingPaused}
-                      className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                       {sendingEmail ? (
                         <>
@@ -551,8 +552,8 @@ export function SendInvoiceModal({
               {/* TAB 2: WHATSAPP */}
               {activeTab === 'whatsapp' && meta && (
                 <div className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-semibold text-slate-600">
                       Client WhatsApp Number (with country code, optional)
                     </label>
                     <input
@@ -560,15 +561,15 @@ export function SendInvoiceModal({
                       value={whatsappPhone}
                       onChange={(e) => setWhatsappPhone(e.target.value)}
                       placeholder="+1 416 555 0199"
-                      className="w-full px-3 py-2 text-xs border border-gray-300 rounded-sm focus:outline-none focus:border-gray-900"
+                      className={INPUT_CLS}
                     />
-                    <p className="text-[11px] text-gray-500">
+                    <p className="text-[11px] text-slate-500">
                       Leave blank to pick any contact directly inside WhatsApp. Sent from your own WhatsApp number at $0 cost.
                     </p>
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-semibold text-slate-600">
                       Optional Note
                     </label>
                     <input
@@ -577,15 +578,13 @@ export function SendInvoiceModal({
                       value={whatsappNote}
                       onChange={(e) => setWhatsappNote(e.target.value)}
                       placeholder="Thanks for working with us!"
-                      className="w-full px-3 py-2 text-xs border border-gray-300 rounded-sm focus:outline-none focus:border-gray-900"
+                      className={INPUT_CLS}
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                      Message Preview
-                    </p>
-                    <pre className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-sm text-xs text-gray-800 whitespace-pre-wrap font-sans leading-relaxed">
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-semibold text-slate-500">Message Preview</p>
+                    <pre className="p-3.5 bg-emerald-50/60 border border-emerald-200 rounded-xl text-xs text-slate-800 whitespace-pre-wrap font-sans leading-relaxed">
                       {whatsappPreview}
                     </pre>
                   </div>
@@ -596,7 +595,7 @@ export function SendInvoiceModal({
                         type="button"
                         disabled={sharingMobilePdf}
                         onClick={() => void handleMobileSharePdf()}
-                        className="px-3.5 py-2 border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 text-xs font-bold rounded-sm inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        className="px-3.5 py-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
                         {sharingMobilePdf ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -609,7 +608,7 @@ export function SendInvoiceModal({
                     <button
                       type="button"
                       onClick={() => void handleOpenWhatsApp()}
-                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>Open in WhatsApp</span>
@@ -622,7 +621,7 @@ export function SendInvoiceModal({
               {activeTab === 'link' && meta && (
                 <div className="space-y-5">
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                    <label className="block text-[11px] font-semibold text-slate-600">
                       Hosted Client Invoice Link (No Login Required)
                     </label>
                     <div className="flex gap-2">
@@ -630,12 +629,12 @@ export function SendInvoiceModal({
                         type="text"
                         readOnly
                         value={hostedUrl}
-                        className="flex-1 px-3 py-2 text-xs font-mono bg-gray-50 border border-gray-300 rounded-sm text-gray-800"
+                        className="flex-1 px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
                       />
                       <button
                         type="button"
                         onClick={() => void handleCopyHostedLink()}
-                        className="px-3 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold rounded-sm inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                        className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                       >
                         {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                         <span>{copiedLink ? 'Copied' : 'Copy'}</span>
@@ -644,20 +643,20 @@ export function SendInvoiceModal({
                         href={hostedUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3 py-2 border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 text-xs font-semibold rounded-sm inline-flex items-center gap-1 shrink-0"
+                        className="px-3 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-lg inline-flex items-center gap-1 shrink-0"
                         title="Open hosted invoice page"
+                        aria-label="Open hosted invoice page"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     </div>
-                    <p className="text-[11px] text-gray-500">
-                      Private unindexed URL (`noindex`). Opening this link automatically marks a Sent invoice as <strong>Viewed</strong>.
+                    <p className="text-[11px] text-slate-500">
+                      Private unindexed URL (noindex). Opening this link automatically marks a Sent invoice as <strong>Viewed</strong>.
                     </p>
                   </div>
 
-                  {/* Client View Status */}
                   {meta.lastViewedAt && (
-                    <div className="p-3 bg-sky-50 border border-sky-200 rounded-sm text-xs text-sky-950 flex items-center gap-2">
+                    <div className="p-3.5 bg-sky-50 border border-sky-200 rounded-xl text-xs text-sky-950 flex items-center gap-2">
                       <Eye className="w-4 h-4 text-sky-700 shrink-0" />
                       <span>
                         Last viewed by client on{' '}
@@ -666,44 +665,43 @@ export function SendInvoiceModal({
                     </div>
                   )}
 
-                  {/* Delivery History */}
                   <div className="space-y-2">
-                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                       Delivery Timeline
                     </h3>
                     {meta.deliveries.length === 0 ? (
-                      <p className="text-xs text-gray-500 py-3">
+                      <p className="text-xs text-slate-500 py-3">
                         Not sent yet. Send by email, WhatsApp, or share the hosted link above.
                       </p>
                     ) : (
-                      <div className="divide-y divide-gray-100 border border-gray-200 rounded-sm">
+                      <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
                         {meta.deliveries.map((d) => (
                           <div
                             key={d.id}
                             className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                              <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               <div className="min-w-0">
-                                <p className="font-semibold text-gray-900 truncate">
+                                <p className="font-semibold text-slate-900 truncate">
                                   {d.channel === 'email'
                                     ? `Email to ${d.recipient}`
                                     : d.channel === 'whatsapp'
                                       ? `WhatsApp (${d.recipient})`
                                       : 'Hosted link shared'}
                                 </p>
-                                <p className="text-[11px] text-gray-500">
+                                <p className="text-[11px] text-slate-500">
                                   {new Date(d.createdAt).toLocaleString()}
                                 </p>
                               </div>
                             </div>
                             <span
-                              className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-sm border shrink-0 ${
+                              className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full border shrink-0 ${
                                 d.status === 'delivered' || d.status === 'opened'
                                   ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                   : d.status === 'bounced' || d.status === 'complained' || d.status === 'failed'
                                     ? 'bg-rose-50 text-rose-800 border-rose-200'
-                                    : 'bg-gray-100 text-gray-700 border-gray-200'
+                                    : 'bg-slate-100 text-slate-700 border-slate-200'
                               }`}
                             >
                               {d.status}

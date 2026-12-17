@@ -10,7 +10,9 @@ import {
   assertSameOrigin,
   handleApiError,
   jsonNoStore,
+  resolveAppOrigin,
 } from '../../../../../lib/server/http';
+import { enforceRateLimit } from '../../../../../lib/server/rateLimit';
 import { assertOrgRole, requireOrgContext } from '../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
@@ -18,20 +20,28 @@ export const dynamic = 'force-dynamic';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function resolveAppOrigin(req: Request): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL;
-  if (configured) return configured.replace(/\/+$/, '');
-  return new URL(req.url).origin;
-}
-
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertOrgRole(ctx, ['owner', 'admin']);
+    await enforceRateLimit({
+      key: `verify-email:${ctx.organization.id}`,
+      limit: 5,
+      windowSeconds: 900,
+      req,
+    });
 
     const profile = await ctx.scoped.getDefaultProfile();
-    const targetEmail = (profile?.email || '').trim().toLowerCase();
+    if (!profile) {
+      throw new ApiError(
+        400,
+        'validation_error',
+        'Save your business profile before verifying email.'
+      );
+    }
+
+    const targetEmail = (profile.email || '').trim().toLowerCase();
     if (!targetEmail || !EMAIL_RE.test(targetEmail)) {
       throw new ApiError(
         400,
@@ -54,7 +64,7 @@ export async function POST(req: Request) {
           emailVerifyExpiresAt: null,
           updatedAt: now,
         })
-        .where(eq(schema.businessProfiles.id, profile!.id));
+        .where(eq(schema.businessProfiles.id, profile.id));
 
       return jsonNoStore({ verified: true, email: targetEmail, autoVerified: true });
     }
@@ -71,12 +81,12 @@ export async function POST(req: Request) {
         emailVerifyExpiresAt: expiresAt,
         updatedAt: now,
       })
-      .where(eq(schema.businessProfiles.id, profile!.id));
+      .where(eq(schema.businessProfiles.id, profile.id));
 
     const verifyUrl = `${resolveAppOrigin(req)}/api/v1/profile/verify-email?token=${encodeURIComponent(rawToken)}`;
     await sendReplyToVerificationEmail({
       email: targetEmail,
-      businessName: profile?.name || ctx.organization.name,
+      businessName: profile.name || ctx.organization.name,
       verifyUrl,
     });
 

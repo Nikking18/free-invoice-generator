@@ -10,6 +10,7 @@ import {
   handleApiError,
   jsonNoStore,
 } from '../../../../../../../lib/server/http';
+import { enforceRateLimit, ipRateLimitIdentifier } from '../../../../../../../lib/server/rateLimit';
 import { getAuthenticatedIdentity } from '../../../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
@@ -21,6 +22,12 @@ export async function POST(
 ) {
   try {
     assertSameOrigin(req);
+    await enforceRateLimit({
+      key: `invite-token:${ipRateLimitIdentifier(req)}`,
+      limit: 20,
+      windowSeconds: 300,
+      req,
+    });
     const { id } = await context.params;
     const db = await ensureDbReady();
 

@@ -29,16 +29,16 @@ export const InvoicePreview = memo(function InvoicePreview({
 
   return (
     <div
-      className={`relative ${watermark ? 'preview-watermarked guest-preview' : ''} ${
-        !logoOnExport ? 'preview-no-logo-export' : ''
-      }`}
+      className={`relative bg-white rounded-sm border border-slate-200/80 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.16)] ${
+        watermark ? 'preview-watermarked guest-preview' : ''
+      } ${!logoOnExport ? 'preview-no-logo-export' : ''}`}
     >
       {showFreeLogoPill && (
         <Link
           href="/pricing"
-          className="no-print absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-sm bg-amber-50/95 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold shadow-xs transition-colors"
+          className="no-print absolute top-3 right-3 z-10 px-2.5 py-1 rounded-lg bg-amber-50/95 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-semibold shadow-xs transition-colors"
         >
-          Logo preview · Upgrade to Pro for PDF export →
+          Logo preview · Upgrade to Pro for PDF export
         </Link>
       )}
 
@@ -55,11 +55,11 @@ export const InvoicePreview = memo(function InvoicePreview({
           className="guest-watermark pointer-events-none absolute inset-0 overflow-hidden select-none"
         >
           <div className="absolute inset-0 flex items-center justify-center">
-            <span className="-rotate-30 text-5xl sm:text-6xl font-bold tracking-widest text-gray-900/[0.06] whitespace-nowrap">
+            <span className="-rotate-30 text-5xl sm:text-6xl font-bold tracking-widest text-slate-900/[0.055] whitespace-nowrap">
               freeinvoice.live
             </span>
           </div>
-          <div className="absolute bottom-3 left-0 right-0 text-center text-[10px] text-gray-500">
+          <div className="absolute bottom-3 left-0 right-0 text-center text-[10px] text-slate-500">
             Created with freeinvoice.live · Sign up free to remove this
           </div>
         </div>

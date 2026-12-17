@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -72,6 +72,15 @@ export function MigrationWizard({
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [showRenamedList, setShowRenamedList] = useState<boolean>(false);
   const [isFinishing, setIsFinishing] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isOpen || step === 'importing' || step === 'success') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onDismiss();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, step, onDismiss]);
 
   if (!isOpen || !localData || !localData.hasRealData) return null;
 
@@ -188,15 +197,15 @@ export function MigrationWizard({
       role="dialog"
       aria-modal="true"
       aria-labelledby="migration-wizard-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/70 backdrop-blur-xs p-4 overflow-y-auto font-sans"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4 overflow-y-auto font-sans"
     >
-      <div className="bg-white border border-gray-200 rounded-sm max-w-lg w-full p-6 shadow-2xl relative space-y-5 my-auto">
+      <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full p-6 shadow-2xl relative space-y-5 my-auto">
         {step !== 'importing' && step !== 'success' && (
           <button
             type="button"
             onClick={onDismiss}
             aria-label="Close"
-            className="absolute top-4 right-4 text-gray-400 hover:text-gray-900 p-1 rounded-sm hover:bg-gray-100 transition-colors cursor-pointer"
+            className="absolute top-4 right-4 text-slate-500 hover:text-slate-900 min-w-[28px] min-h-[28px] inline-flex items-center justify-center rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -205,25 +214,25 @@ export function MigrationWizard({
         {/* STEP 1: CONFIRM & 3 CHOICES */}
         {step === 'confirm' && (
           <>
-            <div className="flex items-start gap-3 border-b border-gray-100 pb-3.5 pr-6">
-              <div className="p-2.5 bg-gray-900 text-white rounded-sm shrink-0">
+            <div className="flex items-start gap-3 border-b border-slate-100 pb-4 pr-6">
+              <div className="w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center shrink-0">
                 <UploadCloud className="w-5 h-5" />
               </div>
               <div>
                 <h2
                   id="migration-wizard-title"
-                  className="text-base font-bold uppercase tracking-tight text-gray-900"
+                  className="text-base font-bold text-slate-900 tracking-tight"
                 >
                   {t('migrationTitle')}
                 </h2>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   We found existing invoicing data saved in this browser.
                 </p>
               </div>
             </div>
 
             {eligibleForTrial && (
-              <div className="p-3.5 rounded-sm bg-emerald-50 border border-emerald-200 space-y-1.5">
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
                   <Sparkles className="w-4 h-4 text-emerald-700 shrink-0" />
                   <span>{t('migrationTrialHeading')}</span>
@@ -235,42 +244,42 @@ export function MigrationWizard({
             )}
 
             {/* Found Items Summary */}
-            <div className="bg-gray-50 border border-gray-200 rounded-sm p-4 space-y-2 text-xs font-mono">
-              <div className="flex items-center justify-between text-gray-700">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs font-mono tabular-nums">
+              <div className="flex items-center justify-between text-slate-700">
                 <span>Invoices</span>
-                <strong className="text-gray-900">{localData.invoices.length}</strong>
+                <strong className="text-slate-900">{localData.invoices.length}</strong>
               </div>
-              <div className="flex items-center justify-between text-gray-700">
+              <div className="flex items-center justify-between text-slate-700">
                 <span>Clients</span>
-                <strong className="text-gray-900">{localData.clients.length}</strong>
+                <strong className="text-slate-900">{localData.clients.length}</strong>
               </div>
-              <div className="flex items-center justify-between text-gray-700">
+              <div className="flex items-center justify-between text-slate-700">
                 <span>
                   Custom Items{' '}
-                  <span className="font-sans text-[10px] text-gray-400">
-                    (untouched starter presets skipped)
+                  <span className="font-sans text-[11px] text-slate-500">
+                    (starter presets skipped)
                   </span>
                 </span>
-                <strong className="text-gray-900">{localData.customItems.length}</strong>
+                <strong className="text-slate-900">{localData.customItems.length}</strong>
               </div>
-              <div className="flex items-center justify-between text-gray-700 pt-1 border-t border-gray-200">
+              <div className="flex items-center justify-between text-slate-700 pt-2 border-t border-slate-200">
                 <span>Business Profile</span>
                 <div className="flex items-center gap-1.5 text-right">
-                  <strong className="text-gray-900 font-sans truncate max-w-[180px]">
+                  <strong className="text-slate-900 font-sans truncate max-w-[180px]">
                     {localData.hasCustomProfile && localData.profile
                       ? localData.profile.name
                       : 'Default (not modified)'}
                   </strong>
                   {localData.hasLocalLogo && (
-                    <span className="px-1.5 py-0.5 text-[10px] font-sans font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-sm">
-                      Includes custom logo
+                    <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
+                      Includes logo
                     </span>
                   )}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-start gap-2 text-xs text-gray-600">
+            <div className="flex items-start gap-2 text-xs text-slate-600">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <span>{t('migrationSafeNote')}</span>
             </div>
@@ -280,7 +289,7 @@ export function MigrationWizard({
               <button
                 type="button"
                 onClick={() => void runImport()}
-                className="w-full min-h-[44px] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <UploadCloud className="w-4 h-4" />
                 <span>
@@ -291,16 +300,16 @@ export function MigrationWizard({
               <button
                 type="button"
                 onClick={() => void handleBackupThenImport()}
-                className="w-full min-h-[44px] px-4 py-2.5 text-xs font-bold text-gray-900 bg-white hover:bg-gray-50 border border-gray-300 rounded-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 text-xs font-semibold text-slate-900 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <Download className="w-4 h-4 text-gray-700" />
+                <Download className="w-4 h-4 text-slate-700" />
                 <span>{t('migrationBtnBackupImport')}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onDismiss}
-                className="w-full py-2 text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors cursor-pointer"
+                className="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
               >
                 {t('migrationBtnNotNow')}
               </button>
@@ -316,25 +325,27 @@ export function MigrationWizard({
               <div>
                 <h2
                   id="migration-wizard-title"
-                  className="text-base font-bold uppercase tracking-tight text-gray-900"
+                  className="text-base font-bold text-slate-900 tracking-tight"
                 >
                   Syncing to Your Cloud Workspace...
                 </h2>
-                <p className="text-xs text-gray-600 mt-0.5">{progressText}</p>
+                <p className="text-xs text-slate-600 mt-0.5">{progressText}</p>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <div className="w-full h-2.5 bg-gray-100 rounded-sm overflow-hidden border border-gray-200">
+              <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                 <div
-                  className="h-full bg-emerald-600 transition-all duration-300"
+                  className="h-full bg-emerald-600 transition-all duration-300 rounded-full"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
-              <p className="text-[11px] font-mono text-gray-500 text-right">{progressPct}%</p>
+              <p className="text-[11px] font-mono tabular-nums text-slate-500 text-right">
+                {progressPct}%
+              </p>
             </div>
 
-            <p className="text-[11px] text-gray-500 text-center">
+            <p className="text-[11px] text-slate-500 text-center">
               Please keep this tab open until your sync finishes.
             </p>
           </div>
@@ -343,25 +354,25 @@ export function MigrationWizard({
         {/* STEP 3: SUCCESS SUMMARY */}
         {step === 'success' && summary && (
           <div className="space-y-4" aria-live="polite">
-            <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
-              <div className="p-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-sm shrink-0">
-                <CheckCircle2 className="w-6 h-6" />
+            <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+              <div className="w-10 h-10 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
               </div>
               <div>
                 <h2
                   id="migration-wizard-title"
-                  className="text-base font-bold uppercase tracking-tight text-gray-900"
+                  className="text-base font-bold text-slate-900 tracking-tight"
                 >
                   {t('migrationCompleteTitle')}
                 </h2>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-slate-500">
                   Your invoices and settings are safely synced.
                 </p>
               </div>
             </div>
 
             {summary.trial.activated && (
-              <div className="p-3.5 rounded-sm bg-emerald-50 border border-emerald-300 text-xs text-emerald-950 flex items-start gap-2">
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2">
                 <Sparkles className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold">30-Day Pro Trial Active!</p>
@@ -374,10 +385,10 @@ export function MigrationWizard({
               </div>
             )}
 
-            <div className="bg-gray-50 border border-gray-200 rounded-sm p-4 space-y-2 text-xs">
-              <p className="font-bold text-gray-900">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs">
+              <p className="font-bold text-slate-900">
                 Imported:{' '}
-                <span className="font-mono">
+                <span className="font-mono tabular-nums">
                   {summary.imported.invoices} invoices, {summary.imported.clients} clients,{' '}
                   {summary.imported.items} items
                 </span>
@@ -389,9 +400,9 @@ export function MigrationWizard({
               )}
 
               {totalSkippedDupes > 0 && (
-                <p className="text-gray-600">
+                <p className="text-slate-600">
                   {t('migrationSkippedDupes')}:{' '}
-                  <span className="font-mono">
+                  <span className="font-mono tabular-nums">
                     {summary.skippedDuplicates.invoices} invoices,{' '}
                     {summary.skippedDuplicates.clients} clients,{' '}
                     {summary.skippedDuplicates.items} items
@@ -402,7 +413,7 @@ export function MigrationWizard({
               {totalSkippedLimits > 0 && (
                 <p className="text-amber-800">
                   Skipped due to Free storage limit:{' '}
-                  <span className="font-mono">
+                  <span className="font-mono tabular-nums">
                     {summary.skippedDueToLimit.invoices} invoices,{' '}
                     {summary.skippedDueToLimit.clients} clients,{' '}
                     {summary.skippedDueToLimit.items} items
@@ -411,11 +422,11 @@ export function MigrationWizard({
               )}
 
               {summary.renamedInvoices.length > 0 && (
-                <div className="pt-2 border-t border-gray-200">
+                <div className="pt-2 border-t border-slate-200">
                   <button
                     type="button"
                     onClick={() => setShowRenamedList((s) => !s)}
-                    className="inline-flex items-center gap-1 font-semibold text-gray-700 hover:text-gray-900 cursor-pointer"
+                    className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-slate-900 cursor-pointer"
                   >
                     <span>
                       {t('migrationRenamedTitle')} ({summary.renamedInvoices.length})
@@ -427,7 +438,7 @@ export function MigrationWizard({
                     )}
                   </button>
                   {showRenamedList && (
-                    <ul className="mt-1.5 space-y-0.5 font-mono text-[11px] text-gray-600 max-h-28 overflow-y-auto pl-2">
+                    <ul className="mt-1.5 space-y-0.5 font-mono text-[11px] text-slate-600 max-h-28 overflow-y-auto pl-2">
                       {summary.renamedInvoices.map((r, idx) => (
                         <li key={idx}>
                           {r.original} → {r.renamedTo}
@@ -439,7 +450,7 @@ export function MigrationWizard({
               )}
 
               {summary.warnings.length > 0 && (
-                <div className="pt-2 border-t border-gray-200 space-y-1 text-amber-800">
+                <div className="pt-2 border-t border-slate-200 space-y-1 text-amber-800">
                   {summary.warnings.map((w, idx) => (
                     <p key={idx}>• {w}</p>
                   ))}
@@ -447,7 +458,7 @@ export function MigrationWizard({
               )}
             </div>
 
-            <p className="text-[11px] text-gray-500 flex items-start gap-1.5">
+            <p className="text-[11px] text-slate-500 flex items-start gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
               <span>
                 Your local browser data was NOT deleted. You can clear the local browser copy
@@ -459,7 +470,7 @@ export function MigrationWizard({
               type="button"
               disabled={isFinishing}
               onClick={() => void handleFinish()}
-              className="w-full min-h-[44px] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+              className="w-full min-h-[44px] px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
             >
               {isFinishing && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{t('migrationBtnDone')}</span>
@@ -475,16 +486,16 @@ export function MigrationWizard({
               <div className="space-y-1">
                 <h2
                   id="migration-wizard-title"
-                  className="text-base font-bold uppercase tracking-tight text-gray-900"
+                  className="text-base font-bold text-slate-900 tracking-tight"
                 >
                   Import Interrupted
                 </h2>
-                <p className="text-xs text-gray-700 leading-relaxed">{errorMessage}</p>
+                <p className="text-xs text-slate-700 leading-relaxed">{errorMessage}</p>
               </div>
             </div>
 
             {progress && progress.processedInvoices > 0 && (
-              <p className="text-xs font-mono text-gray-600 bg-gray-50 border border-gray-200 rounded-sm p-3">
+              <p className="text-xs font-mono tabular-nums text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
                 Imported {progress.processedInvoices} of {progress.totalInvoices} invoices before
                 the interruption. Retrying skips anything already synced (zero duplicates).
               </p>
@@ -494,14 +505,14 @@ export function MigrationWizard({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="px-4 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-sm cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
               >
                 {t('btnCancel')}
               </button>
               <button
                 type="button"
                 onClick={() => void runImport()}
-                className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer"
               >
                 Retry Import
               </button>

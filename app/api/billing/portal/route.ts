@@ -4,23 +4,25 @@ import {
   assertSameOrigin,
   handleApiError,
   jsonNoStore,
+  resolveAppOrigin,
 } from '../../../../lib/server/http';
+import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-function resolveAppOrigin(req: Request): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL;
-  if (configured) return configured.replace(/\/+$/, '');
-  return new URL(req.url).origin;
-}
 
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner']);
+    await enforceRateLimit({
+      key: `billing:${ctx.user.id}`,
+      limit: 20,
+      windowSeconds: 300,
+      req,
+    });
 
     if (!ctx.organization.billingCustomerId) {
       throw new ApiError(

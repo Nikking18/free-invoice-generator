@@ -18,10 +18,20 @@ import {
   getProfileLogoSrc,
 } from '../lib/types';
 import { InvoicePreview } from './InvoicePreview';
-import { calculateInvoiceTotals, calculateLineItemTotal, formatCurrency, getInvoiceCurrency } from '../lib/calculations';
+import {
+  calculateInvoiceTotals,
+  calculateLineItemTotal,
+  formatCurrency,
+  getInvoiceCurrency,
+} from '../lib/calculations';
 import { computeDueDate } from '../lib/invoiceDefaults';
 import { getEntitlements, isProTemplate, isTemplateAllowed } from '../lib/entitlements';
-import { downloadInvoicePdf, PdfDownloadError, type PdfQuotaState, type QuotaInfo } from '../lib/pdfClient';
+import {
+  downloadInvoicePdf,
+  PdfDownloadError,
+  type PdfQuotaState,
+  type QuotaInfo,
+} from '../lib/pdfClient';
 import { flushDraftInvoice } from '../lib/draft';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { getSanitizedClientName } from '../lib/utils';
@@ -30,20 +40,22 @@ import { QuotaBanner } from './QuotaBanner';
 import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
 import { SendInvoiceModal } from './SendInvoiceModal';
 import { useTurnstile } from './TurnstileWidget';
-import { 
-  Plus, 
-  Trash2, 
-  Copy, 
-  Download, 
-  CheckCircle, 
-  Save, 
-  Sparkles,
+import {
+  Plus,
+  Trash2,
+  Copy,
+  Download,
+  CheckCircle,
+  Save,
   RotateCcw,
   UserPlus,
   AlertCircle,
-  Layout,
   Globe,
-  Send
+  Send,
+  Eye,
+  PenLine,
+  Lock,
+  X,
 } from 'lucide-react';
 
 interface InvoiceBuilderProps {
@@ -60,6 +72,81 @@ interface InvoiceBuilderProps {
   onNewInvoice: () => void;
   onChangeInvoice?: (invoice: Invoice) => void;
 }
+
+const TEMPLATE_SWATCH_META: Record<
+  PdfTemplateStyle,
+  { label: string; desc: string }
+> = {
+  classic: { label: 'Classic', desc: 'Serif letterhead' },
+  minimal: { label: 'Minimal', desc: 'Swiss airy' },
+  compact: { label: 'Compact', desc: '3-col B2B' },
+  modern: { label: 'Modern', desc: 'Accent bar' },
+  bold: { label: 'Bold', desc: 'Dark banner' },
+};
+
+function TemplateMiniSwatch({
+  style,
+  active,
+  accent,
+}: {
+  style: PdfTemplateStyle;
+  active: boolean;
+  accent: string;
+}) {
+  const lineBg = active ? 'bg-slate-400' : 'bg-slate-300';
+  return (
+    <div className="w-8 h-9 rounded border border-slate-200 bg-white overflow-hidden flex flex-col shrink-0">
+      {style === 'bold' && <div className="h-2.5 w-full bg-slate-900" />}
+      {style === 'modern' && <div className="h-1 w-full" style={{ backgroundColor: accent }} />}
+      <div className="p-1 space-y-1 flex-1">
+        {style === 'classic' && (
+          <>
+            <div className="h-1 w-4 bg-slate-900 rounded-full" />
+            <div className="h-[1px] w-full bg-slate-900" />
+            <div className="grid grid-cols-2 gap-0.5 pt-0.5">
+              <div className="h-2 bg-slate-100 border border-slate-200 rounded-[1px]" />
+              <div className="h-2 bg-slate-100 border border-slate-200 rounded-[1px]" />
+            </div>
+          </>
+        )}
+        {style === 'minimal' && (
+          <>
+            <div className="h-0.5 w-3 bg-slate-400 rounded-full mt-0.5" />
+            <div className="h-[1px] w-full bg-slate-200" />
+            <div className="h-0.5 w-full bg-slate-200 mt-1" />
+            <div className="h-0.5 w-4 bg-slate-200" />
+          </>
+        )}
+        {style === 'compact' && (
+          <>
+            <div className="grid grid-cols-3 gap-0.5">
+              <div className="h-2 bg-slate-100 border border-slate-200" />
+              <div className="h-2 bg-slate-100 border border-slate-200" />
+              <div className="h-2 bg-slate-100 border border-slate-200" />
+            </div>
+            <div className={`h-0.5 w-full ${lineBg}`} />
+            <div className="h-0.5 w-full bg-slate-200" />
+          </>
+        )}
+        {(style === 'modern' || style === 'bold') && (
+          <>
+            <div className="h-1 w-4 bg-slate-700 rounded-full" />
+            <div className="h-0.5 w-full bg-slate-200" />
+            <div className="h-0.5 w-5 bg-slate-200" />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function makeLocalId(prefix: string, suffix = ''): string {
+  return `${prefix}-${Date.now()}${suffix}`;
+}
+
+const INPUT_CLS =
+  'w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-3 py-2 text-xs transition-colors focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10';
+const LABEL_CLS = 'block text-[11px] font-semibold text-slate-600 mb-1.5';
 
 export function InvoiceBuilder({
   initialInvoice,
@@ -91,7 +178,8 @@ export function InvoiceBuilder({
   const [saveManualClient, setSaveManualClient] = useState<boolean>(false);
   const [selectedClientId, setSelectedClientId] = useState<string>(initialInvoice.clientId || '');
   const [selectedPresetId, setSelectedPresetId] = useState<string>('');
-  
+  const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
+
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
   const [showSendModal, setShowSendModal] = useState<boolean>(false);
@@ -113,6 +201,11 @@ export function InvoiceBuilder({
   const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, businessProfile);
   const entitlements = getEntitlements(planInfo.effectivePlan);
   const turnstile = useTurnstile();
+
+  const brandAccent =
+    businessProfile.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(businessProfile.brandAccentColor)
+      ? businessProfile.brandAccentColor
+      : '#047857';
 
   // Report every edit upward so switching tabs or refreshing never loses unsaved work
   useEffect(() => {
@@ -154,37 +247,36 @@ export function InvoiceBuilder({
     invoice.status,
   ]);
 
-  // Handle style change
   const handleStyleChange = (style: PdfTemplateStyle) => {
     setInvoice((prev) => ({ ...prev, templateStyle: style }));
   };
 
-  // Handle invoice output language change
   const handleInvoiceLanguageChange = (lang: InvoiceLanguage) => {
     setInvoice((prev) => ({ ...prev, invoiceLanguage: lang }));
   };
 
-  // Per-invoice currency (snapshotted on the invoice so changing Settings never alters past invoices)
   const handleCurrencyChange = (code: string) => {
     const curr = CURRENCIES.find((c) => c.code === code);
-    setInvoice((prev) => ({ ...prev, currencyCode: code, currencySymbol: curr?.symbol || prev.currencySymbol }));
+    setInvoice((prev) => ({
+      ...prev,
+      currencyCode: code,
+      currencySymbol: curr?.symbol || prev.currencySymbol,
+    }));
   };
 
-  // Recalculate due date if payment terms change
   const handlePaymentTermsChange = (terms: string) => {
-    const termObj = PAYMENT_TERMS_OPTIONS.find(t => t.label === terms);
-    setInvoice(prev => ({
+    const termObj = PAYMENT_TERMS_OPTIONS.find((t) => t.label === terms);
+    setInvoice((prev) => ({
       ...prev,
       paymentTerms: terms,
       dueDate: termObj && termObj.days >= 0 ? computeDueDate(prev.date, terms) : prev.dueDate,
     }));
   };
 
-  // Client dropdown selection
   const handleClientSelect = (clientId: string) => {
     setSelectedClientId(clientId);
     if (!clientId) {
-      setInvoice(prev => ({
+      setInvoice((prev) => ({
         ...prev,
         clientId: '',
         clientName: '',
@@ -197,9 +289,9 @@ export function InvoiceBuilder({
       return;
     }
 
-    const client = clients.find(c => c.id === clientId);
+    const client = clients.find((c) => c.id === clientId);
     if (client) {
-      setInvoice(prev => ({
+      setInvoice((prev) => ({
         ...prev,
         clientId: client.id,
         clientName: client.name,
@@ -212,9 +304,8 @@ export function InvoiceBuilder({
     }
   };
 
-  // Line item handlers
   const handleLineItemChange = (index: number, field: keyof LineItem, value: unknown) => {
-    setInvoice(prev => {
+    setInvoice((prev) => {
       const updatedItems = [...prev.lineItems];
       updatedItems[index] = {
         ...updatedItems[index],
@@ -234,7 +325,7 @@ export function InvoiceBuilder({
       discount: 0,
       taxable: true,
     };
-    setInvoice(prev => ({
+    setInvoice((prev) => ({
       ...prev,
       lineItems: [...prev.lineItems, newItem],
     }));
@@ -242,7 +333,7 @@ export function InvoiceBuilder({
 
   const handleAddPresetItem = (presetId: string) => {
     if (!presetId) return;
-    const item = items.find(i => i.id === presetId);
+    const item = items.find((i) => i.id === presetId);
     if (!item) return;
 
     const newItem: LineItem = {
@@ -255,7 +346,7 @@ export function InvoiceBuilder({
       taxable: item.taxable ?? true,
     };
 
-    setInvoice(prev => ({
+    setInvoice((prev) => ({
       ...prev,
       lineItems: [...prev.lineItems, newItem],
     }));
@@ -274,7 +365,7 @@ export function InvoiceBuilder({
       description: `${itemToDup.description} (Copy)`,
     };
 
-    setInvoice(prev => {
+    setInvoice((prev) => {
       const updated = [...prev.lineItems];
       updated.splice(index + 1, 0, dupItem);
       return { ...prev, lineItems: updated };
@@ -282,13 +373,12 @@ export function InvoiceBuilder({
   };
 
   const handleRemoveLineItem = (index: number) => {
-    setInvoice(prev => ({
+    setInvoice((prev) => ({
       ...prev,
       lineItems: prev.lineItems.filter((_, i) => i !== index),
     }));
   };
 
-  // Validation before saving
   const validateInvoice = (): boolean => {
     const errors: string[] = [];
 
@@ -326,7 +416,6 @@ export function InvoiceBuilder({
     return errors.length === 0;
   };
 
-  // Save handler
   const handleSave = async () => {
     if (!validateInvoice()) {
       setNotification({ type: 'error', message: 'Please fix validation errors before saving.' });
@@ -341,16 +430,17 @@ export function InvoiceBuilder({
     try {
       let linkedClientId = invoice.clientId;
       if (saveManualClient && !selectedClientId && invoice.clientName.trim()) {
+        const nowIso = new Date().toISOString();
         const newClient: Client = {
-          id: `client-${Date.now()}`,
+          id: makeLocalId('client'),
           name: invoice.clientName,
           company: invoice.clientCompany,
           email: invoice.clientEmail || '',
           phone: invoice.clientPhone,
           taxId: invoice.clientTaxId,
           address: invoice.clientAddress,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+          createdAt: nowIso,
+          updatedAt: nowIso,
         };
         try {
           const savedClient = await onSaveClient(newClient);
@@ -423,7 +513,6 @@ export function InvoiceBuilder({
     }
   };
 
-  // Mark as Paid
   const handleMarkAsPaid = async () => {
     const totals = calculateInvoiceTotals(
       invoice.lineItems,
@@ -467,7 +556,6 @@ export function InvoiceBuilder({
     }
   };
 
-  // Duplicate Invoice
   const handleDuplicateInvoice = async () => {
     const totals = calculateInvoiceTotals(
       invoice.lineItems,
@@ -479,8 +567,8 @@ export function InvoiceBuilder({
       'Draft'
     );
 
-    const dupNum = invoice.invoiceNumber.endsWith('-COPY') 
-      ? `${invoice.invoiceNumber.replace('-COPY', '')}-COPY-${Math.floor(Math.random() * 100)}` 
+    const dupNum = invoice.invoiceNumber.endsWith('-COPY')
+      ? `${invoice.invoiceNumber.replace('-COPY', '')}-COPY-${Math.floor(Math.random() * 100)}`
       : `${invoice.invoiceNumber}-COPY`;
 
     const dup: Invoice = {
@@ -520,7 +608,6 @@ export function InvoiceBuilder({
     }
   };
 
-  // Server-side PDF download (watermark, logo and plan limits are enforced on the server)
   const handleDirectPdfExport = async () => {
     if (!validateInvoice()) {
       setNotification({ type: 'error', message: 'Please fix validation errors before downloading PDF.' });
@@ -551,7 +638,10 @@ export function InvoiceBuilder({
         });
       } else {
         console.error('PDF export failed:', err);
-        setNotification({ type: 'error', message: 'Failed to export PDF. Please check your connection and try again.' });
+        setNotification({
+          type: 'error',
+          message: 'Failed to export PDF. Please check your connection and try again.',
+        });
       }
     } finally {
       if (mode === 'guest') turnstile.reset();
@@ -581,23 +671,45 @@ export function InvoiceBuilder({
     }
   };
 
+  const statusTone =
+    invoice.status === 'Paid'
+      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+      : invoice.status === 'Overdue'
+        ? 'bg-rose-50 text-rose-800 border-rose-200'
+        : invoice.status === 'Viewed'
+          ? 'bg-sky-50 text-sky-800 border-sky-200'
+          : invoice.status === 'Sent'
+            ? 'bg-slate-100 text-slate-700 border-slate-200'
+            : 'bg-amber-50 text-amber-800 border-amber-200';
+
   return (
-    <div className="space-y-6 font-sans">
-      {/* Top Action Bar - Responsive Toolbar */}
-      <div className="no-print bg-white border border-gray-200 rounded-sm p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center space-x-2">
-          <h2 className="text-sm font-bold text-gray-900 uppercase tracking-tight flex items-center gap-2">
-            <span>{t('tabNewInvoice')}</span>
-            <span className="text-xs font-mono font-normal text-gray-500">
-              #{invoice.invoiceNumber || 'INV-0001'}
-            </span>
+    <div className="space-y-5 font-sans">
+      {/* Top Action Toolbar */}
+      <div className="no-print bg-white border border-slate-200 rounded-xl px-4 py-3.5 sm:px-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+            {t('tabNewInvoice')}
           </h2>
+          <span className="text-xs font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md tabular-nums">
+            #{invoice.invoiceNumber || 'INV-0001'}
+          </span>
+          <span
+            className={`px-2 py-0.5 text-[11px] font-semibold border rounded-full ${statusTone}`}
+          >
+            {invoice.status}
+          </span>
+          <span className="hidden sm:inline-flex items-center text-xs text-slate-400">·</span>
+          <span className="hidden sm:inline-flex items-center text-xs font-mono font-bold text-slate-900 tabular-nums">
+            {formatCurrency(computedTotals.grandTotal, currencyCode, currencySymbol)}
+          </span>
         </div>
 
+        {/* 3-Tier Action Hierarchy: Ghost Utilities -> Outlined Secondary -> Primary CTA */}
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={onNewInvoice}
-            className="flex items-center space-x-1 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 rounded-sm transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
             title="Start new invoice"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -605,27 +717,32 @@ export function InvoiceBuilder({
           </button>
 
           <button
+            type="button"
             onClick={handleDuplicateInvoice}
-            className="flex items-center space-x-1 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 rounded-sm transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
             title="Duplicate invoice"
           >
             <Copy className="w-3.5 h-3.5" />
             <span>{t('btnDuplicate')}</span>
           </button>
 
+          <div className="hidden sm:block h-5 w-px bg-slate-200 mx-0.5" aria-hidden="true" />
+
           {invoice.status !== 'Paid' && (
             <button
+              type="button"
               onClick={handleMarkAsPaid}
-              className="flex items-center space-x-1 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-sm transition-colors border border-emerald-300"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
             >
-              <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+              <CheckCircle className="w-3.5 h-3.5 text-emerald-700" />
               <span>{t('btnMarkPaid')}</span>
             </button>
           )}
 
           <button
+            type="button"
             onClick={() => setShowSendModal(true)}
-            className="flex items-center space-x-1 px-3.5 py-1.5 text-xs font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg transition-colors cursor-pointer"
             title="Send via Email, WhatsApp or Hosted Link"
           >
             <Send className="w-3.5 h-3.5 text-emerald-700" />
@@ -633,18 +750,20 @@ export function InvoiceBuilder({
           </button>
 
           <button
+            type="button"
             onClick={handleDirectPdfExport}
             disabled={isDownloadingPdf}
-            className="flex items-center space-x-1 px-3.5 py-1.5 text-xs font-semibold text-gray-800 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-sm transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-gray-900" />
+            <Download className="w-3.5 h-3.5 text-slate-700" />
             <span>{isDownloadingPdf ? t('btnGeneratingPdf') : t('btnDownloadPdf')}</span>
           </button>
 
           <button
+            type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="flex items-center space-x-1.5 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{isSaving ? t('btnSaving') : t('btnSaveInvoice')}</span>
@@ -670,42 +789,50 @@ export function InvoiceBuilder({
       {notification && (
         <div
           role="status"
-          className={`no-print p-3 rounded-sm border text-xs flex flex-wrap items-center justify-between gap-2 ${
+          className={`no-print px-4 py-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
             notification.type === 'success'
-              ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
-              : 'bg-rose-50 text-rose-900 border-rose-300'
+              ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
+              : 'bg-rose-50 text-rose-950 border-rose-200'
           }`}
         >
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             {notification.type === 'success' ? (
-              <CheckCircle className="w-4 h-4 shrink-0" />
+              <CheckCircle className="w-4 h-4 text-emerald-700 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             )}
             <span>{notification.message}</span>
             {notification.ctaHref && notification.ctaLabel && (
               <Link
                 href={notification.ctaHref}
                 onClick={() => flushDraftInvoice()}
-                className="ml-1 inline-flex items-center px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm transition-colors"
+                className="ml-1 inline-flex items-center px-3 py-1 text-[11px] font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors"
               >
-                {notification.ctaLabel} →
+                {notification.ctaLabel}
               </Link>
             )}
           </div>
-          <button onClick={() => setNotification(null)} className="text-gray-400 hover:text-gray-600 cursor-pointer">
-            ✕
+          <button
+            type="button"
+            onClick={() => setNotification(null)}
+            aria-label="Dismiss notification"
+            className="text-slate-500 hover:text-slate-800 min-w-[28px] min-h-[28px] inline-flex items-center justify-center rounded-lg cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
       {validationErrors.length > 0 && (
-        <div className="no-print p-3.5 rounded-sm bg-rose-50 border border-rose-300 text-xs text-rose-900 space-y-1">
-          <div className="flex items-center space-x-1.5 font-bold uppercase tracking-wider text-[11px]">
-            <AlertCircle className="w-4 h-4 text-rose-600" />
-            <span>Please fix the following validation items:</span>
+        <div
+          role="alert"
+          className="no-print p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-950 space-y-1.5"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>Please fix the following before continuing:</span>
           </div>
-          <ul className="list-disc list-inside space-y-0.5 pl-1">
+          <ul className="list-disc list-inside space-y-0.5 pl-1 text-rose-800">
             {validationErrors.map((err, i) => (
               <li key={i}>{err}</li>
             ))}
@@ -713,32 +840,80 @@ export function InvoiceBuilder({
         </div>
       )}
 
-      {/* Main Grid: Form Editor (Left) & Live Preview + Style Selector (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Editor Form Panel (Col 6) */}
-        <div className="no-print lg:col-span-6 space-y-6">
-          {/* Section 1: Client Selector */}
-          <div className="bg-white border border-gray-200 rounded-sm p-5 space-y-4 shadow-xs">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 flex items-center gap-2">
-                <span>{t('secClientInfo')}</span>
-              </h3>
+      {/* Sticky Mobile / Tablet Segmented Switcher (< lg) */}
+      <div className="lg:hidden no-print sticky top-2 z-20 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl p-1.5 shadow-sm flex items-center justify-between gap-2">
+        <div className="grid grid-cols-2 gap-1 flex-1">
+          <button
+            type="button"
+            onClick={() => setMobileView('edit')}
+            className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              mobileView === 'edit'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <PenLine className="w-3.5 h-3.5" />
+            <span>Edit Invoice</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileView('preview')}
+            className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              mobileView === 'preview'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>Live Preview</span>
+          </button>
+        </div>
+
+        <div className="px-2.5 text-right shrink-0 border-l border-slate-200">
+          <span className="block text-[9px] uppercase tracking-wider text-slate-500 font-semibold">
+            Total
+          </span>
+          <span className="text-xs font-mono font-bold text-slate-900 tabular-nums">
+            {formatCurrency(computedTotals.grandTotal, currencyCode, currencySymbol)}
+          </span>
+        </div>
+      </div>
+
+      {/* Main Split-Pane Grid: Form Editor (Left) & Drafting-Desk Live Preview (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
+        {/* Editor Form Panel */}
+        <div
+          className={`no-print lg:col-span-6 space-y-5 ${
+            mobileView === 'edit' ? 'block' : 'hidden lg:block'
+          }`}
+        >
+          {/* Section 1: Client & Billing */}
+          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-mono text-xs font-bold inline-flex items-center justify-center">
+                  1
+                </span>
+                <h3 className="text-sm font-bold text-slate-900">{t('secClientInfo').replace(/^\d+\.\s*/, '')}</h3>
+              </div>
               {clients.length > 0 && (
-                <span className="text-[11px] text-gray-500 font-mono">{clients.length} saved</span>
+                <span className="text-[11px] text-slate-500 font-mono tabular-nums">
+                  {clients.length} saved
+                </span>
               )}
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                {t('lblSelectClient')} <span className="text-rose-500">*</span>
+              <label className={LABEL_CLS}>
+                {t('lblSelectClient')}
               </label>
               <select
                 value={selectedClientId}
                 onChange={(e) => handleClientSelect(e.target.value)}
                 aria-label={t('lblSelectClient')}
-                className="w-full text-xs rounded-sm border border-gray-200 bg-gray-50 text-gray-900 p-2.5 focus:outline-none focus:border-gray-900"
+                className="w-full text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 px-3 py-2.5 focus:outline-none focus:border-slate-900 focus:bg-white transition-colors"
               >
-                <option value="">-- Enter Client Details Manually --</option>
+                <option value="">Enter client details manually</option>
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} {c.company ? `(${c.company})` : ''}
@@ -747,9 +922,9 @@ export function InvoiceBuilder({
               </select>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                <label className={LABEL_CLS}>
                   {t('lblClientName')} <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -758,106 +933,101 @@ export function InvoiceBuilder({
                   onChange={(e) => setInvoice({ ...invoice, clientName: e.target.value })}
                   placeholder="e.g. Sarah Jenkins"
                   aria-label={t('lblClientName')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblCompany')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblCompany')}</label>
                 <input
                   type="text"
                   value={invoice.clientCompany || ''}
                   onChange={(e) => setInvoice({ ...invoice, clientCompany: e.target.value })}
-                  placeholder="e.g. Freelance Marketing"
+                  placeholder="e.g. Jenkins Studio LLC"
                   aria-label={t('lblCompany')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblEmail')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblEmail')}</label>
                 <input
                   type="email"
                   value={invoice.clientEmail || ''}
                   onChange={(e) => setInvoice({ ...invoice, clientEmail: e.target.value })}
                   placeholder="sarah@jenkins.com"
                   aria-label={t('lblEmail')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblPhone')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblPhone')}</label>
                 <input
                   type="text"
                   value={invoice.clientPhone || ''}
                   onChange={(e) => setInvoice({ ...invoice, clientPhone: e.target.value })}
                   placeholder="(555) 000-0000"
                   aria-label={t('lblPhone')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblClientTaxId')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblClientTaxId')}</label>
                 <input
                   type="text"
                   value={invoice.clientTaxId || ''}
                   onChange={(e) => setInvoice({ ...invoice, clientTaxId: e.target.value })}
                   placeholder="e.g. GSTIN12345678 or XX-XXXXXXX"
                   aria-label={t('lblClientTaxId')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} font-mono`}
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblAddress')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblAddress')}</label>
                 <textarea
                   rows={2}
                   value={invoice.clientAddress || ''}
                   onChange={(e) => setInvoice({ ...invoice, clientAddress: e.target.value })}
                   placeholder="450 Pine Ave&#10;Seattle, WA 98101"
                   aria-label={t('lblAddress')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
             </div>
 
             {!selectedClientId && invoice.clientName.trim() && (
-              <label className="flex items-center space-x-2 text-xs text-gray-700 pt-1">
+              <label className="flex items-center gap-2 text-xs text-slate-700 pt-1 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={saveManualClient}
                   onChange={(e) => setSaveManualClient(e.target.checked)}
-                  className="rounded-sm border-gray-300 text-gray-900 focus:ring-gray-900"
+                  className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
                 />
-                <span className="flex items-center gap-1 font-medium">
-                  <UserPlus className="w-3.5 h-3.5 text-gray-900" />
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <UserPlus className="w-3.5 h-3.5 text-emerald-700" />
                   Save this client to client library
                 </span>
               </label>
             )}
-          </div>
+          </section>
 
-          {/* Section 2: Invoice Metadata & Output Language */}
-          <div className="bg-white border border-gray-200 rounded-sm p-5 space-y-4 shadow-xs">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 border-b border-gray-100 pb-3">
-              {t('secInvoiceDetails')}
-            </h3>
+          {/* Section 2: Invoice Details & Currency */}
+          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+              <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-mono text-xs font-bold inline-flex items-center justify-center">
+                2
+              </span>
+              <h3 className="text-sm font-bold text-slate-900">
+                {t('secInvoiceDetails').replace(/^\d+\.\s*/, '')}
+              </h3>
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                <label className={LABEL_CLS}>
                   {t('lblInvoiceNumber')} <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -870,10 +1040,10 @@ export function InvoiceBuilder({
                   placeholder="INV-0001"
                   aria-label={t('lblInvoiceNumber')}
                   aria-invalid={Boolean(invoiceNumberError)}
-                  className={`w-full font-mono rounded-sm border bg-white text-gray-900 p-2 focus:outline-none ${
+                  className={`w-full font-mono tabular-nums rounded-lg border bg-white text-slate-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 ${
                     invoiceNumberError
-                      ? 'border-rose-500 focus:border-rose-600'
-                      : 'border-gray-200 focus:border-gray-900'
+                      ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-500/15'
+                      : 'border-slate-200 focus:border-slate-900 focus:ring-slate-900/10'
                   }`}
                 />
                 {invoiceNumberError && (
@@ -882,14 +1052,12 @@ export function InvoiceBuilder({
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblStatus')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblStatus')}</label>
                 <select
                   value={invoice.status}
                   onChange={(e) => setInvoice({ ...invoice, status: e.target.value as InvoiceStatus })}
                   aria-label={t('lblStatus')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 >
                   <option value="Draft">Draft</option>
                   <option value="Sent">Sent</option>
@@ -900,7 +1068,7 @@ export function InvoiceBuilder({
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                <label className={LABEL_CLS}>
                   {t('lblInvoiceDate')} <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -913,24 +1081,23 @@ export function InvoiceBuilder({
                       return {
                         ...prev,
                         date,
-                        dueDate: term && term.days >= 0 && date ? computeDueDate(date, prev.paymentTerms) : prev.dueDate,
+                        dueDate:
+                          term && term.days >= 0 && date ? computeDueDate(date, prev.paymentTerms) : prev.dueDate,
                       };
                     });
                   }}
                   aria-label={t('lblInvoiceDate')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} tabular-nums`}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblPaymentTerms')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblPaymentTerms')}</label>
                 <select
                   value={invoice.paymentTerms}
                   onChange={(e) => handlePaymentTermsChange(e.target.value)}
                   aria-label={t('lblPaymentTerms')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 >
                   {PAYMENT_TERMS_OPTIONS.map((term) => (
                     <option key={term.label} value={term.label}>
@@ -941,28 +1108,23 @@ export function InvoiceBuilder({
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblDueDate')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblDueDate')}</label>
                 <input
                   type="date"
                   value={invoice.dueDate}
                   onChange={(e) => setInvoice({ ...invoice, dueDate: e.target.value })}
                   aria-label={t('lblDueDate')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} tabular-nums`}
                 />
               </div>
 
-              {/* Per-invoice currency */}
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  Currency
-                </label>
+                <label className={LABEL_CLS}>Currency</label>
                 <select
                   value={currencyCode}
                   onChange={(e) => handleCurrencyChange(e.target.value)}
                   aria-label="Invoice currency"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 font-medium focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} font-medium`}
                 >
                   {CURRENCIES.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -972,17 +1134,16 @@ export function InvoiceBuilder({
                 </select>
               </div>
 
-              {/* Invoice Output Language Selector */}
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1 flex items-center gap-1">
-                  <Globe className="w-3 h-3 text-gray-500" />
+                <label className={`${LABEL_CLS} flex items-center gap-1.5`}>
+                  <Globe className="w-3.5 h-3.5 text-slate-400" />
                   <span>{t('lblInvoiceLanguage')}</span>
                 </label>
                 <select
                   value={invoice.invoiceLanguage || 'en'}
                   onChange={(e) => handleInvoiceLanguageChange(e.target.value as InvoiceLanguage)}
                   aria-label={t('lblInvoiceLanguage')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 font-medium focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} font-medium`}
                 >
                   <option value="en">English (EN)</option>
                   <option value="es">Español (ES)</option>
@@ -992,50 +1153,50 @@ export function InvoiceBuilder({
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblPoNumber')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblPoNumber')}</label>
                 <input
                   type="text"
                   value={invoice.poNumber || ''}
                   onChange={(e) => setInvoice({ ...invoice, poNumber: e.target.value })}
                   placeholder="PO-99182"
                   aria-label={t('lblPoNumber')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900 font-mono"
+                  className={`${INPUT_CLS} font-mono`}
                 />
               </div>
 
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblProjectTitle')}
-                </label>
+              <div className="sm:col-span-2">
+                <label className={LABEL_CLS}>{t('lblProjectTitle')}</label>
                 <input
                   type="text"
                   value={invoice.projectTitle || ''}
                   onChange={(e) => setInvoice({ ...invoice, projectTitle: e.target.value })}
                   placeholder="e.g. Website Redesign Q3"
                   aria-label={t('lblProjectTitle')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
             </div>
-          </div>
+          </section>
 
           {/* Section 3: Line Items */}
-          <div className="bg-white border border-gray-200 rounded-sm p-5 space-y-4 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 flex items-center gap-2">
-                <span>{t('secLineItems')}</span>
-              </h3>
+          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-mono text-xs font-bold inline-flex items-center justify-center">
+                  3
+                </span>
+                <h3 className="text-sm font-bold text-slate-900">
+                  {t('secLineItems').replace(/^\d+\.\s*/, '')}
+                </h3>
+              </div>
 
               {items.length > 0 && (
-                <div className="flex items-center space-x-2 text-xs">
-                  <span className="text-gray-500 text-[11px] hidden sm:inline uppercase font-bold tracking-wider">Preset:</span>
+                <div className="flex items-center gap-2 text-xs">
                   <select
                     value={selectedPresetId}
                     onChange={(e) => handleAddPresetItem(e.target.value)}
                     aria-label="Preset Item"
-                    className="rounded-sm border border-gray-200 bg-gray-50 text-gray-900 p-1.5 text-xs"
+                    className="rounded-lg border border-slate-200 bg-slate-50 text-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:border-slate-900"
                   >
                     <option value="">{t('btnAddItem')}</option>
                     {items.map((it) => (
@@ -1048,12 +1209,11 @@ export function InvoiceBuilder({
               )}
             </div>
 
-            {/* Item Rows - Responsive Overflow */}
-            <div className="space-y-4 overflow-x-auto">
+            <div className="space-y-3">
               {invoice.lineItems.length === 0 && (
-                <div className="p-4 rounded-sm bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center space-x-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>At least one line item is required. Click &quot;+ Add Custom Item&quot; or choose from library.</span>
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>At least one line item is required. Add an item below or pick from your library.</span>
                 </div>
               )}
               {invoice.lineItems.map((item, idx) => {
@@ -1062,24 +1222,28 @@ export function InvoiceBuilder({
                 return (
                   <div
                     key={item.id || idx}
-                    className="p-3.5 rounded-sm border border-gray-200 bg-gray-50 space-y-3 relative group"
+                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3 transition-colors hover:border-slate-300"
                   >
-                    <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-600">
-                      <span>Item #{idx + 1}</span>
-                      <div className="flex items-center space-x-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-mono text-[11px] font-semibold text-slate-500">
+                        Line #{idx + 1}
+                      </span>
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => handleDuplicateLineItem(idx)}
-                          className="p-1 text-gray-500 hover:text-gray-900 transition-colors"
+                          className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-white rounded-lg transition-colors cursor-pointer"
                           title="Duplicate line item"
+                          aria-label={`Duplicate item ${idx + 1}`}
                         >
                           <Copy className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRemoveLineItem(idx)}
-                          className="p-1 text-gray-500 hover:text-rose-600 transition-colors"
+                          className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                           title="Remove line item"
+                          aria-label={`Remove item ${idx + 1}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1093,33 +1257,43 @@ export function InvoiceBuilder({
                         onChange={(e) => handleLineItemChange(idx, 'description', e.target.value)}
                         placeholder="Description of work, service, or product"
                         aria-label={`Item ${idx + 1} Description`}
-                        className="w-full text-xs font-medium rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                        className={`${INPUT_CLS} font-medium`}
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs min-w-[280px]">
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-0.5">{t('lblQuantity')}</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5 text-xs items-end">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          {t('lblQuantity')}
+                        </label>
                         <input
                           type="number"
                           step="any"
                           min="0"
                           value={item.quantity === 0 ? '' : item.quantity}
-                          onChange={(e) => handleLineItemChange(idx, 'quantity', e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
+                          onChange={(e) =>
+                            handleLineItemChange(
+                              idx,
+                              'quantity',
+                              e.target.value === '' ? 0 : parseFloat(e.target.value) || 0
+                            )
+                          }
                           onFocus={(e) => e.target.select()}
                           placeholder="1"
                           aria-label={`Item ${idx + 1} Quantity`}
-                          className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-1.5 text-center font-mono"
+                          className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-2.5 py-2 text-right font-mono tabular-nums focus:outline-none focus:border-slate-900"
                         />
                       </div>
 
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-0.5">{t('lblUnitType')}</label>
+                      <div className="sm:col-span-3">
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          {t('lblUnitType')}
+                        </label>
                         <select
                           value={item.unitType}
                           onChange={(e) => handleLineItemChange(idx, 'unitType', e.target.value)}
                           aria-label={`Item ${idx + 1} Unit Type`}
-                          className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-1.5"
+                          className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-2.5 py-2 focus:outline-none focus:border-slate-900"
                         >
                           {UNIT_TYPES.map((u) => (
                             <option key={u.value} value={u.value}>
@@ -1129,54 +1303,72 @@ export function InvoiceBuilder({
                         </select>
                       </div>
 
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-0.5">{t('lblUnitPrice')} ({currencySymbol})</label>
+                      <div className="sm:col-span-3">
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          {t('lblUnitPrice')} ({currencySymbol})
+                        </label>
                         <input
                           type="number"
                           step="any"
                           min="0"
                           value={item.unitPrice === 0 ? '' : item.unitPrice}
-                          onChange={(e) => handleLineItemChange(idx, 'unitPrice', e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
+                          onChange={(e) =>
+                            handleLineItemChange(
+                              idx,
+                              'unitPrice',
+                              e.target.value === '' ? 0 : parseFloat(e.target.value) || 0
+                            )
+                          }
                           onFocus={(e) => e.target.select()}
                           placeholder="0.00"
                           aria-label={`Item ${idx + 1} Unit Price`}
-                          className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-1.5 text-right font-mono"
+                          className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-2.5 py-2 text-right font-mono tabular-nums focus:outline-none focus:border-slate-900"
                         />
                       </div>
 
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-0.5">{t('lblDiscount')} ({currencySymbol})</label>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          {t('lblDiscount')}
+                        </label>
                         <input
                           type="number"
                           step="any"
                           min="0"
                           value={item.discount === 0 ? '' : item.discount}
-                          onChange={(e) => handleLineItemChange(idx, 'discount', e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
+                          onChange={(e) =>
+                            handleLineItemChange(
+                              idx,
+                              'discount',
+                              e.target.value === '' ? 0 : parseFloat(e.target.value) || 0
+                            )
+                          }
                           onFocus={(e) => e.target.select()}
                           placeholder="0.00"
                           aria-label={`Item ${idx + 1} Discount`}
-                          className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-1.5 text-right font-mono"
+                          className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-2.5 py-2 text-right font-mono tabular-nums focus:outline-none focus:border-slate-900"
                         />
                       </div>
 
-                      <div className="col-span-2 sm:col-span-1 flex flex-col justify-end">
-                        <div className="flex items-center justify-between sm:justify-end gap-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => handleLineItemChange(idx, 'taxable', !item.taxable)}
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                              item.taxable
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                : 'bg-gray-100 text-gray-600 border border-gray-300'
-                            }`}
-                            title={item.taxable ? 'Item is taxable (click to change)' : 'Item is non-taxable (click to change)'}
-                          >
-                            {item.taxable ? '✓ Taxable' : 'Non-Taxable'}
-                          </button>
-                          <span className="font-bold font-mono text-gray-900">
-                            {formatCurrency(lineTotal, currencyCode, currencySymbol)}
-                          </span>
-                        </div>
+                      <div className="col-span-2 sm:col-span-2 flex sm:flex-col items-center sm:items-end justify-between gap-1.5 pt-1 sm:pt-0">
+                        <button
+                          type="button"
+                          onClick={() => handleLineItemChange(idx, 'taxable', !item.taxable)}
+                          className={`min-h-[28px] px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-colors cursor-pointer inline-flex items-center justify-center ${
+                            item.taxable
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }`}
+                          title={
+                            item.taxable
+                              ? 'Item is taxable (click to change)'
+                              : 'Item is non-taxable (click to change)'
+                          }
+                        >
+                          {item.taxable ? 'Taxable' : 'Non-Tax'}
+                        </button>
+                        <span className="font-bold font-mono tabular-nums text-slate-900 text-xs">
+                          {formatCurrency(lineTotal, currencyCode, currencySymbol)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1187,33 +1379,38 @@ export function InvoiceBuilder({
             <button
               type="button"
               onClick={handleAddLineItem}
-              className="w-full py-2.5 border-2 border-dashed border-gray-300 hover:border-gray-900 rounded-sm text-xs font-bold uppercase tracking-widest text-gray-700 hover:text-gray-900 flex items-center justify-center space-x-1.5 transition-colors"
+              className="w-full py-2.5 border border-dashed border-slate-300 hover:border-slate-900 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>{t('btnAddCustomItem')}</span>
             </button>
-          </div>
+          </section>
 
-          {/* Section 4: Adjustments & Payment Totals */}
-          <div className="bg-white border border-gray-200 rounded-sm p-5 space-y-4 shadow-xs">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 border-b border-gray-100 pb-3">
-              {t('secAdjustments')}
-            </h3>
+          {/* Section 4: Tax, Discount & Totals */}
+          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+              <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-mono text-xs font-bold inline-flex items-center justify-center">
+                4
+              </span>
+              <h3 className="text-sm font-bold text-slate-900">
+                {t('secAdjustments').replace(/^\d+\.\s*/, '')}
+              </h3>
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-gray-600">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-semibold text-slate-600">
                     {t('lblInvoiceDiscount')}
                   </label>
-                  <div className="inline-flex rounded-sm">
+                  <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setInvoice({ ...invoice, invoiceDiscountType: 'flat' })}
-                      className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
+                      className={`min-h-[28px] px-2.5 py-1 text-[10px] font-semibold transition-colors cursor-pointer inline-flex items-center justify-center ${
                         invoice.invoiceDiscountType === 'flat'
-                          ? 'bg-gray-900 text-white border-gray-900'
-                          : 'bg-gray-100 text-gray-600 border-gray-200'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-50 text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       {currencySymbol} Flat
@@ -1221,10 +1418,10 @@ export function InvoiceBuilder({
                     <button
                       type="button"
                       onClick={() => setInvoice({ ...invoice, invoiceDiscountType: 'percent' })}
-                      className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
+                      className={`min-h-[28px] px-2.5 py-1 text-[10px] font-semibold transition-colors cursor-pointer inline-flex items-center justify-center ${
                         invoice.invoiceDiscountType === 'percent'
-                          ? 'bg-gray-900 text-white border-gray-900'
-                          : 'bg-gray-100 text-gray-600 border-gray-200'
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-50 text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       % Percent
@@ -1236,33 +1433,41 @@ export function InvoiceBuilder({
                   step="any"
                   min="0"
                   value={invoice.invoiceDiscountValue === 0 ? '' : invoice.invoiceDiscountValue}
-                  onChange={(e) => setInvoice({ ...invoice, invoiceDiscountValue: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0 })}
+                  onChange={(e) =>
+                    setInvoice({
+                      ...invoice,
+                      invoiceDiscountValue: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0,
+                    })
+                  }
                   onFocus={(e) => e.target.select()}
                   placeholder={invoice.invoiceDiscountType === 'flat' ? '0.00' : '0 %'}
                   aria-label={t('lblInvoiceDiscount')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 font-mono focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} text-right font-mono tabular-nums`}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblTaxRate')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblTaxRate')}</label>
                 <input
                   type="number"
                   step="any"
                   min="0"
                   value={invoice.taxRate === 0 ? '' : invoice.taxRate}
-                  onChange={(e) => setInvoice({ ...invoice, taxRate: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0 })}
+                  onChange={(e) =>
+                    setInvoice({
+                      ...invoice,
+                      taxRate: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0,
+                    })
+                  }
                   onFocus={(e) => e.target.select()}
                   placeholder="0.00"
                   aria-label={t('lblTaxRate')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 font-mono focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} text-right font-mono tabular-nums`}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                <label className={LABEL_CLS}>
                   {t('lblShippingFee')} ({currencySymbol})
                 </label>
                 <input
@@ -1270,16 +1475,21 @@ export function InvoiceBuilder({
                   step="any"
                   min="0"
                   value={invoice.shippingFee === 0 ? '' : invoice.shippingFee}
-                  onChange={(e) => setInvoice({ ...invoice, shippingFee: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0 })}
+                  onChange={(e) =>
+                    setInvoice({
+                      ...invoice,
+                      shippingFee: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0,
+                    })
+                  }
                   onFocus={(e) => e.target.select()}
                   placeholder="0.00"
                   aria-label={t('lblShippingFee')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 font-mono focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} text-right font-mono tabular-nums`}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                <label className={LABEL_CLS}>
                   {t('lblAmountPaid')} ({currencySymbol})
                 </label>
                 <input
@@ -1287,53 +1497,99 @@ export function InvoiceBuilder({
                   step="any"
                   min="0"
                   value={invoice.amountPaid === 0 ? '' : invoice.amountPaid}
-                  onChange={(e) => setInvoice({ ...invoice, amountPaid: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0 })}
+                  onChange={(e) =>
+                    setInvoice({
+                      ...invoice,
+                      amountPaid: e.target.value === '' ? 0 : parseFloat(e.target.value) || 0,
+                    })
+                  }
                   onFocus={(e) => e.target.select()}
                   placeholder="0.00"
                   aria-label={t('lblAmountPaid')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 font-mono focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} text-right font-mono tabular-nums`}
                 />
               </div>
             </div>
-          </div>
 
-          {/* Section 5: Notes & Terms */}
-          <div className="bg-white border border-gray-200 rounded-sm p-5 space-y-4 shadow-xs">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-gray-900 border-b border-gray-100 pb-3">
-              {t('secNotesTerms')}
-            </h3>
+            {/* Live Totals Confirmation Strip */}
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-xs">
+              <div className="flex justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span className="font-mono tabular-nums font-medium text-slate-900">
+                  {formatCurrency(computedTotals.subtotal, currencyCode, currencySymbol)}
+                </span>
+              </div>
+              {computedTotals.discountTotal > 0 && (
+                <div className="flex justify-between text-emerald-700">
+                  <span>Discount</span>
+                  <span className="font-mono tabular-nums font-medium">
+                    -{formatCurrency(computedTotals.discountTotal, currencyCode, currencySymbol)}
+                  </span>
+                </div>
+              )}
+              {invoice.taxRate > 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Tax ({invoice.taxRate}%)</span>
+                  <span className="font-mono tabular-nums font-medium text-slate-900">
+                    {formatCurrency(computedTotals.taxTotal, currencyCode, currencySymbol)}
+                  </span>
+                </div>
+              )}
+              <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-bold text-slate-900">
+                <span>Total</span>
+                <span className="font-mono tabular-nums text-sm">
+                  {formatCurrency(computedTotals.grandTotal, currencyCode, currencySymbol)}
+                </span>
+              </div>
+              {computedTotals.balanceDue !== computedTotals.grandTotal && (
+                <div className="flex justify-between items-baseline font-semibold text-emerald-800">
+                  <span>Balance Due</span>
+                  <span className="font-mono tabular-nums">
+                    {formatCurrency(computedTotals.balanceDue, currencyCode, currencySymbol)}
+                  </span>
+                </div>
+              )}
+            </div>
+          </section>
 
-            <div className="space-y-3 text-xs">
+          {/* Section 5: Notes, Terms & Payment Link */}
+          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+              <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-mono text-xs font-bold inline-flex items-center justify-center">
+                5
+              </span>
+              <h3 className="text-sm font-bold text-slate-900">
+                {t('secNotesTerms').replace(/^\d+\.\s*/, '')}
+              </h3>
+            </div>
+
+            <div className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblNotes')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblNotes')}</label>
                 <textarea
                   rows={2}
                   value={invoice.notes}
                   onChange={(e) => setInvoice({ ...invoice, notes: e.target.value })}
                   placeholder="Thank you for your business!"
                   aria-label={t('lblNotes')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblPaymentInstructions')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblPaymentInstructions')}</label>
                 <textarea
                   rows={2}
                   value={invoice.paymentInstructions}
                   onChange={(e) => setInvoice({ ...invoice, paymentInstructions: e.target.value })}
-                  placeholder="Pay via Zelle or Bank Wire..."
+                  placeholder="Pay via ACH, Wire, or Zelle..."
                   aria-label={t('lblPaymentInstructions')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                <label className={LABEL_CLS}>
                   Pay Now Link (Optional — Stripe Link, PayPal.me, UPI)
                 </label>
                 <input
@@ -1342,86 +1598,83 @@ export function InvoiceBuilder({
                   onChange={(e) => setInvoice({ ...invoice, paymentLink: e.target.value })}
                   placeholder="https://buy.stripe.com/... or https://paypal.me/..."
                   aria-label="Pay Now Link"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblTerms')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblTerms')}</label>
                 <textarea
                   rows={2}
                   value={invoice.terms}
                   onChange={(e) => setInvoice({ ...invoice, terms: e.target.value })}
                   placeholder="Payment due within agreed terms."
                   aria-label={t('lblTerms')}
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
             </div>
-          </div>
+          </section>
         </div>
 
-        {/* Live Preview & IN-BUILDER STYLE SELECTOR Panel (Col 6) */}
-        <div className="lg:col-span-6 space-y-4">
-          {/* Top Preview Controls & Style Switcher */}
-          <div className="no-print bg-white border border-gray-200 rounded-sm p-4 shadow-xs space-y-3">
-            <div className="flex items-center justify-between text-xs font-bold text-gray-900 uppercase tracking-widest">
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-gray-900" />
-                <span>{t('secLivePreview')}</span>
+        {/* Live Preview & Visual Template Selector Panel */}
+        <div
+          className={`lg:col-span-6 space-y-4 ${
+            mobileView === 'preview' ? 'block' : 'hidden lg:block print:block'
+          }`}
+        >
+          {/* Template Selector Swatch Card */}
+          <div className="no-print bg-white border border-slate-200 rounded-xl p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                <span className="text-xs font-bold text-slate-900">{t('secLivePreview')}</span>
+              </div>
+              <span className="text-[11px] font-mono text-slate-500">
+                {t('lblTemplateStyle')}:{' '}
+                <strong className="text-slate-900 capitalize">{invoice.templateStyle || 'classic'}</strong>
               </span>
-              <span className="text-[10px] font-mono font-normal text-gray-500">Real-Time</span>
             </div>
 
-            {/* In-Builder Template Style Selector */}
-            <div className="pt-2 border-t border-gray-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center space-x-1.5 text-xs">
-                <Layout className="w-3.5 h-3.5 text-gray-600" />
-                <span className="font-bold uppercase text-[11px] text-gray-700">{t('lblTemplateStyle')}:</span>
-              </div>
-
-              {/* All 5 templates (Modern & Bold unlocked on Pro Trial / Pro / Business) */}
-              <div className="inline-flex rounded-sm border border-gray-200 p-0.5 bg-gray-50 w-full sm:w-auto overflow-x-auto">
-                {ALL_TEMPLATE_STYLES.map((style) => {
-                  const isActive = (invoice.templateStyle || 'classic') === style;
-                  const pro = isProTemplate(style);
-                  const locked = !isTemplateAllowed(planInfo.effectivePlan, style);
-                  return (
-                    <button
-                      key={style}
-                      type="button"
-                      onClick={() => handleStyleChange(style)}
-                      className={`flex-1 sm:flex-none inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-xs transition-all whitespace-nowrap cursor-pointer ${
-                        isActive
-                          ? 'bg-gray-900 text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
-                      }`}
-                    >
-                      <span className="capitalize">{style}</span>
-                      {locked && (
-                        <span
-                          className={`px-1 rounded-xs text-[8px] leading-tight border ${
-                            isActive ? 'border-white/60 text-white' : 'border-amber-300 bg-amber-50 text-amber-800'
-                          }`}
-                        >
-                          PRO
+            {/* 5 Visual Template Swatches */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {ALL_TEMPLATE_STYLES.map((style) => {
+                const isActive = (invoice.templateStyle || 'classic') === style;
+                const pro = isProTemplate(style);
+                const locked = !isTemplateAllowed(planInfo.effectivePlan, style);
+                const meta = TEMPLATE_SWATCH_META[style];
+                return (
+                  <button
+                    key={style}
+                    type="button"
+                    onClick={() => handleStyleChange(style)}
+                    className={`flex items-center gap-2 p-2 rounded-lg border text-left transition-all cursor-pointer ${
+                      isActive
+                        ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
+                    }`}
+                  >
+                    <TemplateMiniSwatch style={style} active={isActive} accent={brandAccent} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <span className="text-[11px] font-semibold text-slate-900 truncate">
+                          {meta.label}
                         </span>
-                      )}
-                      {pro && !locked && planInfo.isTrial && (
-                        <span
-                          className={`px-1 rounded-xs text-[8px] leading-tight border ${
-                            isActive ? 'border-emerald-300/70 text-emerald-200' : 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                          }`}
-                        >
-                          TRIAL
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+                        {locked && (
+                          <Lock className="w-2.5 h-2.5 text-amber-600 shrink-0" aria-label="Pro template" />
+                        )}
+                      </div>
+                      <span className="block text-[9px] text-slate-500 truncate">
+                        {locked
+                          ? 'Pro'
+                          : pro && planInfo.isTrial
+                            ? 'Trial'
+                            : meta.desc}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
             {(() => {
@@ -1431,15 +1684,15 @@ export function InvoiceBuilder({
 
               if (activeLocked) {
                 return (
-                  <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-sm px-2.5 py-1.5 flex items-center justify-between gap-2">
+                  <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex items-center justify-between gap-2">
                     <span>
                       Modern &amp; Bold are Pro templates. Preview them here; PDF downloads use Classic.
                     </span>
                     <Link
                       href="/pricing"
-                      className="shrink-0 font-bold text-gray-900 hover:underline whitespace-nowrap"
+                      className="shrink-0 font-semibold text-slate-900 hover:underline whitespace-nowrap"
                     >
-                      Upgrade →
+                      Upgrade
                     </Link>
                   </div>
                 );
@@ -1447,15 +1700,15 @@ export function InvoiceBuilder({
 
               if (!entitlements.logoOnExport && hasLogo) {
                 return (
-                  <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-sm px-2.5 py-1.5 flex items-center justify-between gap-2">
+                  <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex items-center justify-between gap-2">
                     <span>
                       Your logo shows in live preview. Upgrade to Pro to include your logo on exported PDFs.
                     </span>
                     <Link
                       href="/pricing"
-                      className="shrink-0 font-bold text-gray-900 hover:underline whitespace-nowrap"
+                      className="shrink-0 font-semibold text-slate-900 hover:underline whitespace-nowrap"
                     >
-                      Upgrade →
+                      Upgrade
                     </Link>
                   </div>
                 );
@@ -1463,7 +1716,7 @@ export function InvoiceBuilder({
 
               if (planInfo.isTrial && (isProTemplate(activeStyle) || hasLogo)) {
                 return (
-                  <p className="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-sm px-2.5 py-1.5">
+                  <p className="text-[11px] text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
                     Active with your Pro Trial — your downloaded PDF will use this template
                     {hasLogo ? ' and include your business logo' : ''}.
                   </p>
@@ -1474,8 +1727,8 @@ export function InvoiceBuilder({
             })()}
           </div>
 
-          {/* Sticky Live Preview Container */}
-          <div className="sticky top-20">
+          {/* Matte #EAEFF5 Drafting-Desk Backdrop */}
+          <div className="lg:sticky lg:top-20 bg-[#EAEFF5] border border-slate-200/80 rounded-xl p-3 sm:p-5 print:bg-transparent print:border-0 print:p-0">
             <InvoicePreview
               invoice={invoice}
               businessProfile={businessProfile}

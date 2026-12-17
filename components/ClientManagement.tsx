@@ -1,25 +1,25 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Client } from '../lib/types';
 import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
 import { GUEST_PLAN_INFO, RepoError, type WorkspacePlanInfo } from '../lib/repo/types';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { CloudCapAlert, CloudUsagePill } from './CloudCapBanner';
-import { 
-  Users, 
-  Search, 
-  Plus, 
-  Edit2, 
-  Trash2, 
-  FilePlus, 
-  Mail, 
-  Phone, 
-  MapPin, 
+import {
+  Users,
+  Search,
+  Plus,
+  Edit2,
+  Trash2,
+  FilePlus,
+  Mail,
+  Phone,
+  MapPin,
   Building,
   FileText,
   AlertCircle,
-  X
+  X,
 } from 'lucide-react';
 
 interface ClientManagementProps {
@@ -29,6 +29,10 @@ interface ClientManagementProps {
   onDeleteClient: (clientId: string) => Promise<void>;
   onCreateInvoiceForClient: (client: Client) => void;
 }
+
+const INPUT_CLS =
+  'w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-3 py-2 text-xs focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10';
+const LABEL_CLS = 'block text-[11px] font-semibold text-slate-600 mb-1.5';
 
 export function ClientManagement({
   clients,
@@ -45,6 +49,18 @@ export function ClientManagement({
   const [modalError, setModalError] = useState<string | null>(null);
   const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isModalOpen && !deleteConfirmId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsModalOpen(false);
+        setDeleteConfirmId(null);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isModalOpen, deleteConfirmId]);
 
   const filteredClients = clients.filter(
     (c) =>
@@ -131,18 +147,21 @@ export function ClientManagement({
   };
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-5 font-sans">
       {/* Top Header & Search Controls */}
-      <div className="bg-white border border-gray-200 rounded-sm p-4 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center space-x-3">
-          <div className="p-3 bg-gray-100 text-gray-900 rounded-sm border border-gray-200">
-            <Users className="w-6 h-6" />
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 bg-slate-100 text-slate-900 rounded-xl border border-slate-200 flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-gray-900 uppercase tracking-tight">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
                 {t('tabClients')}
               </h2>
+              <span className="px-2 py-0.5 text-[11px] font-mono tabular-nums font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                {clients.length}
+              </span>
               {planInfo.effectivePlan === 'free' && (
                 <CloudUsagePill
                   resource="clients"
@@ -151,28 +170,29 @@ export function ClientManagement({
                 />
               )}
             </div>
-            <p className="text-xs text-gray-500">
-              Manage repeat client profiles for quick invoice pre-filling.
+            <p className="text-xs text-slate-500 mt-0.5">
+              Manage repeat client profiles for instant invoice autofill.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('phClientSearch')}
               aria-label={t('phClientSearch')}
-              className="pl-9 pr-4 py-2 text-xs rounded-sm border border-gray-200 bg-gray-50 text-gray-900 w-full sm:w-64 focus:outline-none focus:border-gray-900"
+              className="pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 w-full sm:w-64 focus:outline-none focus:border-slate-900 focus:bg-white transition-colors"
             />
           </div>
 
           <button
+            type="button"
             onClick={handleOpenAdd}
-            className="flex items-center justify-center space-x-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>{t('btnAddClient')}</span>
@@ -182,15 +202,20 @@ export function ClientManagement({
 
       {/* Clients Grid */}
       {filteredClients.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-sm p-12 text-center space-y-3">
-          <Users className="w-10 h-10 text-gray-300 mx-auto" />
-          <p className="text-sm font-semibold text-gray-700">{t('msgNoClients')}</p>
-          <p className="text-xs text-gray-500 max-w-sm mx-auto">
-            Add client contacts here to quickly autofill billing addresses and details on new invoices.
+        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 flex items-center justify-center mx-auto">
+            <Users className="w-6 h-6" />
+          </div>
+          <p className="text-sm font-bold text-slate-900">{t('msgNoClients')}</p>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+            {searchQuery
+              ? 'No saved clients match your search query.'
+              : 'Add client contacts here to quickly autofill billing addresses and tax IDs on new invoices.'}
           </p>
           <button
+            type="button"
             onClick={handleOpenAdd}
-            className="inline-flex items-center space-x-1.5 px-4 py-2 text-xs font-bold text-white bg-gray-900 rounded-sm hover:bg-gray-800 transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{t('btnAddClient')}</span>
@@ -201,73 +226,80 @@ export function ClientManagement({
           {filteredClients.map((client) => (
             <div
               key={client.id}
-              className="bg-white border border-gray-200 rounded-sm p-5 space-y-4 shadow-xs flex flex-col justify-between hover:border-gray-400 transition-colors"
+              className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between hover:border-slate-300 transition-colors"
             >
               <div className="space-y-3">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-900">{client.name}</h3>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-slate-900 truncate">{client.name}</h3>
                     {client.company && (
-                      <p className="text-xs text-gray-600 font-medium flex items-center gap-1 mt-0.5">
-                        <Building className="w-3 h-3 text-gray-400" />
-                        <span>{client.company}</span>
+                      <p className="text-xs text-slate-600 font-medium flex items-center gap-1.5 mt-0.5 truncate">
+                        <Building className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="truncate">{client.company}</span>
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center space-x-1">
+                  <div className="flex items-center gap-0.5 shrink-0">
                     <button
+                      type="button"
                       onClick={() => handleOpenEdit(client)}
-                      className="p-1.5 text-gray-500 hover:text-gray-900 rounded-sm transition-colors"
+                      className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                       title={t('btnEdit')}
+                      aria-label={`Edit ${client.name}`}
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => setDeleteConfirmId(client.id)}
-                      className="p-1.5 text-gray-500 hover:text-rose-600 rounded-sm transition-colors"
+                      className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                       title={t('btnDelete')}
+                      aria-label={`Delete ${client.name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-1.5 text-xs text-gray-600 pt-2 border-t border-gray-100">
+                <div className="space-y-1.5 text-xs text-slate-600 pt-3 border-t border-slate-100">
                   {client.email && (
-                    <p className="flex items-center space-x-2">
-                      <Mail className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                    <p className="flex items-center gap-2 min-w-0">
+                      <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="truncate">{client.email}</span>
                     </p>
                   )}
                   {client.phone && (
-                    <p className="flex items-center space-x-2">
-                      <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                    <p className="flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>{client.phone}</span>
                     </p>
                   )}
                   {client.taxId && (
-                    <p className="flex items-center space-x-2">
-                      <FileText className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                      <span className="truncate">Tax ID / GST: {client.taxId}</span>
+                    <p className="flex items-center gap-2 min-w-0">
+                      <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="truncate font-mono text-[11px]">Tax ID: {client.taxId}</span>
                     </p>
                   )}
                   {client.address && (
-                    <p className="flex items-start space-x-2">
-                      <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0 mt-0.5" />
-                      <span className="line-clamp-2 whitespace-pre-line text-gray-500">{client.address}</span>
+                    <p className="flex items-start gap-2">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                      <span className="line-clamp-2 whitespace-pre-line text-slate-500">
+                        {client.address}
+                      </span>
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
-                <span className="text-[10px] text-gray-400 font-mono">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-500 font-mono tabular-nums">
                   Saved {new Date(client.createdAt).toLocaleDateString()}
                 </span>
                 <button
+                  type="button"
                   onClick={() => onCreateInvoiceForClient(client)}
-                  className="flex items-center space-x-1 text-xs font-bold text-gray-900 hover:underline"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
                 >
                   <FilePlus className="w-3.5 h-3.5" />
                   <span>Create Invoice</span>
@@ -280,15 +312,25 @@ export function ClientManagement({
 
       {/* Add / Edit Client Modal */}
       {isModalOpen && editingClient && (
-        <div className="fixed inset-0 bg-gray-900/60 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-sm border border-gray-200 max-w-md w-full p-6 space-y-4 shadow-lg">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h3 className="text-sm font-bold uppercase tracking-tight text-gray-900">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="client-modal-title"
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsModalOpen(false);
+          }}
+        >
+          <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-6 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 id="client-modal-title" className="text-sm font-bold text-slate-900">
                 {editingClient.createdAt ? 'Edit Client Profile' : 'Add New Client'}
               </h3>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
+                aria-label="Close dialog"
+                className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -304,15 +346,15 @@ export function ClientManagement({
             )}
 
             {modalError && (
-              <div className="p-2.5 rounded-sm bg-rose-50 border border-rose-300 text-xs text-rose-900 flex items-center space-x-2">
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                 <span>{modalError}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+            <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                <label className={LABEL_CLS}>
                   Client Name <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -321,88 +363,78 @@ export function ClientManagement({
                   value={editingClient.name || ''}
                   onChange={(e) => setEditingClient({ ...editingClient, name: e.target.value })}
                   placeholder="e.g. Sarah Jenkins"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  Company Name
-                </label>
+                <label className={LABEL_CLS}>Company Name</label>
                 <input
                   type="text"
                   value={editingClient.company || ''}
                   onChange={(e) => setEditingClient({ ...editingClient, company: e.target.value })}
                   placeholder="e.g. Jenkins Media Group"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                    Email
-                  </label>
+                  <label className={LABEL_CLS}>Email</label>
                   <input
                     type="email"
                     value={editingClient.email || ''}
                     onChange={(e) => setEditingClient({ ...editingClient, email: e.target.value })}
                     placeholder="sarah@jenkins.com"
-                    className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                    className={INPUT_CLS}
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                    Phone
-                  </label>
+                  <label className={LABEL_CLS}>Phone</label>
                   <input
                     type="text"
                     value={editingClient.phone || ''}
                     onChange={(e) => setEditingClient({ ...editingClient, phone: e.target.value })}
                     placeholder="(555) 000-0000"
-                    className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                    className={INPUT_CLS}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  {t('lblClientTaxId')}
-                </label>
+                <label className={LABEL_CLS}>{t('lblClientTaxId')}</label>
                 <input
                   type="text"
                   value={editingClient.taxId || ''}
                   onChange={(e) => setEditingClient({ ...editingClient, taxId: e.target.value })}
                   placeholder="e.g. GSTIN12345678 or XX-XXXXXXX"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={`${INPUT_CLS} font-mono`}
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
-                  Billing Address
-                </label>
+                <label className={LABEL_CLS}>Billing Address</label>
                 <textarea
                   rows={2}
                   value={editingClient.address || ''}
                   onChange={(e) => setEditingClient({ ...editingClient, address: e.target.value })}
                   placeholder="Street Address, City, State ZIP"
-                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                  className={INPUT_CLS}
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-gray-100">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-3.5 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-sm"
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
                 >
                   {t('btnCancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg disabled:opacity-50 cursor-pointer"
                 >
                   {isSaving ? t('btnSaving') : 'Save Client'}
                 </button>
@@ -414,22 +446,34 @@ export function ClientManagement({
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 bg-gray-900/60 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-sm border border-gray-200 p-6 max-w-sm w-full space-y-4 shadow-lg">
-            <h3 className="text-sm font-bold uppercase tracking-tight text-gray-900">Delete Client Profile?</h3>
-            <p className="text-xs text-gray-600">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-client-title"
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDeleteConfirmId(null);
+          }}
+        >
+          <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-sm w-full space-y-4 shadow-xl">
+            <h3 id="delete-client-title" className="text-sm font-bold text-slate-900">
+              Delete Client Profile?
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
               Are you sure you want to remove this client? Saved invoices associated with this client will remain intact.
             </p>
-            <div className="flex justify-end space-x-2 pt-2">
+            <div className="flex justify-end gap-2 pt-2">
               <button
+                type="button"
                 onClick={() => setDeleteConfirmId(null)}
-                className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-sm"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
               >
                 {t('btnCancel')}
               </button>
               <button
+                type="button"
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="px-3 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-sm"
+                className="px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
               >
                 {t('btnConfirm')}
               </button>

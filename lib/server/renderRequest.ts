@@ -1,10 +1,49 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ALL_TEMPLATE_STYLES } from '../types';
+import { sanitizeSafeUrl } from './schemas';
 
 const str = (max: number) => z.string().max(max).default('');
 const optStr = (max: number) => z.string().max(max).optional();
 const money = z.number().finite().min(0).max(1e12);
+const SAFE_LOGO_DATA_URI_RE = /^data:image\/(png|jpe?g|webp);base64,/i;
+
+const safePaymentLinkOpt = z
+  .string()
+  .max(500)
+  .optional()
+  .transform((val, ctx) => {
+    if (val === undefined) return undefined;
+    const trimmed = val.trim();
+    if (!trimmed) return '';
+    const safe = sanitizeSafeUrl(trimmed, ['https:', 'http:', 'upi:']);
+    if (safe === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Payment link must be a valid https://, http://, or upi:// URL',
+      });
+      return z.NEVER;
+    }
+    return safe;
+  });
+
+const safeWebsite = z
+  .string()
+  .max(300)
+  .default('')
+  .transform((val, ctx) => {
+    const trimmed = val.trim();
+    if (!trimmed) return '';
+    const safe = sanitizeSafeUrl(trimmed, ['https:', 'http:']);
+    if (safe === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Website must be a valid https:// or http:// URL',
+      });
+      return z.NEVER;
+    }
+    return safe;
+  });
 
 export const LineItemSchema = z.object({
   id: z.string().max(100),
@@ -44,7 +83,7 @@ export const InvoiceSchema = z.object({
   amountPaid: money.default(0),
   notes: str(3000),
   paymentInstructions: str(3000),
-  paymentLink: optStr(500),
+  paymentLink: safePaymentLinkOpt,
   terms: str(3000),
   subtotal: money.default(0),
   discountTotal: money.default(0),
@@ -61,11 +100,18 @@ export const ProfileSchema = z.object({
   ownerName: str(200),
   email: str(320),
   phone: str(60),
-  website: str(300),
+  website: safeWebsite,
   address: str(1000),
   taxId: optStr(80),
   // ~2 MB image as base64 (only used on plans that allow logos on exports)
-  logoBase64: z.string().max(2_900_000).optional(),
+  logoBase64: z
+    .string()
+    .max(2_900_000)
+    .refine(
+      (val) => val === '' || SAFE_LOGO_DATA_URI_RE.test(val),
+      'Logo must be a base64 PNG, JPEG, or WebP data URI'
+    )
+    .optional(),
   defaultCurrency: z.string().max(3).default('USD'),
   defaultCurrencySymbol: z.string().max(8).default('$'),
   defaultTaxRate: z.number().finite().min(0).max(100).default(0),
@@ -74,7 +120,7 @@ export const ProfileSchema = z.object({
   defaultTerms: str(3000),
   defaultTemplateStyle: z.enum(ALL_TEMPLATE_STYLES as [string, ...string[]]).optional(),
   defaultInvoiceLanguage: z.enum(['en', 'es', 'fr', 'de']).optional(),
-  defaultPaymentLink: optStr(500),
+  defaultPaymentLink: safePaymentLinkOpt,
   brandAccentColor: optStr(16),
   invoiceNumberPrefix: optStr(20),
 });

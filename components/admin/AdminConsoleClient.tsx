@@ -1,0 +1,1341 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowLeft,
+  Building2,
+  CheckCircle2,
+  CreditCard,
+  Database,
+  DollarSign,
+  ExternalLink,
+  FileText,
+  Loader2,
+  Lock,
+  Mail,
+  MessageCircle,
+  PauseCircle,
+  PlayCircle,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Server,
+  ShieldAlert,
+  ShieldCheck,
+  Sliders,
+  Sparkles,
+  Users,
+  X,
+} from 'lucide-react';
+import { formatUsdCents } from '../../lib/billing/plans';
+import { formatCurrency } from '../../lib/calculations';
+
+interface OverviewResponse {
+  adminEmail: string;
+  generatedAt: string;
+  month: string;
+  kpis: {
+    estimatedMrrCents: number;
+    totalUsers: number;
+    newUsers7d: number;
+    newUsers30d: number;
+    totalWorkspaces: number;
+    planBreakdown: {
+      free: number;
+      trialing: number;
+      pro: number;
+      business: number;
+      pastDue: number;
+      emailPaused: number;
+    };
+    totalPaidSeats: number;
+    totalInvoices: number;
+    invoices30d: number;
+    totalClients: number;
+    totalItems: number;
+    pdfsThisMonth: number;
+    emailsSentThisMonth: number;
+    deliveriesTotal: number;
+    emailsDelivered: number;
+    emailsBouncedOrComplained: number;
+    whatsappShares: number;
+    linkShares: number;
+  };
+  systemHealth: {
+    clerk: { configured: boolean; mode: 'live' | 'test' | 'disabled' };
+    stripe: {
+      configured: boolean;
+      mode: 'live' | 'test' | 'disabled';
+      catalogConfigured: boolean;
+      webhookConfigured: boolean;
+    };
+    database: { connected: boolean };
+    redis: { configured: boolean };
+    resend: { configured: boolean; webhookConfigured: boolean; domain: string };
+    storage: { configured: boolean; provider: string };
+  };
+}
+
+interface AdminWorkspaceRow {
+  id: string;
+  name: string;
+  type: string;
+  ownerEmail: string;
+  ownerName: string;
+  plan: 'free' | 'pro' | 'business';
+  effectivePlan: 'guest' | 'free' | 'pro' | 'business';
+  subscriptionStatus: string;
+  isTrial: boolean;
+  trialDaysLeft: number;
+  billingInterval: 'month' | 'year' | null;
+  billingCustomerId: string | null;
+  hasActiveSubscription: boolean;
+  estimatedMrrCents: number;
+  seatsPurchased: number;
+  activeMembers: number;
+  emailSendingPaused: boolean;
+  emailPauseReason: string | null;
+  counts: {
+    invoices: number;
+    clients: number;
+    items: number;
+    pdfsThisMonth: number;
+    emailsThisMonth: number;
+  };
+  createdAt: string;
+  currentPeriodEnd: string | null;
+}
+
+interface ActivityResponse {
+  billingEvents: Array<{
+    id: string;
+    provider: string;
+    type: string;
+    organizationName: string;
+    processedAt: string;
+    summary: Record<string, unknown> | null;
+  }>;
+  deliveries: Array<{
+    id: string;
+    channel: 'email' | 'whatsapp' | 'link';
+    recipient: string;
+    status: string;
+    errorMessage: string | null;
+    organizationName: string;
+    invoiceNumber: string;
+    createdAt: string;
+  }>;
+  recentUsers: Array<{
+    id: string;
+    name: string;
+    email: string;
+    clerkLinked: boolean;
+    trialClaimed: boolean;
+    createdAt: string;
+  }>;
+  recentInvoices: Array<{
+    id: string;
+    invoiceNumber: string;
+    status: string;
+    currencyCode: string;
+    currencySymbol: string;
+    grandTotal: number;
+    organizationName: string;
+    createdAt: string;
+    lastViewedAt: string | null;
+  }>;
+}
+
+type AdminTab = 'overview' | 'workspaces' | 'billing' | 'deliveries' | 'users';
+
+function formatShortDateTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+function StatusPill({
+  ok,
+  warn,
+  label,
+}: {
+  ok?: boolean;
+  warn?: boolean;
+  label: string;
+}) {
+  const cls = ok
+    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+    : warn
+      ? 'bg-amber-50 text-amber-900 border-amber-300'
+      : 'bg-rose-50 text-rose-800 border-rose-200';
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-semibold border rounded-full whitespace-nowrap ${cls}`}
+    >
+      {label}
+    </span>
+  );
+}
+
+export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
+  const [tab, setTab] = useState<AdminTab>('overview');
+  const [authStatus, setAuthStatus] = useState<'loading' | 'ok' | 'unauth' | 'forbidden' | 'error'>(
+    'loading'
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [workspaces, setWorkspaces] = useState<AdminWorkspaceRow[]>([]);
+  const [activity, setActivity] = useState<ActivityResponse | null>(null);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
+
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [planFilter, setPlanFilter] = useState<string>('all');
+
+  const [managingOrg, setManagingOrg] = useState<AdminWorkspaceRow | null>(null);
+  const [editPlan, setEditPlan] = useState<'free' | 'pro' | 'business'>('pro');
+  const [editSeats, setEditSeats] = useState<number>(3);
+  const [editTrialDays, setEditTrialDays] = useState<number>(0);
+  const [savingAction, setSavingAction] = useState<boolean>(false);
+  const [actionToast, setActionToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!managingOrg) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setManagingOrg(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [managingOrg]);
+
+  const fetchAll = useCallback(async (q = '', filter = 'all') => {
+    setRefreshing(true);
+    try {
+      const ovRes = await fetch('/api/admin/overview', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (ovRes.status === 401) {
+        setAuthStatus('unauth');
+        return;
+      }
+      if (ovRes.status === 403) {
+        setAuthStatus('forbidden');
+        return;
+      }
+      if (!ovRes.ok) {
+        const errData = await ovRes.json().catch(() => ({}));
+        setLoadError(
+          (errData as { message?: string }).message ||
+            `Failed to load admin overview (HTTP ${ovRes.status}).`
+        );
+        setAuthStatus('error');
+        return;
+      }
+      setLoadError(null);
+
+      const [ovData, wsRes, actRes] = await Promise.all([
+        ovRes.json() as Promise<OverviewResponse>,
+        fetch(
+          `/api/admin/workspaces?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
+          { cache: 'no-store', credentials: 'same-origin' }
+        ),
+        fetch('/api/admin/activity', { cache: 'no-store', credentials: 'same-origin' }),
+      ]);
+
+      setOverview(ovData);
+      if (wsRes.ok) {
+        const wsJson = (await wsRes.json()) as { workspaces: AdminWorkspaceRow[] };
+        setWorkspaces(wsJson.workspaces);
+      }
+      if (actRes.ok) {
+        setActivity((await actRes.json()) as ActivityResponse);
+      }
+      setAuthStatus('ok');
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const loadInitial = async () => {
+      try {
+        const ovRes = await fetch('/api/admin/overview', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        if (!alive) return;
+        if (ovRes.status === 401) {
+          setAuthStatus('unauth');
+          return;
+        }
+        if (ovRes.status === 403) {
+          setAuthStatus('forbidden');
+          return;
+        }
+        if (!ovRes.ok) {
+          const errData = await ovRes.json().catch(() => ({}));
+          setLoadError(
+            (errData as { message?: string }).message ||
+              `Failed to load admin overview (HTTP ${ovRes.status}).`
+          );
+          setAuthStatus('error');
+          return;
+        }
+        setLoadError(null);
+
+        const [ovData, wsRes, actRes] = await Promise.all([
+          ovRes.json() as Promise<OverviewResponse>,
+          fetch('/api/admin/workspaces?q=&filter=all', {
+            cache: 'no-store',
+            credentials: 'same-origin',
+          }),
+          fetch('/api/admin/activity', { cache: 'no-store', credentials: 'same-origin' }),
+        ]);
+        if (!alive) return;
+
+        setOverview(ovData);
+        if (wsRes.ok) {
+          const wsJson = (await wsRes.json()) as { workspaces: AdminWorkspaceRow[] };
+          setWorkspaces(wsJson.workspaces);
+        }
+        if (actRes.ok) {
+          setActivity((await actRes.json()) as ActivityResponse);
+        }
+        setAuthStatus('ok');
+      } catch {
+        if (alive) {
+          setLoadError('Network error while loading admin telemetry. Please try again.');
+          setAuthStatus('error');
+        }
+      }
+    };
+    void loadInitial();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const reloadWorkspaces = async (q: string, filter: string) => {
+    setRefreshing(true);
+    try {
+      const res = await fetch(
+        `/api/admin/workspaces?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
+        { cache: 'no-store', credentials: 'same-origin' }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { workspaces: AdminWorkspaceRow[] };
+        setWorkspaces(data.workspaces);
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const openManageModal = (org: AdminWorkspaceRow) => {
+    setManagingOrg(org);
+    setEditPlan(org.plan);
+    setEditSeats(Math.max(3, org.seatsPurchased || 3));
+    setEditTrialDays(0);
+    setActionToast(null);
+  };
+
+  const runWorkspaceAction = async (
+    orgId: string,
+    payload: Record<string, unknown>,
+    successMsg: string
+  ) => {
+    setSavingAction(true);
+    setActionToast(null);
+    try {
+      const res = await fetch(`/api/admin/workspaces/${encodeURIComponent(orgId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionToast({ kind: 'err', text: data.message || 'Action failed.' });
+      } else {
+        setActionToast({ kind: 'ok', text: successMsg });
+        setManagingOrg(null);
+        await fetchAll(searchQuery, planFilter);
+      }
+    } finally {
+      setSavingAction(false);
+    }
+  };
+
+  if (authStatus === 'loading') {
+    return (
+      <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center text-xs text-slate-500 gap-2">
+        <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
+        <span>Loading Founder Operations Console...</span>
+      </div>
+    );
+  }
+
+  if (authStatus === 'unauth') {
+    return (
+      <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center p-6">
+        <div className="max-w-sm w-full bg-white border border-slate-200 rounded-2xl p-7 text-center space-y-4 shadow-sm">
+          <Lock className="w-8 h-8 text-slate-800 mx-auto" />
+          <h1 className="text-lg font-bold text-slate-900">Session Expired</h1>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Sign in with your verified Super Admin account to continue.
+          </p>
+          <Link
+            href="/login?next=/admin"
+            className="w-full py-2.5 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-block"
+          >
+            Sign In
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (authStatus === 'error') {
+    return (
+      <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-7 text-center space-y-4 shadow-sm">
+          <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto" />
+          <h1 className="text-lg font-bold text-slate-900">Unable to Load Console</h1>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            {loadError || 'An unexpected error occurred while loading admin telemetry.'}
+          </p>
+          <div className="flex items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthStatus('loading');
+                setLoadError(null);
+                void fetchAll(searchQuery, planFilter);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to App</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (authStatus === 'forbidden' || !overview) {
+    return (
+      <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-7 text-center space-y-4 shadow-sm">
+          <ShieldAlert className="w-8 h-8 text-rose-600 mx-auto" />
+          <h1 className="text-lg font-bold text-slate-900">Access Restricted</h1>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Unable to load admin telemetry for <strong>{adminEmail}</strong>.
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#0F172A] text-white text-xs font-semibold rounded-xl"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Invoice Generator</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const { kpis, systemHealth } = overview;
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-slate-900 flex flex-col">
+      {/* Executive Dark Slate Header */}
+      <header className="bg-[#0F172A] text-white border-b border-slate-800 sticky top-0 z-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white shrink-0 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Workspace</span>
+            </Link>
+            <span className="text-slate-700">/</span>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-sm font-bold tracking-tight text-white truncate">
+                  Founder Ops Console
+                </h1>
+                <p className="text-[11px] text-slate-400 truncate font-mono">
+                  {overview.adminEmail || adminEmail}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={refreshing}
+              onClick={() => void fetchAll(searchQuery, planFilter)}
+              className="px-3.5 py-2 border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${refreshing ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Section Tabs */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-800/80 flex items-center gap-1 overflow-x-auto scrollbar-none text-xs font-semibold">
+          {(
+            [
+              { id: 'overview', label: 'Overview & Health', icon: Activity },
+              { id: 'workspaces', label: `Workspaces (${kpis.totalWorkspaces})`, icon: Building2 },
+              { id: 'billing', label: 'Billing Events', icon: CreditCard },
+              { id: 'deliveries', label: 'Email & WhatsApp', icon: Mail },
+              { id: 'users', label: 'Users & Invoices', icon: Users },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`px-3.5 py-3 border-b-2 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                  active
+                    ? 'border-emerald-400 text-white'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-emerald-400' : ''}`} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        {actionToast && (
+          <div
+            role="status"
+            className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+              actionToast.kind === 'ok'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                : 'bg-rose-50 border-rose-200 text-rose-900'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {actionToast.kind === 'ok' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span className="font-semibold">{actionToast.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActionToast(null)}
+              aria-label="Dismiss notification"
+              className="text-slate-500 hover:text-slate-900 cursor-pointer p-1"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* TAB 1: OVERVIEW & SYSTEM HEALTH */}
+        {tab === 'overview' && (
+          <div className="space-y-6">
+            {/* Hero KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white border border-slate-200 border-l-4 border-l-emerald-600 rounded-2xl p-5 space-y-1.5 shadow-2xs">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Estimated MRR</span>
+                  <DollarSign className="w-4 h-4 text-emerald-700" />
+                </div>
+                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900">
+                  {formatUsdCents(kpis.estimatedMrrCents)}
+                  <span className="text-xs font-sans font-normal text-slate-500">/mo</span>
+                </p>
+                <p className="text-[11px] text-slate-500 tabular-nums">
+                  {kpis.planBreakdown.pro} Pro · {kpis.planBreakdown.business} Business ({kpis.totalPaidSeats} seats)
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5 shadow-2xs">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Registered Users</span>
+                  <Users className="w-4 h-4 text-slate-500" />
+                </div>
+                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900">
+                  {kpis.totalUsers}
+                </p>
+                <p className="text-[11px] text-emerald-700 font-semibold tabular-nums">
+                  +{kpis.newUsers7d} last 7d · +{kpis.newUsers30d} last 30d
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5 shadow-2xs">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Cloud Invoices</span>
+                  <FileText className="w-4 h-4 text-slate-500" />
+                </div>
+                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900">
+                  {kpis.totalInvoices}
+                </p>
+                <p className="text-[11px] text-slate-500 tabular-nums">
+                  +{kpis.invoices30d} last 30d · {kpis.totalClients} clients · {kpis.totalItems} items
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5 shadow-2xs">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                  <span>Usage ({overview.month})</span>
+                  <Sparkles className="w-4 h-4 text-emerald-700" />
+                </div>
+                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900">
+                  {kpis.pdfsThisMonth}{' '}
+                  <span className="text-xs font-sans font-normal text-slate-500">PDFs</span>
+                </p>
+                <p className="text-[11px] text-slate-500 tabular-nums">
+                  {kpis.emailsSentThisMonth} emails · {kpis.whatsappShares} WhatsApp · {kpis.linkShares} links
+                </p>
+              </div>
+            </div>
+
+            {/* Plan Breakdown Strip */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3.5 shadow-2xs">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Workspace Plan Distribution
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+                {[
+                  { label: 'Free Accounts', value: kpis.planBreakdown.free, tone: 'text-slate-900' },
+                  { label: '30-Day Pro Trial', value: kpis.planBreakdown.trialing, tone: 'text-emerald-700' },
+                  { label: 'Paid Pro', value: kpis.planBreakdown.pro, tone: 'text-slate-900' },
+                  { label: 'Paid Business', value: kpis.planBreakdown.business, tone: 'text-slate-900' },
+                  {
+                    label: 'Past Due (Grace)',
+                    value: kpis.planBreakdown.pastDue,
+                    tone: kpis.planBreakdown.pastDue > 0 ? 'text-amber-700' : 'text-slate-400',
+                  },
+                  {
+                    label: 'Email Paused',
+                    value: kpis.planBreakdown.emailPaused,
+                    tone: kpis.planBreakdown.emailPaused > 0 ? 'text-rose-700' : 'text-slate-400',
+                  },
+                ].map((c) => (
+                  <div
+                    key={c.label}
+                    className="p-3.5 bg-slate-50/80 border border-slate-200 rounded-xl"
+                  >
+                    <p className="text-[11px] font-semibold text-slate-500">{c.label}</p>
+                    <p className={`text-xl font-bold font-mono tabular-nums mt-1 ${c.tone}`}>
+                      {c.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Live Infrastructure & Go-Live Readiness */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-2xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Server className="w-4 h-4 text-emerald-700" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Live Cloud Services &amp; Infrastructure Health
+                  </h2>
+                </div>
+                <span className="text-[11px] text-slate-500">
+                  Checked {formatShortDateTime(overview.generatedAt)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                  <div className="space-y-1">
+                    <p className="font-bold text-slate-900">Stripe Payments</p>
+                    <p className="text-[11px] text-slate-600">
+                      Catalog: {systemHealth.stripe.catalogConfigured ? '6 Prices Ready' : 'Missing'} · Webhook:{' '}
+                      {systemHealth.stripe.webhookConfigured ? 'Active' : 'Missing'}
+                    </p>
+                    <a
+                      href="https://dashboard.stripe.com/apikeys"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline pt-0.5"
+                    >
+                      <span>Open Stripe API Keys</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  <StatusPill
+                    ok={systemHealth.stripe.mode === 'live'}
+                    warn={systemHealth.stripe.mode === 'test'}
+                    label={
+                      systemHealth.stripe.mode === 'live'
+                        ? 'Live Money'
+                        : systemHealth.stripe.mode === 'test'
+                          ? 'Test Keys'
+                          : 'Disabled'
+                    }
+                  />
+                </div>
+
+                <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                  <div className="space-y-1">
+                    <p className="font-bold text-slate-900">Clerk Authentication</p>
+                    <p className="text-[11px] text-slate-600">
+                      {systemHealth.clerk.mode === 'live'
+                        ? 'Production Clerk instance active.'
+                        : 'Clerk Development/Test instance active.'}
+                    </p>
+                    <a
+                      href="https://vercel.com/workwebdesign/~/stores/integration/ir_lHNURR90JFJ3LNd2"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline pt-0.5"
+                    >
+                      <span>Configure Clerk</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  <StatusPill
+                    ok={systemHealth.clerk.mode === 'live'}
+                    warn={systemHealth.clerk.mode === 'test'}
+                    label={
+                      systemHealth.clerk.mode === 'live'
+                        ? 'Production'
+                        : systemHealth.clerk.mode === 'test'
+                          ? 'Dev Mode'
+                          : 'Off'
+                    }
+                  />
+                </div>
+
+                <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                  <div className="space-y-1">
+                    <p className="font-bold text-slate-900">Resend Email &amp; Webhook</p>
+                    <p className="text-[11px] text-slate-600">
+                      Domain: {systemHealth.resend.domain} · Webhook:{' '}
+                      {systemHealth.resend.webhookConfigured ? 'Verified' : 'Unset'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 tabular-nums">
+                      Delivered: {kpis.emailsDelivered} · Bounced/Spam: {kpis.emailsBouncedOrComplained}
+                    </p>
+                  </div>
+                  <StatusPill
+                    ok={systemHealth.resend.configured && systemHealth.resend.webhookConfigured}
+                    warn={systemHealth.resend.configured && !systemHealth.resend.webhookConfigured}
+                    label={systemHealth.resend.configured ? 'Ready' : 'Off'}
+                  />
+                </div>
+
+                <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                  <div className="space-y-1">
+                    <p className="font-bold text-slate-900">Neon Postgres Database</p>
+                    <p className="text-[11px] text-slate-600 tabular-nums">
+                      {kpis.totalWorkspaces} workspaces · {kpis.totalInvoices} invoices stored
+                    </p>
+                  </div>
+                  <StatusPill ok={systemHealth.database.connected} label="Connected" />
+                </div>
+
+                <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                  <div className="space-y-1">
+                    <p className="font-bold text-slate-900">Upstash Redis Quota</p>
+                    <p className="text-[11px] text-slate-600">
+                      Cross-browser guest rate &amp; quota store
+                    </p>
+                  </div>
+                  <StatusPill
+                    ok={systemHealth.redis.configured}
+                    warn={!systemHealth.redis.configured}
+                    label={systemHealth.redis.configured ? 'Connected' : 'In-Memory'}
+                  />
+                </div>
+
+                <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                  <div className="space-y-1">
+                    <p className="font-bold text-slate-900">Private Logo Storage</p>
+                    <p className="text-[11px] text-slate-600">{systemHealth.storage.provider}</p>
+                    <a
+                      href="https://vercel.com/workwebdesign/free-invoice-generator/settings/environment-variables"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline pt-0.5"
+                    >
+                      <span>Vercel Env Settings</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  <StatusPill ok={systemHealth.storage.configured} label="Connected" />
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* TAB 2: WORKSPACES & CUSTOMERS */}
+        {tab === 'workspaces' && (
+          <div className="space-y-4">
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void reloadWorkspaces(searchQuery, planFilter);
+                }}
+                className="relative flex-1 max-w-md"
+              >
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search email, name, workspace, or cus_..."
+                  className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-700"
+                />
+              </form>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'free', label: 'Free' },
+                  { id: 'trialing', label: 'Pro Trial' },
+                  { id: 'pro', label: 'Pro' },
+                  { id: 'business', label: 'Business' },
+                  { id: 'past_due', label: 'Past Due' },
+                  { id: 'paused', label: 'Email Paused' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      setPlanFilter(f.id);
+                      void reloadWorkspaces(searchQuery, f.id);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg font-semibold border cursor-pointer transition-colors ${
+                      planFilter === f.id
+                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Mobile Cards (< md) */}
+            <div className="md:hidden space-y-3">
+              {workspaces.length === 0 ? (
+                <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-500">
+                  No workspaces match the current filter.
+                </div>
+              ) : (
+                workspaces.map((ws) => (
+                  <div
+                    key={ws.id}
+                    className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs shadow-2xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 truncate">{ws.name}</p>
+                        <p className="text-[11px] text-slate-500 truncate">{ws.ownerEmail}</p>
+                      </div>
+                      <span className="px-2.5 py-0.5 text-[11px] font-semibold capitalize rounded-full bg-slate-100 text-slate-800 border border-slate-200 shrink-0">
+                        {ws.isTrial ? `Pro Trial (${ws.trialDaysLeft}d)` : ws.effectivePlan}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 tabular-nums">
+                      <div>
+                        <span className="block text-slate-400">Seats</span>
+                        <span className="font-mono font-semibold text-slate-900">
+                          {ws.activeMembers}/{ws.seatsPurchased}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-slate-400">Records</span>
+                        <span className="font-mono font-semibold text-slate-900">
+                          {ws.counts.invoices}/{ws.counts.clients}/{ws.counts.items}
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="block text-slate-400">MRR</span>
+                        <span className="font-mono font-bold text-slate-900">
+                          {ws.estimatedMrrCents > 0 ? formatUsdCents(ws.estimatedMrrCents) : '—'}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openManageModal(ws)}
+                      className="w-full py-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Sliders className="w-3.5 h-3.5" />
+                      <span>Manage Workspace</span>
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Ledger Table (md+) */}
+            <div className="hidden md:block bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
+              <table className="w-full text-left border-collapse min-w-[820px] text-xs">
+                <thead>
+                  <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="py-3.5 px-4">Workspace &amp; Owner</th>
+                    <th className="py-3.5 px-4">Plan &amp; Status</th>
+                    <th className="py-3.5 px-4">Seats</th>
+                    <th className="py-3.5 px-4">Usage (Inv / Cli / Itm)</th>
+                    <th className="py-3.5 px-4">This Month</th>
+                    <th className="py-3.5 px-4 text-right">MRR</th>
+                    <th className="py-3.5 px-4 text-right">Support Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {workspaces.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-slate-500">
+                        No workspaces match the current filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    workspaces.map((ws) => (
+                      <tr key={ws.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3.5 px-4">
+                          <p className="font-bold text-slate-900">{ws.name}</p>
+                          <p className="text-[11px] text-slate-500">{ws.ownerEmail}</p>
+                          <p className="text-[10px] text-slate-400">
+                            Joined {new Date(ws.createdAt).toLocaleDateString()}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className="px-2.5 py-0.5 text-[11px] font-semibold capitalize rounded-full bg-slate-100 text-slate-800 border border-slate-200">
+                              {ws.isTrial ? `Pro Trial (${ws.trialDaysLeft}d)` : ws.effectivePlan}
+                            </span>
+                            {ws.subscriptionStatus === 'past_due' && (
+                              <StatusPill warn label="Past Due" />
+                            )}
+                            {ws.emailSendingPaused && <StatusPill label="Email Paused" />}
+                          </div>
+                          {ws.billingCustomerId && (
+                            <p className="text-[10px] font-mono text-slate-400">
+                              {ws.billingCustomerId}
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono tabular-nums">
+                          {ws.activeMembers} / {ws.seatsPurchased}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono tabular-nums text-slate-700">
+                          {ws.counts.invoices} / {ws.counts.clients} / {ws.counts.items}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono tabular-nums text-slate-700">
+                          {ws.counts.pdfsThisMonth} PDF · {ws.counts.emailsThisMonth} Email
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-slate-900">
+                          {ws.estimatedMrrCents > 0 ? formatUsdCents(ws.estimatedMrrCents) : '—'}
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openManageModal(ws)}
+                            className="px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Sliders className="w-3 h-3" />
+                            <span>Manage</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: BILLING EVENTS */}
+        {tab === 'billing' && activity && (
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Recent Stripe Webhook Events ({activity.billingEvents.length})
+              </h2>
+            </div>
+            <table className="w-full text-left border-collapse min-w-[680px] text-xs">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="py-3.5 px-4">Event Type</th>
+                  <th className="py-3.5 px-4">Workspace</th>
+                  <th className="py-3.5 px-4">Event ID</th>
+                  <th className="py-3.5 px-4 text-right">Processed At</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {activity.billingEvents.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-10 text-center text-slate-500">
+                      No billing webhook events recorded yet. Complete a Stripe test checkout on /pricing to see events appear here live.
+                    </td>
+                  </tr>
+                ) : (
+                  activity.billingEvents.map((ev) => (
+                    <tr key={ev.id} className="hover:bg-slate-50/70">
+                      <td className="py-3.5 px-4 font-mono font-semibold text-slate-900">
+                        {ev.type}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-700">{ev.organizationName}</td>
+                      <td className="py-3.5 px-4 font-mono text-[11px] text-slate-500">{ev.id}</td>
+                      <td className="py-3.5 px-4 text-right text-slate-500 tabular-nums">
+                        {formatShortDateTime(ev.processedAt)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* TAB 4: EMAIL & WHATSAPP DELIVERIES */}
+        {tab === 'deliveries' && activity && (
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Recent Invoice Deliveries &amp; Abuse Monitor ({activity.deliveries.length})
+              </h2>
+            </div>
+            <table className="w-full text-left border-collapse min-w-[740px] text-xs">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="py-3.5 px-4">Channel</th>
+                  <th className="py-3.5 px-4">Workspace &amp; Invoice</th>
+                  <th className="py-3.5 px-4">Recipient</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-4 text-right">Sent At</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {activity.deliveries.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-slate-500">
+                      No invoice emails or WhatsApp shares recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  activity.deliveries.map((d) => (
+                    <tr key={d.id} className="hover:bg-slate-50/70">
+                      <td className="py-3.5 px-4">
+                        <span className="inline-flex items-center gap-1.5 font-semibold capitalize text-slate-800">
+                          {d.channel === 'email' ? (
+                            <Mail className="w-3.5 h-3.5 text-slate-500" />
+                          ) : d.channel === 'whatsapp' ? (
+                            <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+                          ) : (
+                            <Database className="w-3.5 h-3.5 text-slate-500" />
+                          )}
+                          <span>{d.channel}</span>
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="font-bold text-slate-900">{d.organizationName}</span>
+                        <span className="block text-[11px] font-mono text-slate-500">
+                          #{d.invoiceNumber}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-700">
+                        <span>{d.recipient}</span>
+                        {d.errorMessage && (
+                          <span className="block text-[11px] text-rose-700">{d.errorMessage}</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <StatusPill
+                          ok={d.status === 'delivered' || d.status === 'opened' || d.status === 'sent'}
+                          warn={d.status === 'failed'}
+                          label={d.status}
+                        />
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-slate-500 tabular-nums">
+                        {formatShortDateTime(d.createdAt)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* TAB 5: RECENT USERS & INVOICES */}
+        {tab === 'users' && activity && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="px-5 py-4 border-b border-slate-100">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Recent Registered Accounts ({activity.recentUsers.length})
+                </h2>
+              </div>
+              <div className="divide-y divide-slate-100 text-xs">
+                {activity.recentUsers.length === 0 ? (
+                  <p className="p-6 text-center text-slate-500">No users registered yet.</p>
+                ) : (
+                  activity.recentUsers.map((u) => (
+                    <div key={u.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 truncate">{u.name || u.email}</p>
+                        <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
+                      </div>
+                      <div className="text-right shrink-0 space-y-1">
+                        <div className="flex items-center justify-end gap-1">
+                          {u.clerkLinked && <StatusPill ok label="Clerk" />}
+                          {u.trialClaimed && <StatusPill warn label="Trial Used" />}
+                        </div>
+                        <p className="text-[10px] text-slate-400 tabular-nums">
+                          {formatShortDateTime(u.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="px-5 py-4 border-b border-slate-100">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Recent Cloud Invoices ({activity.recentInvoices.length})
+                </h2>
+              </div>
+              <div className="divide-y divide-slate-100 text-xs">
+                {activity.recentInvoices.length === 0 ? (
+                  <p className="p-6 text-center text-slate-500">No cloud invoices created yet.</p>
+                ) : (
+                  activity.recentInvoices.map((inv) => (
+                    <div key={inv.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 truncate">
+                          <span className="font-mono">#{inv.invoiceNumber}</span>{' '}
+                          <span className="font-normal text-slate-500">· {inv.organizationName}</span>
+                        </p>
+                        <p className="text-[11px] text-slate-500 tabular-nums">
+                          {formatShortDateTime(inv.createdAt)}
+                          {inv.lastViewedAt ? ' · Viewed by client' : ''}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="font-mono tabular-nums font-bold text-slate-900">
+                          {formatCurrency(inv.grandTotal, inv.currencyCode, inv.currencySymbol)}
+                        </p>
+                        <span className="text-[10px] uppercase font-semibold text-slate-500">
+                          {inv.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Founder Support Action Modal */}
+      {managingOrg && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setManagingOrg(null);
+          }}
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 truncate">{managingOrg.name}</h3>
+                <p className="text-[11px] text-slate-500 truncate">{managingOrg.ownerEmail}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setManagingOrg(null)}
+                aria-label="Close modal"
+                className="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-5 text-xs">
+              {/* Comp / Override Plan */}
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  1. Comp / Change Plan
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['free', 'pro', 'business'] as const).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setEditPlan(p)}
+                      className={`py-2 px-3 rounded-xl font-semibold capitalize border cursor-pointer transition-colors ${
+                        editPlan === p
+                          ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+
+                {editPlan === 'business' && (
+                  <div className="flex items-center justify-between gap-3">
+                    <label htmlFor="admin-edit-seats" className="text-slate-700 font-semibold">
+                      Team Seats
+                    </label>
+                    <input
+                      id="admin-edit-seats"
+                      type="number"
+                      min={3}
+                      max={100}
+                      value={editSeats}
+                      onChange={(e) => setEditSeats(Math.max(3, Number(e.target.value) || 3))}
+                      className="w-24 px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono tabular-nums text-right"
+                    />
+                  </div>
+                )}
+
+                {editPlan !== 'free' && (
+                  <div className="flex items-center justify-between gap-3">
+                    <label htmlFor="admin-edit-trial" className="text-slate-700 font-semibold">
+                      Trial Days (0 = Permanent Comp)
+                    </label>
+                    <input
+                      id="admin-edit-trial"
+                      type="number"
+                      min={0}
+                      max={365}
+                      value={editTrialDays}
+                      onChange={(e) => setEditTrialDays(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-24 px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono tabular-nums text-right"
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={savingAction}
+                  onClick={() =>
+                    void runWorkspaceAction(
+                      managingOrg.id,
+                      {
+                        action: 'set_plan',
+                        plan: editPlan,
+                        ...(editPlan === 'business' ? { seatsPurchased: editSeats } : {}),
+                        ...(editTrialDays > 0 ? { trialDays: editTrialDays } : {}),
+                      },
+                      `Updated ${managingOrg.name} to ${editPlan.toUpperCase()}${
+                        editTrialDays > 0 ? ` (${editTrialDays}-day trial)` : ''
+                      }.`
+                    )
+                  }
+                  className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  Apply Plan Change
+                </button>
+              </div>
+
+              {/* Support Quick Actions */}
+              <div className="pt-4 border-t border-slate-100 space-y-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  2. Support &amp; Safety Controls
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={savingAction}
+                    onClick={() =>
+                      void runWorkspaceAction(
+                        managingOrg.id,
+                        {
+                          action: 'set_email_pause',
+                          paused: !managingOrg.emailSendingPaused,
+                        },
+                        managingOrg.emailSendingPaused
+                          ? `Resumed email sending for ${managingOrg.name}.`
+                          : `Paused email sending for ${managingOrg.name}.`
+                      )
+                    }
+                    className={`py-2 px-3 rounded-xl font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+                      managingOrg.emailSendingPaused
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                        : 'bg-rose-50 border-rose-200 text-rose-800 hover:bg-rose-100'
+                    }`}
+                  >
+                    {managingOrg.emailSendingPaused ? (
+                      <>
+                        <PlayCircle className="w-3.5 h-3.5" />
+                        <span>Resume Emailing</span>
+                      </>
+                    ) : (
+                      <>
+                        <PauseCircle className="w-3.5 h-3.5" />
+                        <span>Pause Emailing</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={savingAction}
+                    onClick={() =>
+                      void runWorkspaceAction(
+                        managingOrg.id,
+                        { action: 'reset_monthly_quota' },
+                        `Reset monthly PDF counter for ${managingOrg.name} to 0.`
+                      )
+                    }
+                    className="py-2 px-3 rounded-xl font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset PDF Quota</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

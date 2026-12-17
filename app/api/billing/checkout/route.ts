@@ -7,7 +7,9 @@ import {
   handleApiError,
   jsonNoStore,
   parseJsonBody,
+  resolveAppOrigin,
 } from '../../../../lib/server/http';
+import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
@@ -19,18 +21,17 @@ const CheckoutRequestSchema = z.object({
   seats: z.number().int().min(3).max(MAX_BUSINESS_SEATS).optional(),
 });
 
-function resolveAppOrigin(req: Request): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL;
-  if (configured) return configured.replace(/\/+$/, '');
-  const u = new URL(req.url);
-  return u.origin;
-}
-
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner']);
+    await enforceRateLimit({
+      key: `billing:${ctx.user.id}`,
+      limit: 20,
+      windowSeconds: 300,
+      req,
+    });
 
     const input = await parseJsonBody(req, CheckoutRequestSchema, 16_000);
     const provider = getBillingProvider();

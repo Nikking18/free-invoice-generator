@@ -18,6 +18,7 @@ export interface AuthenticatedIdentity {
   user: {
     id: string;
     email: string;
+    emailVerified: boolean;
     name: string;
     image: string | null;
     trialClaimedAt: Date | null;
@@ -31,6 +32,7 @@ export interface OrgContext {
   user: {
     id: string;
     email: string;
+    emailVerified?: boolean;
     name: string;
     image: string | null;
     trialClaimedAt: Date | null;
@@ -70,6 +72,22 @@ export function hasSessionCookie(headers: Headers): boolean {
   return false;
 }
 
+function extractVerifiedClerkEmail(
+  cUser: Awaited<ReturnType<typeof clerkCurrentUser>>
+): string | null {
+  if (!cUser) return null;
+  const primaryVerified =
+    cUser.primaryEmailAddress?.verification?.status === 'verified'
+      ? cUser.primaryEmailAddress.emailAddress
+      : null;
+  const fallbackVerified =
+    cUser.emailAddresses.find((e) => e.verification?.status === 'verified')
+      ?.emailAddress ?? null;
+
+  const raw = (primaryVerified || fallbackVerified || '').trim().toLowerCase();
+  return raw || null;
+}
+
 async function resolveOrProvisionClerkUser(clerkUserId: string) {
   const db = await ensureDbReady();
 
@@ -78,6 +96,7 @@ async function resolveOrProvisionClerkUser(clerkUserId: string) {
     .select({
       id: schema.user.id,
       email: schema.user.email,
+      emailVerified: schema.user.emailVerified,
       name: schema.user.name,
       image: schema.user.image,
       trialClaimedAt: schema.user.trialClaimedAt,
@@ -89,6 +108,35 @@ async function resolveOrProvisionClerkUser(clerkUserId: string) {
     .limit(1);
 
   if (existing) {
+    if (!existing.emailVerified) {
+      const cUser = await clerkCurrentUser();
+      if (!cUser || cUser.id !== clerkUserId) {
+        return null;
+      }
+      const verifiedEmail = extractVerifiedClerkEmail(cUser);
+      if (!verifiedEmail) {
+        return null;
+      }
+      const [verifiedRow] = await db
+        .update(schema.user)
+        .set({
+          emailVerified: true,
+          ...(existing.clerkUserId ? {} : { clerkUserId }),
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.user.id, existing.id))
+        .returning({
+          id: schema.user.id,
+          email: schema.user.email,
+          emailVerified: schema.user.emailVerified,
+          name: schema.user.name,
+          image: schema.user.image,
+          trialClaimedAt: schema.user.trialClaimedAt,
+          activeOrganizationId: schema.user.activeOrganizationId,
+        });
+      return verifiedRow ?? null;
+    }
+
     if (!existing.clerkUserId) {
       await db
         .update(schema.user)
@@ -104,14 +152,7 @@ async function resolveOrProvisionClerkUser(clerkUserId: string) {
     return null;
   }
 
-  const primaryEmail = (
-    cUser.primaryEmailAddress?.emailAddress ||
-    cUser.emailAddresses[0]?.emailAddress ||
-    ''
-  )
-    .trim()
-    .toLowerCase();
-
+  const primaryEmail = extractVerifiedClerkEmail(cUser);
   if (!primaryEmail) {
     return null;
   }
@@ -124,21 +165,27 @@ async function resolveOrProvisionClerkUser(clerkUserId: string) {
   const imageUrl = cUser.imageUrl || null;
   const now = new Date();
 
-  // If an existing Better Auth user already owns this email, link cleanly so zero data is lost
+  // If an existing Better Auth user already owns this email, link cleanly only if not bound to another Clerk user
   const [byEmail] = await db
     .select({
       id: schema.user.id,
       email: schema.user.email,
+      emailVerified: schema.user.emailVerified,
       name: schema.user.name,
       image: schema.user.image,
       trialClaimedAt: schema.user.trialClaimedAt,
       activeOrganizationId: schema.user.activeOrganizationId,
+      clerkUserId: schema.user.clerkUserId,
     })
     .from(schema.user)
     .where(eq(schema.user.email, primaryEmail))
     .limit(1);
 
   if (byEmail) {
+    if (byEmail.clerkUserId && byEmail.clerkUserId !== clerkUserId) {
+      return null;
+    }
+
     const [linked] = await db
       .update(schema.user)
       .set({
@@ -152,6 +199,7 @@ async function resolveOrProvisionClerkUser(clerkUserId: string) {
       .returning({
         id: schema.user.id,
         email: schema.user.email,
+        emailVerified: schema.user.emailVerified,
         name: schema.user.name,
         image: schema.user.image,
         trialClaimedAt: schema.user.trialClaimedAt,
@@ -185,16 +233,24 @@ async function resolveOrProvisionClerkUser(clerkUserId: string) {
     .select({
       id: schema.user.id,
       email: schema.user.email,
+      emailVerified: schema.user.emailVerified,
       name: schema.user.name,
       image: schema.user.image,
       trialClaimedAt: schema.user.trialClaimedAt,
       activeOrganizationId: schema.user.activeOrganizationId,
+      clerkUserId: schema.user.clerkUserId,
     })
     .from(schema.user)
     .where(or(eq(schema.user.clerkUserId, clerkUserId), eq(schema.user.email, primaryEmail)))
     .limit(1);
 
   if (!created) return null;
+  if (created.clerkUserId && created.clerkUserId !== clerkUserId) {
+    return null;
+  }
+  if (!created.emailVerified) {
+    return null;
+  }
 
   await ensurePersonalWorkspace({
     id: created.id,
@@ -251,6 +307,7 @@ export async function getAuthenticatedIdentity(
     .select({
       id: schema.user.id,
       email: schema.user.email,
+      emailVerified: schema.user.emailVerified,
       name: schema.user.name,
       image: schema.user.image,
       trialClaimedAt: schema.user.trialClaimedAt,
@@ -381,6 +438,7 @@ export async function getOptionalOrgContext(req: Request): Promise<OrgContext | 
     user: {
       id: identity.user.id,
       email: identity.user.email,
+      emailVerified: identity.user.emailVerified,
       name: identity.user.name,
       image: identity.user.image,
       trialClaimedAt: identity.user.trialClaimedAt,

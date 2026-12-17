@@ -16,6 +16,7 @@ import {
   MAX_LOGO_BYTES,
   sanitizeLogoBuffer,
 } from '../../../../lib/server/logo';
+import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
 import { getObjectStorage } from '../../../../lib/server/storage';
 
@@ -46,6 +47,7 @@ export async function GET(req: Request) {
         'Content-Type': 'image/png',
         'Cache-Control': 'private, max-age=3600',
         'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
       },
     });
   } catch (err) {
@@ -58,6 +60,17 @@ export async function POST(req: Request) {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner', 'admin']);
+    await enforceRateLimit({
+      key: `logo:${ctx.organization.id}`,
+      limit: 15,
+      windowSeconds: 300,
+      req,
+    });
+
+    const contentLength = Number(req.headers.get('content-length') ?? 0);
+    if (Number.isFinite(contentLength) && contentLength > 3_500_000) {
+      throw new ApiError(413, 'payload_too_large', 'Logo file must be under 2 MB.');
+    }
 
     const contentType = (req.headers.get('content-type') || '').toLowerCase();
     let rawBuffer: Buffer;
@@ -72,6 +85,9 @@ export async function POST(req: Request) {
         throw new ApiError(413, 'payload_too_large', 'Logo file must be under 2 MB.');
       }
       rawBuffer = Buffer.from(await file.arrayBuffer());
+      if (rawBuffer.byteLength > MAX_LOGO_BYTES) {
+        throw new ApiError(413, 'payload_too_large', 'Logo file must be under 2 MB.');
+      }
     } else if (contentType.includes('application/json')) {
       const parsed = await parseJsonBody(req, JsonLogoSchema, 3_200_000);
       rawBuffer = decodeLogoDataUrl(parsed.dataUrl);
@@ -149,6 +165,12 @@ export async function DELETE(req: Request) {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner', 'admin']);
+    await enforceRateLimit({
+      key: `logo:${ctx.organization.id}`,
+      limit: 15,
+      windowSeconds: 300,
+      req,
+    });
 
     const db = getDb();
     const existing = await ctx.scoped.getDefaultProfile();

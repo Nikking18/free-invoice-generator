@@ -9,23 +9,31 @@ import {
   type AuthenticatedIdentity,
 } from './session';
 
+export const SUPER_ADMIN_EMAIL = 'nikhilkhanpara@gmail.com';
+
 /**
- * Parses comma-separated allowlist of founder admin email addresses from ADMIN_EMAILS.
- * Fail-closed: if ADMIN_EMAILS is empty, zero accounts have admin privileges.
+ * Parses comma-separated allowlist of founder admin email addresses from ADMIN_EMAILS,
+ * strictly constrained to SUPER_ADMIN_EMAIL.
+ * Fail-closed: if ADMIN_EMAILS is empty or does not include SUPER_ADMIN_EMAIL,
+ * zero accounts have admin privileges.
  */
 export function getAdminEmails(): string[] {
   const raw = process.env.ADMIN_EMAILS || '';
-  return raw
+  const configured = raw
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e.length > 3 && e.includes('@'));
+
+  return configured.includes(SUPER_ADMIN_EMAIL) ? [SUPER_ADMIN_EMAIL] : [];
 }
 
 export function isAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  if (normalized !== SUPER_ADMIN_EMAIL) return false;
   const allowlist = getAdminEmails();
   if (allowlist.length === 0) return false;
-  return allowlist.includes(email.trim().toLowerCase());
+  return allowlist.includes(normalized);
 }
 
 export async function requireAdminContext(
@@ -35,7 +43,7 @@ export async function requireAdminContext(
   if (!identity) {
     throw new ApiError(401, 'unauthorized', 'Please sign in to access the Founder Admin Panel.');
   }
-  if (!isAdminEmail(identity.user.email)) {
+  if (!identity.user.emailVerified || !isAdminEmail(identity.user.email)) {
     throw new ApiError(403, 'forbidden', 'Founder admin privileges are required for this page.');
   }
   return identity;

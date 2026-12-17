@@ -1,31 +1,40 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { BackupData, BusinessProfile, Client, ReusableItem, Invoice, AutoBackupConfig, AutoBackupInterval, AutoBackupSnapshot } from '../lib/types';
+import {
+  BackupData,
+  BusinessProfile,
+  Client,
+  ReusableItem,
+  Invoice,
+  AutoBackupConfig,
+  AutoBackupInterval,
+  AutoBackupSnapshot,
+} from '../lib/types';
 import { ImportSummary, RepoError, type WorkspaceMode } from '../lib/repo/types';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
-import { 
-  getStoredAutoBackupConfig, 
-  saveStoredAutoBackupConfig, 
-  calculateNextBackupTime, 
-  executeBackupSave, 
-  getDirectoryHandle, 
+import {
+  getStoredAutoBackupConfig,
+  saveStoredAutoBackupConfig,
+  calculateNextBackupTime,
+  executeBackupSave,
+  getDirectoryHandle,
   saveDirectoryHandle,
   checkFolderPermission,
   getAutoBackupSnapshots,
   deleteAutoBackupSnapshot,
   markBackupCompleted,
   AUTO_BACKUP_EVENT,
-  BACKUP_SCHEMA_VERSION
+  BACKUP_SCHEMA_VERSION,
 } from '../lib/autoBackup';
-import { 
-  Download, 
-  Upload, 
-  Trash2, 
-  ShieldCheck, 
-  HardDrive, 
-  AlertTriangle, 
+import {
+  Download,
+  Upload,
+  Trash2,
+  ShieldCheck,
+  HardDrive,
+  AlertTriangle,
   CheckCircle2,
   FileJson,
   X,
@@ -38,7 +47,7 @@ import {
   History,
   RotateCcw,
   UploadCloud,
-  Cloud
+  Cloud,
 } from 'lucide-react';
 
 interface BackupRestoreProps {
@@ -76,14 +85,20 @@ export function BackupRestore({
   onClearAllData,
 }: BackupRestoreProps) {
   const { t } = useTranslation();
-  const [notification, setNotification] = useState<{ type: 'success' | 'error' | 'warning'; message: string } | null>(null);
-  const [capAlert, setCapAlert] = useState<{ resource: CloudCapResource; current?: number; limit?: number } | null>(null);
+  const [notification, setNotification] = useState<{
+    type: 'success' | 'error' | 'warning';
+    message: string;
+  } | null>(null);
+  const [capAlert, setCapAlert] = useState<{
+    resource: CloudCapResource;
+    current?: number;
+    limit?: number;
+  } | null>(null);
   const [importedJson, setImportedJson] = useState<BackupData | null>(null);
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Auto Backup State
   const [autoConfig, setAutoConfig] = useState<AutoBackupConfig>(() => getStoredAutoBackupConfig());
   const [dirHandle, setDirHandle] = useState<FileSystemDirectoryHandle | null>(null);
   const [permissionState, setPermissionState] = useState<PermissionState>('prompt');
@@ -91,12 +106,22 @@ export function BackupRestore({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Refresh snapshots list
+  useEffect(() => {
+    if (!importedJson && !showClearConfirm) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setImportedJson(null);
+        setShowClearConfirm(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [importedJson, showClearConfirm]);
+
   const refreshSnapshots = useCallback(() => {
     void getAutoBackupSnapshots().then(setSnapshots);
   }, []);
 
-  // Check folder permission status
   const refreshPermissionState = useCallback(async (handle: FileSystemDirectoryHandle | null) => {
     if (!handle) {
       setPermissionState('none' as PermissionState);
@@ -106,20 +131,20 @@ export function BackupRestore({
     setPermissionState(perm);
   }, []);
 
-  // Load directory handle & snapshots on mount
   useEffect(() => {
     refreshSnapshots();
     if (typeof window !== 'undefined') {
-      getDirectoryHandle().then((handle) => {
-        if (handle) {
-          setDirHandle(handle);
-          void refreshPermissionState(handle);
-        }
-      }).catch((err) => console.warn('Directory handle load error:', err));
+      getDirectoryHandle()
+        .then((handle) => {
+          if (handle) {
+            setDirHandle(handle);
+            void refreshPermissionState(handle);
+          }
+        })
+        .catch((err) => console.warn('Directory handle load error:', err));
     }
   }, [refreshPermissionState, refreshSnapshots]);
 
-  // Background backups run from the page-level scheduler; refresh status when one completes
   useEffect(() => {
     const onUpdated = () => {
       setAutoConfig(getStoredAutoBackupConfig());
@@ -129,13 +154,11 @@ export function BackupRestore({
     return () => window.removeEventListener(AUTO_BACKUP_EVENT, onUpdated);
   }, [refreshSnapshots]);
 
-  // Save config wrapper
   const updateAutoConfig = (newConfig: AutoBackupConfig) => {
     setAutoConfig(newConfig);
     saveStoredAutoBackupConfig(newConfig);
   };
 
-  // Helper to generate full backup object
   const createBackupDataObject = useCallback((): BackupData => {
     return {
       version: BACKUP_SCHEMA_VERSION,
@@ -147,7 +170,6 @@ export function BackupRestore({
     };
   }, [businessProfile, clients, items, invoices]);
 
-  // Execute a backup on demand ("Run Auto Backup Now")
   const runAutoBackup = useCallback(async () => {
     const backupData = createBackupDataObject();
     const result = await executeBackupSave(backupData, dirHandle, true);
@@ -166,53 +188,50 @@ export function BackupRestore({
     } else if (result.mode === 'download') {
       modeMessage = 'Downloaded JSON file';
     } else {
-      modeMessage = 'Saved snapshot silently to local history (Zero Prompts)';
+      modeMessage = 'Saved snapshot silently to local history';
     }
 
     setNotification({
       type: 'success',
-      message: `${t('msgAutoBackupSuccess')} (${result.fileName} • ${modeMessage})`,
+      message: `${t('msgAutoBackupSuccess')} (${result.fileName} · ${modeMessage})`,
     });
   }, [autoConfig.folderName, createBackupDataObject, dirHandle, refreshPermissionState, refreshSnapshots, t]);
 
-  // Toggle Auto Backup
   const handleToggleAutoBackup = (enabled: boolean) => {
     const nextTime = enabled ? calculateNextBackupTime(autoConfig.interval) : null;
-    const updated: AutoBackupConfig = {
+    updateAutoConfig({
       ...autoConfig,
       enabled,
       nextBackupTime: nextTime,
-    };
-    updateAutoConfig(updated);
+    });
   };
 
-  // Change Interval
   const handleIntervalChange = (interval: AutoBackupInterval) => {
     const isEnabled = interval !== 'off';
     const nextTime = isEnabled ? calculateNextBackupTime(interval) : null;
-    const updated: AutoBackupConfig = {
+    updateAutoConfig({
       ...autoConfig,
       enabled: isEnabled,
       interval,
       nextBackupTime: nextTime,
-    };
-    updateAutoConfig(updated);
+    });
   };
 
-  // Folder picker handler
   const handleSelectFolder = async () => {
     if (typeof window === 'undefined' || !('showDirectoryPicker' in window)) {
       setNotification({
         type: 'warning',
-        message: 'Folder picker API is not supported in this browser. Auto-backups will be stored silently in browser history.',
+        message:
+          'Folder picker API is not supported in this browser. Auto-backups will be stored silently in browser history.',
       });
       return;
     }
 
     try {
-      const handle = await (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker();
-      
-      // Request write permission during folder selection gesture
+      const handle = await (
+        window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }
+      ).showDirectoryPicker();
+
       const perm = await checkFolderPermission(handle, true);
       setPermissionState(perm);
 
@@ -220,11 +239,10 @@ export function BackupRestore({
       await saveDirectoryHandle(handle);
 
       const folderName = handle.name;
-      const updated: AutoBackupConfig = {
+      updateAutoConfig({
         ...autoConfig,
         folderName,
-      };
-      updateAutoConfig(updated);
+      });
       setNotification({
         type: 'success',
         message: `Folder connected: "${folderName}". Direct silent file exports enabled!`,
@@ -237,7 +255,6 @@ export function BackupRestore({
     }
   };
 
-  // Re-authorize / Grant write permission button click handler
   const handleGrantFolderPermission = async () => {
     if (!dirHandle) return;
     try {
@@ -259,7 +276,6 @@ export function BackupRestore({
     }
   };
 
-  // Download individual snapshot JSON
   const handleDownloadSnapshot = (snap: AutoBackupSnapshot) => {
     const blob = new Blob([JSON.stringify(snap.data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -272,12 +288,10 @@ export function BackupRestore({
     URL.revokeObjectURL(url);
   };
 
-  // Delete snapshot
   const handleDeleteSnapshot = (id: string) => {
     void deleteAutoBackupSnapshot(id).then(setSnapshots);
   };
 
-  // Manual Export JSON file (inlines cloud logo as base64 so backup stays 100% portable)
   const handleExportBackup = async () => {
     const backup = createBackupDataObject();
     if (mode === 'cloud' && backup.businessProfile.logoUrl && !backup.businessProfile.logoBase64) {
@@ -289,7 +303,7 @@ export function BackupRestore({
           backup.businessProfile = { ...backup.businessProfile, logoBase64: base64 };
         }
       } catch {
-        /* non-fatal: export without inline logo if fetch fails */
+        /* non-fatal */
       }
     }
 
@@ -307,7 +321,6 @@ export function BackupRestore({
     setNotification({ type: 'success', message: 'Backup JSON downloaded successfully!' });
   };
 
-  // Import JSON File Select Handler
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -320,22 +333,27 @@ export function BackupRestore({
         const parsed = JSON.parse(raw) as BackupData;
 
         if (
-          !parsed || 
-          typeof parsed !== 'object' || 
-          (!Array.isArray(parsed.invoices) && !Array.isArray(parsed.clients) && !Array.isArray(parsed.items) && !parsed.businessProfile)
+          !parsed ||
+          typeof parsed !== 'object' ||
+          (!Array.isArray(parsed.invoices) &&
+            !Array.isArray(parsed.clients) &&
+            !Array.isArray(parsed.items) &&
+            !parsed.businessProfile)
         ) {
           throw new Error('Invalid JSON format or missing invoice generator data arrays.');
         }
 
         setImportedJson(parsed);
       } catch {
-        setNotification({ type: 'error', message: 'Invalid or corrupt backup JSON file. Please ensure it was exported from this application.' });
+        setNotification({
+          type: 'error',
+          message: 'Invalid or corrupt backup JSON file. Please ensure it was exported from this application.',
+        });
       }
     };
     reader.readAsText(file);
   };
 
-  // Confirm Import
   const handleConfirmImport = async () => {
     if (!importedJson) return;
     setIsProcessing(true);
@@ -374,7 +392,9 @@ export function BackupRestore({
       } else {
         setNotification({
           type: 'success',
-          message: `Successfully imported backup data (${effectiveMode === 'merge' ? 'merged with existing' : 'replaced all data'}).`,
+          message: `Successfully imported backup data (${
+            effectiveMode === 'merge' ? 'merged with existing' : 'replaced all data'
+          }).`,
         });
       }
       setImportedJson(null);
@@ -397,7 +417,6 @@ export function BackupRestore({
     }
   };
 
-  // Handle Clear All Local Data
   const handleClearAll = async () => {
     setIsProcessing(true);
     try {
@@ -419,20 +438,20 @@ export function BackupRestore({
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 font-sans">
+    <div className="max-w-4xl mx-auto space-y-5 font-sans">
       {/* Header Info */}
-      <div className="bg-white border border-gray-200 rounded-sm p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center space-x-3">
-          <div className="p-3 bg-gray-100 text-gray-900 rounded-sm border border-gray-200">
-            <HardDrive className="w-6 h-6" />
+      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 bg-slate-100 text-slate-900 rounded-xl border border-slate-200 flex items-center justify-center shrink-0">
+            <HardDrive className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-gray-900 uppercase tracking-tight">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
               {t('tabBackup')}
             </h2>
-            <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Full data control. Export, restore, or schedule auto-downloads for JSON backups.</span>
+            <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span>Full data portability. Export, restore, or schedule local JSON snapshots.</span>
             </p>
           </div>
         </div>
@@ -440,7 +459,7 @@ export function BackupRestore({
 
       {/* Conditional Local Browser Migration Banner (Cloud Mode) */}
       {mode === 'cloud' && hasPendingLocalMigration && onOpenMigrationWizard && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 text-xs text-emerald-950">
             <UploadCloud className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
             <div>
@@ -453,7 +472,7 @@ export function BackupRestore({
           <button
             type="button"
             onClick={onOpenMigrationWizard}
-            className="shrink-0 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white bg-emerald-700 hover:bg-emerald-800 rounded-sm transition-colors cursor-pointer"
+            className="shrink-0 px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors cursor-pointer"
           >
             Open Migration Wizard
           </button>
@@ -471,58 +490,65 @@ export function BackupRestore({
 
       {notification && (
         <div
-          className={`p-3 rounded-sm border text-xs flex items-center justify-between ${
+          role="status"
+          className={`px-4 py-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
             notification.type === 'success'
-              ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+              ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
               : notification.type === 'warning'
-              ? 'bg-amber-50 text-amber-900 border-amber-300'
-              : 'bg-rose-50 text-rose-900 border-rose-300'
+                ? 'bg-amber-50 text-amber-950 border-amber-200'
+                : 'bg-rose-50 text-rose-950 border-rose-200'
           }`}
         >
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{notification.message}</span>
           </div>
-          <button onClick={() => setNotification(null)} className="text-gray-400 hover:text-gray-600 cursor-pointer">
-            ✕
+          <button
+            type="button"
+            onClick={() => setNotification(null)}
+            aria-label="Dismiss"
+            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
       {/* Grid: Manual Export & Import */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Export Card */}
-        <div className="bg-white border border-gray-200 rounded-sm p-6 space-y-4 shadow-xs flex flex-col justify-between">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between">
           <div className="space-y-3">
-            <div className="flex items-center space-x-2">
-              <Download className="w-5 h-5 text-gray-900" />
-              <h3 className="text-sm font-bold uppercase tracking-tight text-gray-900">
-                1. Export Data Backup
-              </h3>
+            <div className="flex items-center gap-2.5">
+              <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-mono text-xs font-bold inline-flex items-center justify-center">
+                1
+              </span>
+              <h3 className="text-sm font-bold text-slate-900">Export Data Backup</h3>
             </div>
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Download your complete invoice history, client directory, item library, and business settings as a single portable JSON file.
             </p>
 
-            <div className="bg-gray-50 p-3 rounded-sm border border-gray-100 text-xs font-mono space-y-1">
-              <div className="flex justify-between text-gray-600">
-                <span>Invoices:</span>
-                <span className="font-bold text-gray-900">{invoices.length}</span>
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs font-mono tabular-nums space-y-1.5">
+              <div className="flex justify-between text-slate-600">
+                <span>Invoices</span>
+                <span className="font-bold text-slate-900">{invoices.length}</span>
               </div>
-              <div className="flex justify-between text-gray-600">
-                <span>Clients:</span>
-                <span className="font-bold text-gray-900">{clients.length}</span>
+              <div className="flex justify-between text-slate-600">
+                <span>Clients</span>
+                <span className="font-bold text-slate-900">{clients.length}</span>
               </div>
-              <div className="flex justify-between text-gray-600">
-                <span>Item Library:</span>
-                <span className="font-bold text-gray-900">{items.length}</span>
+              <div className="flex justify-between text-slate-600">
+                <span>Item Library</span>
+                <span className="font-bold text-slate-900">{items.length}</span>
               </div>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={() => void handleExportBackup()}
-            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm shadow-xs transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>{t('btnDownloadBackup')}</span>
@@ -530,16 +556,16 @@ export function BackupRestore({
         </div>
 
         {/* Import Card */}
-        <div className="bg-white border border-gray-200 rounded-sm p-6 space-y-4 shadow-xs flex flex-col justify-between">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between">
           <div className="space-y-3">
-            <div className="flex items-center space-x-2">
-              <Upload className="w-5 h-5 text-gray-900" />
-              <h3 className="text-sm font-bold uppercase tracking-tight text-gray-900">
-                2. Import & Restore JSON
-              </h3>
+            <div className="flex items-center gap-2.5">
+              <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-mono text-xs font-bold inline-flex items-center justify-center">
+                2
+              </span>
+              <h3 className="text-sm font-bold text-slate-900">Import &amp; Restore JSON</h3>
             </div>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Restore a previously exported backup file to restore invoices and client profiles on this device.
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Restore a previously exported backup file to recover invoices, client profiles, and settings on this device.
             </p>
 
             <input
@@ -552,28 +578,36 @@ export function BackupRestore({
           </div>
 
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-gray-800 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-sm transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors cursor-pointer"
           >
-            <FileJson className="w-4 h-4 text-gray-900" />
+            <FileJson className="w-4 h-4 text-slate-900" />
             <span>{t('btnSelectBackupFile')}</span>
           </button>
         </div>
       </div>
 
       {/* Auto Download JSON Configuration Card */}
-      <div className="bg-white border border-gray-200 rounded-sm p-6 space-y-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="space-y-1">
-            <div className="flex items-center space-x-2">
-              <Clock className="w-5 h-5 text-emerald-600" />
-              <h3 className="text-sm font-bold uppercase tracking-tight text-gray-900">
-                {t('secAutoBackup')}
+            <div className="flex flex-wrap items-center gap-2">
+              <Clock className="w-4 h-4 text-emerald-700 shrink-0" />
+              <h3 className="text-sm font-bold text-slate-900">
+                {t('secAutoBackup').replace(/^\d+\.\s*/, '')}
               </h3>
+              <span
+                className={`px-2 py-0.5 text-[10px] font-semibold rounded-full border ${
+                  autoConfig.enabled
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                }`}
+              >
+                {autoConfig.enabled ? 'Active' : 'Paused'}
+              </span>
             </div>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              {t('secAutoBackupDesc')}
-            </p>
+            <p className="text-xs text-slate-600 leading-relaxed">{t('secAutoBackupDesc')}</p>
             {mode === 'cloud' && (
               <p className="text-[11px] text-emerald-800 flex items-center gap-1.5 pt-0.5">
                 <Cloud className="w-3.5 h-3.5 shrink-0" />
@@ -584,19 +618,19 @@ export function BackupRestore({
             )}
           </div>
 
-          {/* Toggle Switch */}
-          <div className="flex items-center space-x-3 shrink-0">
-            <span className="text-xs font-semibold text-gray-700">
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="text-xs font-semibold text-slate-700">
               {autoConfig.enabled ? 'Enabled' : 'Disabled'}
             </span>
             <button
               type="button"
               onClick={() => handleToggleAutoBackup(!autoConfig.enabled)}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                autoConfig.enabled ? 'bg-emerald-600' : 'bg-gray-200'
+                autoConfig.enabled ? 'bg-emerald-600' : 'bg-slate-200'
               }`}
               role="switch"
               aria-checked={autoConfig.enabled}
+              aria-label="Toggle automatic backups"
             >
               <span
                 className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
@@ -607,17 +641,16 @@ export function BackupRestore({
           </div>
         </div>
 
-        {/* Options Grid: Frequency & Folder Selection */}
+        {/* Frequency & Folder Picker */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1">
-          {/* Option: Interval Frequency */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-gray-700">
+            <label className="block text-[11px] font-semibold text-slate-700">
               {t('lblBackupFrequency')}
             </label>
             <select
               value={autoConfig.interval}
               onChange={(e) => handleIntervalChange(e.target.value as AutoBackupInterval)}
-              className="w-full text-xs bg-white border border-gray-300 rounded-sm px-3 py-2 text-gray-900 font-medium focus:ring-1 focus:ring-gray-900 focus:outline-none"
+              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-medium focus:border-slate-900 focus:outline-none"
             >
               <option value="off">{t('optDisabled')}</option>
               <option value="30m">{t('opt30Mins')}</option>
@@ -626,14 +659,13 @@ export function BackupRestore({
               <option value="1d">{t('opt1Day')}</option>
               <option value="7d">{t('opt7Days')}</option>
             </select>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-slate-500">
               Select how frequently automated JSON backup snapshots should be saved.
             </p>
           </div>
 
-          {/* Option: Folder Location Picker */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-gray-700">
+            <label className="block text-[11px] font-semibold text-slate-700">
               {t('lblFolderLocation')}
             </label>
 
@@ -641,44 +673,47 @@ export function BackupRestore({
               <button
                 type="button"
                 onClick={handleSelectFolder}
-                className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-gray-900 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-sm transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors cursor-pointer"
               >
-                <div className="flex items-center space-x-2">
-                  <FolderOpen className="w-4 h-4 text-emerald-600" />
-                  <span>{dirHandle ? `Folder: ${dirHandle.name}` : t('btnSelectFolder')}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <FolderOpen className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span className="truncate">
+                    {dirHandle ? `Folder: ${dirHandle.name}` : t('btnSelectFolder')}
+                  </span>
                 </div>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-700">
-                  {dirHandle ? 'Change Folder' : 'Select Folder'}
+                <span className="text-[11px] font-semibold text-emerald-700 shrink-0">
+                  {dirHandle ? 'Change' : 'Select'}
                 </span>
               </button>
 
-              {/* Folder Connection & Permission Status */}
-              <div className="flex flex-col gap-1.5 text-[11px] text-gray-600 bg-gray-50 p-2.5 rounded border border-gray-200">
+              <div className="flex flex-col gap-1.5 text-[11px] text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">
                 {dirHandle ? (
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-gray-900 flex items-center gap-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-medium text-slate-900 flex items-center gap-1.5">
                       <Folder className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Direct Save Target: <strong>{dirHandle.name}</strong></span>
+                      <span>
+                        Direct Save Target: <strong>{dirHandle.name}</strong>
+                      </span>
                     </span>
 
                     {permissionState === 'granted' ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                        <Check className="w-3 h-3" /> Silent File Save Active
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <Check className="w-3 h-3" /> Silent Save Active
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={handleGrantFolderPermission}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition-colors cursor-pointer"
                       >
-                        <KeyRound className="w-3 h-3" /> Grant Folder Permission
+                        <KeyRound className="w-3 h-3" /> Grant Permission
                       </button>
                     )}
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between text-gray-600">
-                    <span>⚡ Standard Auto-Save Mode: Snapshots saved silently in browser history (Zero Prompts).</span>
-                  </div>
+                  <span>
+                    Standard Auto-Save Mode: Snapshots saved silently in browser history (zero prompts).
+                  </span>
                 )}
               </div>
             </div>
@@ -686,20 +721,20 @@ export function BackupRestore({
         </div>
 
         {/* Auto Backup Status & Execution Toolbar */}
-        <div className="bg-gray-50 p-4 rounded-sm border border-gray-200 space-y-3">
+        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-            <div className="space-y-1 font-mono text-[11px] text-gray-700">
-              <div className="flex items-center space-x-2">
-                <span className="font-semibold text-gray-900">{t('lblLastAutoBackup')}:</span>
+            <div className="space-y-1 font-mono tabular-nums text-[11px] text-slate-700">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-slate-900">{t('lblLastAutoBackup')}:</span>
                 <span>
                   {autoConfig.lastBackupTime
                     ? new Date(autoConfig.lastBackupTime).toLocaleString()
                     : 'None yet'}
                 </span>
               </div>
-              <div className="flex items-center space-x-2">
-                <span className="font-semibold text-gray-900">{t('lblNextAutoBackup')}:</span>
-                <span className={autoConfig.enabled ? 'text-emerald-700 font-bold' : 'text-gray-400'}>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-slate-900">{t('lblNextAutoBackup')}:</span>
+                <span className={autoConfig.enabled ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
                   {autoConfig.enabled && autoConfig.nextBackupTime
                     ? new Date(autoConfig.nextBackupTime).toLocaleString()
                     : 'Disabled'}
@@ -710,7 +745,7 @@ export function BackupRestore({
             <button
               type="button"
               onClick={() => void runAutoBackup()}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 rounded-sm shadow-xs transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
             >
               <Play className="w-3.5 h-3.5 fill-white" />
               <span>{t('btnRunAutoBackupNow')}</span>
@@ -720,29 +755,34 @@ export function BackupRestore({
 
         {/* Auto-Backup Snapshots History List */}
         {snapshots.length > 0 && (
-          <div className="space-y-2 pt-2 border-t border-gray-100">
+          <div className="space-y-2.5 pt-2 border-t border-slate-100">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold uppercase tracking-wider text-gray-800 flex items-center gap-1.5">
-                <History className="w-4 h-4 text-emerald-600" />
-                <span>Auto-Backup Snapshot History ({snapshots.length})</span>
+              <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                <History className="w-4 h-4 text-emerald-700" />
+                <span>Snapshot History ({snapshots.length})</span>
               </span>
             </div>
 
-            <div className="divide-y divide-gray-100 border border-gray-200 rounded-sm bg-white overflow-hidden">
+            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white overflow-hidden">
               {snapshots.map((snap) => (
-                <div key={snap.id} className="p-3 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 hover:bg-gray-50 transition-colors">
-                  <div className="space-y-0.5 font-mono">
-                    <p className="font-bold text-gray-900">{new Date(snap.timestamp).toLocaleString()}</p>
-                    <p className="text-[11px] text-gray-500">
-                      Invoices: {snap.invoiceCount} • Clients: {snap.clientCount} • Items: {snap.itemCount}
+                <div
+                  key={snap.id}
+                  className="p-3.5 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 hover:bg-slate-50 transition-colors"
+                >
+                  <div className="space-y-0.5 font-mono tabular-nums">
+                    <p className="font-semibold text-slate-900">
+                      {new Date(snap.timestamp).toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Invoices: {snap.invoiceCount} · Clients: {snap.clientCount} · Items: {snap.itemCount}
                     </p>
                   </div>
 
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setImportedJson(snap.data)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Restore</span>
@@ -751,7 +791,7 @@ export function BackupRestore({
                     <button
                       type="button"
                       onClick={() => handleDownloadSnapshot(snap)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-gray-800 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg cursor-pointer"
                     >
                       <Download className="w-3 h-3" />
                       <span>Download JSON</span>
@@ -760,8 +800,9 @@ export function BackupRestore({
                     <button
                       type="button"
                       onClick={() => handleDeleteSnapshot(snap.id)}
-                      className="p-1 text-gray-400 hover:text-rose-600 cursor-pointer"
+                      className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                       title="Delete Snapshot"
+                      aria-label="Delete Snapshot"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -773,36 +814,38 @@ export function BackupRestore({
         )}
       </div>
 
-      {/* Wipe Local Data Section — split safely by workspace mode */}
+      {/* Wipe Local Data Section */}
       {mode === 'guest' ? (
-        <div className="bg-rose-50 border border-rose-200 rounded-sm p-6 space-y-4">
-          <div className="flex items-center space-x-2 text-rose-900">
+        <div className="bg-rose-50/70 border border-rose-200 rounded-xl p-6 space-y-3">
+          <div className="flex items-center gap-2 text-rose-900">
             <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
-            <h3 className="text-sm font-bold uppercase tracking-tight">Danger Zone: Clear Local Data</h3>
+            <h3 className="text-sm font-bold">Danger Zone: Clear Local Data</h3>
           </div>
           <p className="text-xs text-rose-800 leading-relaxed">
             Wipe all invoices, saved clients, reusable items, and business profile settings stored in this browser&apos;s IndexedDB and LocalStorage.
           </p>
 
           <button
+            type="button"
             onClick={() => setShowClearConfirm(true)}
-            className="flex items-center space-x-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white bg-rose-600 hover:bg-rose-700 rounded-sm shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-xs transition-colors cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
             <span>{t('btnClearAllData')}</span>
           </button>
         </div>
       ) : hasLocalBrowserData ? (
-        <div className="bg-amber-50/70 border border-amber-200 rounded-sm p-6 space-y-4">
-          <div className="flex items-center space-x-2 text-amber-950">
+        <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-6 space-y-3">
+          <div className="flex items-center gap-2 text-amber-950">
             <HardDrive className="w-5 h-5 text-amber-700 shrink-0" />
-            <h3 className="text-sm font-bold uppercase tracking-tight">Local Browser Copy</h3>
+            <h3 className="text-sm font-bold">Local Browser Copy</h3>
           </div>
           <p className="text-xs text-amber-900 leading-relaxed">{t('clearLocalCopyDesc')}</p>
 
           <button
+            type="button"
             onClick={() => setShowClearConfirm(true)}
-            className="flex items-center space-x-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-amber-950 bg-white hover:bg-amber-100 border border-amber-300 rounded-sm shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-amber-950 bg-white hover:bg-amber-100 border border-amber-300 rounded-lg shadow-xs transition-colors cursor-pointer"
           >
             <Trash2 className="w-4 h-4 text-amber-800" />
             <span>{t('btnClearLocalCopy')}</span>
@@ -812,20 +855,39 @@ export function BackupRestore({
 
       {/* Import Modal */}
       {importedJson && (
-        <div className="fixed inset-0 bg-gray-900/60 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-sm border border-gray-200 p-6 max-w-md w-full space-y-4 shadow-lg">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h3 className="text-sm font-bold uppercase tracking-tight text-gray-900">Confirm Data Import</h3>
-              <button onClick={() => setImportedJson(null)} className="text-gray-400 hover:text-gray-600 cursor-pointer">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="import-backup-title"
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setImportedJson(null);
+          }}
+        >
+          <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-md w-full space-y-4 shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 id="import-backup-title" className="text-sm font-bold text-slate-900">
+                Confirm Data Import
+              </h3>
+              <button
+                type="button"
+                onClick={() => setImportedJson(null)}
+                aria-label="Close dialog"
+                className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <p className="text-gray-600">Found backup file exported on:</p>
-              <p className="font-mono font-bold text-gray-900">{new Date(importedJson.exportedAt).toLocaleString()}</p>
-              
-              <div className="bg-gray-50 p-3 rounded border border-gray-200 space-y-1 font-mono text-[11px]">
+            <div className="space-y-3 text-xs">
+              <div>
+                <p className="text-slate-600">Found backup file exported on:</p>
+                <p className="font-mono font-semibold text-slate-900 mt-0.5">
+                  {new Date(importedJson.exportedAt).toLocaleString()}
+                </p>
+              </div>
+
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1 font-mono tabular-nums text-[11px]">
                 <p>• Invoices: {importedJson.invoices?.length || 0}</p>
                 <p>• Clients: {importedJson.clients?.length || 0}</p>
                 <p>• Items: {importedJson.items?.length || 0}</p>
@@ -833,26 +895,26 @@ export function BackupRestore({
               </div>
 
               {mode === 'cloud' ? (
-                <div className="p-3 rounded-sm bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed">
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs leading-relaxed">
                   Import into your cloud workspace (safely merges and skips duplicates — existing cloud invoices are never overwritten).
                 </div>
               ) : (
-                <div className="space-y-2 pt-2">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600">
+                <div className="space-y-2 pt-1">
+                  <label className="block text-[11px] font-semibold text-slate-600">
                     Import Strategy
                   </label>
                   <div className="space-y-1.5">
-                    <label className="flex items-center space-x-2 cursor-pointer">
+                    <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="radio"
                         name="importMode"
                         checked={importMode === 'merge'}
                         onChange={() => setImportMode('merge')}
-                        className="text-gray-900 focus:ring-gray-900"
+                        className="text-slate-900 focus:ring-slate-900"
                       />
-                      <span className="font-semibold text-gray-900">Merge with existing data</span>
+                      <span className="font-medium text-slate-900">Merge with existing data</span>
                     </label>
-                    <label className="flex items-center space-x-2 cursor-pointer">
+                    <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="radio"
                         name="importMode"
@@ -860,24 +922,26 @@ export function BackupRestore({
                         onChange={() => setImportMode('replace')}
                         className="text-rose-600 focus:ring-rose-600"
                       />
-                      <span className="font-semibold text-rose-700">Overwrite &amp; replace all data</span>
+                      <span className="font-medium text-rose-700">Overwrite &amp; replace all data</span>
                     </label>
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="flex justify-end space-x-2 pt-3 border-t border-gray-100">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
               <button
+                type="button"
                 onClick={() => setImportedJson(null)}
-                className="px-3.5 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-sm cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
               >
                 {t('btnCancel')}
               </button>
               <button
+                type="button"
                 onClick={handleConfirmImport}
                 disabled={isProcessing}
-                className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white bg-gray-900 hover:bg-gray-800 rounded-sm disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg disabled:opacity-50 cursor-pointer"
               >
                 {isProcessing ? 'Importing...' : 'Confirm Import'}
               </button>
@@ -888,30 +952,40 @@ export function BackupRestore({
 
       {/* Wipe Confirmation Modal */}
       {showClearConfirm && (
-        <div className="fixed inset-0 bg-gray-900/60 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-sm border border-gray-200 p-6 max-w-sm w-full space-y-4 shadow-lg">
-            <div className={`flex items-center space-x-2 ${mode === 'cloud' ? 'text-amber-800' : 'text-rose-600'}`}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="clear-data-title"
+          className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowClearConfirm(false);
+          }}
+        >
+          <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-sm w-full space-y-4 shadow-xl">
+            <div className={`flex items-center gap-2 ${mode === 'cloud' ? 'text-amber-800' : 'text-rose-600'}`}>
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <h3 className="text-sm font-bold uppercase tracking-tight">
+              <h3 id="clear-data-title" className="text-sm font-bold text-slate-900">
                 {mode === 'cloud' ? 'Clear Local Browser Copy?' : 'Wipe All Local Data?'}
               </h3>
             </div>
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               {mode === 'cloud'
                 ? 'Only local browser storage on this device will be cleared. Your cloud account data stays safe.'
                 : 'Are you sure? This will delete all saved invoices, client profiles, item presets, and settings stored in this browser.'}
             </p>
-            <div className="flex justify-end space-x-2 pt-2">
+            <div className="flex justify-end gap-2 pt-2">
               <button
+                type="button"
                 onClick={() => setShowClearConfirm(false)}
-                className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-sm cursor-pointer"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
               >
                 {t('btnCancel')}
               </button>
               <button
+                type="button"
                 onClick={handleClearAll}
                 disabled={isProcessing}
-                className="px-3 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-sm disabled:opacity-50 cursor-pointer"
+                className="px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg disabled:opacity-50 cursor-pointer"
               >
                 {isProcessing ? 'Wiping...' : 'Wipe Data'}
               </button>

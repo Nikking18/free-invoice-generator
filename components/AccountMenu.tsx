@@ -86,18 +86,21 @@ export function AccountMenu({
     };
   }, [open]);
 
-  // State A: Auth loading skeleton
   if (isSessionPending) {
-    return <div className="h-8 w-24 rounded-sm bg-gray-100 animate-pulse shrink-0" aria-hidden="true" />;
+    return (
+      <div
+        className="h-9 w-20 sm:w-24 rounded-lg bg-slate-100 animate-pulse shrink-0"
+        aria-hidden="true"
+      />
+    );
   }
 
-  // State B: Guest Mode CTA
   if (mode === 'guest' || !planInfo.user) {
     return (
       <Link
         href="/login"
         onClick={() => flushDraftInvoice()}
-        className="bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold px-3 py-1.5 rounded-sm inline-flex items-center gap-1.5 whitespace-nowrap transition-colors shadow-xs shrink-0"
+        className="bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold px-2.5 sm:px-3.5 py-2 min-h-[36px] rounded-lg inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors shadow-xs shrink-0"
       >
         <LogIn className="w-3.5 h-3.5 shrink-0" />
         <span className="sm:hidden">{t('btnSignIn')}</span>
@@ -106,7 +109,6 @@ export function AccountMenu({
     );
   }
 
-  // State C: Signed-in Account Menu
   const user = planInfo.user;
   const initials = getInitials(user.name, user.email);
 
@@ -115,27 +117,27 @@ export function AccountMenu({
       return {
         shortLabel: `${t('planProTrial')} · ${planInfo.trialDaysLeft}d`,
         fullLabel: `${t('planProTrial')} — ${planInfo.trialDaysLeft} ${t('daysLeft')}`,
-        cls: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+        cls: 'bg-emerald-50 text-emerald-800 border-emerald-200',
       };
     }
     if (planInfo.effectivePlan === 'business') {
       return {
         shortLabel: t('planBusiness'),
         fullLabel: t('planBusiness'),
-        cls: 'bg-gray-900 text-white border-gray-900',
+        cls: 'bg-[#0F172A] text-white border-[#0F172A]',
       };
     }
     if (planInfo.effectivePlan === 'pro') {
       return {
         shortLabel: t('planPro'),
         fullLabel: t('planPro'),
-        cls: 'bg-gray-900 text-white border-gray-900',
+        cls: 'bg-emerald-700 text-white border-emerald-700',
       };
     }
     return {
       shortLabel: t('planFree'),
       fullLabel: t('planFree'),
-      cls: 'bg-gray-100 text-gray-700 border-gray-200',
+      cls: 'bg-slate-100 text-slate-700 border-slate-200',
     };
   })();
 
@@ -175,7 +177,7 @@ export function AccountMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className="inline-flex items-center gap-2 px-2 py-1 rounded-sm border border-gray-200 bg-white hover:bg-gray-50 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-2 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
       >
         {user.image && !avatarFailed ? (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -184,56 +186,54 @@ export function AccountMenu({
             alt={user.name || user.email}
             referrerPolicy="no-referrer"
             onError={() => setAvatarFailed(true)}
-            className="w-6 h-6 rounded-full object-cover border border-gray-200 shrink-0"
+            className="w-6 h-6 rounded-full object-cover border border-slate-200 shrink-0"
           />
         ) : (
-          <span className="w-6 h-6 rounded-full bg-gray-900 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 rounded-full bg-[#0F172A] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
             {initials}
           </span>
         )}
 
         <span
-          className={`hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider border rounded-sm whitespace-nowrap ${planBadge.cls}`}
+          className={`hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold border rounded-full whitespace-nowrap ${planBadge.cls}`}
         >
           {planBadge.shortLabel}
         </span>
 
-        <ChevronDown className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+        <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-72 bg-white border border-gray-200 rounded-sm shadow-lg z-50 divide-y divide-gray-100 text-xs"
+          className="absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-50 divide-y divide-slate-100 text-xs overflow-hidden"
         >
           {/* 1. Account Header */}
-          <div className="p-3.5 space-y-2">
+          <div className="p-3.5 space-y-2 bg-slate-50/40">
             <div className="min-w-0">
-              {user.name && (
-                <p className="font-bold text-gray-900 truncate">{user.name}</p>
-              )}
-              <p className="text-[11px] text-gray-500 truncate">{user.email}</p>
+              {user.name && <p className="font-bold text-slate-900 truncate">{user.name}</p>}
+              <p className="text-[11px] text-slate-600 truncate">{user.email}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border rounded-sm ${planBadge.cls}`}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold border rounded-full ${planBadge.cls}`}
               >
                 {planInfo.isTrial && <Sparkles className="w-3 h-3" />}
                 <span>{planBadge.fullLabel}</span>
               </span>
               {planInfo.isTrial && planInfo.trialEndsAt && (
-                <span className="text-[10px] text-gray-500">
+                <span className="text-[11px] text-slate-500">
                   {t('trialEndsOn')} {formatShortDate(planInfo.trialEndsAt)}
                 </span>
               )}
             </div>
           </div>
 
-          {/* 2. Workspace Switcher (when member of 2+ workspaces) */}
+          {/* 2. Workspace Switcher */}
           {planInfo.workspaces.length > 1 && onSwitchWorkspace && (
-            <div className="py-1.5 px-2 bg-gray-50/70 space-y-1">
-              <p className="px-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">
+            <div className="py-2 px-2 bg-slate-50/60 space-y-1">
+              <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 Workspaces
               </p>
               {planInfo.workspaces.map((wsItem) => {
@@ -245,14 +245,14 @@ export function AccountMenu({
                     role="menuitem"
                     disabled={switchingOrgId !== null}
                     onClick={() => void handleWorkspaceSwitch(wsItem.id)}
-                    className={`w-full px-2 py-1.5 rounded-sm text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    className={`w-full px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-white border border-gray-200 text-gray-900 font-bold'
-                        : 'text-gray-700 hover:bg-white'
+                        ? 'bg-white border border-slate-200 text-slate-900 font-semibold shadow-2xs'
+                        : 'text-slate-700 hover:bg-white'
                     }`}
                   >
                     <span className="truncate">{wsItem.name}</span>
-                    <span className="inline-flex items-center gap-1 shrink-0 text-[10px] uppercase text-gray-500">
+                    <span className="inline-flex items-center gap-1 shrink-0 text-[10px] capitalize text-slate-500">
                       <span>{wsItem.role}</span>
                       {isActive && <Check className="w-3 h-3 text-emerald-700" />}
                     </span>
@@ -264,15 +264,15 @@ export function AccountMenu({
 
           {/* 3. Free Cloud Storage Meter + Upgrade CTA */}
           {(planInfo.effectivePlan === 'free' || planInfo.isTrial) && (
-            <div className="px-3.5 py-2.5 bg-gray-50 space-y-2">
+            <div className="px-3.5 py-3 bg-slate-50/70 space-y-2.5">
               {planInfo.effectivePlan === 'free' && cloudUsage && (
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-0.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">
                     Free Cloud Storage
                   </p>
                   <p
-                    className={`font-mono text-[11px] ${
-                      usageWarn ? 'text-amber-800 font-bold' : 'text-gray-700'
+                    className={`font-mono tabular-nums text-[11px] ${
+                      usageWarn ? 'text-amber-800 font-semibold' : 'text-slate-700'
                     }`}
                   >
                     Inv {cloudUsage.invoices}/{limits.maxInvoices} · Cli {cloudUsage.clients}/
@@ -284,15 +284,15 @@ export function AccountMenu({
                 href="/pricing"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="w-full px-3 py-1.5 rounded-sm bg-gray-900 hover:bg-gray-800 text-white font-bold text-[11px] uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
               >
-                <Sparkles className="w-3 h-3 text-emerald-400" />
+                <Sparkles className="w-3.5 h-3.5" />
                 <span>{planInfo.isTrial ? 'Upgrade & Keep Pro' : 'Upgrade to Pro'}</span>
               </Link>
             </div>
           )}
 
-          {/* 3. Pending Local Data Migration Shortcut */}
+          {/* 4. Pending Local Data Migration Shortcut */}
           {hasPendingLocalMigration && onOpenMigrationWizard && (
             <div className="p-2.5 bg-emerald-50/70">
               <button
@@ -302,7 +302,7 @@ export function AccountMenu({
                   setOpen(false);
                   onOpenMigrationWizard();
                 }}
-                className="w-full px-3 py-2 rounded-sm bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <UploadCloud className="w-3.5 h-3.5 shrink-0" />
                 <span>
@@ -313,8 +313,8 @@ export function AccountMenu({
             </div>
           )}
 
-          {/* 4. Quick Workspace Navigation */}
-          <div className="py-1">
+          {/* 5. Quick Workspace Navigation */}
+          <div className="py-1.5 px-1.5">
             {onNavigateTab && (
               <>
                 <button
@@ -324,9 +324,9 @@ export function AccountMenu({
                     setOpen(false);
                     onNavigateTab('settings');
                   }}
-                  className="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-gray-50 hover:text-gray-900 flex items-center gap-2 cursor-pointer"
+                  className="w-full px-2.5 py-2 rounded-lg text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 cursor-pointer"
                 >
-                  <Building2 className="w-3.5 h-3.5 text-gray-400" />
+                  <Building2 className="w-3.5 h-3.5 text-slate-400" />
                   <span>{t('tabSettings')}</span>
                 </button>
                 <button
@@ -336,9 +336,9 @@ export function AccountMenu({
                     setOpen(false);
                     onNavigateTab('backup');
                   }}
-                  className="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-gray-50 hover:text-gray-900 flex items-center gap-2 cursor-pointer"
+                  className="w-full px-2.5 py-2 rounded-lg text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 cursor-pointer"
                 >
-                  <Database className="w-3.5 h-3.5 text-gray-400" />
+                  <Database className="w-3.5 h-3.5 text-slate-400" />
                   <span>{t('tabBackup')}</span>
                 </button>
               </>
@@ -348,7 +348,7 @@ export function AccountMenu({
                 href="/admin"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="w-full px-3.5 py-2 text-left text-emerald-900 bg-emerald-50/70 hover:bg-emerald-50 font-bold flex items-center gap-2"
+                className="w-full px-2.5 py-2 rounded-lg text-left text-emerald-900 bg-emerald-50/70 hover:bg-emerald-50 font-semibold flex items-center gap-2.5"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
                 <span>Founder Admin Panel</span>
@@ -358,23 +358,23 @@ export function AccountMenu({
               href="/settings/billing"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-gray-50 hover:text-gray-900 flex items-center gap-2"
+              className="w-full px-2.5 py-2 rounded-lg text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5"
             >
-              <CreditCard className="w-3.5 h-3.5 text-gray-400" />
+              <CreditCard className="w-3.5 h-3.5 text-slate-400" />
               <span>Billing &amp; Plan</span>
             </Link>
             <Link
               href="/settings/team"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-gray-50 hover:text-gray-900 flex items-center justify-between gap-2"
+              className="w-full px-2.5 py-2 rounded-lg text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center justify-between gap-2"
             >
-              <span className="flex items-center gap-2">
-                <Users className="w-3.5 h-3.5 text-gray-400" />
+              <span className="flex items-center gap-2.5">
+                <Users className="w-3.5 h-3.5 text-slate-400" />
                 <span>Team &amp; Seats</span>
               </span>
               {planInfo.effectivePlan === 'business' && (
-                <span className="text-[10px] font-mono text-emerald-700 font-bold">
+                <span className="text-[11px] font-mono tabular-nums text-emerald-700 font-semibold">
                   {planInfo.seatsPurchased} seats
                 </span>
               )}
@@ -383,21 +383,21 @@ export function AccountMenu({
               href="/privacy"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="w-full px-3.5 py-2 text-left text-gray-700 hover:bg-gray-50 hover:text-gray-900 flex items-center gap-2"
+              className="w-full px-2.5 py-2 rounded-lg text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-gray-400" />
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
               <span>{t('footerPrivacyPolicy')}</span>
             </Link>
           </div>
 
-          {/* 5. Sign Out Footer */}
+          {/* 6. Sign Out Footer */}
           <div className="p-1.5">
             <button
               type="button"
               role="menuitem"
               disabled={isSigningOut}
               onClick={handleSignOutClick}
-              className="w-full px-3 py-2 text-left text-rose-700 hover:bg-rose-50 rounded-sm font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full px-2.5 py-2 text-left text-rose-700 hover:bg-rose-50 rounded-lg font-semibold flex items-center gap-2.5 transition-colors disabled:opacity-50 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>{isSigningOut ? t('btnSigningOut') : t('btnSignOut')}</span>

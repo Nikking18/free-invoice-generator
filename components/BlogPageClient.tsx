@@ -11,18 +11,15 @@ export function BlogPageClient() {
   const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-black font-sans antialiased">
-      {/* Blog Navigation Header */}
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900 font-sans antialiased">
       <BlogHeader backLink="/" backTextKey="btnBackToApp" defaultBackText="Back to App" />
 
-      {/* Main Blog & News Section */}
-      <main className="flex-1 bg-white">
+      <main className="flex-1">
         <BlogSection />
       </main>
 
       <SiteFooter onShowPrivacy={() => setShowPrivacyModal(true)} />
 
-      {/* Privacy Notice Modal */}
       <PrivacyModal isOpen={showPrivacyModal} onClose={() => setShowPrivacyModal(false)} />
 
       <FeedbackWidget />

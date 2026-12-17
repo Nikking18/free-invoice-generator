@@ -70,41 +70,78 @@ function safeOrigin(raw: string | undefined): string | null {
   }
 }
 
+function getTrustedOrigins(req: Request): Set<string> {
+  const allowed = new Set<string>([
+    'https://www.freeinvoice.live',
+    'https://freeinvoice.live',
+  ]);
+
+  const candidates = [
+    safeOrigin(req.url),
+    safeOrigin(process.env.NEXT_PUBLIC_APP_URL),
+    safeOrigin(process.env.BETTER_AUTH_URL),
+    process.env.VERCEL_URL ? safeOrigin(`https://${process.env.VERCEL_URL}`) : null,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? safeOrigin(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
+      : null,
+    process.env.VERCEL_BRANCH_URL
+      ? safeOrigin(`https://${process.env.VERCEL_BRANCH_URL}`)
+      : null,
+  ];
+
+  for (const origin of candidates) {
+    if (origin) allowed.add(origin);
+  }
+  return allowed;
+}
+
+/**
+ * Resolves the canonical application origin without trusting spoofable X-Forwarded-Host headers.
+ */
+export function resolveAppOrigin(req: Request): string {
+  const configured =
+    safeOrigin(process.env.NEXT_PUBLIC_APP_URL) ||
+    safeOrigin(process.env.BETTER_AUTH_URL) ||
+    (process.env.VERCEL_URL ? safeOrigin(`https://${process.env.VERCEL_URL}`) : null);
+
+  if (configured) return configured;
+  return new URL(req.url).origin;
+}
+
 /**
  * Defense-in-depth CSRF check for cookie-authenticated mutations.
- * Verifies the `Origin` header (when sent by a browser) matches the app origin.
+ * Verifies the `Origin` header (or `Sec-Fetch-Site` when `Origin` is omitted) matches trusted app origins.
  */
 export function assertSameOrigin(req: Request): void {
   const originHeader = req.headers.get('origin');
-  if (!originHeader) return;
-
-  const allowed = new Set<string>();
-  const reqOrigin = safeOrigin(req.url);
-  if (reqOrigin) allowed.add(reqOrigin);
-
-  const authOrigin = safeOrigin(process.env.BETTER_AUTH_URL);
-  if (authOrigin) allowed.add(authOrigin);
-
-  const appOrigin = safeOrigin(process.env.NEXT_PUBLIC_APP_URL);
-  if (appOrigin) allowed.add(appOrigin);
-
-  if (process.env.VERCEL_URL) {
-    const vercelOrigin = safeOrigin(`https://${process.env.VERCEL_URL}`);
-    if (vercelOrigin) allowed.add(vercelOrigin);
+  if (!originHeader) {
+    const secFetchSite = (req.headers.get('sec-fetch-site') || '').trim().toLowerCase();
+    if (secFetchSite === 'cross-site') {
+      throw new ApiError(403, 'forbidden', 'Cross-origin request blocked.');
+    }
+    return;
   }
 
-  const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
-  if (host) {
-    const proto =
-      req.headers.get('x-forwarded-proto') ||
-      (req.url.startsWith('https://') ? 'https' : 'http');
-    const hostOrigin = safeOrigin(`${proto}://${host}`);
-    if (hostOrigin) allowed.add(hostOrigin);
+  const allowed = getTrustedOrigins(req);
+  if (allowed.has(originHeader)) {
+    return;
   }
 
-  if (!allowed.has(originHeader)) {
-    throw new ApiError(403, 'forbidden', 'Cross-origin request blocked.');
+  if (process.env.NODE_ENV !== 'production') {
+    try {
+      const parsed = new URL(originHeader);
+      if (
+        parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+      ) {
+        return;
+      }
+    } catch {
+      // Fall through to 403
+    }
   }
+
+  throw new ApiError(403, 'forbidden', 'Cross-origin request blocked.');
 }
 
 const UUID_REGEX =
@@ -178,13 +215,19 @@ export function planLimitError(
 
 export function handleApiError(err: unknown): NextResponse {
   if (err instanceof ApiError) {
+    const extraHeaders: Record<string, string> = {};
+    const retryAfter = err.extra?.retryAfter;
+    if (typeof retryAfter === 'number' && Number.isFinite(retryAfter)) {
+      extraHeaders['Retry-After'] = String(Math.max(1, Math.ceil(retryAfter)));
+    }
     return jsonNoStore(
       {
         error: err.code,
         message: err.message,
         ...(err.extra ?? {}),
       },
-      err.status
+      err.status,
+      extraHeaders
     );
   }
 

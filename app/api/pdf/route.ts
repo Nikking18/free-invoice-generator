@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import type { BusinessProfile, Invoice } from '../../../lib/types';
 import { renderInvoicePdf, policyFor } from '../../../lib/pdf/render';
+import { assertSameOrigin, handleApiError } from '../../../lib/server/http';
 import { clientIp, dailyIpHash } from '../../../lib/server/ip';
 import { loadOrgLogoDataUri } from '../../../lib/server/logo';
 import {
@@ -30,6 +31,23 @@ function json(body: unknown, status: number, headers: Record<string, string> = {
 }
 
 export async function POST(req: Request) {
+  try {
+    assertSameOrigin(req);
+  } catch (err) {
+    return handleApiError(err);
+  }
+
+  const contentType = (req.headers.get('content-type') || '').toLowerCase();
+  if (!contentType.includes('application/json')) {
+    return json(
+      {
+        error: 'unsupported_media_type',
+        message: 'Content-Type must be application/json.',
+      },
+      415
+    );
+  }
+
   const length = Number(req.headers.get('content-length') ?? 0);
   if (length > MAX_RENDER_BODY_BYTES) {
     return json(

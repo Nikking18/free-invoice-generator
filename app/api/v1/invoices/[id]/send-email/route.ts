@@ -18,9 +18,11 @@ import {
   jsonNoStore,
   parseJsonBody,
   parseUuidParam,
+  resolveAppOrigin,
 } from '../../../../../../lib/server/http';
 import { utcMonth } from '../../../../../../lib/server/monthlyQuota';
 import { safeFileName } from '../../../../../../lib/server/renderRequest';
+import { sanitizeSafeUrl } from '../../../../../../lib/server/schemas';
 import { serializeInvoice, serializeProfile } from '../../../../../../lib/server/serializers';
 import { assertOrgRole, requireOrgContext } from '../../../../../../lib/server/session';
 import { getObjectStorage } from '../../../../../../lib/server/storage';
@@ -32,12 +34,6 @@ const SendEmailSchema = z.object({
   to: z.string().trim().toLowerCase().email('Please enter a valid client email address.'),
   note: z.string().max(1500).optional().default(''),
 });
-
-function resolveAppOrigin(req: Request): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL;
-  if (configured) return configured.replace(/\/+$/, '');
-  return new URL(req.url).origin;
-}
 
 export async function POST(
   req: Request,
@@ -135,6 +131,8 @@ export async function POST(
     const dueDateFormatted = invoice.dueDate ? formatDate(invoice.dueDate) : '';
     const hostedUrl = `${resolveAppOrigin(req)}/i/${record.invoice.publicToken}`;
     const cleanNote = sanitizePlainTextNote(input.note);
+    const safePaymentLink =
+      sanitizeSafeUrl(invoice.paymentLink, ['https:', 'http:', 'upi:']) || undefined;
 
     const { id: providerMessageId } = await sendInvoiceEmail({
       to: input.to,
@@ -144,7 +142,7 @@ export async function POST(
       amountFormatted,
       dueDateFormatted,
       hostedUrl,
-      paymentLink: invoice.paymentLink || undefined,
+      paymentLink: safePaymentLink,
       personalNote: cleanNote || undefined,
       pdfFilename: safeFileName(invoice.invoiceNumber),
       pdfBuffer,

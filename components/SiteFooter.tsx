@@ -2,10 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Heart, ShieldCheck, Github, Linkedin, Twitter } from 'lucide-react';
+import { ShieldCheck, Github, Linkedin, Twitter, Lock } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 
-interface SiteFooterProps {
+export interface SiteFooterProps {
   onShowPrivacy?: () => void;
 }
 
@@ -13,76 +13,175 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
   const { t } = useTranslation();
 
   return (
-    <footer className="no-print bg-white text-gray-800 border-t border-gray-200 py-6 text-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
-          <span className="font-medium text-black flex items-center gap-1.5">
-            {t('footerCreatedWith')} <Heart className="w-3.5 h-3.5 text-black fill-black shrink-0" /> {t('footerBy')}{' '}
-            <strong className="font-bold text-black">Nikhil Khanpara</strong>
-          </span>
-          <span className="text-gray-300 hidden sm:inline">•</span>
-          <div className="flex items-center space-x-2">
-            <a
-              href="https://github.com/Nikking18"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 text-black hover:bg-gray-200 transition-colors font-medium border border-gray-200"
-            >
-              <Github className="w-3.5 h-3.5" />
-              <span>GitHub</span>
-            </a>
-            <a
-              href="https://www.linkedin.com/in/nikhilkhanpara/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 text-black hover:bg-gray-200 transition-colors font-medium border border-gray-200"
-            >
-              <Linkedin className="w-3.5 h-3.5" />
-              <span>LinkedIn</span>
-            </a>
-            <a
-              href="https://x.com/nikhilkhanpara"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 text-black hover:bg-gray-200 transition-colors font-medium border border-gray-200"
-            >
-              <Twitter className="w-3.5 h-3.5" />
-              <span>Twitter</span>
-            </a>
+    <footer className="no-print bg-white text-slate-700 border-t border-slate-200 mt-auto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-8 border-b border-slate-100">
+          {/* Brand & Trust Column */}
+          <div className="lg:col-span-5 space-y-4">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <div className="w-8 h-8 bg-[#0F172A] text-white flex items-center justify-center rounded-lg shrink-0">
+                <div className="flex flex-col gap-1 w-3.5">
+                  <span className="h-[2px] w-3.5 bg-white rounded-full" />
+                  <span className="h-[2px] w-2 bg-emerald-400 rounded-full" />
+                </div>
+              </div>
+              <span className="text-sm font-bold text-slate-900 tracking-tight">
+                Free Invoice Generator
+              </span>
+            </Link>
+
+            <p className="text-xs text-slate-600 leading-relaxed max-w-sm">
+              Create crisp, accountant-ready PDF invoices in seconds. Start privately in Guest Mode with zero signup, or sync across devices with an optional cloud workspace.
+            </p>
+
+            {/* Product Hunt Recognition (moved out of top navigation for calm header clarity) */}
+            <div className="pt-1">
+              <a
+                href="https://www.producthunt.com/products/free-invoice-generator-23?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-free-invoice-generator-5b070a33-64e9-4f15-b14b-a0653c2d0ffd"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center transition-opacity hover:opacity-85"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1218077&theme=neutral&t=1787308287940"
+                  alt="Free Invoice Generator on Product Hunt"
+                  width={185}
+                  height={40}
+                  className="w-[185px] h-[40px]"
+                />
+              </a>
+            </div>
+          </div>
+
+          {/* Product Column */}
+          <div className="lg:col-span-2 space-y-3">
+            <h2 className="text-xs font-semibold text-slate-900">Product</h2>
+            <ul className="space-y-2 text-xs text-slate-600">
+              <li>
+                <Link href="/" className="hover:text-slate-900 transition-colors">
+                  Invoice Builder
+                </Link>
+              </li>
+              <li>
+                <Link href="/pricing" className="hover:text-slate-900 transition-colors">
+                  Pricing &amp; Plans
+                </Link>
+              </li>
+              <li>
+                <Link href="/settings/billing" className="hover:text-slate-900 transition-colors">
+                  Billing &amp; Plan
+                </Link>
+              </li>
+              <li>
+                <Link href="/settings/team" className="hover:text-slate-900 transition-colors">
+                  Team &amp; Seats
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Resources Column */}
+          <div className="lg:col-span-2 space-y-3">
+            <h2 className="text-xs font-semibold text-slate-900">Resources</h2>
+            <ul className="space-y-2 text-xs text-slate-600">
+              <li>
+                <Link href="/blog" className="hover:text-slate-900 transition-colors">
+                  {t('blogTitle')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="hover:text-slate-900 transition-colors">
+                  Sign In
+                </Link>
+              </li>
+              <li>
+                <Link href="/sign-up" className="hover:text-slate-900 transition-colors">
+                  Create Free Account
+                </Link>
+              </li>
+              {onShowPrivacy && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={onShowPrivacy}
+                    className="inline-flex items-center gap-1.5 min-h-[28px] py-1 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer text-left"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                    <span>{t('footerPrivacyNotice')}</span>
+                  </button>
+                </li>
+              )}
+            </ul>
+          </div>
+
+          {/* Legal & Creator Column */}
+          <div className="lg:col-span-3 space-y-3">
+            <h2 className="text-xs font-semibold text-slate-900">Legal &amp; Creator</h2>
+            <ul className="space-y-2 text-xs text-slate-600">
+              <li>
+                <Link href="/privacy" className="hover:text-slate-900 transition-colors">
+                  {t('footerPrivacyPolicy')}
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-slate-900 transition-colors">
+                  Terms of Service
+                </Link>
+              </li>
+              <li>
+                <Link href="/refund-policy" className="hover:text-slate-900 transition-colors">
+                  Refund Policy
+                </Link>
+              </li>
+            </ul>
+
+            <div className="pt-2 space-y-2">
+              <p className="text-xs text-slate-600">
+                Built by <strong className="font-semibold text-slate-900">Nikhil Khanpara</strong>
+              </p>
+              <div className="flex items-center gap-2">
+                <a
+                  href="https://github.com/Nikking18"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Nikhil Khanpara on GitHub"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors border border-slate-200"
+                >
+                  <Github className="w-3.5 h-3.5" />
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/nikhilkhanpara/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Nikhil Khanpara on LinkedIn"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors border border-slate-200"
+                >
+                  <Linkedin className="w-3.5 h-3.5" />
+                </a>
+                <a
+                  href="https://x.com/nikhilkhanpara"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Nikhil Khanpara on X (Twitter)"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors border border-slate-200"
+                >
+                  <Twitter className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center md:justify-end gap-3">
-          {onShowPrivacy && (
-            <button
-              onClick={onShowPrivacy}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-gray-700 hover:text-black transition-colors hover:bg-gray-100"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-black" />
-              <span>{t('footerPrivacyNotice')}</span>
-            </button>
-          )}
-          <Link href="/pricing" className="text-gray-700 hover:text-black hover:underline font-medium">
-            Pricing
-          </Link>
-          <span className="text-gray-300">•</span>
-          <Link href="/privacy" className="text-gray-700 hover:text-black hover:underline font-medium">
-            {t('footerPrivacyPolicy')}
-          </Link>
-          <span className="text-gray-300">•</span>
-          <Link href="/terms" className="text-gray-700 hover:text-black hover:underline font-medium">
-            Terms
-          </Link>
-          <span className="text-gray-300">•</span>
-          <Link href="/refund-policy" className="text-gray-700 hover:text-black hover:underline font-medium">
-            Refund Policy
-          </Link>
-          <span className="text-gray-300">•</span>
-          <Link href="/blog" className="text-gray-700 hover:text-black hover:underline font-medium">
-            {t('blogTitle')}
-          </Link>
-          <span className="text-gray-300">•</span>
-          <span className="text-gray-600">© {new Date().getFullYear()} {t('footerCopyrightNotice')}</span>
+        {/* Bottom Copyright & Security Bar */}
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <p>
+            © {new Date().getFullYear()} {t('footerCopyrightNotice')}
+          </p>
+          <p className="inline-flex items-center gap-1.5 text-slate-600">
+            <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+            <span>Zero tracking cookies · TLS encrypted · Stripe checkout</span>
+          </p>
         </div>
       </div>
     </footer>

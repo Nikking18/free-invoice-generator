@@ -102,7 +102,7 @@ export async function GET(req: Request) {
         seatsPurchased: m.seatsPurchased,
       })),
       role: ctx.role,
-      isAdmin: isAdminEmail(ctx.user.email),
+      isAdmin: ctx.user.emailVerified === true && isAdminEmail(ctx.user.email),
       effectivePlan: ctx.effectivePlan,
       trial: ctx.trial,
       counts: {

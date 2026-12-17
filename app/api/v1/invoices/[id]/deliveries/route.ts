@@ -11,17 +11,12 @@ import {
   handleApiError,
   jsonNoStore,
   parseUuidParam,
+  resolveAppOrigin,
 } from '../../../../../../lib/server/http';
 import { requireOrgContext } from '../../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-function resolveAppOrigin(req: Request): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL;
-  if (configured) return configured.replace(/\/+$/, '');
-  return new URL(req.url).origin;
-}
 
 export async function GET(
   req: Request,

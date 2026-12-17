@@ -4,6 +4,47 @@ import { ALL_TEMPLATE_STYLES } from '../types';
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CURRENCY_CODE_RE = /^[A-Z]{3}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/;
+
+export function sanitizeSafeUrl(
+  raw: string | undefined | null,
+  allowedProtocols: readonly string[] = ['https:', 'http:']
+): string | null {
+  if (raw === undefined || raw === null) return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (CONTROL_CHARS_RE.test(trimmed)) return null;
+
+  let candidate = trimmed;
+  const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate);
+  if (!hasScheme) {
+    if (
+      allowedProtocols.includes('https:') &&
+      !candidate.startsWith('//') &&
+      candidate.includes('.')
+    ) {
+      candidate = `https://${candidate}`;
+    } else {
+      return null;
+    }
+  }
+
+  try {
+    const parsed = new URL(candidate);
+    if (!allowedProtocols.includes(parsed.protocol)) {
+      return null;
+    }
+    if (
+      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+      !parsed.hostname
+    ) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
 
 const str = (max: number) => z.string().max(max).optional().default('');
 const money = z.number().finite().min(0).max(1e11);
@@ -16,23 +57,62 @@ const InvoiceStatusSchema = z.enum(['Draft', 'Sent', 'Viewed', 'Paid', 'Overdue'
 const ACCENT_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const PREFIX_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,14}-?$/;
 
-function isSafePaymentLink(val: string): boolean {
-  if (!val) return true;
-  try {
-    const u = new URL(val);
-    return u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'upi:';
-  } catch {
-    return false;
-  }
-}
-
 const PaymentLinkSchema = z
   .string()
   .trim()
   .max(500)
   .optional()
   .default('')
-  .refine(isSafePaymentLink, 'Payment link must be a valid https://, http://, or upi:// URL');
+  .transform((val, ctx) => {
+    if (!val) return '';
+    const safe = sanitizeSafeUrl(val, ['https:', 'http:', 'upi:']);
+    if (safe === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Payment link must be a valid https://, http://, or upi:// URL',
+      });
+      return z.NEVER;
+    }
+    return safe;
+  });
+
+const WebsiteSchema = z
+  .string()
+  .trim()
+  .max(300)
+  .optional()
+  .default('')
+  .transform((val, ctx) => {
+    if (!val) return '';
+    const safe = sanitizeSafeUrl(val, ['https:', 'http:']);
+    if (safe === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Website must be a valid https:// or http:// URL',
+      });
+      return z.NEVER;
+    }
+    return safe;
+  });
+
+const OptionalWebsiteSchema = z
+  .string()
+  .trim()
+  .max(300)
+  .optional()
+  .transform((val, ctx) => {
+    if (val === undefined) return undefined;
+    if (!val) return '';
+    const safe = sanitizeSafeUrl(val, ['https:', 'http:']);
+    if (safe === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Website must be a valid https:// or http:// URL',
+      });
+      return z.NEVER;
+    }
+    return safe;
+  });
 
 export const ProfileUpdateSchema = z.object({
   name: str(200),
@@ -45,7 +125,7 @@ export const ProfileUpdateSchema = z.object({
     .default('')
     .refine((v) => v === '' || EMAIL_RE.test(v), 'Invalid email address'),
   phone: str(60),
-  website: str(300),
+  website: WebsiteSchema,
   address: str(1000),
   taxId: str(80),
   defaultCurrency: z
@@ -189,7 +269,7 @@ const MigrationProfileSchema = z
     ownerName: z.string().max(200).optional(),
     email: z.string().max(320).optional(),
     phone: z.string().max(60).optional(),
-    website: z.string().max(300).optional(),
+    website: OptionalWebsiteSchema,
     address: z.string().max(1000).optional(),
     taxId: z.string().max(80).optional(),
     logoBase64: z.string().max(2_900_000).optional(),
@@ -274,6 +354,7 @@ const MigrationInvoiceSchema = z
     amountPaid: z.number().finite().min(0).max(1e11).optional().default(0),
     notes: z.string().max(3000).optional().default(''),
     paymentInstructions: z.string().max(3000).optional().default(''),
+    paymentLink: PaymentLinkSchema,
     terms: z.string().max(3000).optional().default(''),
     createdAt: z.string().max(60).optional(),
     updatedAt: z.string().max(60).optional(),

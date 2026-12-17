@@ -12,7 +12,9 @@ import {
   handleApiError,
   jsonNoStore,
   parseJsonBody,
+  resolveAppOrigin,
 } from '../../../../../lib/server/http';
+import { enforceRateLimit } from '../../../../../lib/server/rateLimit';
 import { assertOrgRole, requireOrgContext } from '../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
@@ -25,17 +27,17 @@ const CreateInviteSchema = z.object({
 
 const INVITE_TTL_DAYS = 7;
 
-function resolveAppOrigin(req: Request): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL;
-  if (configured) return configured.replace(/\/+$/, '');
-  return new URL(req.url).origin;
-}
-
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner', 'admin']);
+    await enforceRateLimit({
+      key: `invite:${ctx.organization.id}`,
+      limit: 15,
+      windowSeconds: 900,
+      req,
+    });
 
     const input = await parseJsonBody(req, CreateInviteSchema, 8_000);
     const db = getDb();

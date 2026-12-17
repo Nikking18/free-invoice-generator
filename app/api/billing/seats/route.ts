@@ -11,6 +11,7 @@ import {
   jsonNoStore,
   parseJsonBody,
 } from '../../../../lib/server/http';
+import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
@@ -25,6 +26,12 @@ export async function POST(req: Request) {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner']);
+    await enforceRateLimit({
+      key: `billing:${ctx.user.id}`,
+      limit: 20,
+      windowSeconds: 300,
+      req,
+    });
 
     if (ctx.effectivePlan !== 'business' || !ctx.organization.billingSubscriptionId) {
       throw new ApiError(

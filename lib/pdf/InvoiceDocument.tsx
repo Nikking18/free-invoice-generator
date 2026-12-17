@@ -9,10 +9,11 @@ import { Watermark } from './Watermark';
 
 interface Theme {
   headingFont: 'NotoSans' | 'NotoSerif';
-  pageBorder: boolean;
-  headerBand: boolean; // dark full-width header (Bold)
+  topAccentBar: boolean; // 4px accent bar at top of page (Modern)
+  headerBand: boolean; // full-width dark header banner (Bold)
+  darkSummary: boolean; // dark slate summary card & table header (Bold)
   titleWeight: 400 | 700;
-  boxed: boolean; // bordered info boxes & table grid
+  boxed: boolean; // structured info cards & bordered table (Classic, Compact)
   accent: string;
   muted: string;
   threeBoxes: boolean; // From / Bill To / Details (Compact)
@@ -20,11 +21,66 @@ interface Theme {
 }
 
 const THEMES: Record<PdfTemplateStyle, Theme> = {
-  classic: { headingFont: 'NotoSerif', pageBorder: true, headerBand: false, titleWeight: 700, boxed: true, accent: '#111827', muted: '#6b7280', threeBoxes: false, pagePadding: 36 },
-  minimal: { headingFont: 'NotoSans', pageBorder: false, headerBand: false, titleWeight: 400, boxed: false, accent: '#111827', muted: '#9ca3af', threeBoxes: false, pagePadding: 40 },
-  compact: { headingFont: 'NotoSans', pageBorder: false, headerBand: false, titleWeight: 700, boxed: true, accent: '#111827', muted: '#6b7280', threeBoxes: true, pagePadding: 28 },
-  modern: { headingFont: 'NotoSans', pageBorder: false, headerBand: false, titleWeight: 700, boxed: false, accent: '#047857', muted: '#6b7280', threeBoxes: false, pagePadding: 36 },
-  bold: { headingFont: 'NotoSans', pageBorder: false, headerBand: true, titleWeight: 700, boxed: false, accent: '#111827', muted: '#6b7280', threeBoxes: false, pagePadding: 36 },
+  classic: {
+    headingFont: 'NotoSerif',
+    topAccentBar: false,
+    headerBand: false,
+    darkSummary: false,
+    titleWeight: 700,
+    boxed: true,
+    accent: '#0F172A',
+    muted: '#64748B',
+    threeBoxes: false,
+    pagePadding: 38,
+  },
+  minimal: {
+    headingFont: 'NotoSans',
+    topAccentBar: false,
+    headerBand: false,
+    darkSummary: false,
+    titleWeight: 400,
+    boxed: false,
+    accent: '#0F172A',
+    muted: '#94A3B8',
+    threeBoxes: false,
+    pagePadding: 42,
+  },
+  compact: {
+    headingFont: 'NotoSans',
+    topAccentBar: false,
+    headerBand: false,
+    darkSummary: false,
+    titleWeight: 700,
+    boxed: true,
+    accent: '#0F172A',
+    muted: '#64748B',
+    threeBoxes: true,
+    pagePadding: 28,
+  },
+  modern: {
+    headingFont: 'NotoSans',
+    topAccentBar: true,
+    headerBand: false,
+    darkSummary: false,
+    titleWeight: 700,
+    boxed: false,
+    accent: '#047857',
+    muted: '#64748B',
+    threeBoxes: false,
+    pagePadding: 38,
+  },
+  bold: {
+    headingFont: 'NotoSans',
+    topAccentBar: false,
+    headerBand: true,
+    darkSummary: true,
+    titleWeight: 700,
+    boxed: false,
+    accent: '#0F172A',
+    muted: '#64748B',
+    threeBoxes: false,
+    pagePadding: 36,
+  },
 };
 
 export interface InvoiceDocumentProps {
@@ -42,14 +98,24 @@ function isEmbeddableImage(src?: string): src is string {
   return !!src && /^data:image\/(png|jpe?g);base64,/i.test(src);
 }
 
-export function InvoiceDocument({ invoice, profile, totals, templateStyle, currency, watermark, showLogo }: InvoiceDocumentProps) {
+export function InvoiceDocument({
+  invoice,
+  profile,
+  totals,
+  templateStyle,
+  currency,
+  watermark,
+  showLogo,
+}: InvoiceDocumentProps) {
   const baseTheme = THEMES[templateStyle] ?? THEMES.classic;
   const customAccent =
     showLogo && profile.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(profile.brandAccentColor)
       ? profile.brandAccentColor
       : null;
   const theme: Theme = customAccent ? { ...baseTheme, accent: customAccent } : baseTheme;
-  const labels = INVOICE_LABELS[invoice.invoiceLanguage || profile.defaultInvoiceLanguage || 'en'] || INVOICE_LABELS.en;
+  const labels =
+    INVOICE_LABELS[invoice.invoiceLanguage || profile.defaultInvoiceLanguage || 'en'] ||
+    INVOICE_LABELS.en;
   const money = (n: number) => formatCurrency(n, currency.code, currency.symbol);
   const clientName = getSanitizedClientName(invoice.clientName);
   const logo = showLogo && isEmbeddableImage(profile.logoBase64) ? profile.logoBase64 : null;
@@ -65,89 +131,188 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
     }
   })();
 
+  const isClassic = templateStyle === 'classic';
+  const isModern = templateStyle === 'modern';
+  const fullBleedTop = theme.headerBand || theme.topAccentBar;
+
   const s = StyleSheet.create({
     page: {
       fontFamily: 'NotoSans',
       fontSize: 9,
-      color: '#111827',
-      paddingTop: theme.headerBand ? 0 : theme.pagePadding,
-      paddingBottom: theme.pagePadding + 18,
-      paddingHorizontal: theme.headerBand ? 0 : theme.pagePadding,
+      color: '#0F172A',
+      paddingTop: fullBleedTop ? 0 : theme.pagePadding,
+      paddingBottom: theme.pagePadding + 20,
+      paddingHorizontal: fullBleedTop ? 0 : theme.pagePadding,
     },
-    frame: theme.pageBorder ? { borderWidth: 2, borderColor: '#111827', padding: 20, flexGrow: 1 } : { flexGrow: 1 },
-    body: theme.headerBand ? { paddingHorizontal: theme.pagePadding, paddingTop: 20 } : {},
+    frame: { flexGrow: 1 },
+    accentBar: {
+      height: 5,
+      backgroundColor: theme.accent,
+      width: '100%',
+    },
+    headerWrap: theme.topAccentBar
+      ? { paddingHorizontal: theme.pagePadding, paddingTop: theme.pagePadding - 6 }
+      : {},
+    body: fullBleedTop ? { paddingHorizontal: theme.pagePadding, paddingTop: 18 } : {},
     header: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
       paddingBottom: 14,
-      marginBottom: 14,
-      borderBottomWidth: theme.headerBand ? 0 : theme.boxed ? 2 : 1,
-      borderBottomColor: theme.boxed ? '#111827' : '#e5e7eb',
+      marginBottom: theme.headerBand ? 0 : 14,
+      borderBottomWidth: theme.headerBand ? 0 : isClassic ? 2 : 1,
+      borderBottomColor: isClassic ? '#0F172A' : '#E2E8F0',
       ...(theme.headerBand
-        ? { backgroundColor: theme.accent, color: '#ffffff', padding: theme.pagePadding, marginBottom: 0 }
+        ? { backgroundColor: theme.accent, color: '#ffffff', padding: theme.pagePadding }
         : {}),
     },
-    bizName: { fontFamily: theme.headingFont, fontSize: 14, fontWeight: 700, textTransform: 'uppercase' },
-    small: { fontSize: 8.5, lineHeight: 1.45, color: theme.headerBand ? '#d1d5db' : '#374151' },
+    bizName: {
+      fontFamily: theme.headingFont,
+      fontSize: isClassic ? 16 : 13,
+      fontWeight: 700,
+      color: theme.headerBand ? '#ffffff' : '#0F172A',
+    },
+    small: {
+      fontSize: 8.5,
+      lineHeight: 1.45,
+      color: theme.headerBand ? '#CBD5E1' : '#475569',
+    },
     title: {
       fontFamily: theme.headingFont,
-      fontSize: 24,
+      fontSize: templateStyle === 'minimal' ? 20 : 24,
       fontWeight: theme.titleWeight,
-      letterSpacing: 2,
+      letterSpacing: templateStyle === 'minimal' ? 3 : 1.2,
       textAlign: 'right',
-      color: theme.headerBand ? '#ffffff' : theme.accent,
+      color: theme.headerBand ? '#ffffff' : isModern ? theme.accent : '#0F172A',
     },
-    invNo: { fontSize: 10, fontWeight: 700, textAlign: 'right', marginTop: 2 },
+    invNo: {
+      fontSize: 10,
+      fontWeight: 700,
+      textAlign: 'right',
+      marginTop: 3,
+      color: theme.headerBand ? '#E2E8F0' : '#334155',
+    },
     status: {
       marginTop: 6,
       alignSelf: 'flex-end',
       fontSize: 7.5,
       fontWeight: 700,
       textTransform: 'uppercase',
-      paddingVertical: 2,
-      paddingHorizontal: 6,
-      borderWidth: 1,
-      borderColor: theme.headerBand ? '#ffffff' : '#9ca3af',
+      paddingVertical: 2.5,
+      paddingHorizontal: 8,
+      borderRadius: isModern || theme.headerBand ? 10 : 3,
+      borderWidth: theme.headerBand ? 0 : 1,
+      borderColor: '#CBD5E1',
+      backgroundColor: theme.headerBand ? '#34D399' : '#F8FAFC',
+      color: theme.headerBand ? '#0F172A' : '#334155',
     },
     infoRow: { flexDirection: 'row', marginBottom: 14 },
     box: {
       flex: 1,
-      padding: theme.boxed ? 8 : 0,
+      padding: theme.boxed ? 9 : theme.headerBand ? 10 : 0,
       borderWidth: theme.boxed ? 1 : 0,
-      borderColor: theme.boxed ? '#d1d5db' : undefined,
-      backgroundColor: theme.boxed ? '#f9fafb' : undefined,
+      borderColor: '#E2E8F0',
+      borderRadius: theme.boxed ? 4 : 0,
+      backgroundColor: theme.boxed || theme.headerBand ? '#F8FAFC' : undefined,
+      ...(theme.headerBand ? { borderLeftWidth: 3, borderLeftColor: theme.accent } : {}),
     },
-    boxLabel: { fontSize: 7, fontWeight: 700, color: theme.muted, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 },
-    clientName: { fontSize: 11, fontWeight: 700, marginBottom: 2 },
-    metaRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2, borderBottomWidth: 0.5, borderBottomColor: '#e5e7eb' },
+    boxLabel: {
+      fontSize: 7,
+      fontWeight: 700,
+      color: theme.muted,
+      textTransform: 'uppercase',
+      letterSpacing: 0.8,
+      marginBottom: 4,
+    },
+    clientName: { fontSize: 10.5, fontWeight: 700, color: '#0F172A', marginBottom: 2 },
+    metaRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 2.5,
+      borderBottomWidth: 0.5,
+      borderBottomColor: '#E2E8F0',
+    },
     metaLabel: { fontSize: 7.5, fontWeight: 700, color: theme.muted, textTransform: 'uppercase' },
-    metaValue: { fontSize: 8.5, fontWeight: 700, textAlign: 'right', maxWidth: '60%' },
-    table: { borderWidth: theme.boxed ? 1 : 0, borderColor: '#d1d5db', marginBottom: 14 },
+    metaValue: { fontSize: 8.5, fontWeight: 700, textAlign: 'right', maxWidth: '60%', color: '#0F172A' },
+    table: {
+      borderWidth: theme.boxed ? 1 : 0,
+      borderColor: '#E2E8F0',
+      borderRadius: theme.boxed ? 4 : 0,
+      marginBottom: 14,
+    },
     th: {
       flexDirection: 'row',
-      backgroundColor: theme.boxed || theme.headerBand ? '#f3f4f6' : undefined,
-      borderBottomWidth: theme.boxed ? 1 : 1.5,
-      borderBottomColor: theme.boxed ? '#d1d5db' : '#111827',
+      backgroundColor: theme.darkSummary
+        ? theme.accent
+        : theme.boxed
+          ? '#F1F5F9'
+          : undefined,
+      borderBottomWidth: theme.darkSummary ? 0 : isModern ? 1.5 : 1,
+      borderTopWidth: isClassic ? 1 : 0,
+      borderTopColor: '#0F172A',
+      borderBottomColor: isModern ? theme.accent : theme.boxed ? '#CBD5E1' : '#0F172A',
     },
-    thCell: { fontSize: 7.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, paddingVertical: 6, paddingHorizontal: 6 },
-    tr: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: '#e5e7eb' },
-    td: { paddingVertical: 6, paddingHorizontal: 6, fontSize: 8.5 },
+    thCell: {
+      fontSize: 7.5,
+      fontWeight: 700,
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+      paddingVertical: 6.5,
+      paddingHorizontal: 6,
+      color: theme.darkSummary ? '#ffffff' : '#334155',
+    },
+    tr: { flexDirection: 'row', borderBottomWidth: 0.5, borderBottomColor: '#E2E8F0' },
+    td: { paddingVertical: 6.5, paddingHorizontal: 6, fontSize: 8.5, color: '#0F172A' },
     colDesc: { flex: 5 },
     colQty: { flex: 1.6, textAlign: 'center' },
     colPrice: { flex: 2, textAlign: 'right' },
     colAmt: { flex: 2, textAlign: 'right' },
     discountNote: { fontSize: 7.5, color: '#047857', marginTop: 1 },
-    bottom: { flexDirection: 'row', gap: 14 },
+    bottom: { flexDirection: 'row', gap: 16, paddingTop: 6, borderTopWidth: 1, borderTopColor: '#E2E8F0' },
     notes: { flex: 7 },
-    noteBlock: { marginBottom: 8, padding: theme.boxed ? 6 : 0, borderWidth: theme.boxed ? 0.5 : 0, borderColor: '#d1d5db' },
-    noteText: { fontSize: 8.5, lineHeight: 1.45, color: '#374151' },
-    totals: { flex: 5, padding: 8, borderWidth: theme.boxed ? 1 : 0, borderColor: '#9ca3af', backgroundColor: theme.boxed ? '#f9fafb' : undefined },
-    totRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 },
-    totLabel: { fontSize: 8.5, color: '#4b5563' },
-    totValue: { fontSize: 8.5 },
-    grand: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 5, marginTop: 4, borderTopWidth: 1.5, borderTopColor: '#111827' },
-    grandText: { fontSize: 11, fontWeight: 700 },
+    noteBlock: {
+      marginBottom: 8,
+      padding: theme.boxed ? 7 : 0,
+      borderWidth: theme.boxed ? 0.75 : 0,
+      borderColor: '#E2E8F0',
+      borderRadius: theme.boxed ? 4 : 0,
+      ...(theme.headerBand ? { borderLeftWidth: 3, borderLeftColor: theme.accent, paddingLeft: 8 } : {}),
+    },
+    noteText: { fontSize: 8.5, lineHeight: 1.45, color: '#475569' },
+    totals: {
+      flex: 5,
+      padding: theme.boxed || isModern || theme.darkSummary ? 10 : 4,
+      borderWidth: theme.boxed || isModern ? 1 : 0,
+      borderColor: '#CBD5E1',
+      borderRadius: 6,
+      backgroundColor: theme.darkSummary
+        ? theme.accent
+        : theme.boxed || isModern
+          ? '#F8FAFC'
+          : undefined,
+      ...(isModern ? { borderTopWidth: 2.5, borderTopColor: theme.accent } : {}),
+    },
+    totRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2.5 },
+    totLabel: { fontSize: 8.5, color: theme.darkSummary ? '#CBD5E1' : '#475569' },
+    totValue: { fontSize: 8.5, color: theme.darkSummary ? '#ffffff' : '#0F172A' },
+    grand: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingTop: 6,
+      marginTop: 5,
+      borderTopWidth: 1.25,
+      borderTopColor: theme.darkSummary ? '#475569' : '#0F172A',
+    },
+    grandText: {
+      fontSize: 11,
+      fontWeight: 700,
+      color: theme.darkSummary ? '#ffffff' : '#0F172A',
+    },
+    grandAmount: {
+      fontSize: 11,
+      fontWeight: 700,
+      color: theme.darkSummary ? '#6EE7B7' : isModern ? theme.accent : '#0F172A',
+    },
   });
 
   const metaRows: Array<[string, string]> = [
@@ -162,12 +327,16 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
     <View style={{ maxWidth: '58%' }}>
       {logo ? (
         // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt prop
-        <Image src={logo} style={{ maxHeight: 48, maxWidth: 180, objectFit: 'contain', marginBottom: 6 }} />
+        <Image src={logo} style={{ maxHeight: 46, maxWidth: 180, objectFit: 'contain', marginBottom: 6 }} />
       ) : (
-        <Text style={s.bizName}>{profile.name || 'YOUR BUSINESS NAME'}</Text>
+        <Text style={s.bizName}>{profile.name || 'Your Business Name'}</Text>
       )}
       <View style={{ marginTop: 3 }}>
-        {logo && profile.name ? <Text style={[s.small, { fontWeight: 700 }]}>{profile.name}</Text> : null}
+        {logo && profile.name ? (
+          <Text style={[s.small, { fontWeight: 700, color: theme.headerBand ? '#ffffff' : '#0F172A' }]}>
+            {profile.name}
+          </Text>
+        ) : null}
         {profile.ownerName ? <Text style={s.small}>Attn: {profile.ownerName}</Text> : null}
         {profile.address ? <Text style={s.small}>{profile.address}</Text> : null}
         {profile.email ? <Text style={s.small}>{profile.email}</Text> : null}
@@ -182,7 +351,9 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
     <View style={s.box}>
       <Text style={s.boxLabel}>{labels.billTo}</Text>
       {clientName ? <Text style={s.clientName}>{clientName}</Text> : <Text style={s.noteText}>{labels.noClient}</Text>}
-      {invoice.clientCompany ? <Text style={[s.small, { fontWeight: 700 }]}>{invoice.clientCompany}</Text> : null}
+      {invoice.clientCompany ? (
+        <Text style={[s.small, { fontWeight: 700, color: '#1E293B' }]}>{invoice.clientCompany}</Text>
+      ) : null}
       {invoice.clientAddress ? <Text style={s.small}>{invoice.clientAddress}</Text> : null}
       {invoice.clientEmail ? <Text style={s.small}>{invoice.clientEmail}</Text> : null}
       {invoice.clientPhone ? <Text style={s.small}>{invoice.clientPhone}</Text> : null}
@@ -196,6 +367,7 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
 
   const MetaBlock = (
     <View style={s.box}>
+      {theme.threeBoxes ? <Text style={s.boxLabel}>Details</Text> : null}
       {metaRows.map(([label, value]) => (
         <View key={label} style={s.metaRow}>
           <Text style={s.metaLabel}>{label}</Text>
@@ -214,13 +386,17 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
     >
       <Page size="A4" style={s.page}>
         <View style={s.frame}>
+          {theme.topAccentBar ? <View style={s.accentBar} /> : null}
+
           {/* Header */}
-          <View style={s.header}>
-            {BusinessBlock}
-            <View>
-              <Text style={s.title}>{labels.title}</Text>
-              <Text style={s.invNo}>#{invoice.invoiceNumber || 'INV-0000'}</Text>
-              <Text style={s.status}>{invoice.status}</Text>
+          <View style={s.headerWrap}>
+            <View style={s.header}>
+              {BusinessBlock}
+              <View>
+                <Text style={s.title}>{labels.title}</Text>
+                <Text style={s.invNo}>#{invoice.invoiceNumber || 'INV-0000'}</Text>
+                <Text style={s.status}>{invoice.status}</Text>
+              </View>
             </View>
           </View>
 
@@ -249,7 +425,9 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
               </View>
               {invoice.lineItems.length === 0 ? (
                 <View style={s.tr}>
-                  <Text style={[s.td, { flex: 1, textAlign: 'center', color: '#9ca3af' }]}>{labels.noItems}</Text>
+                  <Text style={[s.td, { flex: 1, textAlign: 'center', color: '#94A3B8' }]}>
+                    {labels.noItems}
+                  </Text>
                 </View>
               ) : (
                 invoice.lineItems.map((item, idx) => (
@@ -266,7 +444,9 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
                       {item.quantity} {item.unitType}
                     </Text>
                     <Text style={[s.td, s.colPrice]}>{money(item.unitPrice)}</Text>
-                    <Text style={[s.td, s.colAmt, { fontWeight: 700 }]}>{money(calculateLineItemTotal(item))}</Text>
+                    <Text style={[s.td, s.colAmt, { fontWeight: 700 }]}>
+                      {money(calculateLineItemTotal(item))}
+                    </Text>
                   </View>
                 ))
               )}
@@ -289,8 +469,15 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
                 ) : null}
                 {safePayLink ? (
                   <View style={s.noteBlock}>
-                    <Text style={s.boxLabel}>PAY ONLINE</Text>
-                    <PdfLink src={safePayLink} style={{ fontSize: 8.5, color: theme.accent, textDecoration: 'underline' }}>
+                    <Text style={[s.boxLabel, { color: '#047857' }]}>PAY ONLINE</Text>
+                    <PdfLink
+                      src={safePayLink}
+                      style={{
+                        fontSize: 8.5,
+                        color: theme.darkSummary ? '#047857' : theme.accent,
+                        textDecoration: 'underline',
+                      }}
+                    >
                       {safePayLink}
                     </PdfLink>
                   </View>
@@ -310,8 +497,12 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
                 </View>
                 {totals.discountTotal > 0 ? (
                   <View style={s.totRow}>
-                    <Text style={[s.totLabel, { color: '#047857' }]}>{labels.discount}</Text>
-                    <Text style={[s.totValue, { color: '#047857' }]}>-{money(totals.discountTotal)}</Text>
+                    <Text style={[s.totLabel, { color: theme.darkSummary ? '#6EE7B7' : '#047857' }]}>
+                      {labels.discount}
+                    </Text>
+                    <Text style={[s.totValue, { color: theme.darkSummary ? '#6EE7B7' : '#047857' }]}>
+                      -{money(totals.discountTotal)}
+                    </Text>
                   </View>
                 ) : null}
                 {invoice.taxRate > 0 ? (
@@ -330,7 +521,7 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
                 ) : null}
                 <View style={s.grand}>
                   <Text style={s.grandText}>{labels.total}</Text>
-                  <Text style={s.grandText}>{money(totals.grandTotal)}</Text>
+                  <Text style={s.grandAmount}>{money(totals.grandTotal)}</Text>
                 </View>
                 {paid > 0 ? (
                   <>
@@ -340,7 +531,7 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
                     </View>
                     <View style={[s.grand, { borderTopWidth: 0.75 }]}>
                       <Text style={s.grandText}>{labels.balanceDue}</Text>
-                      <Text style={s.grandText}>{money(totals.balanceDue)}</Text>
+                      <Text style={s.grandAmount}>{money(totals.balanceDue)}</Text>
                     </View>
                   </>
                 ) : null}
