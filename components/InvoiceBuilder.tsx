@@ -195,6 +195,7 @@ export function InvoiceBuilder({
   const pendingProfileRef = useRef<BusinessProfile | null>(null);
   const profileEditSeqRef = useRef<number>(0);
   const onSaveProfileRef = useRef(onSaveProfile);
+  const hasToggledMobileViewRef = useRef<boolean>(false);
 
   const [invoice, setInvoice] = useState<Invoice>(() => {
     const cur = getInvoiceCurrency(initialInvoice, businessProfile);
@@ -257,6 +258,15 @@ export function InvoiceBuilder({
   useEffect(() => {
     onChangeInvoice?.(invoice);
   }, [invoice, onChangeInvoice]);
+
+  // After switching between mobile Edit <-> Live Preview, scroll to top post-layout so height changes don't cancel scroll
+  useEffect(() => {
+    if (!hasToggledMobileViewRef.current) return;
+    const id = requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [mobileView]);
 
   const flushProfileSave = useCallback(async () => {
     if (profileSaveTimerRef.current) {
@@ -827,9 +837,9 @@ export function InvoiceBuilder({
   const isUsingSampleBusiness = localProfile.name.trim() === DEFAULT_BUSINESS_PROFILE.name;
 
   return (
-    <div className="space-y-3.5 sm:space-y-4 pb-24 lg:pb-0 font-sans">
+    <div className="space-y-3 sm:space-y-3.5 pb-6 lg:pb-0 font-sans">
       {/* Top Action Toolbar */}
-      <div className="no-print bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 sm:px-5 sm:py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
+      <div className="no-print bg-white border border-slate-200 rounded-xl px-3.5 py-2 sm:px-5 sm:py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col xl:flex-row xl:items-center justify-between gap-2 sm:gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="hidden sm:block text-sm sm:text-base font-bold text-slate-900 tracking-tight">
             {t('tabNewInvoice')}
@@ -2017,7 +2027,7 @@ export function InvoiceBuilder({
 
       {/* Sticky Mobile Bottom Action Bar (< lg) */}
       <div className="lg:hidden no-print fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5 shadow-lg">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:pr-36">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="min-w-0">
             <span className="block text-[9px] uppercase tracking-wider font-semibold text-slate-500 leading-none">
               Total
@@ -2031,8 +2041,8 @@ export function InvoiceBuilder({
             <button
               type="button"
               onClick={() => {
+                hasToggledMobileViewRef.current = true;
                 setMobileView((prev) => (prev === 'edit' ? 'preview' : 'edit'));
-                window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[40px] rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >

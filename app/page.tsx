@@ -178,7 +178,7 @@ export default function Page() {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-3.5 sm:py-5 min-h-[820px]">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 min-h-[820px]">
         {/* Non-blocking, dismissible privacy & capability strip for first-time Guest visitors */}
         {ws.mode === 'guest' &&
           activeTab === 'builder' &&
@@ -387,7 +387,9 @@ export default function Page() {
         )}
       </main>
 
-      <SiteFooter onShowPrivacy={() => setShowPrivacyModal(true)} />
+      <div className={activeTab === 'builder' ? 'pb-24 lg:pb-0 bg-white' : undefined}>
+        <SiteFooter onShowPrivacy={() => setShowPrivacyModal(true)} />
+      </div>
 
       {/* Feedback & Suggestion Widget on bottom-right */}
       <FeedbackWidget />
