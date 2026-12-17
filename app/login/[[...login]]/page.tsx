@@ -44,6 +44,10 @@ interface UpgradeContext {
   seats: number;
   headline: string;
   subtext: string;
+  panelBadge: string;
+  panelTitle: string;
+  panelSubtitle: string;
+  panelBenefits: string[];
 }
 
 function sanitizeNextPath(raw: string | null): string {
@@ -91,6 +95,16 @@ function parseUpgradeContext(
       headline: `Step 1 of 2: Sign in to activate FreeInvoice Pro (${priceDetail})`,
       subtext:
         'Step 2 is Stripe-secured checkout with our 14-day money-back guarantee. Your selected plan stays ready right after sign-in.',
+      panelBadge: 'Pro Upgrade',
+      panelTitle: 'Complete your Pro upgrade',
+      panelSubtitle:
+        'Sign in once to continue straight to Stripe checkout and unlock unlimited branded invoicing.',
+      panelBenefits: [
+        'Unlimited watermark-free vector PDF exports',
+        'Custom business logo & brand accent color on every PDF',
+        'Direct Email + PDF, 1-click WhatsApp & hosted client links',
+        'All 5 templates (+ Modern & Bold) & unlimited cloud sync',
+      ],
     };
   }
 
@@ -107,6 +121,15 @@ function parseUpgradeContext(
     headline: `Step 1 of 2: Sign in to activate FreeInvoice Business (${priceDetail})`,
     subtext:
       'Step 2 is Stripe-secured checkout with our 14-day money-back guarantee. Your selected team seats stay ready right after sign-in.',
+    panelBadge: 'Business Team Upgrade',
+    panelTitle: 'Complete your Business upgrade',
+    panelSubtitle: `Sign in once to continue straight to Stripe checkout with ${seatLabel} ready for your team workspace.`,
+    panelBenefits: [
+      `${seatLabel} ready (3 included · add or adjust seats anytime)`,
+      'Team roles: Owner, Admin, Member & read-only Accountant Viewer',
+      'Unlimited watermark-free PDFs, custom logo & all 5 templates',
+      'Direct Email + PDF, 1-click WhatsApp & 14-day money-back guarantee',
+    ],
   };
 }
 
@@ -354,16 +377,18 @@ function LoginPageContent() {
                 </div>
                 <div>
                   <p className="text-sm font-bold tracking-tight text-white">{t('appName')}</p>
-                  <p className="text-[11px] text-emerald-300 font-medium">Cloud Workspace</p>
+                  <p className="text-[11px] text-emerald-300 font-medium">
+                    {upgradeContext ? upgradeContext.panelBadge : 'Cloud Workspace'}
+                  </p>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white leading-tight">
-                  {t('loginTitle')}
+                  {upgradeContext ? upgradeContext.panelTitle : t('loginTitle')}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  {t('loginSubtitle')}
+                  {upgradeContext ? upgradeContext.panelSubtitle : t('loginSubtitle')}
                 </p>
               </div>
 
@@ -374,12 +399,14 @@ function LoginPageContent() {
               )}
 
               <ul className="space-y-3 text-xs sm:text-[13px] text-slate-200 pt-1">
-                {[
-                  '10 watermark-free PDFs / month on Free ($0 forever)',
-                  'Cloud sync for invoices, clients & item library',
-                  '1-click browser import + 30-day Pro trial for returning guests',
-                  'Upgrade anytime for custom logo, email & WhatsApp send',
-                ].map((benefit) => (
+                {(
+                  upgradeContext?.panelBenefits ?? [
+                    '10 watermark-free PDFs / month on Free ($0 forever)',
+                    'Cloud sync for invoices, clients & item library',
+                    '1-click browser import + 30-day Pro trial for returning guests',
+                    'Upgrade anytime for custom logo, email & WhatsApp send',
+                  ]
+                ).map((benefit) => (
                   <li key={benefit} className="flex items-start gap-2.5">
                     <span className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0 mt-0.5">
                       <Check className="w-3 h-3 text-emerald-300" />

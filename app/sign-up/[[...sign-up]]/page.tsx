@@ -23,6 +23,10 @@ interface UpgradeContext {
   seats: number;
   headline: string;
   subtext: string;
+  panelBadge: string;
+  panelTitle: string;
+  panelSubtitle: string;
+  panelBenefits: string[];
 }
 
 function sanitizeNextPath(raw: string | null): string {
@@ -70,6 +74,16 @@ function parseUpgradeContext(
       headline: `Step 1 of 2: Create your free account to activate FreeInvoice Pro (${priceDetail})`,
       subtext:
         'Step 2 is Stripe-secured checkout with our 14-day money-back guarantee. Your selected plan stays ready right after sign-up.',
+      panelBadge: 'Pro Upgrade',
+      panelTitle: 'Complete your Pro upgrade',
+      panelSubtitle:
+        'Create your free account once to continue straight to Stripe checkout and unlock unlimited branded invoicing.',
+      panelBenefits: [
+        'Unlimited watermark-free vector PDF exports',
+        'Custom business logo & brand accent color on every PDF',
+        'Direct Email + PDF, 1-click WhatsApp & hosted client links',
+        'All 5 templates (+ Modern & Bold) & unlimited cloud sync',
+      ],
     };
   }
 
@@ -86,6 +100,15 @@ function parseUpgradeContext(
     headline: `Step 1 of 2: Create your free account to activate FreeInvoice Business (${priceDetail})`,
     subtext:
       'Step 2 is Stripe-secured checkout with our 14-day money-back guarantee. Your selected team seats stay ready right after sign-up.',
+    panelBadge: 'Business Team Upgrade',
+    panelTitle: 'Complete your Business upgrade',
+    panelSubtitle: `Create your free account once to continue straight to Stripe checkout with ${seatLabel} ready for your team workspace.`,
+    panelBenefits: [
+      `${seatLabel} ready (3 included · add or adjust seats anytime)`,
+      'Team roles: Owner, Admin, Member & read-only Accountant Viewer',
+      'Unlimited watermark-free PDFs, custom logo & all 5 templates',
+      'Direct Email + PDF, 1-click WhatsApp & 14-day money-back guarantee',
+    ],
   };
 }
 
@@ -190,26 +213,32 @@ function SignUpContent() {
                 </div>
                 <div>
                   <p className="text-sm font-bold tracking-tight text-white">{t('appName')}</p>
-                  <p className="text-[11px] text-emerald-300 font-medium">Free Cloud Account</p>
+                  <p className="text-[11px] text-emerald-300 font-medium">
+                    {upgradeContext ? upgradeContext.panelBadge : 'Free Cloud Account'}
+                  </p>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white leading-tight">
-                  Create your free workspace
+                  {upgradeContext ? upgradeContext.panelTitle : 'Create your free workspace'}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  No credit card required. Unlock clean, watermark-free PDFs and instant cloud sync across devices.
+                  {upgradeContext
+                    ? upgradeContext.panelSubtitle
+                    : 'No credit card required. Unlock clean, watermark-free PDFs and instant cloud sync across devices.'}
                 </p>
               </div>
 
               <ul className="space-y-3 text-xs sm:text-[13px] text-slate-200 pt-1">
-                {[
-                  '10 watermark-free PDFs every month ($0 forever)',
-                  'Sync up to 25 invoices, 5 clients & 10 reusable items',
-                  'Import existing browser drafts in 1 click + free 30-day Pro trial',
-                  'Upgrade to Pro or Business anytime with 14-day guarantee',
-                ].map((benefit) => (
+                {(
+                  upgradeContext?.panelBenefits ?? [
+                    '10 watermark-free PDFs every month ($0 forever)',
+                    'Sync up to 25 invoices, 5 clients & 10 reusable items',
+                    'Import existing browser drafts in 1 click + free 30-day Pro trial',
+                    'Upgrade to Pro or Business anytime with 14-day guarantee',
+                  ]
+                ).map((benefit) => (
                   <li key={benefit} className="flex items-start gap-2.5">
                     <span className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0 mt-0.5">
                       <Check className="w-3 h-3 text-emerald-300" />

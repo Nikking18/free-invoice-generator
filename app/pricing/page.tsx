@@ -105,7 +105,12 @@ function getComparisonRows(interval: BillingInterval): ComparisonRow[] {
   ];
 }
 
-const FAQS = [
+interface FaqItem {
+  q: string;
+  a: React.ReactNode;
+}
+
+const FAQS: FaqItem[] = [
   {
     q: 'Can I keep using FreeInvoice without creating an account?',
     a: 'Yes. Private Guest Mode requires zero sign-up. You can create and download up to 2 watermarked PDFs per day with drafts saved locally in your browser.',
@@ -120,7 +125,16 @@ const FAQS = [
   },
   {
     q: 'Do you offer refunds?',
-    a: 'Yes — every first-time Pro or Business subscription is covered by our 14-day money-back guarantee. See our Refund Policy for full details.',
+    a: (
+      <>
+        Yes — every first-time Pro or Business subscription is covered by our 14-day money-back
+        guarantee. See our{' '}
+        <Link href="/refund-policy" className="text-emerald-700 underline font-medium">
+          Refund Policy
+        </Link>{' '}
+        for full details.
+      </>
+    ),
   },
 ];
 
@@ -484,7 +498,7 @@ function PricingContent() {
               </Link>
             ) : (
               <Link
-                href="/login"
+                href="/sign-up"
                 className="w-full py-2.5 px-4 text-center border border-slate-900 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl min-h-[40px] inline-flex items-center justify-center transition-colors"
               >
                 Create Free Account
