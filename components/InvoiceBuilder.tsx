@@ -28,6 +28,7 @@ import { getSanitizedClientName } from '../lib/utils';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { QuotaBanner } from './QuotaBanner';
 import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
+import { SendInvoiceModal } from './SendInvoiceModal';
 import { useTurnstile } from './TurnstileWidget';
 import { 
   Plus, 
@@ -41,7 +42,8 @@ import {
   UserPlus,
   AlertCircle,
   Layout,
-  Globe
+  Globe,
+  Send
 } from 'lucide-react';
 
 interface InvoiceBuilderProps {
@@ -92,6 +94,7 @@ export function InvoiceBuilder({
   
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
+  const [showSendModal, setShowSendModal] = useState<boolean>(false);
   const [notification, setNotification] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -556,6 +559,28 @@ export function InvoiceBuilder({
     }
   };
 
+  const ensureSavedForSend = async (): Promise<Invoice | null> => {
+    try {
+      const updatedInvoice: Invoice = {
+        ...invoice,
+        currencyCode,
+        currencySymbol,
+        subtotal: computedTotals.subtotal,
+        discountTotal: computedTotals.discountTotal,
+        taxableSubtotal: computedTotals.taxableSubtotal,
+        taxTotal: computedTotals.taxTotal,
+        grandTotal: computedTotals.grandTotal,
+        balanceDue: computedTotals.balanceDue,
+        updatedAt: new Date().toISOString(),
+      };
+      const saved = await onSaveInvoice(updatedInvoice);
+      setInvoice(saved);
+      return saved;
+    } catch {
+      return null;
+    }
+  };
+
   return (
     <div className="space-y-6 font-sans">
       {/* Top Action Bar - Responsive Toolbar */}
@@ -597,6 +622,15 @@ export function InvoiceBuilder({
               <span>{t('btnMarkPaid')}</span>
             </button>
           )}
+
+          <button
+            onClick={() => setShowSendModal(true)}
+            className="flex items-center space-x-1 px-3.5 py-1.5 text-xs font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-sm transition-colors cursor-pointer"
+            title="Send via Email, WhatsApp or Hosted Link"
+          >
+            <Send className="w-3.5 h-3.5 text-emerald-700" />
+            <span>Send</span>
+          </button>
 
           <button
             onClick={handleDirectPdfExport}
@@ -1300,6 +1334,20 @@ export function InvoiceBuilder({
 
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
+                  Pay Now Link (Optional — Stripe Link, PayPal.me, UPI)
+                </label>
+                <input
+                  type="url"
+                  value={invoice.paymentLink || ''}
+                  onChange={(e) => setInvoice({ ...invoice, paymentLink: e.target.value })}
+                  placeholder="https://buy.stripe.com/... or https://paypal.me/..."
+                  aria-label="Pay Now Link"
+                  className="w-full rounded-sm border border-gray-200 bg-white text-gray-900 p-2 focus:outline-none focus:border-gray-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
                   {t('lblTerms')}
                 </label>
                 <textarea
@@ -1437,6 +1485,19 @@ export function InvoiceBuilder({
           </div>
         </div>
       </div>
+
+      <SendInvoiceModal
+        open={showSendModal}
+        invoice={invoice}
+        businessProfile={businessProfile}
+        mode={mode}
+        planInfo={planInfo}
+        onClose={() => setShowSendModal(false)}
+        onEnsureSaved={ensureSavedForSend}
+        onStatusUpdated={(_id, nextStatus) => {
+          setInvoice((prev) => ({ ...prev, status: nextStatus }));
+        }}
+      />
 
       {mode === 'guest' && turnstile.widget}
     </div>

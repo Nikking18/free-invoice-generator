@@ -23,6 +23,17 @@ const PRIVACY_ACK_KEY = 'fig_privacy_ack';
 export default function Page() {
   const [activeTab, setActiveTab] = useState<TabType>('builder');
   const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
+  const [emailVerifyNotice, setEmailVerifyNotice] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const status = new URLSearchParams(window.location.search).get('email_verify');
+    if (status === 'verified') {
+      return 'Business Reply-To email verified! You can now send invoices directly by email.';
+    }
+    if (status === 'expired' || status === 'invalid') {
+      return 'That email verification link has expired. Open the Send modal to request a fresh one.';
+    }
+    return null;
+  });
 
   const ws = useRepository();
 
@@ -139,6 +150,27 @@ export default function Page() {
             </span>
           </div>
         )}
+        {/* Email Reply-To verification notice */}
+        {emailVerifyNotice && (
+          <div
+            role="status"
+            className="no-print mb-4 p-3 rounded-sm bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>{emailVerifyNotice}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setEmailVerifyNotice(null)}
+              aria-label="Dismiss"
+              className="text-emerald-700 hover:text-emerald-950 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Guest -> Cloud unsaved draft handoff notice */}
         {ws.handoffMessage && (
           <div
@@ -239,6 +271,7 @@ export default function Page() {
                 onDuplicateInvoice={handleDuplicateInvoice}
                 onMarkAsPaid={ws.markInvoiceAsPaid}
                 onDeleteInvoice={ws.deleteInvoice}
+                onRefreshInvoices={ws.refreshInvoices}
                 onCreateNewClick={() => void handleNewInvoiceClick()}
               />
             )}

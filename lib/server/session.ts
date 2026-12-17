@@ -1,4 +1,5 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { auth as clerkAuth, currentUser as clerkCurrentUser } from '@clerk/nextjs/server';
+import { and, asc, eq, or } from 'drizzle-orm';
 import { ensurePersonalWorkspace, getAuth, SESSION_COOKIE_PREFIX } from '../auth';
 import {
   getEffectivePlan,
@@ -12,6 +13,19 @@ import * as schema from './db/schema';
 import { ApiError } from './http';
 
 export type OrgRole = 'owner' | 'admin' | 'member' | 'viewer';
+
+export interface AuthenticatedIdentity {
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    image: string | null;
+    trialClaimedAt: Date | null;
+    activeOrganizationId: string | null;
+  };
+  sessionId: string | null;
+  provider: 'clerk' | 'better-auth';
+}
 
 export interface OrgContext {
   user: {
@@ -29,18 +43,201 @@ export interface OrgContext {
   scoped: ReturnType<typeof withOrgScope>;
 }
 
+export function isClerkServerConfigured(): boolean {
+  return Boolean(
+    process.env.CLERK_SECRET_KEY && process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+  );
+}
+
 /**
- * Fast-path cookie detection: avoids invoking Better Auth / Postgres (Neon or local PGlite)
+ * Fast-path cookie detection: avoids invoking Auth / Postgres (Neon or local PGlite)
  * for anonymous guests (keeps Neon scale-to-zero healthy & Stage 1 unit tests DB-free).
  */
 export function hasSessionCookie(headers: Headers): boolean {
   const cookie = headers.get('cookie');
   if (!cookie) return false;
-  return cookie.includes(`${SESSION_COOKIE_PREFIX}.session_token=`);
+  if (cookie.includes(`${SESSION_COOKIE_PREFIX}.session_token=`)) {
+    return true;
+  }
+  if (
+    isClerkServerConfigured() &&
+    (cookie.includes('__session=') ||
+      cookie.includes('__client_uat=') ||
+      cookie.includes('__session_'))
+  ) {
+    return true;
+  }
+  return false;
 }
 
-export async function getOptionalOrgContext(req: Request): Promise<OrgContext | null> {
-  if (!hasSessionCookie(req.headers) || !isDatabaseConfigured()) {
+async function resolveOrProvisionClerkUser(clerkUserId: string) {
+  const db = await ensureDbReady();
+
+  // Fast path: already linked in Postgres
+  const [existing] = await db
+    .select({
+      id: schema.user.id,
+      email: schema.user.email,
+      name: schema.user.name,
+      image: schema.user.image,
+      trialClaimedAt: schema.user.trialClaimedAt,
+      activeOrganizationId: schema.user.activeOrganizationId,
+      clerkUserId: schema.user.clerkUserId,
+    })
+    .from(schema.user)
+    .where(or(eq(schema.user.clerkUserId, clerkUserId), eq(schema.user.id, clerkUserId)))
+    .limit(1);
+
+  if (existing) {
+    if (!existing.clerkUserId) {
+      await db
+        .update(schema.user)
+        .set({ clerkUserId, updatedAt: new Date() })
+        .where(eq(schema.user.id, existing.id));
+    }
+    return existing;
+  }
+
+  // First time seeing this Clerk user: fetch profile from Clerk & upsert into Postgres
+  const cUser = await clerkCurrentUser();
+  if (!cUser || cUser.id !== clerkUserId) {
+    return null;
+  }
+
+  const primaryEmail = (
+    cUser.primaryEmailAddress?.emailAddress ||
+    cUser.emailAddresses[0]?.emailAddress ||
+    ''
+  )
+    .trim()
+    .toLowerCase();
+
+  if (!primaryEmail) {
+    return null;
+  }
+
+  const displayName =
+    cUser.fullName?.trim() ||
+    [cUser.firstName, cUser.lastName].filter(Boolean).join(' ').trim() ||
+    primaryEmail.split('@')[0] ||
+    'User';
+  const imageUrl = cUser.imageUrl || null;
+  const now = new Date();
+
+  // If an existing Better Auth user already owns this email, link cleanly so zero data is lost
+  const [byEmail] = await db
+    .select({
+      id: schema.user.id,
+      email: schema.user.email,
+      name: schema.user.name,
+      image: schema.user.image,
+      trialClaimedAt: schema.user.trialClaimedAt,
+      activeOrganizationId: schema.user.activeOrganizationId,
+    })
+    .from(schema.user)
+    .where(eq(schema.user.email, primaryEmail))
+    .limit(1);
+
+  if (byEmail) {
+    const [linked] = await db
+      .update(schema.user)
+      .set({
+        clerkUserId,
+        emailVerified: true,
+        name: byEmail.name || displayName,
+        image: byEmail.image || imageUrl,
+        updatedAt: now,
+      })
+      .where(eq(schema.user.id, byEmail.id))
+      .returning({
+        id: schema.user.id,
+        email: schema.user.email,
+        name: schema.user.name,
+        image: schema.user.image,
+        trialClaimedAt: schema.user.trialClaimedAt,
+        activeOrganizationId: schema.user.activeOrganizationId,
+      });
+
+    await ensurePersonalWorkspace({
+      id: linked.id,
+      name: linked.name,
+      email: linked.email,
+    });
+    return linked;
+  }
+
+  // Brand-new user: insert & provision personal workspace idempotently
+  await db
+    .insert(schema.user)
+    .values({
+      id: clerkUserId,
+      clerkUserId,
+      email: primaryEmail,
+      name: displayName,
+      emailVerified: true,
+      image: imageUrl,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoNothing();
+
+  const [created] = await db
+    .select({
+      id: schema.user.id,
+      email: schema.user.email,
+      name: schema.user.name,
+      image: schema.user.image,
+      trialClaimedAt: schema.user.trialClaimedAt,
+      activeOrganizationId: schema.user.activeOrganizationId,
+    })
+    .from(schema.user)
+    .where(or(eq(schema.user.clerkUserId, clerkUserId), eq(schema.user.email, primaryEmail)))
+    .limit(1);
+
+  if (!created) return null;
+
+  await ensurePersonalWorkspace({
+    id: created.id,
+    name: created.name,
+    email: created.email,
+  });
+
+  return created;
+}
+
+/**
+ * Resolves the authenticated user via Clerk (when configured) with automatic fallback
+ * to Better Auth sessions (used in local dev without Clerk keys & Vitest integration tests).
+ */
+export async function getAuthenticatedIdentity(
+  req: Request
+): Promise<AuthenticatedIdentity | null> {
+  if (!isDatabaseConfigured()) {
+    return null;
+  }
+
+  // 1. Clerk authentication (primary in Production & Preview when Clerk is connected)
+  if (isClerkServerConfigured()) {
+    try {
+      const { userId: clerkUserId } = await clerkAuth();
+      if (clerkUserId) {
+        const dbUser = await resolveOrProvisionClerkUser(clerkUserId);
+        if (dbUser) {
+          return {
+            user: dbUser,
+            sessionId: null,
+            provider: 'clerk',
+          };
+        }
+      }
+    } catch {
+      // Outside Clerk middleware context (e.g. unit test invoking route directly) -> fall through
+    }
+  }
+
+  // 2. Better Auth cookie fallback
+  const cookie = req.headers.get('cookie') || '';
+  if (!cookie.includes(`${SESSION_COOKIE_PREFIX}.session_token=`)) {
     return null;
   }
 
@@ -50,9 +247,55 @@ export async function getOptionalOrgContext(req: Request): Promise<OrgContext | 
     return null;
   }
 
-  const userId = sessionRes.user.id;
-  let activeOrgId = (sessionRes.session as { activeOrganizationId?: string | null })
-    .activeOrganizationId;
+  const [dbUser] = await db
+    .select({
+      id: schema.user.id,
+      email: schema.user.email,
+      name: schema.user.name,
+      image: schema.user.image,
+      trialClaimedAt: schema.user.trialClaimedAt,
+      activeOrganizationId: schema.user.activeOrganizationId,
+    })
+    .from(schema.user)
+    .where(eq(schema.user.id, sessionRes.user.id))
+    .limit(1);
+
+  if (!dbUser) return null;
+
+  const sessionOrgId =
+    (sessionRes.session as { activeOrganizationId?: string | null }).activeOrganizationId ??
+    dbUser.activeOrganizationId ??
+    null;
+
+  return {
+    user: {
+      ...dbUser,
+      activeOrganizationId: sessionOrgId,
+    },
+    sessionId: sessionRes.session.id,
+    provider: 'better-auth',
+  };
+}
+
+export async function getOptionalOrgContext(req: Request): Promise<OrgContext | null> {
+  if (!hasSessionCookie(req.headers) && !isClerkServerConfigured()) {
+    return null;
+  }
+  if (!isDatabaseConfigured()) {
+    return null;
+  }
+
+  // Avoid hitting Clerk/DB for completely anonymous requests with no cookies at all
+  if (!req.headers.get('cookie') && !req.headers.get('authorization')) {
+    return null;
+  }
+
+  const identity = await getAuthenticatedIdentity(req);
+  if (!identity) return null;
+
+  const db = await ensureDbReady();
+  const userId = identity.user.id;
+  let activeOrgId = identity.user.activeOrganizationId;
 
   // Always verify live membership in activeOrganizationId (prevents stale access after team removal)
   let row = activeOrgId
@@ -92,8 +335,8 @@ export async function getOptionalOrgContext(req: Request): Promise<OrgContext | 
     if (!row) {
       activeOrgId = await ensurePersonalWorkspace({
         id: userId,
-        name: sessionRes.user.name,
-        email: sessionRes.user.email,
+        name: identity.user.name,
+        email: identity.user.email,
       });
       row = (
         await db
@@ -113,41 +356,36 @@ export async function getOptionalOrgContext(req: Request): Promise<OrgContext | 
       )[0];
     }
 
-    if (
-      row &&
-      row.org.id !==
-        (sessionRes.session as { activeOrganizationId?: string | null })
-          .activeOrganizationId
-    ) {
+    if (row && row.org.id !== identity.user.activeOrganizationId) {
+      const now = new Date();
       await db
-        .update(schema.session)
-        .set({ activeOrganizationId: row.org.id, updatedAt: new Date() })
-        .where(eq(schema.session.id, sessionRes.session.id));
+        .update(schema.user)
+        .set({ activeOrganizationId: row.org.id, updatedAt: now })
+        .where(eq(schema.user.id, userId));
+
+      if (identity.sessionId) {
+        await db
+          .update(schema.session)
+          .set({ activeOrganizationId: row.org.id, updatedAt: now })
+          .where(eq(schema.session.id, identity.sessionId));
+      }
     }
   }
 
   if (!row) return null;
 
-  const [dbUser] = await db
-    .select({
-      id: schema.user.id,
-      email: schema.user.email,
-      name: schema.user.name,
-      image: schema.user.image,
-      trialClaimedAt: schema.user.trialClaimedAt,
-    })
-    .from(schema.user)
-    .where(eq(schema.user.id, userId))
-    .limit(1);
-
-  if (!dbUser) return null;
-
   const effectivePlan = getEffectivePlan(row.org);
   const trial = getTrialInfo(row.org);
 
   return {
-    user: dbUser,
-    sessionId: sessionRes.session.id,
+    user: {
+      id: identity.user.id,
+      email: identity.user.email,
+      name: identity.user.name,
+      image: identity.user.image,
+      trialClaimedAt: identity.user.trialClaimedAt,
+    },
+    sessionId: identity.sessionId ?? `clerk:${identity.user.id}`,
     organization: row.org,
     role: row.role as OrgRole,
     effectivePlan,

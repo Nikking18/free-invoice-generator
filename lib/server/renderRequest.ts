@@ -22,7 +22,7 @@ export const InvoiceSchema = z.object({
   date: z.string().max(30),
   dueDate: str(30),
   paymentTerms: str(60),
-  status: z.enum(['Draft', 'Sent', 'Paid', 'Overdue', 'Cancelled']),
+  status: z.enum(['Draft', 'Sent', 'Viewed', 'Paid', 'Overdue', 'Cancelled']),
   clientId: optStr(100),
   clientName: str(200),
   clientCompany: optStr(200),
@@ -44,6 +44,7 @@ export const InvoiceSchema = z.object({
   amountPaid: money.default(0),
   notes: str(3000),
   paymentInstructions: str(3000),
+  paymentLink: optStr(500),
   terms: str(3000),
   subtotal: money.default(0),
   discountTotal: money.default(0),
@@ -73,6 +74,9 @@ export const ProfileSchema = z.object({
   defaultTerms: str(3000),
   defaultTemplateStyle: z.enum(ALL_TEMPLATE_STYLES as [string, ...string[]]).optional(),
   defaultInvoiceLanguage: z.enum(['en', 'es', 'fr', 'de']).optional(),
+  defaultPaymentLink: optStr(500),
+  brandAccentColor: optStr(16),
+  invoiceNumberPrefix: optStr(20),
 });
 
 export const RenderRequestSchema = z.object({

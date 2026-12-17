@@ -46,6 +46,10 @@ export const user = pgTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
+  /** Linked Clerk user ID (user_...) when Clerk authentication is enabled. */
+  clerkUserId: text('clerk_user_id').unique(),
+  /** Persisted active organization for multi-workspace switching (Clerk & Better Auth). */
+  activeOrganizationId: text('active_organization_id'),
   /** Enforces strictly ONE 30-day Pro trial per user account. input: false in Better Auth. */
   trialClaimedAt: timestamp('trial_claimed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -130,6 +134,8 @@ export const organization = pgTable('organization', {
   billingCustomerId: text('billing_customer_id').unique(),
   billingSubscriptionId: text('billing_subscription_id').unique(),
   billingSeatItemId: text('billing_seat_item_id'),
+  emailSendingPaused: boolean('email_sending_paused').notNull().default(false),
+  emailPauseReason: text('email_pause_reason'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -185,6 +191,9 @@ export const businessProfiles = pgTable(
     ownerName: text('owner_name').notNull().default(''),
     email: text('email').notNull().default(''),
     emailVerified: boolean('email_verified').notNull().default(false), // Stage 4 Reply-To
+    emailVerifyTokenHash: text('email_verify_token_hash'),
+    emailVerifyPending: text('email_verify_pending'),
+    emailVerifyExpiresAt: timestamp('email_verify_expires_at', { withTimezone: true }),
     phone: text('phone').notNull().default(''),
     website: text('website').notNull().default(''),
     address: text('address').notNull().default(''),
@@ -206,6 +215,9 @@ export const businessProfiles = pgTable(
     defaultInvoiceLanguage: char('default_invoice_language', { length: 2 })
       .notNull()
       .default('en'),
+    defaultPaymentLink: text('default_payment_link').notNull().default(''),
+    brandAccentColor: text('brand_accent_color').notNull().default('#111827'),
+    invoiceNumberPrefix: text('invoice_number_prefix').notNull().default('INV-'),
     isDefault: boolean('is_default').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -323,7 +335,9 @@ export const invoices = pgTable(
     paymentInstructions: text('payment_instructions').notNull().default(''),
     terms: text('terms').notNull().default(''),
 
-    // Stage 4 ready fields
+    // Stage 4 delivery, payment link & view tracking
+    paymentLink: text('payment_link').notNull().default(''),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
     cachedPdfStorageKey: text('cached_pdf_storage_key'),
     pdfContentHash: text('pdf_content_hash'),
     lastViewedAt: timestamp('last_viewed_at', { withTimezone: true }),
@@ -396,4 +410,40 @@ export const billingEvents = pgTable(
     payloadSummary: jsonb('payload_summary'),
   },
   (t) => [index('billing_events_org_idx').on(t.organizationId)]
+);
+
+// ============================================================================
+// 5. INVOICE DELIVERY TIMELINE (STAGE 4 EMAIL / WHATSAPP / LINK TRACKING)
+// ============================================================================
+export const invoiceDeliveries = pgTable(
+  'invoice_deliveries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    invoiceId: uuid('invoice_id')
+      .notNull()
+      .references(() => invoices.id, { onDelete: 'cascade' }),
+    channel: text('channel', { enum: ['email', 'whatsapp', 'link'] }).notNull(),
+    recipient: text('recipient').notNull().default(''),
+    providerMessageId: text('provider_message_id'),
+    status: text('status', {
+      enum: ['sent', 'delivered', 'opened', 'bounced', 'complained', 'failed'],
+    })
+      .notNull()
+      .default('sent'),
+    note: text('note').notNull().default(''),
+    errorMessage: text('error_message'),
+    createdByUserId: text('created_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('deliveries_invoice_created_idx').on(t.invoiceId, t.createdAt),
+    index('deliveries_org_created_idx').on(t.organizationId, t.createdAt),
+    index('deliveries_provider_msg_idx').on(t.providerMessageId),
+  ]
 );

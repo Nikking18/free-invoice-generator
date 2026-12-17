@@ -115,7 +115,16 @@ export async function DELETE(
 
     await db.transaction(async (tx) => {
       await tx.delete(schema.member).where(eq(schema.member.id, target.id));
-      // Clear any active sessions pointing at this org for the removed user
+      // Clear active org pointer on both user (Clerk) and session (Better Auth)
+      await tx
+        .update(schema.user)
+        .set({ activeOrganizationId: null, updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.user.id, target.userId),
+            eq(schema.user.activeOrganizationId, ctx.organization.id)
+          )
+        );
       await tx
         .update(schema.session)
         .set({ activeOrganizationId: null, updatedAt: new Date() })

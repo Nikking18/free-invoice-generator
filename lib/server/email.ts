@@ -159,3 +159,178 @@ export async function sendTeamInviteEmail({
   }
   return { delivered: true };
 }
+
+function sanitizeDisplayName(name: string): string {
+  return name.replace(/["<>\\\r\n]/g, '').trim().slice(0, 60) || 'Business';
+}
+
+export async function sendReplyToVerificationEmail(params: {
+  email: string;
+  businessName: string;
+  verifyUrl: string;
+}): Promise<{ delivered: boolean }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('RESEND_API_KEY is required in production.');
+    }
+    const store = (globalThis.__figDevMagicLinks ??= new Map());
+    const now = Date.now();
+    store.set(`verify-replyto:${params.email.toLowerCase().trim()}`, {
+      email: params.email,
+      url: params.verifyUrl,
+      createdAt: now,
+      expiresAt: now + DEV_LINK_TTL_MS,
+    });
+    console.info(`\n[email][dev-verify-replyto] Verification link for ${params.email}:\n${params.verifyUrl}\n`);
+    return { delivered: true };
+  }
+
+  const resend = new Resend(apiKey);
+  const from = process.env.EMAIL_FROM_AUTH || 'FreeInvoice <auth@mail.freeinvoice.live>';
+  const safeHref = escapeHtmlAttr(params.verifyUrl);
+  const safeBiz = escapeHtmlAttr(params.businessName || 'your business');
+
+  const { error } = await resend.emails.send({
+    from,
+    to: params.email,
+    subject: 'Verify your business Reply-To email on FreeInvoice',
+    text: `Confirm that ${params.email} can be used as the Reply-To address when sending invoices for ${params.businessName || 'your workspace'}:\n\n${params.verifyUrl}\n\nThis link expires in 24 hours.`,
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #111827;">
+        <h2 style="margin: 0 0 12px; font-size: 20px;">Verify your Reply-To email</h2>
+        <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #374151;">
+          Click below to verify <strong>${escapeHtmlAttr(params.email)}</strong> for sending client invoices from <strong>${safeBiz}</strong>.
+        </p>
+        <a href="${safeHref}" style="display: inline-block; background: #111827; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 4px; font-weight: 600; font-size: 14px;">
+          Verify Email Address
+        </a>
+        <p style="margin: 24px 0 0; font-size: 12px; color: #6b7280;">
+          This verification link expires in 24 hours.
+        </p>
+      </div>
+    `,
+  });
+
+  if (error) {
+    console.error('[email] Resend Reply-To verification error:', error);
+    throw new Error('Failed to send verification email. Please try again.');
+  }
+  return { delivered: true };
+}
+
+export async function sendInvoiceEmail(params: {
+  to: string;
+  replyTo: string;
+  businessName: string;
+  invoiceNumber: string;
+  amountFormatted: string;
+  dueDateFormatted: string;
+  hostedUrl: string;
+  paymentLink?: string;
+  personalNote?: string;
+  pdfFilename: string;
+  pdfBuffer: Buffer;
+}): Promise<{ id: string | null }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const safeBizDisplay = sanitizeDisplayName(params.businessName);
+  const subject = `Invoice ${params.invoiceNumber} from ${safeBizDisplay} (${params.amountFormatted})`;
+
+  if (!apiKey) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('RESEND_API_KEY is required in production to send invoices.');
+    }
+    const fakeId = `dev_msg_${Date.now()}`;
+    console.info(
+      `\n[email][dev-invoice] To: ${params.to} | Reply-To: ${params.replyTo} | Subject: ${subject}\nHosted: ${params.hostedUrl}\nPDF: ${params.pdfFilename} (${params.pdfBuffer.length} bytes)\n`
+    );
+    return { id: fakeId };
+  }
+
+  const resend = new Resend(apiKey);
+  const fromDomain = process.env.RESEND_EMAIL_DOMAIN?.trim() || 'mail.freeinvoice.live';
+  const fromAddress =
+    process.env.EMAIL_FROM_INVOICES ||
+    `${safeBizDisplay} via FreeInvoice <invoices@${fromDomain}>`;
+
+  const safeBizHtml = escapeHtmlAttr(safeBizDisplay);
+  const safeInvNo = escapeHtmlAttr(params.invoiceNumber);
+  const safeAmount = escapeHtmlAttr(params.amountFormatted);
+  const safeDue = escapeHtmlAttr(params.dueDateFormatted);
+  const safeHosted = escapeHtmlAttr(params.hostedUrl);
+  const safeNoteHtml = params.personalNote
+    ? `<p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #374151; white-space: pre-line; background: #f9fafb; border-left: 3px solid #111827; padding: 12px 14px;">${escapeHtmlAttr(params.personalNote)}</p>`
+    : '';
+  const safePayButton = params.paymentLink
+    ? `<a href="${escapeHtmlAttr(params.paymentLink)}" style="display: inline-block; background: #047857; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 4px; font-weight: 700; font-size: 14px; margin-right: 10px;">Pay Now</a>`
+    : '';
+
+  const textLines = [
+    `Invoice ${params.invoiceNumber} from ${safeBizDisplay}`,
+    `Amount due: ${params.amountFormatted}`,
+    params.dueDateFormatted ? `Due date: ${params.dueDateFormatted}` : '',
+    params.personalNote ? `\n${params.personalNote}\n` : '',
+    `View & download invoice: ${params.hostedUrl}`,
+    params.paymentLink ? `Pay online: ${params.paymentLink}` : '',
+    '',
+    `The PDF invoice is also attached to this email. Reply directly to contact ${safeBizDisplay}.`,
+  ].filter(Boolean);
+
+  const { data, error } = await resend.emails.send({
+    from: fromAddress,
+    to: params.to,
+    replyTo: params.replyTo,
+    subject,
+    text: textLines.join('\n'),
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #111827;">
+        <div style="border-bottom: 2px solid #111827; padding-bottom: 14px; margin-bottom: 20px;">
+          <p style="margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; font-weight: 700;">Invoice from ${safeBizHtml}</p>
+          <h2 style="margin: 6px 0 0; font-size: 22px; font-weight: 800;">Invoice ${safeInvNo}</h2>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; background: #f9fafb; border: 1px solid #e5e7eb;">
+          <tr>
+            <td style="padding: 12px 16px; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 700;">Amount Due</td>
+            <td style="padding: 12px 16px; font-size: 18px; font-weight: 800; text-align: right; color: #111827;">${safeAmount}</td>
+          </tr>
+          ${
+            params.dueDateFormatted
+              ? `<tr>
+                  <td style="padding: 8px 16px 12px; font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 700; border-top: 1px solid #e5e7eb;">Due Date</td>
+                  <td style="padding: 8px 16px 12px; font-size: 13px; font-weight: 600; text-align: right; color: #374151; border-top: 1px solid #e5e7eb;">${safeDue}</td>
+                </tr>`
+              : ''
+          }
+        </table>
+
+        ${safeNoteHtml}
+
+        <div style="margin: 22px 0;">
+          ${safePayButton}
+          <a href="${safeHosted}" style="display: inline-block; background: #111827; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 4px; font-weight: 700; font-size: 14px;">
+            View &amp; Download Invoice
+          </a>
+        </div>
+
+        <p style="margin: 24px 0 0; font-size: 12px; color: #6b7280; line-height: 1.5; border-top: 1px solid #e5e7eb; padding-top: 14px;">
+          A PDF copy is attached to this email. Reply directly to this email to reach ${safeBizHtml} (${escapeHtmlAttr(params.replyTo)}).
+          <br />Sent via <a href="https://www.freeinvoice.live" style="color: #6b7280;">freeinvoice.live</a>.
+        </p>
+      </div>
+    `,
+    attachments: [
+      {
+        filename: params.pdfFilename,
+        content: params.pdfBuffer,
+      },
+    ],
+  });
+
+  if (error) {
+    console.error('[email] Resend sendInvoiceEmail error:', error);
+    throw new Error(error.message || 'Failed to deliver invoice email.');
+  }
+
+  return { id: data?.id ?? null };
+}

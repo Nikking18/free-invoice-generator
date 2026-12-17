@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
 import { and, count, eq } from 'drizzle-orm';
-import { getAuth } from '../../../../../../../lib/auth';
 import { getEffectivePlan } from '../../../../../../../lib/entitlements';
 import { ensureDbReady } from '../../../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../../../lib/server/db/orgScope';
@@ -11,6 +10,7 @@ import {
   handleApiError,
   jsonNoStore,
 } from '../../../../../../../lib/server/http';
+import { getAuthenticatedIdentity } from '../../../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,8 +24,8 @@ export async function POST(
     const { id } = await context.params;
     const db = await ensureDbReady();
 
-    const sessionRes = await getAuth().api.getSession({ headers: req.headers });
-    if (!sessionRes?.user || !sessionRes?.session) {
+    const identity = await getAuthenticatedIdentity(req);
+    if (!identity) {
       throw new ApiError(401, 'unauthorized', 'Please sign in first to accept this invitation.');
     }
 
@@ -46,7 +46,7 @@ export async function POST(
       if (inv.expiresAt.getTime() <= now.getTime()) {
         throw new ApiError(410, 'invitation_expired', 'This invitation link has expired.');
       }
-      if (inv.email.toLowerCase() !== sessionRes.user.email.toLowerCase()) {
+      if (inv.email.toLowerCase() !== identity.user.email.toLowerCase()) {
         throw new ApiError(
           403,
           'email_mismatch',
@@ -76,7 +76,7 @@ export async function POST(
         .where(
           and(
             eq(schema.member.organizationId, lockedOrg.id),
-            eq(schema.member.userId, sessionRes.user.id)
+            eq(schema.member.userId, identity.user.id)
           )
         )
         .limit(1);
@@ -102,7 +102,7 @@ export async function POST(
         await tx.insert(schema.member).values({
           id: `mem_${randomBytes(12).toString('hex')}`,
           organizationId: lockedOrg.id,
-          userId: sessionRes.user.id,
+          userId: identity.user.id,
           role,
         });
       }
@@ -113,12 +113,22 @@ export async function POST(
         .where(eq(schema.invitation.id, inv.id));
 
       await tx
-        .update(schema.session)
+        .update(schema.user)
         .set({
           activeOrganizationId: lockedOrg.id,
           updatedAt: now,
         })
-        .where(eq(schema.session.id, sessionRes.session.id));
+        .where(eq(schema.user.id, identity.user.id));
+
+      if (identity.sessionId) {
+        await tx
+          .update(schema.session)
+          .set({
+            activeOrganizationId: lockedOrg.id,
+            updatedAt: now,
+          })
+          .where(eq(schema.session.id, identity.sessionId));
+      }
 
       return {
         organizationId: lockedOrg.id,

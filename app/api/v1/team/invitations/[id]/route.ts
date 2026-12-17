@@ -1,5 +1,4 @@
 import { and, eq } from 'drizzle-orm';
-import { getAuth } from '../../../../../../lib/auth';
 import { ensureDbReady, getDb } from '../../../../../../lib/server/db';
 import * as schema from '../../../../../../lib/server/db/schema';
 import {
@@ -10,7 +9,7 @@ import {
 } from '../../../../../../lib/server/http';
 import {
   assertOrgRole,
-  hasSessionCookie,
+  getAuthenticatedIdentity,
   requireOrgContext,
 } from '../../../../../../lib/server/session';
 
@@ -58,10 +57,8 @@ export async function GET(
     }
 
     let signedInEmail: string | null = null;
-    if (hasSessionCookie(req.headers)) {
-      const sessionRes = await getAuth().api.getSession({ headers: req.headers });
-      signedInEmail = sessionRes?.user?.email ?? null;
-    }
+    const identity = await getAuthenticatedIdentity(req);
+    signedInEmail = identity?.user.email ?? null;
 
     const expired = row.expiresAt.getTime() <= Date.now();
     const emailMatchesCurrentUser = Boolean(

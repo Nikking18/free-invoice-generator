@@ -1,0 +1,724 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  ExternalLink,
+  Eye,
+  Link2,
+  Loader2,
+  Mail,
+  MessageCircle,
+  Send,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { getEntitlements } from '../lib/entitlements';
+import type { BusinessProfile, Invoice } from '../lib/types';
+import type { WorkspaceMode, WorkspacePlanInfo } from '../lib/repo/types';
+import {
+  buildWhatsAppInvoiceMessage,
+  buildWhatsAppUrl,
+  canSharePdfFiles,
+} from '../lib/whatsapp';
+
+interface DeliveryEntry {
+  id: string;
+  channel: 'email' | 'whatsapp' | 'link';
+  recipient: string;
+  status: 'sent' | 'delivered' | 'opened' | 'bounced' | 'complained' | 'failed';
+  note: string;
+  errorMessage?: string | null;
+  createdAt: string;
+}
+
+interface DeliveriesResponse {
+  publicToken: string;
+  publicUrl: string;
+  status: string;
+  sentAt: string | null;
+  lastViewedAt: string | null;
+  canSend: boolean;
+  emailSendingPaused: boolean;
+  replyToEmail: string;
+  replyToVerified: boolean;
+  dailyEmailLimit: number;
+  emailsSentToday: number;
+  dailyEmailRemaining: number;
+  deliveries: DeliveryEntry[];
+}
+
+interface SendInvoiceModalProps {
+  open: boolean;
+  invoice: Invoice;
+  businessProfile: BusinessProfile;
+  mode: WorkspaceMode;
+  planInfo: WorkspacePlanInfo;
+  onClose: () => void;
+  /** Saves an unsaved draft to Cloud before sending so it receives a real DB UUID + publicToken. */
+  onEnsureSaved?: () => Promise<Invoice | null>;
+  /** Called if sending transitions Draft -> Sent. */
+  onStatusUpdated?: (invoiceId: string, nextStatus: 'Sent') => void;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function SendInvoiceModal({
+  open,
+  invoice,
+  businessProfile,
+  mode,
+  planInfo,
+  onClose,
+  onEnsureSaved,
+  onStatusUpdated,
+}: SendInvoiceModalProps) {
+  const entitlements = getEntitlements(planInfo.effectivePlan);
+  const canSend = mode === 'cloud' && entitlements.email;
+
+  const [activeTab, setActiveTab] = useState<'email' | 'whatsapp' | 'link'>('email');
+  const [resolvedInvoice, setResolvedInvoice] = useState<Invoice>(invoice);
+  const [meta, setMeta] = useState<DeliveriesResponse | null>(null);
+  const [loadingMeta, setLoadingMeta] = useState<boolean>(false);
+
+  const [recipientEmail, setRecipientEmail] = useState<string>(invoice.clientEmail || '');
+  const [personalNote, setPersonalNote] = useState<string>('');
+  const [sendingEmail, setSendingEmail] = useState<boolean>(false);
+  const [verifyingReplyTo, setVerifyingReplyTo] = useState<boolean>(false);
+  const [verifySentMsg, setVerifySentMsg] = useState<string | null>(null);
+
+  const [whatsappPhone, setWhatsappPhone] = useState<string>(invoice.clientPhone || '');
+  const [whatsappNote, setWhatsappNote] = useState<string>('');
+  const [sharingMobilePdf, setSharingMobilePdf] = useState<boolean>(false);
+  const [mobileShareSupported] = useState<boolean>(() => canSharePdfFiles());
+
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [prevKey, setPrevKey] = useState<string>(`${open}:${invoice.id}`);
+
+  const currentKey = `${open}:${invoice.id}`;
+  if (currentKey !== prevKey) {
+    setPrevKey(currentKey);
+    if (open) {
+      setResolvedInvoice(invoice);
+      setRecipientEmail(invoice.clientEmail || '');
+      setWhatsappPhone(invoice.clientPhone || '');
+      setFeedback(null);
+      setVerifySentMsg(null);
+    }
+  }
+
+  const fetchDeliveries = useCallback(async (invoiceId: string) => {
+    setLoadingMeta(true);
+    try {
+      const res = await fetch(`/api/v1/invoices/${encodeURIComponent(invoiceId)}/deliveries`, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (res.ok) {
+        const data: DeliveriesResponse = await res.json();
+        setMeta(data);
+      }
+    } finally {
+      setLoadingMeta(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open || !canSend) return;
+    let alive = true;
+
+    const init = async () => {
+      let target: Invoice = invoice;
+      if (!UUID_RE.test(target.id) && onEnsureSaved) {
+        setLoadingMeta(true);
+        const saved = await onEnsureSaved();
+        if (!alive) return;
+        if (!saved) {
+          setLoadingMeta(false);
+          setFeedback({
+            kind: 'err',
+            text: 'Save this invoice first before sending it to your client.',
+          });
+          return;
+        }
+        target = saved;
+        setResolvedInvoice(saved);
+      }
+      if (UUID_RE.test(target.id) && alive) {
+        await fetchDeliveries(target.id);
+      }
+    };
+
+    void init();
+    return () => {
+      alive = false;
+    };
+  }, [open, canSend, invoice, onEnsureSaved, fetchDeliveries]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const hostedUrl =
+    meta?.publicUrl ||
+    (resolvedInvoice.publicToken && typeof window !== 'undefined'
+      ? `${window.location.origin}/i/${resolvedInvoice.publicToken}`
+      : '');
+
+  const whatsappPreview = hostedUrl
+    ? buildWhatsAppInvoiceMessage({
+        invoice: resolvedInvoice,
+        profile: businessProfile,
+        hostedUrl,
+        customNote: whatsappNote,
+      })
+    : '';
+
+  const handleVerifyReplyTo = async () => {
+    setVerifyingReplyTo(true);
+    setFeedback(null);
+    setVerifySentMsg(null);
+    try {
+      const res = await fetch('/api/v1/profile/verify-email', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: data.message || 'Could not send verification email.' });
+      } else if (data.verified) {
+        setVerifySentMsg('Business Reply-To email verified!');
+        if (UUID_RE.test(resolvedInvoice.id)) await fetchDeliveries(resolvedInvoice.id);
+      } else {
+        setVerifySentMsg(
+          `Verification link sent to ${data.email}. Click it in your inbox, then come back to send.`
+        );
+      }
+    } finally {
+      setVerifyingReplyTo(false);
+    }
+  };
+
+  const handleSendEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!UUID_RE.test(resolvedInvoice.id)) return;
+    setSendingEmail(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(
+        `/api/v1/invoices/${encodeURIComponent(resolvedInvoice.id)}/send-email`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            to: recipientEmail.trim(),
+            note: personalNote,
+          }),
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: data.message || 'Failed to send invoice email.' });
+      } else {
+        setPersonalNote('');
+        setFeedback({
+          kind: 'ok',
+          text: `Invoice ${resolvedInvoice.invoiceNumber} emailed to ${recipientEmail.trim()} with PDF attached!`,
+        });
+        if (data.newStatus === 'Sent' && resolvedInvoice.status === 'Draft') {
+          onStatusUpdated?.(resolvedInvoice.id, 'Sent');
+        }
+        await fetchDeliveries(resolvedInvoice.id);
+      }
+    } catch {
+      setFeedback({ kind: 'err', text: 'Network error while sending email. Please try again.' });
+    } finally {
+      setSendingEmail(false);
+    }
+  };
+
+  const logShareEvent = async (channel: 'whatsapp' | 'link', recipient: string, note = '') => {
+    if (!UUID_RE.test(resolvedInvoice.id)) return;
+    try {
+      const res = await fetch(
+        `/api/v1/invoices/${encodeURIComponent(resolvedInvoice.id)}/share-event`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ channel, recipient, note }),
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.newStatus === 'Sent' && resolvedInvoice.status === 'Draft') {
+        onStatusUpdated?.(resolvedInvoice.id, 'Sent');
+      }
+      await fetchDeliveries(resolvedInvoice.id);
+    } catch {
+      // Non-blocking log
+    }
+  };
+
+  const handleOpenWhatsApp = async () => {
+    if (!hostedUrl) return;
+    const url = buildWhatsAppUrl(whatsappPhone, whatsappPreview);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setFeedback({ kind: 'ok', text: 'Opened WhatsApp with your invoice summary and hosted link.' });
+    await logShareEvent('whatsapp', whatsappPhone || 'WhatsApp', whatsappNote);
+  };
+
+  const handleMobileSharePdf = async () => {
+    if (!meta?.publicToken) return;
+    setSharingMobilePdf(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/i/${encodeURIComponent(meta.publicToken)}/pdf`);
+      if (!res.ok) throw new Error('Could not generate PDF');
+      const blob = await res.blob();
+      const file = new File([blob], `Invoice_${resolvedInvoice.invoiceNumber}.pdf`, {
+        type: 'application/pdf',
+      });
+      await navigator.share({
+        title: `Invoice ${resolvedInvoice.invoiceNumber}`,
+        text: whatsappPreview,
+        files: [file],
+      });
+      setFeedback({ kind: 'ok', text: 'Shared PDF invoice via your device share sheet.' });
+      await logShareEvent('whatsapp', whatsappPhone || 'Mobile PDF Share', whatsappNote);
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        setFeedback({
+          kind: 'err',
+          text: 'Your browser could not attach the PDF directly. Use "Open in WhatsApp" instead.',
+        });
+      }
+    } finally {
+      setSharingMobilePdf(false);
+    }
+  };
+
+  const handleCopyHostedLink = async () => {
+    if (!hostedUrl) return;
+    await navigator.clipboard.writeText(hostedUrl);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+    await logShareEvent('link', 'Copied hosted link');
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[1px] p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="send-invoice-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-white border border-gray-200 rounded-sm shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-4">
+          <div>
+            <h2 id="send-invoice-title" className="text-base font-extrabold text-gray-900">
+              Send Invoice {resolvedInvoice.invoiceNumber}
+            </h2>
+            <p className="text-xs text-gray-500">
+              Email with PDF attachment, WhatsApp share, and hosted client link
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close send modal"
+            className="p-1 text-gray-400 hover:text-gray-900 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Non-Pro Gate */}
+        {!canSend ? (
+          <div className="p-6 space-y-5">
+            <div className="p-4 bg-gray-50 border border-gray-200 rounded-sm space-y-3">
+              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-sm">
+                <Sparkles className="w-3 h-3" />
+                <span>Pro &amp; Business Feature</span>
+              </div>
+              <h3 className="text-base font-extrabold text-gray-900">
+                Send invoices directly via Email &amp; WhatsApp
+              </h3>
+              <ul className="space-y-2 text-xs text-gray-700">
+                {[
+                  'Email clients straight from FreeInvoice with your PDF attached & verified Reply-To',
+                  '1-click WhatsApp invoice messages + mobile native PDF share ($0 extra fees)',
+                  'Hosted freeinvoice.live/i/... client links with Pay Now button & automatic Viewed tracking',
+                  'Unlimited PDFs, custom logo on exports, and all 5 templates',
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-gray-900 cursor-pointer"
+              >
+                Maybe later
+              </button>
+              <Link
+                href={mode === 'guest' ? '/login?next=/pricing' : '/pricing'}
+                onClick={onClose}
+                className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-1.5"
+              >
+                <span>Upgrade to Pro ($10/mo)</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Tabs */}
+            <div className="px-6 pt-3 border-b border-gray-200 flex items-center gap-1 text-xs font-bold">
+              {[
+                { id: 'email' as const, label: 'Email + PDF', icon: Mail },
+                { id: 'whatsapp' as const, label: 'WhatsApp', icon: MessageCircle },
+                { id: 'link' as const, label: 'Link & Timeline', icon: Link2 },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-3 py-2.5 border-b-2 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      active
+                        ? 'border-gray-900 text-gray-900'
+                        : 'border-transparent text-gray-500 hover:text-gray-900'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="p-6 space-y-4">
+              {loadingMeta && !meta && (
+                <div className="flex items-center justify-center py-6 text-xs text-gray-500 gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Preparing hosted invoice link...</span>
+                </div>
+              )}
+
+              {feedback && (
+                <div
+                  role="status"
+                  className={`p-3 rounded-sm border text-xs flex items-start gap-2 ${
+                    feedback.kind === 'ok'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                      : 'bg-rose-50 border-rose-200 text-rose-800'
+                  }`}
+                >
+                  {feedback.kind === 'ok' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  )}
+                  <span>{feedback.text}</span>
+                </div>
+              )}
+
+              {/* TAB 1: EMAIL */}
+              {activeTab === 'email' && meta && (
+                <form onSubmit={(e) => void handleSendEmail(e)} className="space-y-4">
+                  {/* Reply-To Verification Bar */}
+                  <div className="p-3 rounded-sm bg-gray-50 border border-gray-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ShieldCheck
+                        className={`w-4 h-4 shrink-0 ${
+                          meta.replyToVerified ? 'text-emerald-700' : 'text-amber-600'
+                        }`}
+                      />
+                      <span className="truncate">
+                        Replies go to: <strong className="text-gray-900">{meta.replyToEmail}</strong>
+                      </span>
+                    </div>
+                    {meta.replyToVerified ? (
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 shrink-0">
+                        Verified
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={verifyingReplyTo}
+                        onClick={() => void handleVerifyReplyTo()}
+                        className="shrink-0 px-2.5 py-1 bg-amber-900 hover:bg-amber-800 text-white text-[11px] font-bold rounded-sm cursor-pointer disabled:opacity-60"
+                      >
+                        {verifyingReplyTo ? 'Sending...' : 'Verify Reply-To Email'}
+                      </button>
+                    )}
+                  </div>
+
+                  {verifySentMsg && (
+                    <p className="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-sm px-3 py-2">
+                      {verifySentMsg}
+                    </p>
+                  )}
+
+                  {meta.emailSendingPaused && (
+                    <p className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-sm px-3 py-2">
+                      Email sending is paused for this workspace due to recent bounces or complaints.
+                    </p>
+                  )}
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                      Client Email Address <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={recipientEmail}
+                      onChange={(e) => setRecipientEmail(e.target.value)}
+                      placeholder="client@company.com"
+                      className="w-full px-3 py-2 text-xs border border-gray-300 rounded-sm focus:outline-none focus:border-gray-900"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                      Personal Note (Plain Text, Optional)
+                    </label>
+                    <textarea
+                      rows={3}
+                      maxLength={1000}
+                      value={personalNote}
+                      onChange={(e) => setPersonalNote(e.target.value)}
+                      placeholder="Hi! Please find your invoice attached. Let me know if you have any questions."
+                      className="w-full px-3 py-2 text-xs border border-gray-300 rounded-sm focus:outline-none focus:border-gray-900"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <span className="text-[11px] text-gray-500">
+                      PDF attached + hosted link · {meta.dailyEmailRemaining}/{meta.dailyEmailLimit} left today
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={sendingEmail || !meta.replyToVerified || meta.emailSendingPaused}
+                      className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    >
+                      {sendingEmail ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Sending...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-3.5 h-3.5" />
+                          <span>Send Invoice</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* TAB 2: WHATSAPP */}
+              {activeTab === 'whatsapp' && meta && (
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                      Client WhatsApp Number (with country code, optional)
+                    </label>
+                    <input
+                      type="tel"
+                      value={whatsappPhone}
+                      onChange={(e) => setWhatsappPhone(e.target.value)}
+                      placeholder="+1 416 555 0199"
+                      className="w-full px-3 py-2 text-xs border border-gray-300 rounded-sm focus:outline-none focus:border-gray-900"
+                    />
+                    <p className="text-[11px] text-gray-500">
+                      Leave blank to pick any contact directly inside WhatsApp. Sent from your own WhatsApp number at $0 cost.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                      Optional Note
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={whatsappNote}
+                      onChange={(e) => setWhatsappNote(e.target.value)}
+                      placeholder="Thanks for working with us!"
+                      className="w-full px-3 py-2 text-xs border border-gray-300 rounded-sm focus:outline-none focus:border-gray-900"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                      Message Preview
+                    </p>
+                    <pre className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-sm text-xs text-gray-800 whitespace-pre-wrap font-sans leading-relaxed">
+                      {whatsappPreview}
+                    </pre>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {mobileShareSupported && (
+                      <button
+                        type="button"
+                        disabled={sharingMobilePdf}
+                        onClick={() => void handleMobileSharePdf()}
+                        className="px-3.5 py-2 border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 text-xs font-bold rounded-sm inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        {sharingMobilePdf ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Share2 className="w-3.5 h-3.5" />
+                        )}
+                        <span>Share PDF File</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenWhatsApp()}
+                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold uppercase tracking-wider rounded-sm inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>Open in WhatsApp</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: HOSTED LINK & TIMELINE */}
+              {activeTab === 'link' && meta && (
+                <div className="space-y-5">
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-600">
+                      Hosted Client Invoice Link (No Login Required)
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={hostedUrl}
+                        className="flex-1 px-3 py-2 text-xs font-mono bg-gray-50 border border-gray-300 rounded-sm text-gray-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyHostedLink()}
+                        className="px-3 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold rounded-sm inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                      >
+                        {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{copiedLink ? 'Copied' : 'Copy'}</span>
+                      </button>
+                      <a
+                        href={hostedUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-2 border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 text-xs font-semibold rounded-sm inline-flex items-center gap-1 shrink-0"
+                        title="Open hosted invoice page"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                    <p className="text-[11px] text-gray-500">
+                      Private unindexed URL (`noindex`). Opening this link automatically marks a Sent invoice as <strong>Viewed</strong>.
+                    </p>
+                  </div>
+
+                  {/* Client View Status */}
+                  {meta.lastViewedAt && (
+                    <div className="p-3 bg-sky-50 border border-sky-200 rounded-sm text-xs text-sky-950 flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-sky-700 shrink-0" />
+                      <span>
+                        Last viewed by client on{' '}
+                        <strong>{new Date(meta.lastViewedAt).toLocaleString()}</strong>
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Delivery History */}
+                  <div className="space-y-2">
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                      Delivery Timeline
+                    </h3>
+                    {meta.deliveries.length === 0 ? (
+                      <p className="text-xs text-gray-500 py-3">
+                        Not sent yet. Send by email, WhatsApp, or share the hosted link above.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-gray-100 border border-gray-200 rounded-sm">
+                        {meta.deliveries.map((d) => (
+                          <div
+                            key={d.id}
+                            className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Clock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                              <div className="min-w-0">
+                                <p className="font-semibold text-gray-900 truncate">
+                                  {d.channel === 'email'
+                                    ? `Email to ${d.recipient}`
+                                    : d.channel === 'whatsapp'
+                                      ? `WhatsApp (${d.recipient})`
+                                      : 'Hosted link shared'}
+                                </p>
+                                <p className="text-[11px] text-gray-500">
+                                  {new Date(d.createdAt).toLocaleString()}
+                                </p>
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-sm border shrink-0 ${
+                                d.status === 'delivered' || d.status === 'opened'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : d.status === 'bounced' || d.status === 'complained' || d.status === 'failed'
+                                    ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                    : 'bg-gray-100 text-gray-700 border-gray-200'
+                              }`}
+                            >
+                              {d.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import { ClerkProvider } from '@clerk/nextjs';
 import { Plus_Jakarta_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { LanguageProvider } from '../lib/i18n/LanguageContext';
+import { AuthBridgeProvider } from '../components/AuthBridgeProvider';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -171,7 +173,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       </head>
       <body suppressHydrationWarning>
-        <LanguageProvider>{children}</LanguageProvider>
+        {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
+          <ClerkProvider
+            signInUrl="/login"
+            signUpUrl="/sign-up"
+            signInFallbackRedirectUrl="/"
+            signUpFallbackRedirectUrl="/"
+          >
+            <AuthBridgeProvider useClerkAuth>
+              <LanguageProvider>{children}</LanguageProvider>
+            </AuthBridgeProvider>
+          </ClerkProvider>
+        ) : (
+          <AuthBridgeProvider useClerkAuth={false}>
+            <LanguageProvider>{children}</LanguageProvider>
+          </AuthBridgeProvider>
+        )}
       </body>
     </html>
   );

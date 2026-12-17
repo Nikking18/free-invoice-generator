@@ -2,7 +2,7 @@ import { AppLanguage, InvoiceLanguage } from './i18n/translations';
 
 export type { AppLanguage, InvoiceLanguage };
 
-export type InvoiceStatus = 'Draft' | 'Sent' | 'Paid' | 'Overdue' | 'Cancelled';
+export type InvoiceStatus = 'Draft' | 'Sent' | 'Viewed' | 'Paid' | 'Overdue' | 'Cancelled';
 
 export type PdfTemplateStyle = 'classic' | 'minimal' | 'compact' | 'modern' | 'bold';
 
@@ -24,6 +24,8 @@ export interface BusinessProfile {
   name: string;
   ownerName: string;
   email: string;
+  /** Whether the business email is verified for Stage 4 Reply-To invoice sending. */
+  emailVerified?: boolean;
   phone: string;
   website: string;
   address: string;
@@ -39,6 +41,12 @@ export interface BusinessProfile {
   defaultTerms: string;
   defaultTemplateStyle?: PdfTemplateStyle;
   defaultInvoiceLanguage?: InvoiceLanguage;
+  /** Optional default payment URL (Stripe Payment Link, PayPal.me, UPI, etc.). */
+  defaultPaymentLink?: string;
+  /** Pro/Business brand accent color hex (e.g. '#111827', '#059669'). */
+  brandAccentColor?: string;
+  /** Pro/Business invoice number prefix (default 'INV-'). */
+  invoiceNumberPrefix?: string;
 }
 
 /** Resolve the displayable logo source (cloud URL first, local base64 fallback). */
@@ -128,7 +136,11 @@ export interface Invoice {
   // Notes & Footer
   notes: string;
   paymentInstructions: string;
+  /** Optional clickable Pay Now URL shown on hosted invoice page and PDF. */
+  paymentLink?: string;
   terms: string;
+  sentAt?: string | null;
+  lastViewedAt?: string | null;
 
   // Computed fields saved for quick listing
   subtotal: number;

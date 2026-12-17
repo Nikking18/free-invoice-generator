@@ -1,10 +1,23 @@
 'use client';
 
-import { createAuthClient } from 'better-auth/react';
-import { magicLinkClient, organizationClient } from 'better-auth/client/plugins';
+import { betterAuthClient, useAuthBridge } from '../components/AuthBridgeProvider';
 
-export const authClient = createAuthClient({
-  plugins: [magicLinkClient(), organizationClient()],
-});
+export const authClient = betterAuthClient;
+export const { signIn, signOut } = betterAuthClient;
 
-export const { useSession, signIn, signOut } = authClient;
+export function isClerkEnabled(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+}
+
+export function useSession() {
+  const bridge = useAuthBridge();
+  return {
+    data: bridge.data,
+    isPending: bridge.isPending,
+    authProvider: bridge.authProvider,
+  };
+}
+
+export function useSignOut() {
+  return useAuthBridge().signOut;
+}

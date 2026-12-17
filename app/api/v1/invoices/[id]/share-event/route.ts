@@ -1,0 +1,108 @@
+import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { getEntitlements } from '../../../../../../lib/entitlements';
+import { getDb } from '../../../../../../lib/server/db';
+import * as schema from '../../../../../../lib/server/db/schema';
+import { sanitizePlainTextNote } from '../../../../../../lib/server/delivery';
+import {
+  ApiError,
+  assertSameOrigin,
+  handleApiError,
+  jsonNoStore,
+  parseJsonBody,
+  parseUuidParam,
+} from '../../../../../../lib/server/http';
+import { assertOrgRole, requireOrgContext } from '../../../../../../lib/server/session';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const ShareEventSchema = z.object({
+  channel: z.enum(['whatsapp', 'link']),
+  recipient: z.string().trim().max(120).optional().default(''),
+  note: z.string().max(500).optional().default(''),
+});
+
+export async function POST(
+  req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    assertSameOrigin(req);
+    const ctx = await requireOrgContext(req);
+    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+
+    const entitlements = getEntitlements(ctx.effectivePlan);
+    if (!entitlements.whatsapp) {
+      throw new ApiError(
+        403,
+        'plan_required',
+        'Direct WhatsApp sharing and hosted links are included in Pro and Business plans.'
+      );
+    }
+
+    const { id } = await context.params;
+    const invoiceId = parseUuidParam(id);
+    const input = await parseJsonBody(req, ShareEventSchema, 8_000);
+
+    const db = getDb();
+    const [inv] = await db
+      .select({ id: schema.invoices.id, status: schema.invoices.status })
+      .from(schema.invoices)
+      .where(
+        and(
+          eq(schema.invoices.id, invoiceId),
+          eq(schema.invoices.organizationId, ctx.organization.id)
+        )
+      )
+      .limit(1);
+
+    if (!inv) {
+      throw new ApiError(404, 'not_found', 'Invoice not found.');
+    }
+
+    const now = new Date();
+    const [delivery] = await db.transaction(async (tx) => {
+      const inserted = await tx
+        .insert(schema.invoiceDeliveries)
+        .values({
+          organizationId: ctx.organization.id,
+          invoiceId: inv.id,
+          channel: input.channel,
+          recipient: input.recipient || (input.channel === 'whatsapp' ? 'WhatsApp' : 'Hosted link'),
+          status: 'sent',
+          note: sanitizePlainTextNote(input.note),
+          createdByUserId: ctx.user.id,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      await tx
+        .update(schema.invoices)
+        .set({
+          ...(inv.status === 'Draft' ? { status: 'Sent' as const } : {}),
+          sentAt: now,
+          updatedAt: now,
+        })
+        .where(eq(schema.invoices.id, inv.id));
+
+      return inserted;
+    });
+
+    return jsonNoStore({
+      ok: true,
+      newStatus: inv.status === 'Draft' ? 'Sent' : inv.status,
+      delivery: {
+        id: delivery.id,
+        channel: delivery.channel,
+        recipient: delivery.recipient,
+        status: delivery.status,
+        note: delivery.note,
+        createdAt: delivery.createdAt.toISOString(),
+      },
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

@@ -51,6 +51,12 @@ export async function PUT(req: Request) {
       previousLogoToDelete = existing.logoStorageKey;
     }
 
+    const emailChanged =
+      existing &&
+      existing.email.trim().toLowerCase() !== input.email.trim().toLowerCase();
+    const matchesSignedInEmail =
+      input.email.trim().toLowerCase() === ctx.user.email.trim().toLowerCase();
+
     let savedRow: typeof schema.businessProfiles.$inferSelect;
     if (existing) {
       const [updated] = await db
@@ -59,6 +65,16 @@ export async function PUT(req: Request) {
           name: input.name,
           ownerName: input.ownerName,
           email: input.email,
+          ...(emailChanged
+            ? {
+                emailVerified: matchesSignedInEmail,
+                emailVerifyTokenHash: null,
+                emailVerifyPending: null,
+                emailVerifyExpiresAt: null,
+              }
+            : matchesSignedInEmail && !existing.emailVerified
+              ? { emailVerified: true }
+              : {}),
           phone: input.phone,
           website: input.website,
           address: input.address,
@@ -78,6 +94,9 @@ export async function PUT(req: Request) {
           defaultTerms: input.defaultTerms,
           defaultTemplateStyle: input.defaultTemplateStyle,
           defaultInvoiceLanguage: input.defaultInvoiceLanguage,
+          defaultPaymentLink: input.defaultPaymentLink,
+          brandAccentColor: input.brandAccentColor,
+          invoiceNumberPrefix: input.invoiceNumberPrefix || 'INV-',
           updatedAt: now,
         })
         .where(
@@ -108,6 +127,10 @@ export async function PUT(req: Request) {
           defaultTerms: input.defaultTerms,
           defaultTemplateStyle: input.defaultTemplateStyle,
           defaultInvoiceLanguage: input.defaultInvoiceLanguage,
+          defaultPaymentLink: input.defaultPaymentLink,
+          brandAccentColor: input.brandAccentColor,
+          invoiceNumberPrefix: input.invoiceNumberPrefix || 'INV-',
+          emailVerified: matchesSignedInEmail,
           isDefault: true,
         })
         .returning();

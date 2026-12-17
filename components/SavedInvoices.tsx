@@ -11,6 +11,7 @@ import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { QuotaBanner } from './QuotaBanner';
 import { CloudCapAlert, CloudUsagePill } from './CloudCapBanner';
+import { SendInvoiceModal } from './SendInvoiceModal';
 import { useTurnstile } from './TurnstileWidget';
 import { 
   Search, 
@@ -23,7 +24,8 @@ import {
   Receipt,
   AlertCircle,
   Clock,
-  DollarSign
+  DollarSign,
+  Send
 } from 'lucide-react';
 
 interface SavedInvoicesProps {
@@ -37,6 +39,7 @@ interface SavedInvoicesProps {
   onDuplicateInvoice: (invoice: Invoice) => Promise<unknown>;
   onMarkAsPaid: (invoiceId: string) => Promise<void>;
   onDeleteInvoice: (invoiceId: string) => Promise<void>;
+  onRefreshInvoices?: () => Promise<unknown>;
   onCreateNewClick: () => void;
 }
 
@@ -51,12 +54,14 @@ export function SavedInvoices({
   onDuplicateInvoice,
   onMarkAsPaid,
   onDeleteInvoice,
+  onRefreshInvoices,
   onCreateNewClick,
 }: SavedInvoicesProps) {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [sendTargetInvoice, setSendTargetInvoice] = useState<Invoice | null>(null);
 
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [exportError, setExportError] = useState<{ message: string; showSignUp?: boolean } | null>(null);
@@ -193,6 +198,8 @@ export function SavedInvoices({
         return 'bg-rose-50 text-rose-800 border-rose-300';
       case 'Sent':
         return 'bg-gray-100 text-gray-800 border-gray-300';
+      case 'Viewed':
+        return 'bg-sky-50 text-sky-800 border-sky-300';
       case 'Cancelled':
         return 'bg-gray-100 text-gray-500 border-gray-300';
       case 'Draft':
@@ -446,6 +453,14 @@ export function SavedInvoices({
                         </button>
 
                         <button
+                          onClick={() => setSendTargetInvoice(inv)}
+                          className="p-1.5 text-emerald-700 hover:text-emerald-900 rounded-sm hover:bg-emerald-50 transition-colors cursor-pointer"
+                          title="Send via Email, WhatsApp or Link"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
                           onClick={() => handleDirectPdfExport(inv)}
                           disabled={exportingId !== null}
                           aria-busy={exportingId === inv.id}
@@ -522,6 +537,20 @@ export function SavedInvoices({
             </div>
           </div>
         </div>
+      )}
+
+      {sendTargetInvoice && (
+        <SendInvoiceModal
+          open={Boolean(sendTargetInvoice)}
+          invoice={sendTargetInvoice}
+          businessProfile={businessProfile}
+          mode={mode}
+          planInfo={planInfo}
+          onClose={() => setSendTargetInvoice(null)}
+          onStatusUpdated={() => {
+            void onRefreshInvoices?.();
+          }}
+        />
       )}
 
       {mode === 'guest' && turnstile.widget}

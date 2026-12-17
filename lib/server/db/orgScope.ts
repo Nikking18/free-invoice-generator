@@ -185,10 +185,16 @@ export function withOrgScope(organizationId: string, executor: DbOrTx = getDb())
       return { invoice: inv, lineItems: lines };
     },
 
-    async computeNextInvoiceNumber(): Promise<string> {
+    async computeNextInvoiceNumber(prefixOverride?: string): Promise<string> {
+      const profile = prefixOverride ? null : await this.getDefaultProfile();
+      const rawPrefix = (prefixOverride || profile?.invoiceNumberPrefix || 'INV-').trim();
+      const prefix = rawPrefix || 'INV-';
+      const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const pattern = `(?i)${escaped}([0-9]+)`;
+
       const res = await executor.execute(sql`
         SELECT COALESCE(
-          MAX(CAST(substring(invoice_number FROM '(?i)INV-([0-9]+)') AS INTEGER)),
+          MAX(CAST(substring(invoice_number FROM ${pattern}) AS INTEGER)),
           0
         ) AS max_num
         FROM invoices
@@ -197,7 +203,7 @@ export function withOrgScope(organizationId: string, executor: DbOrTx = getDb())
       const maxNum = Number(
         (res.rows[0] as { max_num?: number | string } | undefined)?.max_num ?? 0
       );
-      return `INV-${String(maxNum + 1).padStart(4, '0')}`;
+      return `${prefix}${String(maxNum + 1).padStart(4, '0')}`;
     },
   };
 }

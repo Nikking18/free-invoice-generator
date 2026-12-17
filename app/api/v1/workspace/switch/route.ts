@@ -47,13 +47,24 @@ export async function POST(req: Request) {
       );
     }
 
+    const now = new Date();
     await db
-      .update(schema.session)
+      .update(schema.user)
       .set({
         activeOrganizationId: organizationId,
-        updatedAt: new Date(),
+        updatedAt: now,
       })
-      .where(eq(schema.session.id, ctx.sessionId));
+      .where(eq(schema.user.id, ctx.user.id));
+
+    if (!ctx.sessionId.startsWith('clerk:')) {
+      await db
+        .update(schema.session)
+        .set({
+          activeOrganizationId: organizationId,
+          updatedAt: now,
+        })
+        .where(eq(schema.session.id, ctx.sessionId));
+    }
 
     return jsonNoStore({ ok: true, organizationId, role: membership.role });
   } catch (err) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Image, Link as PdfLink, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { BusinessProfile, Invoice, PdfTemplateStyle } from '../types';
 import type { InvoiceCalculations } from '../calculations';
 import { calculateLineItemTotal, formatCurrency, formatDate } from '../calculations';
@@ -43,12 +43,27 @@ function isEmbeddableImage(src?: string): src is string {
 }
 
 export function InvoiceDocument({ invoice, profile, totals, templateStyle, currency, watermark, showLogo }: InvoiceDocumentProps) {
-  const theme = THEMES[templateStyle] ?? THEMES.classic;
+  const baseTheme = THEMES[templateStyle] ?? THEMES.classic;
+  const customAccent =
+    showLogo && profile.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(profile.brandAccentColor)
+      ? profile.brandAccentColor
+      : null;
+  const theme: Theme = customAccent ? { ...baseTheme, accent: customAccent } : baseTheme;
   const labels = INVOICE_LABELS[invoice.invoiceLanguage || profile.defaultInvoiceLanguage || 'en'] || INVOICE_LABELS.en;
   const money = (n: number) => formatCurrency(n, currency.code, currency.symbol);
   const clientName = getSanitizedClientName(invoice.clientName);
   const logo = showLogo && isEmbeddableImage(profile.logoBase64) ? profile.logoBase64 : null;
   const paid = Math.max(0, totals.grandTotal - totals.balanceDue);
+  const safePayLink = (() => {
+    const raw = (invoice.paymentLink || '').trim();
+    if (!raw) return null;
+    try {
+      const u = new URL(raw);
+      return u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'upi:' ? raw : null;
+    } catch {
+      return null;
+    }
+  })();
 
   const s = StyleSheet.create({
     page: {
@@ -70,7 +85,7 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
       borderBottomWidth: theme.headerBand ? 0 : theme.boxed ? 2 : 1,
       borderBottomColor: theme.boxed ? '#111827' : '#e5e7eb',
       ...(theme.headerBand
-        ? { backgroundColor: '#111827', color: '#ffffff', padding: theme.pagePadding, marginBottom: 0 }
+        ? { backgroundColor: theme.accent, color: '#ffffff', padding: theme.pagePadding, marginBottom: 0 }
         : {}),
     },
     bizName: { fontFamily: theme.headingFont, fontSize: 14, fontWeight: 700, textTransform: 'uppercase' },
@@ -270,6 +285,14 @@ export function InvoiceDocument({ invoice, profile, totals, templateStyle, curre
                   <View style={s.noteBlock}>
                     <Text style={s.boxLabel}>{labels.paymentInstructions}</Text>
                     <Text style={s.noteText}>{invoice.paymentInstructions}</Text>
+                  </View>
+                ) : null}
+                {safePayLink ? (
+                  <View style={s.noteBlock}>
+                    <Text style={s.boxLabel}>PAY ONLINE</Text>
+                    <PdfLink src={safePayLink} style={{ fontSize: 8.5, color: theme.accent, textDecoration: 'underline' }}>
+                      {safePayLink}
+                    </PdfLink>
                   </View>
                 ) : null}
                 {invoice.terms ? (
