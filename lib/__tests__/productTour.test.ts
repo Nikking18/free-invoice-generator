@@ -73,6 +73,27 @@ describe('productTour (Driver.js guided tour)', () => {
     });
     expect(onMobileViewChange).toHaveBeenCalledWith('edit');
     expect(movePrevious).toHaveBeenCalledTimes(1);
+
+    // Keyboard arrow navigation (onHighlightStarted) also syncs mobile pane & refreshes spotlight
+    const refresh = vi.fn();
+    onMobileViewChange.mockClear();
+    steps[3].onHighlightStarted?.(undefined, steps[3], {
+      driver: { refresh } as never,
+      config: {},
+      state: {},
+      index: 3,
+    });
+    expect(onMobileViewChange).toHaveBeenCalledWith('preview');
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    steps[2].onHighlightStarted?.(undefined, steps[2], {
+      driver: { refresh } as never,
+      config: {},
+      state: {},
+      index: 2,
+    });
+    expect(onMobileViewChange).toHaveBeenCalledWith('edit');
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it('adapts cleanly for read-only Accountant Viewers without targeting hidden edit buttons', () => {

@@ -90,8 +90,11 @@ export function buildProductTourSteps({
       },
       {
         element: '[data-tour="templates-preview"]',
-        onHighlightStarted: () => {
-          if (isMobile) onMobileViewChange?.('preview');
+        onHighlightStarted: (_el, _step, opts) => {
+          if (isMobile && onMobileViewChange) {
+            onMobileViewChange('preview');
+            scheduleAfterPaint(() => opts.driver.refresh());
+          }
         },
         popover: {
           title: t('tourStep4Title'),
@@ -133,6 +136,12 @@ export function buildProductTourSteps({
     },
     {
       element: '[data-tour="line-items"]',
+      onHighlightStarted: (_el, _step, opts) => {
+        if (isMobile && onMobileViewChange) {
+          onMobileViewChange('edit');
+          scheduleAfterPaint(() => opts.driver.refresh());
+        }
+      },
       popover: {
         title: t('tourStep3Title'),
         description: t('tourStep3Desc'),
@@ -150,6 +159,12 @@ export function buildProductTourSteps({
     },
     {
       element: '[data-tour="templates-preview"]',
+      onHighlightStarted: (_el, _step, opts) => {
+        if (isMobile && onMobileViewChange) {
+          onMobileViewChange('preview');
+          scheduleAfterPaint(() => opts.driver.refresh());
+        }
+      },
       popover: {
         title: t('tourStep4Title'),
         description: t('tourStep4Desc'),
