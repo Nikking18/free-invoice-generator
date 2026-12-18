@@ -104,6 +104,30 @@ export const MARKET_ALTERNATIVES_TABLE: CompetitorSummary[] = [
     keyLimit: 'Lite ($23/mo) caps billable clients at 5; adding 3 teammates costs $33/mo extra on top of base plan',
   },
   {
+    id: 'paypal-invoicing',
+    name: 'PayPal Invoicing',
+    slug: 'paypal-invoicing-alternative',
+    startingPrice: '$0/mo software · ~2.99%–3.49% + fixed merchant fee (+ ~3%–4% FX spread on international)',
+    noSignupMode: 'No — verified PayPal Business account required',
+    watermarkPolicy: 'PayPal-branded layout and checkout framing',
+    teamPricing: 'PayPal Business user permissions; no dedicated $4.99/seat agency billing workspace',
+    deliveryChannels: 'Email & PayPal payment link (PayPal/Venmo/card checkout); no native WhatsApp dispatch',
+    bestFor: 'Sellers whose clients specifically want 1-click PayPal wallet, Venmo, or Pay Later checkout',
+    keyLimit: 'Percentage merchant fees (~$150–$175+ on a $5,000 invoice) and rigid template design',
+  },
+  {
+    id: 'quickbooks-online',
+    name: 'QuickBooks Online',
+    slug: 'quickbooks-invoicing-alternative',
+    startingPrice: '~$35–$38/mo Simple Start (1 user) · ~$65–$75/mo Essentials (3 users) · ~$99–$115/mo Plus',
+    noSignupMode: 'No — paid plan or short intro promo onboarding required',
+    watermarkPolicy: 'No watermarks on paid plans',
+    teamPricing: '3 users requires Essentials (~$65–$75/mo); 5 users requires Plus (~$99–$115/mo)',
+    deliveryChannels: 'Email & QuickBooks Payments portal; no native WhatsApp invoice dispatch',
+    bestFor: 'Businesses needing full double-entry bookkeeping, bank feeds, inventory, and payroll',
+    keyLimit: 'Expensive ($420–$900+/year) and complex chart-of-accounts UI if you only need invoicing',
+  },
+  {
     id: 'invoice-generator-com',
     name: 'Invoice-Generator.com',
     startingPrice: '$0 basic browser PDF utility',
@@ -176,7 +200,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     ],
     chooseCompetitorWhen: [
       'You are based in the US or Canada and want free double-entry bookkeeping, profit-and-loss statements, and bank reconciliation in the same login.',
-      'You want built-in credit card / ACH checkout hosted directly by Wave (2.9% + $0.60 per card transaction) rather than pasting your own Stripe, PayPal, or wire payment link.',
+      'You want built-in credit card / ACH checkout hosted directly by Wave (2.9% + $0.60 per card transaction) rather than pasting your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link.',
       'You need integrated US W-2 / 1099 payroll.',
     ],
     honestLimitsOfFreeInvoice: [
@@ -193,7 +217,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
       {
         question: 'Does Free Invoice charge transaction fees on my invoices?',
         answer:
-          'No. Free Invoice charges 0% transaction fees. You add your own Stripe payment link, PayPal.me link, Wise/IBAN bank transfer details, or UPI details directly onto the invoice and keep 100% of what your payment processor settles.',
+          'No. Free Invoice charges 0% transaction fees. You add your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link directly onto the invoice and keep 100% of what your payment processor or bank settles.',
       },
       {
         question: 'Can I move my data out of Free Invoice if I ever switch?',
@@ -211,8 +235,8 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
       'Compare Free Invoice and Invoice Simple in 2026: $10/mo unlimited Pro vs $21.99/mo Invoice Simple Premium, $0 10-PDF Free Account vs 3-invoice Essentials cap.',
     directAnswer:
       'Free Invoice (www.freeinvoice.live) gives freelancers 10 watermark-free PDFs per month for $0 and unlimited invoices for $10/mo ($8/mo billed yearly) — less than half the ~$21.99/mo Invoice Simple charges for unlimited invoicing. Choose Invoice Simple instead if you rely heavily on native iOS/Android mobile estimate signatures in the field.',
-    lastUpdated: 'December 18, 2026',
-    lastUpdatedIso: '2026-12-18',
+    lastUpdated: 'December 17, 2026',
+    lastUpdatedIso: '2026-12-17',
     priceCheckedDate: PRICES_VERIFIED_DATE,
     competitorPricingSummary:
       'Invoice Simple prices by monthly invoice cap: Essentials ~$6.99/mo (3 invoices/mo), Plus ~$14.99/mo (10 invoices/mo), and Premium ~$21.99/mo for unlimited invoices (verified December 2026).',
@@ -285,8 +309,8 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
       'Compare Free Invoice and Zoho Invoice in 2026: instant no-signup Guest Mode, zero Zoho branding on Free Cloud accounts, WhatsApp sending, and clean JSON ownership.',
     directAnswer:
       'Free Invoice (www.freeinvoice.live) is the cleaner alternative to Zoho Invoice when you want instant no-signup invoicing, zero third-party branding on your free account PDFs, and direct WhatsApp delivery without entering the Zoho ecosystem. Choose Zoho Invoice instead if you already use Zoho CRM/Books and want a free structured client portal for up to ~500 invoices per year.',
-    lastUpdated: 'December 18, 2026',
-    lastUpdatedIso: '2026-12-18',
+    lastUpdated: 'December 17, 2026',
+    lastUpdatedIso: '2026-12-17',
     priceCheckedDate: PRICES_VERIFIED_DATE,
     competitorPricingSummary:
       'Zoho Invoice is $0 free (subject to annual caps around ~500 invoices/year, ~2–3 users, and "Powered by Zoho Invoice" footer branding, with Zoho Books/Billing as paid upgrade paths; verified December 2026).',
@@ -408,7 +432,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     ],
     honestLimitsOfFreeInvoice: [
       'Free Invoice is an invoicing platform, not a full accounting suite — it does not sync bank transactions, track hourly timesheets, or run P&L statements.',
-      'Payments are accepted via your own payment link (Stripe Payment Link, PayPal, bank/IBAN wire) rather than a built-in merchant processor.',
+      'Payments are accepted via your own payment link (PayPal, Wise, UPI, IBAN/bank transfer, or your hosted payment link) rather than a built-in merchant processor.',
     ],
     faqs: [
       {
@@ -420,6 +444,194 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
         question: 'Can my bookkeeper or accountant view our invoices without editing them?',
         answer:
           'Yes. The Business plan ($19.99/month, 3 seats included) includes a dedicated read-only Viewer role built specifically for accountants and finance reviewers.',
+      },
+    ],
+  },
+  {
+    slug: 'paypal-invoicing-alternative',
+    competitorName: 'PayPal Invoicing',
+    title: 'Free Invoice vs PayPal Invoicing (2026): 0% Platform Fees, Cleaner PDFs & WhatsApp Sending',
+    metaTitle: 'Free Invoice vs PayPal Invoicing (2026) — 0% Platform Fees & Cleaner PDFs',
+    metaDescription:
+      'Compare Free Invoice (freeinvoice.live) and PayPal Invoicing in 2026: 0% platform fees with your own bank, Wise, UPI, or PayPal link vs ~2.99%–3.49% + fixed PayPal merchant fees, cleaner templates, and WhatsApp delivery.',
+    directAnswer:
+      'Free Invoice (www.freeinvoice.live) is the lower-fee, cleaner-PDF alternative to PayPal Invoicing when you want 0% platform transaction fees (accepting ACH, SEPA/IBAN, Wise, UPI, PayPal, or your hosted payment link), 5 modern templates, instant no-signup Guest Mode, and WhatsApp sending with live Viewed tracking. Choose PayPal Invoicing instead if your clients insist on 1-click PayPal wallet, Venmo, or Pay Later checkout directly inside the invoice and you are comfortable paying ~2.99%–3.49% + a fixed merchant fee per paid invoice.',
+    lastUpdated: 'December 18, 2026',
+    lastUpdatedIso: '2026-12-18',
+    priceCheckedDate: PRICES_VERIFIED_DATE,
+    competitorPricingSummary:
+      'PayPal Invoicing has a $0 monthly software fee, but charges standard merchant processing fees when clients pay online — typically ~2.99%–3.49% + a fixed fee (such as $0.49 in the US) plus additional international cross-border and currency conversion spreads (~3%–4% FX markup; verified December 2026).',
+    rows: [
+      {
+        criterion: 'Platform / Transaction Fee',
+        freeInvoice:
+          '0% platform fee on every plan — paste your own IBAN/ACH bank transfer, Wise, UPI, PayPal, or hosted payment link',
+        competitor:
+          '$0/mo software, but ~2.99%–3.49% + fixed fee ($0.49 US) per paid invoice + international FX spreads',
+      },
+      {
+        criterion: 'Estimated Fee on a $5,000 Client Invoice',
+        freeInvoice:
+          '$0 platform cut (ACH/SEPA/IBAN wire settles at ~$0; Free Invoice is $0 Free or $10/mo Pro flat)',
+        competitor:
+          '~$150–$175+ in US merchant fees (and ~$250–$350+ when cross-border currency conversion applies)',
+      },
+      {
+        criterion: 'No-Signup Instant Mode',
+        freeInvoice: 'Yes — Private Guest Mode (2 PDFs/day, browser storage, zero signup)',
+        competitor: 'No — requires a verified PayPal Business account',
+      },
+      {
+        criterion: 'PDF Design & Custom Branding',
+        freeInvoice:
+          '5 crisp layouts (Classic, Minimal, Compact, Modern, Bold), custom logo & brand colors (Pro/Business), 0 watermarks on Free Cloud (10 PDFs/mo)',
+        competitor:
+          'Single standardized PayPal-framed template with limited typographic and layout customization',
+      },
+      {
+        criterion: 'Direct WhatsApp + Live Viewed Tracking',
+        freeInvoice:
+          'Yes — pre-filled WhatsApp message + Hosted Client Link with automatic Viewed timestamp (Pro/Business)',
+        competitor: 'Email & shareable PayPal link (no native WhatsApp invoice dispatch)',
+      },
+      {
+        criterion: '1-Click CSV Ledger & JSON Export',
+        freeInvoice:
+          'Yes — RFC-4180 CSV Ledger Export (15 columns, Excel/QuickBooks ready) + full JSON Backup on all tiers',
+        competitor: 'Activity/invoice CSV reports inside PayPal Business dashboard; tied to PayPal ledger',
+      },
+      {
+        criterion: 'Built-In Card/Wallet Checkout & Auto-Paid Sync',
+        freeInvoice:
+          'No — bring your own payment link or wire instructions and mark invoices Paid once funds settle',
+        competitor:
+          'Yes — built-in PayPal wallet, Venmo (US), credit/debit cards, Pay Later, and automatic Paid status',
+      },
+    ],
+    chooseFreeInvoiceWhen: [
+      'You send $1,000–$25,000+ B2B invoices where paying 2.99%–3.49% + FX markup costs hundreds per invoice, and you want clients to pay via ACH, SEPA/IBAN, Wise, or UPI with 0% platform fees.',
+      'You want clean, agency-grade PDF design (5 templates + custom logo and brand colors) instead of a generic PayPal receipt layout.',
+      'Your clients communicate over WhatsApp and you want a Hosted Client Link that tracks live Viewed status.',
+      'You want to start in under 60 seconds with zero signup, export 1-click CSV ledgers for your accountant, or add a read-only Accountant Viewer seat ($19.99/mo Business for 3 seats).',
+    ],
+    chooseCompetitorWhen: [
+      'Your clients strongly prefer paying with 1-click PayPal balance, Venmo (US), or PayPal Pay Later directly inside the invoice and you accept ~2.99%–3.49% + fixed merchant fees.',
+      'You want automatic Paid status reconciliation, partial online card payments, and PayPal Seller Protection under one PayPal Business login.',
+      'You already keep and spend your working cash balance directly inside PayPal Business.',
+    ],
+    honestLimitsOfFreeInvoice: [
+      'Free Invoice does not process credit cards or hold customer funds — you paste your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link and mark invoices Paid manually once settled.',
+      'If a client pays through your external PayPal or hosted card link, that underlying processor still charges its own standard processing fee — Free Invoice simply adds 0% on top.',
+      'Free Invoice does not offer built-in partial card installment checkout widgets or automated PayPal dispute workflows.',
+    ],
+    faqs: [
+      {
+        question: 'How much can I save by switching from PayPal Invoicing to Free Invoice?',
+        answer:
+          'On a single $3,000 US invoice paid through PayPal Invoicing (~3.49% + $0.49), merchant fees take roughly $105.19. Issuing the same invoice on Free Invoice ($0 Free Cloud or $10/month Pro / $96/year) with ACH, SEPA/IBAN, or Wise wire details saves more than an entire year of Free Invoice Pro on one invoice alone.',
+      },
+      {
+        question: 'Can I still accept PayPal payments if I build invoices in Free Invoice?',
+        answer:
+          'Yes. Paste your PayPal.me link or hosted checkout URL into the Payment Link field alongside your IBAN/ACH bank transfer details in Payment Instructions. Clients get cleaner branded PDFs and both payment choices, while Free Invoice charges 0% extra.',
+      },
+      {
+        question: 'Does Free Invoice hold funds or put rolling reserves on client payments?',
+        answer:
+          'No. Free Invoice never touches or custodies your client payments, so it can never freeze payouts or hold reserves. Your clients pay your bank, Wise, UPI, or payment provider directly.',
+      },
+    ],
+  },
+  {
+    slug: 'quickbooks-invoicing-alternative',
+    competitorName: 'QuickBooks Online',
+    title: 'Free Invoice vs QuickBooks Online (2026): $10/mo Lean Invoicing vs $35+/mo Accounting Suites',
+    metaTitle: 'Free Invoice vs QuickBooks Online (2026) — $10/mo Invoicing Without Accounting Bloat',
+    metaDescription:
+      'Compare Free Invoice and QuickBooks Online in 2026: $0 Free / $10/mo Pro / $19.99/mo 3-seat Business vs QuickBooks Simple Start (~$35–$38/mo), 1-click CSV export, and zero signup.',
+    directAnswer:
+      'Free Invoice (www.freeinvoice.live) is the faster, lower-cost alternative to QuickBooks Online when you only need professional PDF invoicing, WhatsApp/email delivery, and 1-click CSV ledger exports — priced at $0 Free, $10/month Pro ($96/year), or $19.99/month Business for 3 seats compared to QuickBooks Simple Start (~$35–$38/month standard list for 1 user) and Essentials (~$65–$75/month for 3 users). Choose QuickBooks Online instead if you need automated bank feeds, double-entry Profit & Loss and Balance Sheet accounting, inventory management, or integrated payroll.',
+    lastUpdated: 'December 18, 2026',
+    lastUpdatedIso: '2026-12-18',
+    priceCheckedDate: PRICES_VERIFIED_DATE,
+    competitorPricingSummary:
+      'QuickBooks Online US standard list pricing starts at ~$35–$38/month for Simple Start (1 user), ~$65–$75/month for Essentials (3 users), and ~$99–$115/month for Plus (5 users), after any introductory 3-month promotional discount expires (verified December 2026).',
+    rows: [
+      {
+        criterion: 'Free Forever Option & No-Signup Mode',
+        freeInvoice:
+          'Yes — $0 Private Guest Mode (no signup, 2 PDFs/day) + $0 Free Cloud Account (10 watermark-free PDFs/mo)',
+        competitor:
+          'No free tier (30-day trial or short-term promo discount before full standard list billing)',
+      },
+      {
+        criterion: 'Solo Unlimited Plan (Standard List)',
+        freeInvoice:
+          '$10/mo ($96/yr = $8/mo) Pro — unlimited PDFs, invoices, clients, custom logos, Email & WhatsApp',
+        competitor: '~$35–$38/mo Simple Start (1 user; ~$420–$456/year at standard list)',
+      },
+      {
+        criterion: '3-User Team Cost (Standard List)',
+        freeInvoice: '$19.99/mo ($192/yr = $16/mo) Business — 3 seats included (+$4.99/extra seat/mo)',
+        competitor: '~$65–$75/mo Essentials (3 users; ~$780–$900/year at standard list)',
+      },
+      {
+        criterion: 'Accountant Handoff & CSV Export',
+        freeInvoice:
+          '1-click RFC-4180 CSV Invoice Ledger Export (Excel/QuickBooks ready) + JSON Backup + Business read-only Accountant Viewer seat',
+        competitor:
+          'Dedicated QuickBooks Accountant seat with full chart of accounts and general ledger access',
+      },
+      {
+        criterion: 'Setup Time & Learning Curve',
+        freeInvoice: 'Under 60 seconds — opens directly to editable invoice builder, zero chart-of-accounts setup',
+        competitor: 'Requires company onboarding, chart of accounts, tax preferences, and accounting menus',
+      },
+      {
+        criterion: 'Multi-Currency & Direct WhatsApp Delivery',
+        freeInvoice:
+          '15 currencies & 4 languages on all plans + direct WhatsApp & Hosted Viewed Link on Pro ($10/mo)',
+        competitor:
+          'Multi-currency requires Essentials (~$65–$75/mo) or higher; no native WhatsApp dispatch',
+      },
+      {
+        criterion: 'Double-Entry Bookkeeping, Bank Feeds & Payroll',
+        freeInvoice: 'No — pure invoicing workspace with CSV/JSON exports for your bookkeeper or CPA',
+        competitor:
+          'Yes — full double-entry bookkeeping, bank feed rules, receipt OCR, sales tax filing & paid payroll',
+      },
+    ],
+    chooseFreeInvoiceWhen: [
+      'You primarily need to create, brand, and send client invoices and hand a clean CSV ledger to your accountant — saving $320–$700+/year compared to QuickBooks Online.',
+      'You run a 2–5 person studio or agency and want $19.99/month Business (3 seats included) instead of paying ~$65–$75/month for QuickBooks Essentials just to add teammates.',
+      'You bill international clients in 15 currencies and 4 languages (EN, ES, FR, DE) without upgrading to a $65+/month multi-currency accounting tier.',
+      'You want instant zero-signup invoicing, WhatsApp delivery with Viewed tracking, and 0% platform transaction fees via PayPal, Wise, UPI, IBAN, or your hosted payment link.',
+    ],
+    chooseCompetitorWhen: [
+      'Your CPA or bookkeeping firm explicitly requires live QuickBooks Online access to reconcile daily bank feeds, categorize vendor expenses, and close monthly P&L and Balance Sheet statements.',
+      'You track physical product inventory, billable job costing, multi-state US sales tax filings, or integrated W-2/1099 payroll inside one system.',
+      'You want QuickBooks Payments built-in ACH/card checkout with automated bank-ledger matching.',
+    ],
+    honestLimitsOfFreeInvoice: [
+      'Free Invoice is a dedicated invoicing tool, NOT a double-entry accounting ledger — it does not sync bank feeds, scan vendor receipts, or generate Balance Sheets and tax filings.',
+      'Exporting records into QuickBooks Online or Excel uses Free Invoice’s 1-click CSV Ledger Export rather than a live two-way QuickBooks API integration.',
+      'Payments are accepted via your own external payment link or bank wire instructions rather than a built-in merchant processor.',
+    ],
+    faqs: [
+      {
+        question: 'Can I export my Free Invoice records into QuickBooks or Excel for my accountant?',
+        answer:
+          'Yes. Every Free Invoice plan — including Guest Mode, Free Cloud, Pro, and Business read-only Accountant Viewers — includes a 1-click RFC-4180 CSV Invoice Ledger Export with UTF-8 Excel formatting and 15 accounting columns (Invoice Number, Status, Issue Date, Due Date, Client Name, Client Email, Currency, Subtotal, Discount, Tax, Shipping, Grand Total, Amount Paid, Balance Due, and Payment Terms).',
+      },
+      {
+        question: 'How much do freelancers and small agencies save switching from QuickBooks Online to Free Invoice?',
+        answer:
+          'A solo freelancer paying $96/year for Free Invoice Pro (or $0 on Free Cloud for up to 10 clean PDFs/month) saves roughly $324–$456/year versus QuickBooks Simple Start (~$35–$38/month standard list). A 3-person agency paying $192/year for Free Invoice Business saves roughly $588–$708/year versus QuickBooks Essentials (~$65–$75/month).',
+      },
+      {
+        question: 'What happens to my invoice history if I cancel Free Invoice Pro or Business?',
+        answer:
+          'Your workspace simply returns to the $0 Free plan — Free Invoice never deletes or paywalls historical invoices, and 1-click CSV, JSON, and PDF exports remain permanently accessible. Paid subscriptions are billed via Dodo Payments (Merchant of Record) with a 14-day money-back guarantee on first-time upgrades.',
       },
     ],
   },

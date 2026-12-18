@@ -10,7 +10,7 @@ import { SiteFooter } from '../../components/SiteFooter';
 export const metadata: Metadata = {
   title: 'Invoicing Buyer Answers & How-To Guides (2026) | Free Invoice',
   description:
-    'Plain-English answers to the 6 highest-intent invoicing questions: watermark-free PDFs, no-signup billing, WhatsApp Viewed tracking, avoiding $30+/mo accounting bloat, read-only accountant access, and 0%-fee multi-currency links.',
+    'Plain-English answers to the 8 highest-intent invoicing questions: watermark-free PDFs, no-signup billing, WhatsApp Viewed tracking, avoiding $30+/mo accounting bloat, read-only accountant access, 0%-fee multi-currency links, 1-click CSV export for accountants, and global VAT/GST tax invoices.',
   keywords: [
     'free invoice generator without watermark',
     'invoice generator no signup',
@@ -18,6 +18,8 @@ export const metadata: Metadata = {
     'invoice without accounting software',
     'read only accountant invoice access',
     'multi currency invoice zero payment fees',
+    'export invoices to csv for accountant',
+    'multi currency vat gst tax invoice generator',
   ],
   openGraph: {
     title: 'Invoicing Buyer Answers & How-To Guides (2026) | Free Invoice',
@@ -39,7 +41,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Invoicing Buyer Answers & How-To Guides (2026) | Free Invoice',
     description:
-      'Direct answers on watermark-free PDFs, no-signup invoicing, WhatsApp delivery, accountant Viewer access, and 0%-fee global payment links.',
+      'Direct answers on watermark-free PDFs, no-signup invoicing, WhatsApp delivery, accountant Viewer access, 1-click CSV ledger exports, global VAT/GST invoices, and 0%-fee payment links.',
     images: ['https://www.freeinvoice.live/twitter-image'],
   },
   alternates: {
@@ -54,7 +56,7 @@ const HUB_FAQS = [
   },
   {
     q: 'Does Free Invoice charge transaction fees or lock my invoices if I cancel?',
-    a: 'No. Free Invoice charges 0% transaction fees on every plan — you paste your own Stripe Payment Link, PayPal.me, Wise, or bank IBAN/SWIFT details. If you cancel a paid subscription, your workspace returns to Free, historical invoices stay readable, and 1-click JSON/PDF export remains available. First-time Pro and Business subscriptions also carry a 14-day money-back guarantee.',
+    a: 'No. Free Invoice charges 0% transaction fees on every plan — you paste your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link. Paid subscriptions are processed by Dodo Payments (Merchant of Record, handling global VAT/GST/sales tax automatically). If you cancel, your workspace returns to Free, historical invoices stay readable, and 1-click CSV/JSON/PDF export remains available. First-time Pro and Business subscriptions also carry a 14-day money-back guarantee.',
   },
   {
     q: 'When should I choose accounting software instead of Free Invoice?',
@@ -192,7 +194,7 @@ export default function AnswersHubPage() {
           </div>
         </section>
 
-        {/* 6 Buyer Question Cards */}
+        {/* Buyer Question Cards */}
         <section aria-labelledby="buyer-questions-heading" className="space-y-5">
           <div className="flex items-center justify-between gap-4">
             <h2
@@ -200,7 +202,7 @@ export default function AnswersHubPage() {
               className="text-xl font-bold text-slate-950 tracking-tight flex items-center gap-2"
             >
               <HelpCircle className="w-5 h-5 text-emerald-700" aria-hidden="true" />
-              <span>6 Direct Buyer-Question Guides</span>
+              <span>{BUYER_GUIDES.length} Direct Buyer-Question Guides</span>
             </h2>
             <span className="text-xs text-slate-500 hidden sm:inline">
               Steps, comparison tables &amp; honest limits on every page
@@ -325,6 +327,32 @@ export default function AnswersHubPage() {
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/multi-currency-invoice-zero-payment-fees"
+                      className="text-emerald-800 font-semibold hover:underline"
+                    >
+                      Read answer
+                    </Link>
+                  </td>
+                </tr>
+                <tr className="bg-emerald-50/25">
+                  <td className="py-3 px-4 font-semibold text-slate-900">Export invoices to CSV for Excel / CPA</td>
+                  <td className="py-3 px-4 text-slate-700">All Plans + Business Viewer</td>
+                  <td className="py-3 px-4 text-slate-700">1-click RFC-4180 CSV ledger (15 cols) + JSON backup</td>
+                  <td className="py-3 px-4">
+                    <Link
+                      href="/answers/export-invoices-csv-for-accountant"
+                      className="text-emerald-800 font-semibold hover:underline"
+                    >
+                      Read answer
+                    </Link>
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-4 font-semibold text-slate-900">Multi-currency VAT / GST tax invoice</td>
+                  <td className="py-3 px-4 text-slate-700">All Plans (No Signup)</td>
+                  <td className="py-3 px-4 text-slate-700">15 currencies, 4 languages (EN/ES/FR/DE), Tax/VAT/GST IDs</td>
+                  <td className="py-3 px-4">
+                    <Link
+                      href="/answers/invoice-generator-global-tax-vat-gst"
                       className="text-emerald-800 font-semibold hover:underline"
                     >
                       Read answer

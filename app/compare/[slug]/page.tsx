@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2, Info, Scale } from 'lucide-react';
 import {
   COMPARISON_GUIDES,
+  MARKET_ALTERNATIVES_TABLE,
   getComparisonGuideBySlug,
 } from '../../../lib/comparisons';
 import { SiteFooter } from '../../../components/SiteFooter';
@@ -282,7 +283,13 @@ export default async function ComparisonDetailPage({ params }: PageProps) {
               href="/alternatives"
               className="px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-800"
             >
-              All 6 Alternatives Compared
+              All {MARKET_ALTERNATIVES_TABLE.length} Alternatives Compared
+            </Link>
+            <Link
+              href="/answers"
+              className="px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-800"
+            >
+              Buyer Answers &amp; FAQs
             </Link>
             {otherGuides.map((other) => (
               <Link

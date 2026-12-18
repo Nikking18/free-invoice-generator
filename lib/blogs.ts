@@ -321,7 +321,7 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           heading: '5. GDPR, CCPA & Transparent Infrastructure Disclosures',
-          body: 'Accountants and privacy-minded businesses need clear subprocessor transparency. Every service powering freeinvoice.live—Clerk authentication, Stripe billing, Neon Postgres, Vercel hosting, Vercel Blob / Cloudflare R2 private logo storage, Resend email, Upstash counters, and Cloudflare Turnstile—is documented plainly in our Privacy Policy.',
+          body: 'Accountants and privacy-minded businesses need clear subprocessor transparency. Every service powering freeinvoice.live—Clerk authentication, Dodo Payments (Merchant of Record) billing, Neon Postgres, Vercel hosting, Vercel Blob / Cloudflare R2 private logo storage, Resend email, Upstash counters, and Cloudflare Turnstile—is documented plainly in our Privacy Policy.',
           bullets: [
             'GDPR Article 6(1)(f) documented basis for anonymous daily fair-use counters',
             '1-click JSON export in both Guest Mode and Cloud Mode for instant data portability',
@@ -334,7 +334,7 @@ export const BLOG_POSTS: BlogPost[] = [
           bullets: [
             'Export your entire workspace—invoices, clients, items, and profile—as portable JSON anytime',
             'Downgrading from Pro or Business returns your workspace to Free without ever deleting your saved invoices, clients, or items',
-            'Self-serve Stripe Billing Portal with 1-click cancellation and a 14-day no-hoops money-back guarantee',
+            'Self-serve Dodo Payments Billing Portal (Merchant of Record handling global VAT/GST/sales tax automatically) with 1-click cancellation and a 14-day no-hoops money-back guarantee',
           ],
         },
         {
@@ -437,7 +437,7 @@ export const BLOG_POSTS: BlogPost[] = [
           bullets: [
             'Bank Name, Account Holder Name, Routing/Account #',
             'International Identifiers (IBAN & SWIFT/BIC Code)',
-            'Direct Payment Links (Zelle, Stripe, PayPal, Wise)',
+            'Direct Payment Links (PayPal, Wise, UPI, Zelle, or your hosted payment link)',
           ],
         },
       ],

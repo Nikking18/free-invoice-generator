@@ -166,8 +166,8 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       { label: 'Free Invoice vs Zoho Invoice (2026)', href: '/compare/zoho-invoice-alternative' },
       { label: 'Free Invoice Generator with Logo & Branding Guide', href: '/blog/free-invoice-generator-with-logo-branding-guide' },
     ],
-    lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
-    lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
+    lastUpdated: 'December 17, 2026',
+    lastUpdatedIso: '2026-12-17',
   },
   {
     slug: 'invoice-generator-no-signup',
@@ -283,8 +283,8 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       { label: 'How to Create a Free Invoice Online Without Registration', href: '/blog/how-to-create-free-invoice-online-without-registration' },
       { label: 'Client-Side Privacy & Serverless Invoicing Benefits', href: '/blog/client-side-privacy-serverless-invoicing-benefits' },
     ],
-    lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
-    lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
+    lastUpdated: 'December 17, 2026',
+    lastUpdatedIso: '2026-12-17',
   },
   {
     slug: 'send-invoice-on-whatsapp',
@@ -314,7 +314,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Save your invoice in a Pro or Business cloud workspace',
         detail:
-          'Create your invoice at www.freeinvoice.live with the client phone number (including country code), line items, and an optional clickable Payment Link (Stripe Payment Link, PayPal.me, Wise, or UPI).',
+          'Create your invoice at www.freeinvoice.live with the client phone number (including country code), line items, and an optional clickable Payment Link (PayPal, Wise, UPI, IBAN/bank transfer, or your hosted payment link).',
       },
       {
         title: 'Generate the Hosted Client Link and WhatsApp message',
@@ -506,13 +506,13 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       },
     ],
     relatedLinks: [
+      { label: 'Free Invoice vs QuickBooks Online (2026)', href: '/compare/quickbooks-invoicing-alternative' },
       { label: 'Free Invoice vs FreshBooks (2026)', href: '/compare/freshbooks-alternative' },
       { label: 'Free Invoice vs Wave (2026)', href: '/compare/wave-alternative' },
-      { label: 'Compare all 6 invoicing alternatives', href: '/alternatives' },
-      { label: 'Best Invoice Software for Small Businesses', href: '/blog/best-invoice-software-small-business-comparison' },
+      { label: 'Compare all 8 invoicing alternatives', href: '/alternatives' },
     ],
-    lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
-    lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
+    lastUpdated: 'December 17, 2026',
+    lastUpdatedIso: '2026-12-17',
   },
   {
     slug: 'give-accountant-read-only-invoice-access',
@@ -529,10 +529,10 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'bookkeeper access without edit permissions',
     ],
     directAnswer:
-      'On the Free Invoice Business plan ($19.99/month or $192/year, including 3 seats right away, plus $4.99/extra seat/month or $48/year), invite your accountant or bookkeeper by email with the built-in read-only Viewer role at www.freeinvoice.live. Viewers can inspect all workspace invoices, download PDFs, and export JSON backups for bookkeeping, while server-enforced permissions block them from creating, editing, deleting, or sending invoices or touching billing settings.',
+      'On the Free Invoice Business plan ($19.99/month or $192/year, including 3 seats right away, plus $4.99/extra seat/month or $48/year), invite your accountant or bookkeeper by email with the built-in read-only Viewer role at www.freeinvoice.live. Viewers can inspect all workspace invoices, download PDFs, and export 1-click CSV ledgers or JSON backups for bookkeeping, while server-enforced permissions block them from creating, editing, deleting, or sending invoices or touching billing settings.',
     keyFacts: [
       'Business Plan: $19.99/month ($192/year = $16/month) with 3 team seats included from day one.',
-      'Additional seats: $4.99/seat/month ($48/seat/year = $4/seat/month), prorated automatically via Stripe.',
+      'Additional seats: $4.99/seat/month ($48/seat/year = $4/seat/month), prorated automatically via Dodo Payments (Merchant of Record, handling global VAT/GST/sales tax automatically).',
       '4 role levels enforced on both API and UI: Owner, Admin, Member, and read-only Viewer (Accountant).',
       'Email invitations expire in 7 days and require each user to sign in with their own account — zero shared logins.',
     ],
@@ -555,9 +555,9 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Choose Viewer (Read-only) from the role selector and send the invitation. Your accountant receives an email invite link valid for 7 days.',
       },
       {
-        title: 'Let your accountant download PDFs and JSON backups safely',
+        title: 'Let your accountant download PDFs, CSV ledgers, and JSON backups safely',
         detail:
-          'Once accepted, your accountant switches into your organization workspace in read-only mode. They can review every invoice, client, and payment status and download PDFs or JSON exports without any risk of altering live invoices or team billing.',
+          'Once accepted, your accountant switches into your organization workspace in read-only mode. They can review every invoice, client, and payment status and download PDFs, 1-click CSV ledgers, or JSON backups without any risk of altering live invoices or team billing.',
       },
     ],
     table: {
@@ -568,7 +568,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Owner (Free Invoice Business)',
           'Yes',
           'Yes',
-          'Yes — full workspace, roles & Stripe billing',
+          'Yes — full workspace, roles & Dodo Payments billing',
         ],
         [
           'Admin (Free Invoice Business)',
@@ -619,14 +619,14 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'Can I revoke my accountant access after tax season?',
         answer:
-          'Yes. Owners and Admins can remove a seat anytime from Team & Seats settings, and Stripe automatically prorates extra seat charges on your billing cycle.',
+          'Yes. Owners and Admins can remove a seat anytime from Team & Seats settings, and Dodo Payments (Merchant of Record) automatically prorates extra seat charges on your billing cycle.',
       },
     ],
     relatedLinks: [
+      { label: 'Export Invoices to CSV for Excel & Accountants', href: '/answers/export-invoices-csv-for-accountant' },
       { label: 'Calculate team seat pricing on /pricing', href: '/pricing' },
       { label: 'Free Invoice vs FreshBooks for Agencies', href: '/compare/freshbooks-alternative' },
       { label: 'Best Practices for Storing Tax Invoices (5-Year Rule)', href: '/blog/best-practices-storing-tax-invoices-5-year-rule' },
-      { label: 'Data Ownership: SaaS vs Local Storage Records', href: '/blog/data-ownership-saas-vs-local-storage-financial-records' },
     ],
     lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
     lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
@@ -635,18 +635,18 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     slug: 'multi-currency-invoice-zero-payment-fees',
     category: 'Global Billing & 0% Fees',
     shortLabel: 'Multi-currency invoice with 0% extra fees',
-    question: 'How do I send a multi-currency invoice with my own Stripe or bank link and 0% extra fees?',
+    question: 'How do I send a multi-currency invoice with my own payment link or bank wire and 0% extra fees?',
     metaTitle: 'How to Send a Multi-Currency Invoice With Your Own Payment Link & 0% Extra Fees (2026)',
     metaDescription:
-      'Issue invoices in 15 currencies and 4 languages on Free Invoice with your own Stripe Payment Link, PayPal, Wise, or IBAN details and 0% platform transaction fees.',
+      'Issue invoices in 15 currencies and 4 languages on Free Invoice with your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link and 0% platform transaction fees.',
     keywords: [
       'multi currency invoice generator free',
-      'invoice with stripe payment link zero fees',
+      'invoice with own payment link zero fees',
       'international freelance invoice IBAN SWIFT',
       '0 percent transaction fee invoice software',
     ],
     directAnswer:
-      'Use Free Invoice (www.freeinvoice.live) to issue invoices in 15 built-in currencies (including USD, EUR, GBP, CAD, AUD, INR, JPY, CHF, SGD, and AED) and 4 invoice languages (EN, ES, FR, DE) while charging 0% platform transaction fees. Paste your own Stripe Payment Link, PayPal.me URL, Wise link, or IBAN/SWIFT wire instructions into the invoice Payment Link and Payment Instructions fields — your client pays your processor directly and Free Invoice takes zero cut.',
+      'Use Free Invoice (www.freeinvoice.live) to issue invoices in 15 built-in currencies (including USD, EUR, GBP, CAD, AUD, INR, JPY, CHF, SGD, and AED) and 4 invoice languages (EN, ES, FR, DE) while charging 0% platform transaction fees. Paste your own PayPal, Wise, UPI, IBAN/SWIFT bank transfer, or hosted payment link into the invoice Payment Link and Payment Instructions fields — your client pays your processor or bank directly and Free Invoice takes zero cut.',
     keyFacts: [
       '0% platform transaction fees across Guest ($0), Free ($0), Pro ($10/month), and Business ($19.99/month).',
       '15 built-in currencies: USD, EUR, GBP, CAD, AUD, JPY, INR, CNY, CHF, SGD, BRL, MXN, ZAR, NZD, and AED.',
@@ -669,7 +669,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Paste your own Payment Link and bank transfer details',
         detail:
-          'Paste your Stripe Payment Link, PayPal.me URL, Wise payment URL, or UPI link into the Payment Link field (save a default in Business Profile for reuse), and add local bank details (IBAN, SWIFT/BIC, ACH routing, or Sort Code) in Payment Instructions.',
+          'Paste your PayPal, Wise, UPI, or hosted payment link into the Payment Link field (save a default in Business Profile for reuse), and add local bank details (IBAN, SWIFT/BIC, ACH routing, or Sort Code) in Payment Instructions.',
       },
       {
         title: 'Deliver via PDF, Email, or WhatsApp and keep 100% of settlement',
@@ -679,7 +679,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     ],
     table: {
       heading: 'Invoicing platform fees & multi-currency support compared (December 2026)',
-      columns: ['Platform', 'Platform Invoice Fee', 'Bring Your Own Stripe / Wise / IBAN?', 'Currencies & Global Reach'],
+      columns: ['Platform', 'Platform Invoice Fee', 'Bring Your Own PayPal / Wise / IBAN?', 'Currencies & Global Reach'],
       rows: [
         [
           'Free Invoice (freeinvoice.live)',
@@ -694,10 +694,10 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Built primarily for US and Canadian businesses',
         ],
         [
-          'Stripe Invoicing (native)',
-          '0.4%–0.5% per paid invoice ON TOP of Stripe card fees',
-          'Locked to Stripe payment rails',
-          '135+ currencies; adds $4–$5 per $1,000 invoice above standard processing',
+          'PayPal Invoicing',
+          '~2.99%–3.49% + fixed fee (+ ~3%–4% cross-border FX spread)',
+          'Locked to PayPal checkout rails',
+          '25+ currencies; costs ~$30–$35+ per $1,000 US invoice before FX markups',
         ],
         [
           'FreshBooks Payments',
@@ -708,12 +708,12 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       ],
     },
     honestLimits: [
-      'Because Free Invoice uses your own external payment link or bank wire instructions instead of acting as a merchant of record, you mark invoices as Paid manually once funds settle in Stripe, PayPal, Wise, or your bank.',
-      'Your underlying payment processor (such as Stripe, PayPal, or Wise) still charges its own standard card or FX transfer fee — Free Invoice simply adds 0% on top.',
+      'Because Free Invoice uses your own external payment link or bank wire instructions instead of processing client funds directly, you mark invoices as Paid manually once funds settle in PayPal, Wise, UPI, your payment provider, or your bank.',
+      'Your underlying payment processor (such as PayPal, Wise, or your hosted payment gateway) still charges its own standard card or FX transfer fee — Free Invoice simply adds 0% on top.',
       'Free Invoice currently ships with 15 built-in currency options and 4 invoice UI/PDF languages (EN, ES, FR, DE); niche local currencies outside those 15 are not yet listed.',
     ],
     whenAnotherToolFits: [
-      'Choose Stripe Invoicing or Paddle if you want automatic card reconciliation, automatic webhook marking as Paid, or automated global VAT/sales tax remittance as Merchant of Record.',
+      'Choose a Merchant of Record (such as Dodo Payments or Paddle) or PayPal Invoicing if you want automatic card reconciliation, automatic webhook marking as Paid, or automated global VAT/sales tax remittance on your own customer checkout.',
       'Choose Wise Business invoicing if you specifically want live FX conversion quotes embedded directly inside your Wise multi-currency bank account.',
     ],
     faqs: [
@@ -723,7 +723,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Yes. Free Invoice charges a flat subscription ($0 Free, $10/month Pro, or $19.99/month Business) and never takes a percentage cut of your invoice totals. If a client pays via SEPA, ACH, SWIFT, or Wise wire using your bank instructions, you avoid percentage card fees completely.',
       },
       {
-        question: 'Can I save my default Stripe Payment Link or IBAN so I do not retype it?',
+        question: 'Can I save my default Payment Link or IBAN so I do not retype it?',
         answer:
           'Yes. Set a Default Payment Link and Default Payment Instructions inside your Business Profile once, and every new invoice inherits them automatically while still letting you override them per client or currency.',
       },
@@ -736,8 +736,230 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     relatedLinks: [
       { label: 'International Invoicing Guide: VAT & Currency Conversion', href: '/blog/international-invoicing-guide-vat-currency-conversion' },
       { label: 'Compare all 4 Free Invoice plans', href: '/pricing' },
-      { label: 'Free Invoice vs Wave Invoicing (2026)', href: '/compare/wave-alternative' },
+      { label: 'Free Invoice vs PayPal Invoicing (2026)', href: '/compare/paypal-invoicing-alternative' },
       { label: 'Open Multi-Currency Invoice Builder', href: '/' },
+    ],
+    lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
+    lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
+  },
+  {
+    slug: 'export-invoices-csv-for-accountant',
+    category: 'CSV Export & Accountant Handoff',
+    shortLabel: 'Export invoices to CSV for Excel & accountants',
+    question: 'How do I export my freelance or agency invoices to CSV for Excel, QuickBooks, or my accountant?',
+    metaTitle: 'How to Export Freelance & Agency Invoices to CSV for Excel, QuickBooks or Your Accountant (2026) | Free Invoice',
+    metaDescription:
+      'Export your invoice ledger in 1 click to an Excel-safe RFC-4180 CSV or JSON backup on Free Invoice ($0 Guest & Free, $10/mo Pro, or $19.99/mo Business with read-only Accountant Viewer seat).',
+    keywords: [
+      'export invoices to csv for accountant',
+      'invoice generator with csv export',
+      'export freelance invoices to excel quickbooks',
+      'csv invoice ledger export free',
+    ],
+    directAnswer:
+      'In Free Invoice (www.freeinvoice.live), click Export CSV inside Saved Invoices or Backup & Restore to download an Excel-ready, RFC-4180 CSV ledger containing all 15 accounting columns (Invoice Number, Status, Issue Date, Due Date, Client Name, Client Email, Currency, Subtotal, Discount, Tax, Shipping, Grand Total, Amount Paid, Balance Due, and Payment Terms) on every plan — including $0 Guest Mode and $0 Free Cloud Accounts. Every workspace also includes 1-click JSON Backup, and agencies on the Business plan ($19.99/month for 3 seats) can invite their CPA as a read-only Accountant Viewer to pull CSVs and PDFs directly without edit access.',
+    keyFacts: [
+      '1-Click CSV Ledger Export is included across ALL plans: $0 Private Guest Mode, $0 Free Cloud Account, $10/month Pro ($96/year), and $19.99/month Business (3 seats included).',
+      'Exports 15 accounting-ready columns: Invoice Number, Status, Issue Date, Due Date, Client Name, Client Email, Currency, Subtotal, Discount, Tax, Shipping, Grand Total, Amount Paid, Balance Due, and Payment Terms.',
+      'Built for Microsoft Excel, Google Sheets, QuickBooks Online, and Xero: includes UTF-8 BOM encoding for clean symbol rendering plus strict formula-injection neutralization (prefixing leading =, +, -, and @ characters).',
+      'Combines with 1-click JSON Backup & Restore and Business read-only Accountant Viewer seats ($19.99/month incl. 3 seats, +$4.99/extra seat/month via Dodo Payments Merchant of Record).',
+    ],
+    stepsHeading: 'Step-by-step: export your invoice ledger to CSV for Excel or your accountant',
+    totalTimeIso: 'PT1M',
+    steps: [
+      {
+        title: 'Open Saved Invoices or Backup & Restore in Free Invoice',
+        detail:
+          'Open www.freeinvoice.live (in Private Guest Mode or your Cloud Workspace) and navigate to Saved Invoices or Settings → Backup & Restore. Read-only Accountant Viewers on the Business plan also have full access to Export CSV.',
+      },
+      {
+        title: 'Click "Export CSV" to download the 15-column RFC-4180 ledger',
+        detail:
+          'Click Export CSV. Free Invoice generates a clean .csv file with ISO dates, currency codes, financial subtotals, tax amounts, payments, balances due, UTF-8 BOM encoding for Excel, and automatic spreadsheet formula-injection protection.',
+      },
+      {
+        title: 'Open directly in Excel, Google Sheets, QuickBooks, or Xero',
+        detail:
+          'Double-click the downloaded CSV in Microsoft Excel or import it into Google Sheets, QuickBooks Online, or Xero. All 15 ledger columns map cleanly into quarterly revenue summaries, tax filings, and client aging tables.',
+      },
+      {
+        title: 'Pair with 1-click JSON Backup or a read-only Accountant Viewer seat',
+        detail:
+          'Click Export JSON in Backup & Restore whenever you want a complete offline backup including clients, reusable items, and individual line items. Agencies on Business ($19.99/month for 3 seats) can also grant their bookkeeper a read-only Viewer seat so they pull CSVs and PDFs independently each month.',
+      },
+    ],
+    table: {
+      heading: 'Invoice CSV export & accountant handoff compared (December 2026)',
+      columns: ['Platform', '1-Click CSV Ledger Export', 'Spreadsheet Safety & Full Backup', 'Read-Only Accountant Access'],
+      rows: [
+        [
+          'Free Invoice (freeinvoice.live)',
+          'Included on ALL plans ($0 Guest, $0 Free, $10/mo Pro, $19.99/mo Business)',
+          'RFC-4180 CSV (15 columns, UTF-8 BOM, formula neutralization) + 1-click JSON Backup',
+          'Business read-only Viewer seat ($19.99/mo incl. 3 seats) can export CSV & PDFs safely',
+        ],
+        [
+          'QuickBooks Online',
+          'CSV/Excel export on paid plans (~$35–$115/mo standard list)',
+          'Full general ledger export; no $0 forever tier or no-signup mode',
+          'Dedicated QuickBooks Accountant seat (~$35+/mo base subscription required)',
+        ],
+        [
+          'Wave Starter / Pro',
+          'Accounting CSV/report exports ($0 US/Canada; $19/mo Pro)',
+          'Full double-entry exports; requires full accounting signup',
+          'Collaborator/accountant login inside Wave accounting workspace',
+        ],
+        [
+          'Invoice-Generator.com',
+          'Basic single-browser local export only',
+          'No cloud workspace sync, multi-user roles, or structured JSON restore',
+          'None — single browser session only',
+        ],
+      ],
+    },
+    honestLimits: [
+      'The CSV Invoice Ledger exports one summary row per invoice (15 financial and status columns) rather than splitting each line item into separate rows — use 1-click JSON Backup or PDFs when you need full line-item descriptions.',
+      'Free Invoice exports standard CSV files for manual import into Excel, Google Sheets, QuickBooks Online, or Xero rather than maintaining a live two-way accounting API sync.',
+      'The dedicated read-only Accountant Viewer seat requires the Business plan ($19.99/month for 3 seats); solo users on $0 Free or $10/month Pro download the CSV themselves and email it to their accountant.',
+    ],
+    whenAnotherToolFits: [
+      'Choose QuickBooks Online (~$35–$115/month) or Xero if your CPA requires live bank-feed reconciliation, double-entry journal posting, and direct e-filing inside a shared general ledger.',
+      'Choose Wave Starter ($0 in US/Canada) if you want free double-entry bookkeeping alongside invoicing and do not mind mandatory accounting setup.',
+    ],
+    faqs: [
+      {
+        question: 'Is CSV invoice export paywalled on Free Invoice?',
+        answer:
+          'No. Both 1-click CSV Invoice Ledger Export and 1-click JSON Backup are available on every plan — Private Guest Mode ($0), Free Cloud Account ($0), Pro ($10/month), and Business ($19.99/month) — and remain accessible even if you cancel a paid subscription.',
+      },
+      {
+        question: 'Can a read-only Accountant Viewer download the CSV ledger on the Business plan?',
+        answer:
+          'Yes. On Free Invoice Business ($19.99/month, 3 seats included), read-only Viewers can click Export CSV and download PDFs or JSON backups while server-enforced permissions block them from creating, editing, deleting, or sending invoices.',
+      },
+      {
+        question: 'Will Microsoft Excel break international symbols or run formulas from client fields?',
+        answer:
+          'No. Free Invoice prepends a UTF-8 BOM so Microsoft Excel displays currency symbols and accented client names cleanly on double-click, and neutralizes leading formula characters (=, +, -, @, tab, carriage return) to protect your bookkeeper from CSV injection.',
+      },
+    ],
+    relatedLinks: [
+      { label: 'Give Your Accountant Read-Only Invoice Access', href: '/answers/give-accountant-read-only-invoice-access' },
+      { label: 'Free Invoice vs QuickBooks Online (2026)', href: '/compare/quickbooks-invoicing-alternative' },
+      { label: 'Compare all 4 Free Invoice plans', href: '/pricing' },
+      { label: 'Best Practices for Storing Tax Invoices (5-Year Rule)', href: '/blog/best-practices-storing-tax-invoices-5-year-rule' },
+    ],
+    lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
+    lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
+  },
+  {
+    slug: 'invoice-generator-global-tax-vat-gst',
+    category: 'Global VAT, GST & Tax Invoices',
+    shortLabel: 'Multi-currency VAT & GST tax invoice (2026)',
+    question: 'How do I create a multi-currency VAT or GST tax invoice for international clients in 2026?',
+    metaTitle: 'How to Create a Multi-Currency VAT or GST Tax Invoice for International Clients (2026) | Free Invoice',
+    metaDescription:
+      'Create compliant multi-currency VAT, GST, or Sales Tax invoices in 15 currencies and 4 languages (EN, ES, FR, DE) with Tax ID/VAT/GST fields and zero signup on Free Invoice.',
+    keywords: [
+      'multi currency vat gst tax invoice generator',
+      'international vat invoice generator free 2026',
+      'create gst tax invoice without signup',
+      'reverse charge vat invoice maker online',
+    ],
+    directAnswer:
+      'Use Free Invoice (www.freeinvoice.live) to generate a multi-currency VAT, GST, or Sales Tax invoice in under 60 seconds with zero signup: choose from 15 built-in ISO currencies (USD, EUR, GBP, CAD, AUD, INR, JPY, CHF, SGD, AED, and more), enter both your business Tax ID / VAT / GST number and your client Tax ID, set a custom tax rate (or 0% for Reverse Charge / zero-rated exports), and switch PDF labels across 4 languages (English, Spanish, French, German). Start immediately in $0 Private Guest Mode (2 PDFs/day) or create a $0 Free Cloud Account for 10 watermark-free tax PDFs per month (Pro $10/month unlimited).',
+    keyFacts: [
+      'Zero signup required to start: Private Guest Mode ($0, 2 PDFs/day) loads straight into the tax invoice builder; $0 Free Cloud Account removes watermarks (10 clean PDFs/month); Pro ($10/month or $96/year) unlocks unlimited PDFs and custom logos.',
+      '15 built-in ISO currencies with locale-aware formatting: USD, EUR, GBP, CAD, AUD, JPY, INR, CNY, CHF, SGD, BRL, MXN, ZAR, NZD, and AED.',
+      'Dedicated Seller Tax ID (VAT / GSTIN / EIN / ABN) and Client Tax ID fields, per-line taxable toggles, custom tax rate percentages, and Notes/Terms fields for EU/UK VAT Reverse Charge or export zero-rating statements.',
+      '4 native invoice PDF languages (EN, ES, FR, DE) + 0% platform payment fees + 1-click CSV Ledger Export for quarterly VAT/GST reporting.',
+    ],
+    stepsHeading: 'Step-by-step: build a compliant multi-currency VAT or GST tax invoice',
+    totalTimeIso: 'PT2M',
+    steps: [
+      {
+        title: 'Open Free Invoice with zero signup and pick currency & language',
+        detail:
+          'Go to www.freeinvoice.live in Private Guest Mode (or sign into your Free/Pro/Business workspace). Pick the billing currency from 15 built-in ISO currencies (such as EUR €, GBP £, USD $, INR ₹, AUD A$, CAD CA$, or AED) and set invoice labels to English (EN), Spanish (ES), French (FR), or German (DE).',
+      },
+      {
+        title: 'Enter Seller and Client legal names, addresses, and Tax IDs (VAT / GST)',
+        detail:
+          'Add your legal business name, address, and Seller Tax ID (EU VAT number, UK VAT, Indian GSTIN, Australian ABN, Canadian GST/HST, or US EIN). Fill in your client legal name, billing address, and Client Tax ID — required for B2B VAT Reverse Charge and GST input tax credit claims.',
+      },
+      {
+        title: 'Itemize taxable vs exempt lines and apply your exact tax rate',
+        detail:
+          'Enter each deliverable with quantity, unit type, and rate. Toggle Taxable on or off per line item, set your custom tax percentage (such as 20% UK VAT, 19% German MwSt, 18% Indian GST, 10% Australian GST, or 0% for zero-rated cross-border B2B services), and add statutory notes (e.g., "Reverse Charge — recipient to account for VAT") in Notes or Terms.',
+      },
+      {
+        title: 'Add 0%-fee payment details, export PDF, and archive your CSV ledger',
+        detail:
+          'Paste your IBAN/SWIFT wire instructions or PayPal, Wise, UPI, or hosted payment link (0% platform fee from Free Invoice). Click Download PDF (or send via Email/WhatsApp on Pro) and export your 1-click CSV invoice ledger at quarter-end for VAT/GST filing.',
+      },
+    ],
+    table: {
+      heading: 'Multi-currency VAT & GST invoice generators compared (December 2026)',
+      columns: ['Platform', 'No-Signup Tax Invoice?', 'Currencies & Languages', 'Tax IDs, Custom Rates & Pricing'],
+      rows: [
+        [
+          'Free Invoice (freeinvoice.live)',
+          'Yes — $0 Guest Mode (2 PDFs/day) + $0 Free Account (10 clean PDFs/mo)',
+          '15 ISO currencies · 4 PDF languages (EN, ES, FR, DE)',
+          'Seller & Client Tax/VAT/GST IDs, custom tax %, per-line taxable toggles · $0 Free / $10/mo Pro',
+        ],
+        [
+          'PayPal Invoicing',
+          'No — verified PayPal Business account required',
+          '25+ currencies; localized PayPal templates',
+          'Basic tax % field · ~2.99%–3.49% + fixed fee + ~3%–4% FX spread on paid invoices',
+        ],
+        [
+          'Wave Starter / Pro',
+          'No — mandatory accounting signup',
+          'Multi-currency supported; new signups centered on US/Canada',
+          'Sales tax tracking · $0 Starter / $19/mo Pro; regional availability limits outside North America',
+        ],
+        [
+          'QuickBooks Online',
+          'No — paid subscription only (~$35–$115/mo standard list)',
+          'Multi-currency requires Essentials (~$65–$75/mo) or higher',
+          'Automated regional VAT/GST filing modules; heavy accounting UI if you only need tax PDFs',
+        ],
+      ],
+    },
+    honestLimits: [
+      'Free Invoice calculates your custom VAT, GST, or sales tax rate cleanly on each invoice, but it does not auto-detect statutory tax rates by customer postal code or submit tax returns directly to HMRC, EU OSS, IRS, or GST portals.',
+      'Free Invoice ships with 15 built-in currencies and 4 invoice languages (EN, ES, FR, DE); government-cleared XML e-invoicing mandates (such as Peppol UBL, Italian FatturaPA, or Indian IRN e-invoicing APIs) require a certified local e-invoicing gateway.',
+      'Free Invoice does not act as Merchant of Record for your own client transactions (Free Invoice paid subscriptions themselves are processed via Dodo Payments Merchant of Record, which automatically handles VAT/GST/sales tax on your subscription receipts).',
+    ],
+    whenAnotherToolFits: [
+      'Choose a Merchant of Record (such as Dodo Payments or Paddle) if you sell self-serve SaaS or digital downloads worldwide and want the platform to legally calculate, collect, and remit VAT, GST, and sales tax in 100+ jurisdictions.',
+      'Choose a country-certified e-invoicing suite (such as Xero, QuickBooks, or Zoho Books) if local tax rules require real-time government API clearance (e.g., Peppol, SDI FatturaPA, or ZATCA Phase 2 XML).',
+    ],
+    faqs: [
+      {
+        question: 'How do I format a 0% EU or UK B2B Reverse Charge VAT invoice on Free Invoice?',
+        answer:
+          'Enter both your business VAT ID and your client VAT ID, set the invoice tax rate to 0%, select EUR or GBP (and EN, ES, FR, or DE labels), and include "VAT Reverse Charge — recipient to account for VAT" in the Notes or Terms box before exporting your PDF.',
+      },
+      {
+        question: 'Can I mix taxable services and tax-exempt reimbursable expenses on one invoice?',
+        answer:
+          'Yes. Every line item in Free Invoice includes a Taxable toggle so the custom VAT or GST rate applies strictly to taxable items while tax-exempt expenses remain untaxed.',
+      },
+      {
+        question: 'Do I get a VAT/GST-compliant invoice for my own Free Invoice Pro or Business subscription?',
+        answer:
+          'Yes. Free Invoice paid subscriptions ($10/month Pro and $19.99/month Business) are billed through Dodo Payments as Merchant of Record, which automatically applies regional VAT, GST, or sales tax rules and issues compliant tax receipts.',
+      },
+    ],
+    relatedLinks: [
+      { label: 'Multi-Currency Invoices With 0% Platform Fees', href: '/answers/multi-currency-invoice-zero-payment-fees' },
+      { label: 'Export Invoices to CSV for Excel & Accountants', href: '/answers/export-invoices-csv-for-accountant' },
+      { label: 'Free Invoice vs PayPal Invoicing (2026)', href: '/compare/paypal-invoicing-alternative' },
+      { label: 'International Invoicing Guide: VAT & Currency Conversion', href: '/blog/international-invoicing-guide-vat-currency-conversion' },
     ],
     lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
     lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,

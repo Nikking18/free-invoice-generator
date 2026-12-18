@@ -16,7 +16,7 @@ export const HOME_FAQS = [
   },
   {
     q: 'Is my financial data stored on your servers?',
-    a: 'In Private Guest Mode, your drafts, clients, and business settings never leave your browser storage — the PDF engine renders your download and discards it immediately. When you sign into a Cloud Workspace, data is isolated per organization in Postgres and exportable as a 1-click JSON backup anytime.',
+    a: 'In Private Guest Mode, your drafts, clients, and business settings never leave your browser storage — the PDF engine renders your download and discards it immediately. When you sign into a Cloud Workspace, data is isolated per organization in Postgres and exportable via 1-click CSV ledger or JSON backup anytime.',
   },
   {
     q: 'How much does team invoicing cost for agencies and accountants?',
@@ -59,7 +59,7 @@ export function HomeSeoOverview() {
                 href="/alternatives"
                 className="inline-flex items-center gap-1.5 text-slate-700 hover:text-slate-950 underline underline-offset-4"
               >
-                <span>Compare vs Wave, Invoice Simple, Zoho &amp; FreshBooks</span>
+                <span>Compare vs Wave, PayPal, QuickBooks, FreshBooks &amp; more</span>
               </Link>
               <Link
                 href="/answers"
@@ -90,7 +90,8 @@ export function HomeSeoOverview() {
               </div>
               <p className="text-slate-600 leading-relaxed">
                 10 watermark-free PDFs per month, cross-device cloud sync up to 25 invoices, 5
-                clients, and 10 reusable items, live logo preview, and 1-click JSON backups.
+                clients, and 10 reusable items, live logo preview, and 1-click CSV &amp; JSON
+                exports.
               </p>
             </div>
 
@@ -126,8 +127,8 @@ export function HomeSeoOverview() {
             <div>
               <h3 className="font-bold text-slate-900">Zero Lock-In &amp; 0% Fees</h3>
               <p className="text-slate-600 mt-0.5 leading-relaxed">
-                Add your own Stripe, PayPal, Wise, or bank transfer link and export full JSON backups
-                anytime.
+                Add your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link and
+                export 1-click CSV ledgers or JSON backups anytime.
               </p>
             </div>
           </div>
@@ -146,8 +147,8 @@ export function HomeSeoOverview() {
             <div>
               <h3 className="font-bold text-slate-900">Built for Global Freelancers &amp; Teams</h3>
               <p className="text-slate-600 mt-0.5 leading-relaxed">
-                Multi-currency formatting, tax/VAT/GST line items, 4 invoice languages, and 14-day
-                money-back guarantee.
+                Multi-currency formatting, tax/VAT/GST line items, 4 invoice languages, Dodo
+                Payments tax-compliant billing, and a 14-day money-back guarantee.
               </p>
             </div>
           </div>
@@ -212,6 +213,30 @@ export function HomeSeoOverview() {
             className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
           >
             Free Invoice vs FreshBooks
+          </Link>
+          <Link
+            href="/compare/paypal-invoicing-alternative"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Free Invoice vs PayPal Invoicing
+          </Link>
+          <Link
+            href="/compare/quickbooks-invoicing-alternative"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Free Invoice vs QuickBooks Online
+          </Link>
+          <Link
+            href="/answers/export-invoices-csv-for-accountant"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Export Invoices to CSV
+          </Link>
+          <Link
+            href="/answers/invoice-generator-global-tax-vat-gst"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Global VAT &amp; GST Invoices
           </Link>
           <Link
             href="/blog"
