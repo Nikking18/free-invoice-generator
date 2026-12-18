@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   Building2,
   CheckCircle2,
+  ClipboardList,
   CreditCard,
   Database,
   DollarSign,
@@ -27,6 +28,7 @@ import {
   ShieldCheck,
   Sliders,
   Sparkles,
+  Terminal,
   Users,
   X,
 } from 'lucide-react';
@@ -109,6 +111,27 @@ interface AdminWorkspaceRow {
   currentPeriodEnd: string | null;
 }
 
+interface UnifiedActivityEvent {
+  id: string;
+  kind: 'signup' | 'upgrade' | 'delivery' | 'pause';
+  title: string;
+  detail: string;
+  organizationName: string;
+  status: 'ok' | 'warn' | 'error';
+  timestamp: string;
+}
+
+interface SessionAuditEntry {
+  id: string;
+  action: string;
+  adminEmail: string;
+  orgId: string;
+  orgName: string;
+  summary: string;
+  outcome: 'ok' | 'error';
+  timestamp: string;
+}
+
 interface ActivityResponse {
   billingEvents: Array<{
     id: string;
@@ -147,9 +170,160 @@ interface ActivityResponse {
     createdAt: string;
     lastViewedAt: string | null;
   }>;
+  pausedWorkspaces?: Array<{
+    id: string;
+    name: string;
+    plan: string;
+    reason: string | null;
+    updatedAt: string;
+  }>;
+  recentUpgrades?: Array<{
+    id: string;
+    name: string;
+    plan: string;
+    subscriptionStatus: string;
+    seatsPurchased: number;
+    trialEndsAt: string | null;
+    updatedAt: string;
+  }>;
+  recentActivity?: UnifiedActivityEvent[];
+  auditLogInfo?: {
+    storage: string;
+    logPrefix: string;
+    description: string;
+  };
 }
 
-type AdminTab = 'overview' | 'workspaces' | 'billing' | 'deliveries' | 'users';
+type AdminTab = 'overview' | 'workspaces' | 'activity' | 'billing' | 'deliveries' | 'users';
+type ActivityKindFilter = 'all' | 'signup' | 'upgrade' | 'delivery' | 'pause';
+
+const SESSION_AUDIT_STORAGE_KEY = 'fi_admin_session_audit_v1';
+
+interface TelemetryFetchResult {
+  authRedirect?: 'unauth' | 'forbidden';
+  overview?: OverviewResponse;
+  overviewError?: string;
+  workspaces?: AdminWorkspaceRow[];
+  workspacesError?: string | null;
+  activity?: ActivityResponse;
+  activityError?: string | null;
+}
+
+async function fetchTelemetrySnapshot(q = '', filter = 'all'): Promise<TelemetryFetchResult> {
+  let ovRes: Response;
+  try {
+    ovRes = await fetch('/api/admin/overview', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+  } catch {
+    return {
+      overviewError:
+        'Network error while loading admin overview. Check your connection and try again.',
+    };
+  }
+
+  if (ovRes.status === 401) return { authRedirect: 'unauth' };
+  if (ovRes.status === 403) return { authRedirect: 'forbidden' };
+  if (!ovRes.ok) {
+    const errData = await ovRes.json().catch(() => ({}));
+    return {
+      overviewError:
+        (errData as { message?: string }).message ||
+        `Failed to load admin overview (HTTP ${ovRes.status}).`,
+    };
+  }
+
+  const overview = (await ovRes.json()) as OverviewResponse;
+  const result: TelemetryFetchResult = {
+    overview,
+    workspacesError: null,
+    activityError: null,
+  };
+
+  const [wsSettled, actSettled] = await Promise.allSettled([
+    fetch(
+      `/api/admin/workspaces?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
+      { cache: 'no-store', credentials: 'same-origin' }
+    ),
+    fetch('/api/admin/activity', { cache: 'no-store', credentials: 'same-origin' }),
+  ]);
+
+  if (wsSettled.status === 'fulfilled') {
+    const wsRes = wsSettled.value;
+    if (wsRes.status === 401) return { authRedirect: 'unauth' };
+    if (wsRes.status === 403) return { authRedirect: 'forbidden' };
+    if (wsRes.ok) {
+      const wsJson = (await wsRes.json()) as { workspaces: AdminWorkspaceRow[] };
+      result.workspaces = wsJson.workspaces;
+      result.workspacesError = null;
+    } else {
+      const errData = await wsRes.json().catch(() => ({}));
+      result.workspacesError =
+        (errData as { message?: string }).message ||
+        `Failed to load workspaces (HTTP ${wsRes.status}).`;
+    }
+  } else {
+    result.workspacesError =
+      'Network error while loading workspaces. Check your connection and retry.';
+  }
+
+  if (actSettled.status === 'fulfilled') {
+    const actRes = actSettled.value;
+    if (actRes.status === 401) return { authRedirect: 'unauth' };
+    if (actRes.status === 403) return { authRedirect: 'forbidden' };
+    if (actRes.ok) {
+      result.activity = (await actRes.json()) as ActivityResponse;
+      result.activityError = null;
+    } else {
+      const errData = await actRes.json().catch(() => ({}));
+      result.activityError =
+        (errData as { message?: string }).message ||
+        `Failed to load activity stream (HTTP ${actRes.status}).`;
+    }
+  } else {
+    result.activityError =
+      'Network error while loading activity stream. Check your connection and retry.';
+  }
+
+  return result;
+}
+
+function InlineErrorBanner({
+  title,
+  message,
+  onRetry,
+  retrying = false,
+}: {
+  title: string;
+  message: string;
+  onRetry: () => void;
+  retrying?: boolean;
+}) {
+  return (
+    <div
+      role="alert"
+      className="p-4 rounded-2xl border border-rose-200 bg-rose-50/90 text-rose-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <div className="flex items-start gap-2.5 min-w-0">
+        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-xs font-bold text-rose-950">{title}</p>
+          <p className="text-[11px] text-rose-800 leading-relaxed">{message}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        disabled={retrying}
+        onClick={onRetry}
+        className="px-3.5 py-2 bg-white hover:bg-rose-100/70 border border-rose-300 text-rose-900 text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50 transition-colors"
+      >
+        <RefreshCw className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`} />
+        <span>Retry</span>
+      </button>
+    </div>
+  );
+}
 
 function formatShortDateTime(iso: string): string {
   const d = new Date(iso);
@@ -191,9 +365,30 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     'loading'
   );
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
+  const [workspacesError, setWorkspacesError] = useState<string | null>(null);
+  const [activityError, setActivityError] = useState<string | null>(null);
+  const [retryingActivity, setRetryingActivity] = useState<boolean>(false);
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const overviewLoadedRef = useRef<boolean>(false);
   const [workspaces, setWorkspaces] = useState<AdminWorkspaceRow[]>([]);
   const [activity, setActivity] = useState<ActivityResponse | null>(null);
+  const [activityFilter, setActivityFilter] = useState<ActivityKindFilter>('all');
+  const [sessionAuditLog, setSessionAuditLog] = useState<SessionAuditEntry[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.sessionStorage.getItem(SESSION_AUDIT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (Array.isArray(parsed)) {
+          return parsed.slice(0, 50) as SessionAuditEntry[];
+        }
+      }
+    } catch {
+      // Ignore storage errors in restricted browser modes
+    }
+    return [];
+  });
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -234,105 +429,97 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [managingOrg, pendingConfirm]);
 
-  const fetchAll = useCallback(async (q = '', filter = 'all') => {
-    setRefreshing(true);
+  const appendSessionAudit = useCallback((entry: SessionAuditEntry) => {
+    setSessionAuditLog((prev) => {
+      const next = [entry, ...prev].slice(0, 50);
+      try {
+        window.sessionStorage.setItem(SESSION_AUDIT_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const clearSessionAudit = useCallback(() => {
+    setSessionAuditLog([]);
     try {
-      const ovRes = await fetch('/api/admin/overview', {
-        cache: 'no-store',
-        credentials: 'same-origin',
-      });
-      if (ovRes.status === 401) {
-        setAuthStatus('unauth');
-        return;
-      }
-      if (ovRes.status === 403) {
-        setAuthStatus('forbidden');
-        return;
-      }
-      if (!ovRes.ok) {
-        const errData = await ovRes.json().catch(() => ({}));
-        setLoadError(
-          (errData as { message?: string }).message ||
-            `Failed to load admin overview (HTTP ${ovRes.status}).`
-        );
-        setAuthStatus('error');
-        return;
-      }
-      setLoadError(null);
-
-      const [ovData, wsRes, actRes] = await Promise.all([
-        ovRes.json() as Promise<OverviewResponse>,
-        fetch(
-          `/api/admin/workspaces?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
-          { cache: 'no-store', credentials: 'same-origin' }
-        ),
-        fetch('/api/admin/activity', { cache: 'no-store', credentials: 'same-origin' }),
-      ]);
-
-      setOverview(ovData);
-      if (wsRes.ok) {
-        const wsJson = (await wsRes.json()) as { workspaces: AdminWorkspaceRow[] };
-        setWorkspaces(wsJson.workspaces);
-      }
-      if (actRes.ok) {
-        setActivity((await actRes.json()) as ActivityResponse);
-      }
-      setAuthStatus('ok');
-    } finally {
-      setRefreshing(false);
+      window.sessionStorage.removeItem(SESSION_AUDIT_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
     }
   }, []);
+
+  const applyTelemetrySnapshot = useCallback((snapshot: TelemetryFetchResult) => {
+    if (snapshot.authRedirect) {
+      setAuthStatus(snapshot.authRedirect);
+      return;
+    }
+    if (snapshot.overviewError) {
+      if (overviewLoadedRef.current) {
+        setOverviewError(snapshot.overviewError);
+      } else {
+        setLoadError(snapshot.overviewError);
+        setAuthStatus('error');
+      }
+      return;
+    }
+    if (snapshot.overview) {
+      setOverview(snapshot.overview);
+      overviewLoadedRef.current = true;
+      setLoadError(null);
+      setOverviewError(null);
+      setAuthStatus('ok');
+    }
+    if (snapshot.workspaces !== undefined) {
+      setWorkspaces(snapshot.workspaces);
+    }
+    if (snapshot.workspacesError !== undefined) {
+      setWorkspacesError(snapshot.workspacesError);
+    }
+    if (snapshot.activity !== undefined) {
+      setActivity(snapshot.activity);
+    }
+    if (snapshot.activityError !== undefined) {
+      setActivityError(snapshot.activityError);
+    }
+  }, []);
+
+  const fetchAll = useCallback(
+    async (q = '', filter = 'all') => {
+      setRefreshing(true);
+      try {
+        const snapshot = await fetchTelemetrySnapshot(q, filter);
+        applyTelemetrySnapshot(snapshot);
+      } catch {
+        const msg = 'Unexpected error while refreshing admin telemetry. Please retry.';
+        if (overviewLoadedRef.current) {
+          setOverviewError(msg);
+        } else {
+          setLoadError(msg);
+          setAuthStatus('error');
+        }
+      } finally {
+        setRefreshing(false);
+      }
+    },
+    [applyTelemetrySnapshot]
+  );
 
   useEffect(() => {
     let alive = true;
     const loadInitial = async () => {
       try {
-        const ovRes = await fetch('/api/admin/overview', {
-          cache: 'no-store',
-          credentials: 'same-origin',
-        });
+        const snapshot = await fetchTelemetrySnapshot('', 'all');
         if (!alive) return;
-        if (ovRes.status === 401) {
-          setAuthStatus('unauth');
-          return;
-        }
-        if (ovRes.status === 403) {
-          setAuthStatus('forbidden');
-          return;
-        }
-        if (!ovRes.ok) {
-          const errData = await ovRes.json().catch(() => ({}));
-          setLoadError(
-            (errData as { message?: string }).message ||
-              `Failed to load admin overview (HTTP ${ovRes.status}).`
-          );
-          setAuthStatus('error');
-          return;
-        }
-        setLoadError(null);
-
-        const [ovData, wsRes, actRes] = await Promise.all([
-          ovRes.json() as Promise<OverviewResponse>,
-          fetch('/api/admin/workspaces?q=&filter=all', {
-            cache: 'no-store',
-            credentials: 'same-origin',
-          }),
-          fetch('/api/admin/activity', { cache: 'no-store', credentials: 'same-origin' }),
-        ]);
-        if (!alive) return;
-
-        setOverview(ovData);
-        if (wsRes.ok) {
-          const wsJson = (await wsRes.json()) as { workspaces: AdminWorkspaceRow[] };
-          setWorkspaces(wsJson.workspaces);
-        }
-        if (actRes.ok) {
-          setActivity((await actRes.json()) as ActivityResponse);
-        }
-        setAuthStatus('ok');
+        applyTelemetrySnapshot(snapshot);
       } catch {
-        if (alive) {
-          setLoadError('Network error while loading admin telemetry. Please try again.');
+        if (!alive) return;
+        const msg = 'Network error while loading admin telemetry. Please try again.';
+        if (overviewLoadedRef.current) {
+          setOverviewError(msg);
+        } else {
+          setLoadError(msg);
           setAuthStatus('error');
         }
       }
@@ -341,7 +528,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [applyTelemetrySnapshot]);
 
   const reloadWorkspaces = async (q: string, filter: string) => {
     setRefreshing(true);
@@ -350,23 +537,67 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
         `/api/admin/workspaces?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
         { cache: 'no-store', credentials: 'same-origin' }
       );
+      if (res.status === 401) {
+        setAuthStatus('unauth');
+        return;
+      }
+      if (res.status === 403) {
+        setAuthStatus('forbidden');
+        return;
+      }
       if (res.ok) {
         const data = (await res.json()) as { workspaces: AdminWorkspaceRow[] };
         setWorkspaces(data.workspaces);
+        setWorkspacesError(null);
       } else {
         const errData = await res.json().catch(() => ({}));
-        setActionToast({
-          kind: 'err',
-          text: (errData as { message?: string }).message || 'Could not refresh workspaces.',
-        });
+        const errMsg =
+          (errData as { message?: string }).message ||
+          `Could not refresh workspaces (HTTP ${res.status}).`;
+        setWorkspacesError(errMsg);
+        setActionToast({ kind: 'err', text: errMsg });
       }
     } catch {
-      setActionToast({
-        kind: 'err',
-        text: 'Network error while refreshing workspaces. Please try again.',
-      });
+      const errMsg =
+        'Network error while refreshing workspaces. Check your connection and try again.';
+      setWorkspacesError(errMsg);
+      setActionToast({ kind: 'err', text: errMsg });
     } finally {
       setRefreshing(false);
+    }
+  };
+
+  const reloadActivity = async () => {
+    setRetryingActivity(true);
+    try {
+      const res = await fetch('/api/admin/activity', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (res.status === 401) {
+        setAuthStatus('unauth');
+        return;
+      }
+      if (res.status === 403) {
+        setAuthStatus('forbidden');
+        return;
+      }
+      if (res.ok) {
+        setActivity((await res.json()) as ActivityResponse);
+        setActivityError(null);
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setActivityError(
+          (errData as { message?: string }).message ||
+            `Failed to load activity stream (HTTP ${res.status}).`
+        );
+      }
+    } catch {
+      setActivityError(
+        'Network error while loading activity stream. Check your connection and retry.'
+      );
+    } finally {
+      setRetryingActivity(false);
     }
   };
 
@@ -389,6 +620,9 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     payload: Record<string, unknown>,
     successMsg: string
   ) => {
+    const targetOrgName = managingOrg?.name || orgId;
+    const actionName = String(payload.action || 'admin_action');
+    const actorEmail = overview?.adminEmail || adminEmail;
     setSavingAction(true);
     setActionToast(null);
     try {
@@ -398,22 +632,60 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
         credentials: 'same-origin',
         body: JSON.stringify(payload),
       });
-      const data = await res.json().catch(() => ({}));
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        auditEvent?: {
+          id: string;
+          action: string;
+          adminEmail: string;
+          orgId: string;
+          orgName: string;
+          summary: string;
+          timestamp: string;
+        };
+      };
       if (!res.ok) {
-        setActionToast({
-          kind: 'err',
-          text: (data as { message?: string }).message || 'Action failed.',
+        const errText = data.message || `Action failed (HTTP ${res.status}).`;
+        setActionToast({ kind: 'err', text: errText });
+        appendSessionAudit({
+          id: `audit_err_${Date.now()}`,
+          action: actionName,
+          adminEmail: actorEmail,
+          orgId,
+          orgName: targetOrgName,
+          summary: `Failed: ${errText}`,
+          outcome: 'error',
+          timestamp: new Date().toISOString(),
         });
       } else {
         setActionToast({ kind: 'ok', text: successMsg });
+        appendSessionAudit({
+          id: data.auditEvent?.id || `audit_ok_${Date.now()}`,
+          action: data.auditEvent?.action || actionName,
+          adminEmail: data.auditEvent?.adminEmail || actorEmail,
+          orgId: data.auditEvent?.orgId || orgId,
+          orgName: data.auditEvent?.orgName || targetOrgName,
+          summary: data.auditEvent?.summary || successMsg,
+          outcome: 'ok',
+          timestamp: data.auditEvent?.timestamp || new Date().toISOString(),
+        });
         setPendingConfirm(null);
         setManagingOrg(null);
         await fetchAll(searchQuery, planFilter);
       }
     } catch {
-      setActionToast({
-        kind: 'err',
-        text: 'Network error while applying admin action. Please check your connection and try again.',
+      const netErr =
+        'Network error while applying admin action. Please check your connection and try again.';
+      setActionToast({ kind: 'err', text: netErr });
+      appendSessionAudit({
+        id: `audit_net_${Date.now()}`,
+        action: actionName,
+        adminEmail: actorEmail,
+        orgId,
+        orgName: targetOrgName,
+        summary: `Failed: ${netErr}`,
+        outcome: 'error',
+        timestamp: new Date().toISOString(),
       });
     } finally {
       setSavingAction(false);
@@ -555,6 +827,14 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
             [
               { id: 'overview', label: 'Overview & Health', icon: Activity },
               { id: 'workspaces', label: `Workspaces (${kpis.totalWorkspaces})`, icon: Building2 },
+              {
+                id: 'activity',
+                label:
+                  sessionAuditLog.length > 0
+                    ? `Activity & Audit (${sessionAuditLog.length})`
+                    : 'Activity & Audit',
+                icon: ClipboardList,
+              },
               { id: 'billing', label: 'Billing Events', icon: CreditCard },
               { id: 'deliveries', label: 'Email & WhatsApp', icon: Mail },
               { id: 'users', label: 'Users & Invoices', icon: Users },
@@ -613,6 +893,24 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
         {/* TAB 1: OVERVIEW & SYSTEM HEALTH */}
         {tab === 'overview' && (
           <div className="space-y-6">
+            {overviewError && (
+              <InlineErrorBanner
+                title="Unable to refresh admin overview"
+                message={overviewError}
+                onRetry={() => void fetchAll(searchQuery, planFilter)}
+                retrying={refreshing}
+              />
+            )}
+
+            {!overviewError && (workspacesError || activityError) && (
+              <InlineErrorBanner
+                title="Some telemetry panels failed to load"
+                message={[workspacesError, activityError].filter(Boolean).join(' · ')}
+                onRetry={() => void fetchAll(searchQuery, planFilter)}
+                retrying={refreshing}
+              />
+            )}
+
             {/* Hero KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white border border-slate-200 border-l-4 border-l-emerald-600 rounded-2xl p-5 space-y-1.5 shadow-2xs">
@@ -841,12 +1139,44 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                 </div>
               </div>
             </section>
+
+            {sessionAuditLog.length > 0 && (
+              <section className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs text-xs">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <Terminal className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-900">
+                      {sessionAuditLog.length} admin action{sessionAuditLog.length === 1 ? '' : 's'} recorded this session
+                    </p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      Latest: {sessionAuditLog[0].orgName} — {sessionAuditLog[0].summary}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab('activity')}
+                  className="px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold rounded-xl shrink-0 cursor-pointer"
+                >
+                  Open Audit Log
+                </button>
+              </section>
+            )}
           </div>
         )}
 
         {/* TAB 2: WORKSPACES & CUSTOMERS */}
         {tab === 'workspaces' && (
           <div className="space-y-4">
+            {workspacesError && (
+              <InlineErrorBanner
+                title="Unable to load workspaces"
+                message={workspacesError}
+                onRetry={() => void reloadWorkspaces(searchQuery, planFilter)}
+                retrying={refreshing}
+              />
+            )}
+
             <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
               <form
                 onSubmit={(e) => {
@@ -898,7 +1228,9 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
             <div className="md:hidden space-y-3">
               {workspaces.length === 0 ? (
                 <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-500">
-                  No workspaces match the current filter.
+                  {workspacesError
+                    ? 'Workspaces could not be loaded. Use Retry above to fetch the latest list.'
+                    : 'No workspaces match the current filter.'}
                 </div>
               ) : (
                 workspaces.map((ws) => (
@@ -966,7 +1298,9 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                   {workspaces.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-10 text-center text-slate-500">
-                        No workspaces match the current filter.
+                        {workspacesError
+                          ? 'Workspaces could not be loaded. Use Retry above to fetch the latest list.'
+                          : 'No workspaces match the current filter.'}
                       </td>
                     </tr>
                   ) : (
@@ -1026,8 +1360,201 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
           </div>
         )}
 
-        {/* TAB 3: BILLING EVENTS */}
-        {tab === 'billing' && activity && (
+        {/* TAB 3: ACTIVITY FEED & SESSION AUDIT LOG */}
+        {tab === 'activity' && (
+          <div className="space-y-6">
+            {activityError && (
+              <InlineErrorBanner
+                title="Unable to load recent platform activity"
+                message={activityError}
+                onRetry={() => void reloadActivity()}
+                retrying={retryingActivity || refreshing}
+              />
+            )}
+
+            {/* Session Admin Audit Log Panel */}
+            <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Terminal className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Session Admin Audit Log ({sessionAuditLog.length})
+                  </h2>
+                </div>
+                {sessionAuditLog.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearSessionAudit}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer self-start sm:self-auto"
+                  >
+                    Clear session view
+                  </button>
+                )}
+              </div>
+
+              <div className="px-5 py-3 bg-slate-50/80 border-b border-slate-100 text-[11px] text-slate-600 leading-relaxed flex items-start gap-2">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                <p>
+                  <strong>Durable audit persistence:</strong>{' '}
+                  {activity?.auditLogInfo?.description ||
+                    'All founder console mutations (plan changes, email pauses, and quota resets) are persisted to Vercel server logs as structured [admin-audit] JSON entries.'}{' '}
+                  This panel mirrors actions executed during your active browser session.
+                </p>
+              </div>
+
+              {sessionAuditLog.length === 0 ? (
+                <div className="px-5 py-8 text-center text-xs text-slate-500">
+                  No admin actions have been run in this browser session yet. Support actions taken
+                  from <strong>Workspaces → Manage</strong> appear here immediately and are written
+                  to Vercel server logs.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100 text-xs">
+                  {sessionAuditLog.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-[11px] font-bold text-slate-900 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
+                            {entry.action}
+                          </span>
+                          <span className="font-bold text-slate-900 truncate">{entry.orgName}</span>
+                          <StatusPill
+                            ok={entry.outcome === 'ok'}
+                            label={entry.outcome === 'ok' ? 'Logged' : 'Failed'}
+                          />
+                        </div>
+                        <p className="text-[11px] text-slate-600">{entry.summary}</p>
+                        <p className="text-[10px] font-mono text-slate-400">
+                          Actor: {entry.adminEmail} · Org: {entry.orgId}
+                        </p>
+                      </div>
+                      <span className="text-[11px] text-slate-500 tabular-nums shrink-0">
+                        {formatShortDateTime(entry.timestamp)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Unified Recent Platform Activity */}
+            <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Recent Platform Activity
+                  </h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  {(
+                    [
+                      { id: 'all', label: 'All' },
+                      { id: 'signup', label: 'Signups' },
+                      { id: 'upgrade', label: 'Upgrades' },
+                      { id: 'delivery', label: 'Deliveries' },
+                      { id: 'pause', label: 'Pauses' },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setActivityFilter(f.id)}
+                      className={`px-2.5 py-1 rounded-lg font-semibold border cursor-pointer transition-colors ${
+                        activityFilter === f.id
+                          ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {!activity ? (
+                <div className="px-5 py-10 text-center text-xs text-slate-500">
+                  {activityError ? (
+                    'Activity data is temporarily unavailable. Click Retry above.'
+                  ) : (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700" />
+                      <span>Loading recent activity...</span>
+                    </span>
+                  )}
+                </div>
+              ) : (
+                (() => {
+                  const feed = (activity.recentActivity ?? []).filter(
+                    (ev) => activityFilter === 'all' || ev.kind === activityFilter
+                  );
+                  if (feed.length === 0) {
+                    return (
+                      <div className="px-5 py-10 text-center text-xs text-slate-500">
+                        No recent events recorded for this filter yet.
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="divide-y divide-slate-100 text-xs">
+                      {feed.map((ev) => (
+                        <div
+                          key={ev.id}
+                          className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/70 transition-colors"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <StatusPill
+                                ok={ev.status === 'ok'}
+                                warn={ev.status === 'warn'}
+                                label={ev.kind}
+                              />
+                              <span className="font-bold text-slate-900">{ev.title}</span>
+                              <span className="text-[11px] text-slate-500 truncate">
+                                · {ev.organizationName}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-600 truncate">{ev.detail}</p>
+                          </div>
+                          <span className="text-[11px] text-slate-500 tabular-nums shrink-0">
+                            {formatShortDateTime(ev.timestamp)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* TAB 4: BILLING EVENTS */}
+        {tab === 'billing' && (
+          <div className="space-y-4">
+            {activityError && (
+              <InlineErrorBanner
+                title="Unable to load billing events"
+                message={activityError}
+                onRetry={() => void reloadActivity()}
+                retrying={retryingActivity || refreshing}
+              />
+            )}
+            {!activity ? (
+              <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                {activityError ? (
+                  'Billing events could not be loaded. Click Retry above.'
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700" />
+                    <span>Loading billing events...</span>
+                  </span>
+                )}
+              </div>
+            ) : (
           <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
@@ -1067,10 +1594,33 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
               </tbody>
             </table>
           </div>
+            )}
+          </div>
         )}
 
-        {/* TAB 4: EMAIL & WHATSAPP DELIVERIES */}
-        {tab === 'deliveries' && activity && (
+        {/* TAB 5: EMAIL & WHATSAPP DELIVERIES */}
+        {tab === 'deliveries' && (
+          <div className="space-y-4">
+            {activityError && (
+              <InlineErrorBanner
+                title="Unable to load delivery logs"
+                message={activityError}
+                onRetry={() => void reloadActivity()}
+                retrying={retryingActivity || refreshing}
+              />
+            )}
+            {!activity ? (
+              <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                {activityError ? (
+                  'Delivery logs could not be loaded. Click Retry above.'
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700" />
+                    <span>Loading delivery logs...</span>
+                  </span>
+                )}
+              </div>
+            ) : (
           <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
@@ -1137,10 +1687,33 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
               </tbody>
             </table>
           </div>
+            )}
+          </div>
         )}
 
-        {/* TAB 5: RECENT USERS & INVOICES */}
-        {tab === 'users' && activity && (
+        {/* TAB 6: RECENT USERS & INVOICES */}
+        {tab === 'users' && (
+          <div className="space-y-4">
+            {activityError && (
+              <InlineErrorBanner
+                title="Unable to load recent users & invoices"
+                message={activityError}
+                onRetry={() => void reloadActivity()}
+                retrying={retryingActivity || refreshing}
+              />
+            )}
+            {!activity ? (
+              <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+                {activityError ? (
+                  'User & invoice telemetry could not be loaded. Click Retry above.'
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700" />
+                    <span>Loading users &amp; invoices...</span>
+                  </span>
+                )}
+              </div>
+            ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
               <div className="px-5 py-4 border-b border-slate-100">
@@ -1208,6 +1781,8 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                 )}
               </div>
             </div>
+          </div>
+            )}
           </div>
         )}
       </main>

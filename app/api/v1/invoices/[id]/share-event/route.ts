@@ -12,10 +12,14 @@ import {
   parseJsonBody,
   parseUuidParam,
 } from '../../../../../../lib/server/http';
+import { enforceRateLimit } from '../../../../../../lib/server/rateLimit';
 import { assertOrgRole, requireOrgContext } from '../../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const SHARE_EVENT_BURST_LIMIT = 60;
+const SHARE_EVENT_BURST_WINDOW_SECONDS = 60;
 
 const ShareEventSchema = z.object({
   channel: z.enum(['whatsapp', 'link']),
@@ -31,6 +35,12 @@ export async function POST(
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    await enforceRateLimit({
+      key: `share-event:${ctx.organization.id}`,
+      limit: SHARE_EVENT_BURST_LIMIT,
+      windowSeconds: SHARE_EVENT_BURST_WINDOW_SECONDS,
+      req,
+    });
 
     const entitlements = getEntitlements(ctx.effectivePlan);
     if (!entitlements.whatsapp) {

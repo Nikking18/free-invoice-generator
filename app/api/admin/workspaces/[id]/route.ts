@@ -113,12 +113,29 @@ export async function PATCH(
         .where(eq(schema.organization.id, id))
         .returning();
 
+      const auditSummary = `Set plan to ${input.plan.toUpperCase()}${
+        input.plan === 'business' ? ` (${nextSeats} seats)` : ''
+      }${isTrialGrant ? ` (${input.trialDays}-day trial)` : ''}${
+        detachStripe ? ' [Stripe detached]' : ''
+      }`;
+      const auditEvent = {
+        id: `audit_${now.getTime()}_${id.slice(0, 8)}`,
+        action: input.action,
+        adminEmail: admin.user.email,
+        orgId: id,
+        orgName: existing.name,
+        summary: auditSummary,
+        timestamp: now.toISOString(),
+        persistedTo: 'vercel_server_logs' as const,
+      };
+
       console.info(
         '[admin-audit]',
         JSON.stringify({
           adminEmail: admin.user.email,
           action: input.action,
           orgId: id,
+          orgName: existing.name,
           plan: input.plan,
           seatsPurchased: nextSeats,
           trialDays: input.trialDays ?? 0,
@@ -137,6 +154,7 @@ export async function PATCH(
           billingSubscriptionId: updated.billingSubscriptionId,
           trialEndsAt: updated.trialEndsAt?.toISOString() ?? null,
         },
+        auditEvent,
       });
     }
 
@@ -154,12 +172,26 @@ export async function PATCH(
         .where(eq(schema.organization.id, id))
         .returning();
 
+      const auditEvent = {
+        id: `audit_${now.getTime()}_${id.slice(0, 8)}`,
+        action: input.action,
+        adminEmail: admin.user.email,
+        orgId: id,
+        orgName: existing.name,
+        summary: input.paused
+          ? `Paused email sending (${updated.emailPauseReason || 'default support notice'})`
+          : 'Resumed email sending',
+        timestamp: now.toISOString(),
+        persistedTo: 'vercel_server_logs' as const,
+      };
+
       console.info(
         '[admin-audit]',
         JSON.stringify({
           adminEmail: admin.user.email,
           action: input.action,
           orgId: id,
+          orgName: existing.name,
           paused: input.paused,
           timestamp: now.toISOString(),
         })
@@ -168,6 +200,7 @@ export async function PATCH(
       return jsonNoStore({
         ok: true,
         emailSendingPaused: updated.emailSendingPaused,
+        auditEvent,
       });
     }
 
@@ -183,18 +216,30 @@ export async function PATCH(
         )
       );
 
+    const auditEvent = {
+      id: `audit_${now.getTime()}_${id.slice(0, 8)}`,
+      action: input.action,
+      adminEmail: admin.user.email,
+      orgId: id,
+      orgName: existing.name,
+      summary: `Reset ${month} monthly PDF export counter to 0`,
+      timestamp: now.toISOString(),
+      persistedTo: 'vercel_server_logs' as const,
+    };
+
     console.info(
       '[admin-audit]',
       JSON.stringify({
         adminEmail: admin.user.email,
         action: input.action,
         orgId: id,
+        orgName: existing.name,
         month,
         timestamp: now.toISOString(),
       })
     );
 
-    return jsonNoStore({ ok: true, month, pdfExportsCount: 0 });
+    return jsonNoStore({ ok: true, month, pdfExportsCount: 0, auditEvent });
   } catch (err) {
     return handleApiError(err);
   }

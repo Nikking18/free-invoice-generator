@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, ne } from 'drizzle-orm';
 import { requireAdminContext } from '../../../../lib/server/admin';
 import { ensureDbReady } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
@@ -8,6 +8,16 @@ import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+interface UnifiedActivityEvent {
+  id: string;
+  kind: 'signup' | 'upgrade' | 'delivery' | 'pause';
+  title: string;
+  detail: string;
+  organizationName: string;
+  status: 'ok' | 'warn' | 'error';
+  timestamp: string;
+}
 
 export async function GET(req: Request) {
   try {
@@ -19,8 +29,16 @@ export async function GET(req: Request) {
       req,
     });
     const db = await ensureDbReady();
+    const now = new Date();
 
-    const [billingEvents, deliveries, recentUsers, recentInvoices] = await Promise.all([
+    const [
+      billingEvents,
+      deliveries,
+      recentUsers,
+      recentInvoices,
+      pausedWorkspaces,
+      recentUpgrades,
+    ] = await Promise.all([
       db
         .select({
           id: schema.billingEvents.id,
@@ -91,7 +109,121 @@ export async function GET(req: Request) {
         )
         .orderBy(desc(schema.invoices.createdAt))
         .limit(30),
+      db
+        .select({
+          id: schema.organization.id,
+          name: schema.organization.name,
+          plan: schema.organization.plan,
+          emailPauseReason: schema.organization.emailPauseReason,
+          updatedAt: schema.organization.updatedAt,
+        })
+        .from(schema.organization)
+        .where(eq(schema.organization.emailSendingPaused, true))
+        .orderBy(desc(schema.organization.updatedAt))
+        .limit(30),
+      db
+        .select({
+          id: schema.organization.id,
+          name: schema.organization.name,
+          plan: schema.organization.plan,
+          subscriptionStatus: schema.organization.subscriptionStatus,
+          seatsPurchased: schema.organization.seatsPurchased,
+          trialEndsAt: schema.organization.trialEndsAt,
+          updatedAt: schema.organization.updatedAt,
+        })
+        .from(schema.organization)
+        .where(ne(schema.organization.plan, 'free'))
+        .orderBy(desc(schema.organization.updatedAt))
+        .limit(30),
     ]);
+
+    const recentActivity: UnifiedActivityEvent[] = [];
+
+    for (const u of recentUsers) {
+      recentActivity.push({
+        id: `signup:${u.id}`,
+        kind: 'signup',
+        title: 'Account registered',
+        detail: `${u.email}${u.clerkLinked ? ' · Clerk SSO' : ''}${u.trialClaimedAt ? ' · Trial claimed' : ''}`,
+        organizationName: u.name || u.email,
+        status: 'ok',
+        timestamp: u.createdAt.toISOString(),
+      });
+    }
+
+    for (const ev of billingEvents) {
+      const isWarn =
+        ev.type.includes('failed') ||
+        ev.type.includes('deleted') ||
+        ev.type.includes('canceled');
+      recentActivity.push({
+        id: `billing:${ev.id}`,
+        kind: 'upgrade',
+        title: `Billing webhook: ${ev.type}`,
+        detail: `${ev.provider} · ${ev.id}`,
+        organizationName: ev.organizationName || '—',
+        status: isWarn ? 'warn' : 'ok',
+        timestamp: ev.processedAt.toISOString(),
+      });
+    }
+
+    for (const org of recentUpgrades) {
+      const isTrial = Boolean(
+        org.subscriptionStatus === 'trialing' &&
+          org.trialEndsAt &&
+          org.trialEndsAt.getTime() > now.getTime()
+      );
+      const planLabel = isTrial
+        ? 'Pro Trial'
+        : org.plan === 'business'
+          ? `Business (${org.seatsPurchased} seats)`
+          : 'Pro';
+      recentActivity.push({
+        id: `plan:${org.id}`,
+        kind: 'upgrade',
+        title: `Workspace on ${planLabel}`,
+        detail: `Status: ${org.subscriptionStatus}`,
+        organizationName: org.name,
+        status: org.subscriptionStatus === 'past_due' ? 'warn' : 'ok',
+        timestamp: org.updatedAt.toISOString(),
+      });
+    }
+
+    for (const d of deliveries) {
+      const statusTone: 'ok' | 'warn' | 'error' =
+        d.status === 'bounced' || d.status === 'complained'
+          ? 'error'
+          : d.status === 'failed'
+            ? 'warn'
+            : 'ok';
+      recentActivity.push({
+        id: `delivery:${d.id}`,
+        kind: 'delivery',
+        title: `${d.channel.toUpperCase()} invoice ${d.status}`,
+        detail: `#${d.invoiceNumber} → ${d.recipient}${d.errorMessage ? ` (${d.errorMessage})` : ''}`,
+        organizationName: d.organizationName,
+        status: statusTone,
+        timestamp: d.createdAt.toISOString(),
+      });
+    }
+
+    for (const p of pausedWorkspaces) {
+      recentActivity.push({
+        id: `pause:${p.id}`,
+        kind: 'pause',
+        title: 'Email sending paused',
+        detail:
+          p.emailPauseReason ||
+          'Email sending paused by support or abuse protection.',
+        organizationName: p.name,
+        status: 'error',
+        timestamp: p.updatedAt.toISOString(),
+      });
+    }
+
+    recentActivity.sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
 
     return jsonNoStore({
       billingEvents: billingEvents.map((e) => ({
@@ -134,6 +266,29 @@ export async function GET(req: Request) {
           lastViewedAt: inv.lastViewedAt?.toISOString() ?? null,
         };
       }),
+      pausedWorkspaces: pausedWorkspaces.map((p) => ({
+        id: p.id,
+        name: p.name,
+        plan: p.plan,
+        reason: p.emailPauseReason,
+        updatedAt: p.updatedAt.toISOString(),
+      })),
+      recentUpgrades: recentUpgrades.map((org) => ({
+        id: org.id,
+        name: org.name,
+        plan: org.plan,
+        subscriptionStatus: org.subscriptionStatus,
+        seatsPurchased: org.seatsPurchased,
+        trialEndsAt: org.trialEndsAt?.toISOString() ?? null,
+        updatedAt: org.updatedAt.toISOString(),
+      })),
+      recentActivity: recentActivity.slice(0, 60),
+      auditLogInfo: {
+        storage: 'vercel_server_logs',
+        logPrefix: '[admin-audit]',
+        description:
+          'All founder console mutations (plan changes, email pauses, and quota resets) are recorded as structured [admin-audit] JSON entries in Vercel server logs.',
+      },
     });
   } catch (err) {
     return handleApiError(err);

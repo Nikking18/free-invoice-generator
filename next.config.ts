@@ -2,24 +2,26 @@ import type { NextConfig } from 'next';
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://*.protect.clerk.com https://challenges.cloudflare.com https://js.stripe.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://*.protect.clerk.com https://accounts.google.com https://challenges.cloudflare.com https://js.stripe.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: blob: https://img.clerk.com https://images.clerk.dev https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://*.googleusercontent.com https://api.producthunt.com",
-  "connect-src 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://*.protect.clerk.com https://*.client.protect.clerk.com:* https://clerk-telemetry.com https://api.stripe.com https://challenges.cloudflare.com",
-  "frame-src 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://challenges.cloudflare.com https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
+  "img-src 'self' data: blob: https://img.clerk.com https://images.clerk.dev https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://accounts.google.com https://*.googleusercontent.com https://api.producthunt.com",
+  "connect-src 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://*.protect.clerk.com https://*.client.protect.clerk.com:* https://clerk-telemetry.com https://accounts.google.com https://api.stripe.com https://challenges.cloudflare.com",
+  "frame-src 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://accounts.google.com https://challenges.cloudflare.com https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'none'",
-  "form-action 'self' https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://checkout.stripe.com https://billing.stripe.com",
+  "form-action 'self' https://*.clerk.accounts.dev https://clerk.freeinvoice.live https://accounts.freeinvoice.live https://accounts.google.com https://checkout.stripe.com https://billing.stripe.com",
 ].join('; ');
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   compiler: {
-    removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
+    // Keep error, warn, and info so structured server logs like [admin-audit] persist in Vercel logs
+    removeConsole:
+      process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn', 'info'] } : false,
   },
   // Keep native/Node/WASM server packages out of Next.js webpack bundles
   serverExternalPackages: ['@react-pdf/renderer', 'pdfkit', 'sharp', '@electric-sql/pglite'],
@@ -105,6 +107,10 @@ const nextConfig: NextConfig = {
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
           { key: 'Cache-Control', value: 'no-store' },
         ],
+      },
+      {
+        source: '/api/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
       {
         source: '/_next/static/:path*',

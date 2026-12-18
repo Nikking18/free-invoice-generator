@@ -11,6 +11,7 @@ import {
   refundFreeMonthlyQuota,
 } from '../../../lib/server/monthlyQuota';
 import { consumeGuestQuota, refundGuestQuota } from '../../../lib/server/quota';
+import { enforceRateLimit } from '../../../lib/server/rateLimit';
 import { getOptionalOrgContext } from '../../../lib/server/session';
 import { verifyTurnstile } from '../../../lib/server/turnstile';
 import {
@@ -22,6 +23,9 @@ import {
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const AUTH_PDF_BURST_LIMIT = 60;
+const AUTH_PDF_BURST_WINDOW_SECONDS = 60;
 
 function json(body: unknown, status: number, headers: Record<string, string> = {}) {
   return NextResponse.json(body, {
@@ -146,6 +150,19 @@ export async function POST(req: Request) {
         500
       );
     }
+  }
+
+  // Authenticated burst rate limit (60 renders / 60s per org across Free, Pro Trial, Pro, and Business)
+  // Prevents a compromised account or runaway script from DoS'ing serverless PDF rendering.
+  try {
+    await enforceRateLimit({
+      key: `pdf:org:${ctx.organization.id}`,
+      limit: AUTH_PDF_BURST_LIMIT,
+      windowSeconds: AUTH_PDF_BURST_WINDOW_SECONDS,
+      req,
+    });
+  } catch (err) {
+    return handleApiError(err);
   }
 
   // Branch 2: Signed-in Free Workspace (10 PDFs/month, watermark-free, no custom logo on export)

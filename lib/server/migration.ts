@@ -19,12 +19,13 @@ import {
   sanitizeLogoBuffer,
 } from './logo';
 import { percentToBps, quantityToMilli, toMinorUnits } from './money';
-import type {
-  MigrationClientInput,
-  MigrationImportInput,
-  MigrationInvoiceInput,
-  MigrationItemInput,
-  MigrationProfileInput,
+import {
+  sanitizeSafeUrl,
+  type MigrationClientInput,
+  type MigrationImportInput,
+  type MigrationInvoiceInput,
+  type MigrationItemInput,
+  type MigrationProfileInput,
 } from './schemas';
 import {
   buildIssuerSnapshot,
@@ -37,6 +38,43 @@ import { getObjectStorage } from './storage';
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CURRENCY_RE = /^[A-Z]{3}$/;
+const ACCENT_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const PREFIX_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,14}-?$/;
+
+function readOptionalProfileString(
+  profile: MigrationProfileInput,
+  key: 'defaultPaymentLink' | 'brandAccentColor' | 'invoiceNumberPrefix'
+): string | undefined {
+  const val = (profile as Record<string, unknown>)[key];
+  return typeof val === 'string' ? val : undefined;
+}
+
+function sanitizeProfileAccentColor(raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  return ACCENT_COLOR_RE.test(trimmed) ? trimmed : undefined;
+}
+
+function sanitizeProfileInvoicePrefix(raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  if (trimmed === '') return '';
+  if (trimmed.length <= 16 && PREFIX_RE.test(trimmed)) return trimmed;
+  return undefined;
+}
+
+function sanitizeMigrationPaymentLink(raw: string | undefined): {
+  value: string | undefined;
+  invalid: boolean;
+} {
+  if (raw === undefined) return { value: undefined, invalid: false };
+  const trimmed = raw.trim();
+  if (!trimmed) return { value: '', invalid: false };
+  if (trimmed.length > 500) return { value: undefined, invalid: true };
+  const safe = sanitizeSafeUrl(trimmed, ['https:', 'http:', 'upi:']);
+  if (safe === null) return { value: undefined, invalid: true };
+  return { value: safe, invalid: false };
+}
 
 export interface MigrationImportResult {
   imported: {
@@ -136,6 +174,25 @@ export function isProfileCustomized(
     profile.defaultInvoiceLanguage &&
     profile.defaultInvoiceLanguage !== 'en'
   ) {
+    return true;
+  }
+
+  const paymentLinkCheck = sanitizeMigrationPaymentLink(
+    readOptionalProfileString(profile, 'defaultPaymentLink')
+  );
+  if (paymentLinkCheck.value && paymentLinkCheck.value.length > 0) {
+    return true;
+  }
+  const accentColor = sanitizeProfileAccentColor(
+    readOptionalProfileString(profile, 'brandAccentColor')
+  );
+  if (accentColor && accentColor.toLowerCase() !== '#111827') {
+    return true;
+  }
+  const prefix = sanitizeProfileInvoicePrefix(
+    readOptionalProfileString(profile, 'invoiceNumberPrefix')
+  );
+  if (prefix !== undefined && prefix !== '' && prefix !== 'INV-') {
     return true;
   }
 
@@ -312,6 +369,25 @@ export async function runMigrationImport(
             ? percentToBps(p.defaultTaxRate)
             : (defaultProfile?.defaultTaxRateBps ?? 0);
 
+        const paymentLinkCheck = sanitizeMigrationPaymentLink(
+          readOptionalProfileString(p, 'defaultPaymentLink')
+        );
+        if (paymentLinkCheck.invalid) {
+          warnings.push(
+            'Skipped invalid defaultPaymentLink in business profile; only https://, http://, or upi:// URLs are allowed.'
+          );
+        }
+        const nextDefaultPaymentLink =
+          paymentLinkCheck.value ?? defaultProfile?.defaultPaymentLink ?? '';
+        const nextBrandAccentColor =
+          sanitizeProfileAccentColor(readOptionalProfileString(p, 'brandAccentColor')) ??
+          defaultProfile?.brandAccentColor ??
+          '#111827';
+        const nextInvoiceNumberPrefix =
+          sanitizeProfileInvoicePrefix(readOptionalProfileString(p, 'invoiceNumberPrefix')) ??
+          defaultProfile?.invoiceNumberPrefix ??
+          'INV-';
+
         const nextLogoKey = uploadedLogoKey ?? defaultProfile?.logoStorageKey ?? null;
         const nextLogoContentType = uploadedLogoKey
           ? 'image/png'
@@ -355,6 +431,9 @@ export async function runMigrationImport(
               defaultInvoiceLanguage:
                 (p.defaultInvoiceLanguage as InvoiceLanguage | undefined) ??
                 defaultProfile.defaultInvoiceLanguage,
+              defaultPaymentLink: nextDefaultPaymentLink,
+              brandAccentColor: nextBrandAccentColor,
+              invoiceNumberPrefix: nextInvoiceNumberPrefix,
               updatedAt: now,
             })
             .where(
@@ -388,6 +467,9 @@ export async function runMigrationImport(
               defaultTerms: p.defaultTerms ?? '',
               defaultTemplateStyle: p.defaultTemplateStyle ?? 'classic',
               defaultInvoiceLanguage: p.defaultInvoiceLanguage ?? 'en',
+              defaultPaymentLink: nextDefaultPaymentLink,
+              brandAccentColor: nextBrandAccentColor,
+              invoiceNumberPrefix: nextInvoiceNumberPrefix,
               isDefault: true,
             })
             .returning();
@@ -724,6 +806,7 @@ export async function runMigrationImport(
             balanceDueMu: toMinorUnits(totals.balanceDue, currencyCode),
             notes: inv.notes ?? '',
             paymentInstructions: inv.paymentInstructions ?? '',
+            paymentLink: sanitizeMigrationPaymentLink(inv.paymentLink).value ?? '',
             terms: inv.terms ?? '',
             createdAt: safeTimestamp(inv.createdAt, now),
             updatedAt: safeTimestamp(inv.updatedAt, now),
