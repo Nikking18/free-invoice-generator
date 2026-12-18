@@ -56,9 +56,29 @@ export const InvoicePreview = memo(function InvoicePreview({
             className="guest-watermark pointer-events-none absolute inset-0 overflow-hidden select-none"
           >
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="-rotate-30 text-4xl sm:text-6xl font-bold tracking-widest text-slate-900/[0.045] whitespace-nowrap">
-                freeinvoice.live
-              </span>
+              <svg
+                aria-hidden="true"
+                focusable="false"
+                viewBox="0 0 640 420"
+                preserveAspectRatio="xMidYMid meet"
+                className="w-full max-w-[640px] h-auto"
+              >
+                <text
+                  x="320"
+                  y="210"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  transform="rotate(-30 320 210)"
+                  fill="#0F172A"
+                  fillOpacity="0.045"
+                  fontSize="56"
+                  fontWeight="700"
+                  letterSpacing="5.6"
+                  fontFamily="inherit"
+                >
+                  freeinvoice.live
+                </text>
+              </svg>
             </div>
           </div>
           <div className="guest-watermark relative z-10 select-none border-t border-slate-100 bg-slate-50/80 px-4 py-2 text-center text-[11px] leading-snug text-slate-600">
