@@ -42,6 +42,8 @@ export const metadata: Metadata = {
     'small business invoice software',
     'wave invoicing alternative',
     'invoice simple alternative',
+    'square invoices alternative',
+    'xero invoicing alternative',
     'tax invoice generator free',
     'gst invoice generator',
   ],
@@ -149,7 +151,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           'Direct Email delivery with PDF attachment and Hosted Client Links with live Viewed tracking',
           'Direct WhatsApp invoice sharing',
           'Business Plan ($19.99/mo or $192/yr) with 3 seats included and Owner/Admin/Member/Viewer roles',
-          'Multi-currency support, tax & discount calculations, and 1-click JSON backup portability',
+          '1-click RFC-4180 CSV Invoice Ledger Export (15 columns, UTF-8 BOM, Excel/QuickBooks/Xero ready, formula-injection safe) and 1-click JSON backup portability',
+          'Interactive 30-second guided product tour (https://www.freeinvoice.live/?tour=1) across desktop and mobile Edit/Preview views',
+          'Multi-currency support (15 ISO currencies), 4 invoice languages (EN/ES/FR/DE), and tax & discount calculations',
         ],
         offers: [
           {

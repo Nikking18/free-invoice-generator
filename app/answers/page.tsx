@@ -10,11 +10,13 @@ import { SiteFooter } from '../../components/SiteFooter';
 export const metadata: Metadata = {
   title: 'Invoicing Buyer Answers & How-To Guides (2026) | Free Invoice',
   description:
-    'Plain-English answers to the 8 highest-intent invoicing questions: watermark-free PDFs, no-signup billing, WhatsApp Viewed tracking, avoiding $30+/mo accounting bloat, read-only accountant access, 0%-fee multi-currency links, 1-click CSV export for accountants, and global VAT/GST tax invoices.',
+    'Plain-English answers to the 10 highest-intent invoicing questions: watermark-free PDFs, no-signup billing, 5 freelance visual templates & 30s guided tour, WhatsApp Viewed tracking & small-business GST/VAT billing, avoiding $30+/mo accounting bloat, read-only accountant access, 0%-fee multi-currency links, 1-click CSV export, and global VAT/GST tax invoices.',
   keywords: [
     'free invoice generator without watermark',
     'invoice generator no signup',
+    'freelance invoice template pdf no signup',
     'send invoice on whatsapp viewed tracking',
+    'whatsapp invoice generator small business',
     'invoice without accounting software',
     'read only accountant invoice access',
     'multi currency invoice zero payment fees',
@@ -41,7 +43,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Invoicing Buyer Answers & How-To Guides (2026) | Free Invoice',
     description:
-      'Direct answers on watermark-free PDFs, no-signup invoicing, WhatsApp delivery, accountant Viewer access, 1-click CSV ledger exports, global VAT/GST invoices, and 0%-fee payment links.',
+      'Direct answers on watermark-free PDFs, no-signup invoicing, 5 visual freelance templates, WhatsApp small-business billing, accountant Viewer access, 1-click CSV ledger exports, global VAT/GST invoices, and 0%-fee payment links.',
     images: ['https://www.freeinvoice.live/twitter-image'],
   },
   alternates: {
@@ -297,7 +299,7 @@ export default function AnswersHubPage() {
                 <tr>
                   <td className="py-3 px-4 font-semibold text-slate-900">Skip $30+/mo accounting bloat</td>
                   <td className="py-3 px-4 text-slate-700">Free or Pro Plan</td>
-                  <td className="py-3 px-4 text-slate-700">$0–$10/mo · Unlimited clients on Pro + 1-click JSON export</td>
+                  <td className="py-3 px-4 text-slate-700">$0–$10/mo · Unlimited clients on Pro + 1-click CSV &amp; JSON export</td>
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/invoice-without-accounting-software"
@@ -353,6 +355,32 @@ export default function AnswersHubPage() {
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/invoice-generator-global-tax-vat-gst"
+                      className="text-emerald-800 font-semibold hover:underline"
+                    >
+                      Read answer
+                    </Link>
+                  </td>
+                </tr>
+                <tr className="bg-emerald-50/25">
+                  <td className="py-3 px-4 font-semibold text-slate-900">Freelance PDF templates (no signup)</td>
+                  <td className="py-3 px-4 text-slate-700">Guest / Free / Pro</td>
+                  <td className="py-3 px-4 text-slate-700">$0–$10/mo · 5 visual templates + 30-second interactive tour (/?tour=1)</td>
+                  <td className="py-3 px-4">
+                    <Link
+                      href="/answers/freelance-invoice-template-pdf-no-signup"
+                      className="text-emerald-800 font-semibold hover:underline"
+                    >
+                      Read answer
+                    </Link>
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-4 font-semibold text-slate-900">WhatsApp invoicing for small businesses</td>
+                  <td className="py-3 px-4 text-slate-700">Pro or Business Plan</td>
+                  <td className="py-3 px-4 text-slate-700">$10/mo Pro · $19.99/mo Business (3 seats) · WhatsApp + Viewed link + GST/VAT</td>
+                  <td className="py-3 px-4">
+                    <Link
+                      href="/answers/whatsapp-invoice-generator-small-business"
                       className="text-emerald-800 font-semibold hover:underline"
                     >
                       Read answer

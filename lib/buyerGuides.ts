@@ -509,7 +509,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       { label: 'Free Invoice vs QuickBooks Online (2026)', href: '/compare/quickbooks-invoicing-alternative' },
       { label: 'Free Invoice vs FreshBooks (2026)', href: '/compare/freshbooks-alternative' },
       { label: 'Free Invoice vs Wave (2026)', href: '/compare/wave-alternative' },
-      { label: 'Compare all 8 invoicing alternatives', href: '/alternatives' },
+      { label: 'Compare all 10 invoicing alternatives', href: '/alternatives' },
     ],
     lastUpdated: 'December 17, 2026',
     lastUpdatedIso: '2026-12-17',
@@ -960,6 +960,239 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       { label: 'Export Invoices to CSV for Excel & Accountants', href: '/answers/export-invoices-csv-for-accountant' },
       { label: 'Free Invoice vs PayPal Invoicing (2026)', href: '/compare/paypal-invoicing-alternative' },
       { label: 'International Invoicing Guide: VAT & Currency Conversion', href: '/blog/international-invoicing-guide-vat-currency-conversion' },
+    ],
+    lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
+    lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
+  },
+  {
+    slug: 'freelance-invoice-template-pdf-no-signup',
+    category: 'Templates & Instant PDF',
+    shortLabel: 'Freelance PDF invoice templates (no signup)',
+    question: 'How do I customize a freelance PDF invoice template online with no signup in 2026?',
+    metaTitle: 'Free Freelance Invoice Template PDF (No Signup) — 5 Visual Templates (2026) | Free Invoice',
+    metaDescription:
+      'Customize and download a freelance PDF invoice template with zero signup on Free Invoice. Explore all 5 visual templates (Classic, Minimal, Compact, Modern, Bold), launch the 30-second guided tour (?tour=1), and remove watermarks for $0.',
+    keywords: [
+      'freelance invoice template pdf no signup',
+      'free freelance invoice template pdf 2026',
+      'online invoice templates classic minimal modern bold',
+      'download pdf invoice template without account',
+    ],
+    directAnswer:
+      'Open Free Invoice (www.freeinvoice.live) to customize and download a crisp freelance PDF invoice immediately in Private Guest Mode ($0, zero signup, 2 PDFs/day stored locally in your browser) across 3 free visual templates (Classic, Minimal, Compact) — or launch the built-in 30-second interactive guided tour at https://www.freeinvoice.live/?tour=1 to walk through every field live. Creating a $0 Free Cloud Account removes the footer watermark for 10 clean PDFs/month, while Pro ($10/month or $96/year; optional 25% Early Adopter discount with code EARLY25) unlocks all 5 visual templates (adding Modern and Bold), custom logo exports, and brand accent colors.',
+    keyFacts: [
+      '5 crisp visual templates: Classic, Minimal, and Compact included on $0 Guest Mode & $0 Free Cloud; Modern and Bold unlocked on Pro ($10/month or $96/year) and Business ($19.99/month for 3 seats).',
+      'Zero-signup Private Guest Mode: $0, 2 PDFs/day per network, drafts stay locally in your browser with 1-click RFC-4180 CSV ledger and JSON backup exports.',
+      'Built-in 30-second interactive guided tour (https://www.freeinvoice.live/?tour=1): 7-step Driver.js walkthrough covering Business Profile, Client details, Line Items, 5 Visual Templates & Live Preview, Saved Invoices/Clients/Items/Backup tabs, Email & WhatsApp sharing, and PDF download on desktop and mobile.',
+      'Watermark-free upgrade without a credit card: $0 Free Cloud Account unlocks 10 clean PDFs/month, 25 saved invoices, 5 clients, 10 items, and live logo preview.',
+    ],
+    stepsHeading: 'Step-by-step: customize and download a freelance PDF invoice template (no signup)',
+    totalTimeIso: 'PT1M',
+    steps: [
+      {
+        title: 'Open the live template editor or start the 30-second guided tour (?tour=1)',
+        detail:
+          'Visit www.freeinvoice.live to start typing immediately with zero registration, or open https://www.freeinvoice.live/?tour=1 to take the interactive 7-step walkthrough that highlights each control across desktop and mobile Edit/Preview views in 30 seconds.',
+      },
+      {
+        title: 'Pick your visual template (Classic, Minimal, Compact, Modern, or Bold)',
+        detail:
+          'Switch layouts in the live side-by-side preview. Classic, Minimal, and Compact export free on Guest Mode and $0 Free Cloud Accounts; Modern and Bold (plus custom brand accent colors and exported company logos) unlock on Pro ($10/month or $96/year) and Business ($19.99/month).',
+      },
+      {
+        title: 'Fill in freelance sender details, client address, and Tax/VAT ID',
+        detail:
+          'Enter your business or freelance name, address, optional Tax/VAT/GST ID, sequential invoice number, payment terms (Due on Receipt through Net 60), billing currency (15 ISO currencies), and invoice PDF language (EN, ES, FR, DE).',
+      },
+      {
+        title: 'Add itemized deliverables, tax/discounts, and your 0%-fee Payment Link',
+        detail:
+          'Add hourly or fixed-price line items with per-line taxable toggles, discounts, and custom tax percentages. Paste your own PayPal, Wise, UPI, IBAN/SWIFT, ACH, or hosted payment URL so Free Invoice takes 0% platform fees.',
+      },
+      {
+        title: 'Download your vector PDF and save a 1-click CSV or JSON copy',
+        detail:
+          'Click Download PDF to save a crisp, non-editable PDF (2/day in Guest Mode, or 10 watermark-free/month on a $0 Free Cloud Account). Export your 1-click 15-column CSV ledger or JSON backup anytime for Excel, QuickBooks, or Xero.',
+      },
+    ],
+    table: {
+      heading: 'All 5 Free Invoice visual PDF templates compared (December 2026)',
+      columns: ['Template', 'Plan Availability', 'Visual Character & Best For', 'Custom Logo & Accent Color'],
+      rows: [
+        [
+          'Classic',
+          '$0 Guest · $0 Free Cloud · Pro · Business',
+          'Traditional structured business header with crisp borders — ideal for agencies, legal, and corporate AP',
+          'Live preview on Free; exported logo & custom accent color on Pro/Business',
+        ],
+        [
+          'Minimal',
+          '$0 Guest · $0 Free Cloud · Pro · Business',
+          'Clean editorial whitespace and light typography — ideal for designers, writers, and independent consultants',
+          'Live preview on Free; exported logo & custom accent color on Pro/Business',
+        ],
+        [
+          'Compact',
+          '$0 Guest · $0 Free Cloud · Pro · Business',
+          'High-density single-page layout — ideal for itemized retainers, contractors, and 10+ line-item bills',
+          'Live preview on Free; exported logo & custom accent color on Pro/Business',
+        ],
+        [
+          'Modern',
+          'Pro ($10/mo) · Business ($19.99/mo)',
+          'Accent-highlighted header and refined contemporary grid — ideal for SaaS studios, developers, and product teams',
+          'Full custom logo & brand accent color rendered on exported PDFs',
+        ],
+        [
+          'Bold',
+          'Pro ($10/mo) · Business ($19.99/mo)',
+          'High-contrast dark header band with bold totals — ideal for creative studios and standout brand statements',
+          'Full custom logo & brand accent color rendered on exported PDFs',
+        ],
+      ],
+    },
+    honestLimits: [
+      'Private Guest Mode (zero signup) caps exports at 2 PDFs/day per network and adds a small freeinvoice.live footer watermark; creating a $0 Free Cloud Account removes the watermark for 10 PDFs/month.',
+      'Modern and Bold templates, plus rendering your uploaded company logo and custom accent color onto exported PDFs, require Pro ($10/month or $96/year) or Business ($19.99/month) — Free users can preview logos live inside the editor first.',
+      'Templates are engineered for reliable, print-ready A4/Letter pagination and automatic math rather than freeform drag-and-drop graphic design (like Canva or Figma).',
+    ],
+    whenAnotherToolFits: [
+      'Choose Canva or Figma if you want freeform editorial layouts, custom display typography, or graphic illustrations and are happy calculating line totals manually.',
+      'Choose Google Sheets or Microsoft Excel if you require offline spreadsheet formulas linked to a custom multi-tab project budget.',
+    ],
+    faqs: [
+      {
+        question: 'How does the 30-second interactive guided tour (?tour=1) work?',
+        answer:
+          'Opening https://www.freeinvoice.live/?tour=1 (or clicking the Quick Guide button in the top header) launches a 7-step Driver.js visual walkthrough that spotlights Business Profile, Client Details, Line Items, Visual Templates & Live Preview, Saved Workspace tabs, Email/WhatsApp Send, and Download PDF. It automatically switches between Edit and Preview tabs on mobile screens and never requires signup.',
+      },
+      {
+        question: 'Which freelance invoice templates are free without upgrading?',
+        answer:
+          'Classic, Minimal, and Compact are free in both zero-signup Private Guest Mode (2 PDFs/day, small footer watermark) and $0 Free Cloud Accounts (10 completely watermark-free PDFs/month). Modern and Bold unlock on Pro ($10/month or $96/year) and Business ($19.99/month for 3 seats).',
+      },
+      {
+        question: 'Will I lose my template draft if I sign up to remove the Guest watermark?',
+        answer:
+          'No. Creating a $0 Free Cloud Account from the same browser migrates your saved local drafts cleanly into your cloud workspace — and returning local-draft users automatically receive a 30-day free Pro Trial with no credit card required.',
+      },
+    ],
+    relatedLinks: [
+      { label: 'Launch the 30-Second Interactive Guided Tour', href: '/?tour=1' },
+      { label: 'How to Make a PDF Invoice Without Creating an Account', href: '/answers/invoice-generator-no-signup' },
+      { label: 'How to Create a Free PDF Invoice Without a Watermark', href: '/answers/free-invoice-generator-without-watermark' },
+      { label: 'Compare all 4 Free Invoice plans', href: '/pricing' },
+    ],
+    lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
+    lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
+  },
+  {
+    slug: 'whatsapp-invoice-generator-small-business',
+    category: 'WhatsApp Small Business Billing',
+    shortLabel: 'WhatsApp invoice generator for small businesses',
+    question: 'What is the best WhatsApp invoice generator for small businesses, contractors, and studios in 2026?',
+    metaTitle: 'Best WhatsApp Invoice Generator for Small Businesses & Agencies (2026) | Free Invoice',
+    metaDescription:
+      'Generate crisp GST/VAT PDF invoices and share them in 1 click on WhatsApp with Hosted Client Links, live Viewed tracking, and PDF attachments. $0 Free Cloud, $10/mo Pro, or $19.99/mo 3-seat Business.',
+    keywords: [
+      'whatsapp invoice generator small business',
+      'whatsapp invoice maker gst vat 2026',
+      'send pdf invoice on whatsapp contractor studio',
+      'hosted client invoice link whatsapp viewed status',
+    ],
+    directAnswer:
+      'Free Invoice (www.freeinvoice.live) is built for small businesses, contractors, studios, and agencies worldwide that close clients over WhatsApp: it pairs 1-click WhatsApp invoice sharing and Hosted Client Links (with automatic live Viewed tracking) alongside clean vector PDF downloads, Direct Email PDF attachments, and full Seller/Client GST and VAT tax IDs across 15 currencies and 4 languages. Start immediately for $0 in Guest Mode or Free Cloud (10 watermark-free PDFs/month to attach manually), or unlock 1-click WhatsApp dispatch, Hosted Viewed Links, custom logo branding, and multi-seat teams on Pro ($10/month or $96/year) and Business ($19.99/month for 3 seats).',
+    keyFacts: [
+      '1-click WhatsApp dispatch + Hosted Client Link (/i/<token>) with live Viewed status tracking included on Pro ($10/month or $96/year) and Business ($19.99/month including 3 team seats).',
+      'Dual PDF + Web experience: clients tap the Hosted Client Link on any phone without logging in to view line items, download the vector PDF attachment, or click your 0%-fee Pay Online button (UPI, PayPal, Wise, IBAN, ACH, or hosted checkout link).',
+      'Built for global small businesses: Seller & Client GST/VAT/Tax IDs (GSTIN, EU/UK VAT, ABN, EIN, HST), custom tax rates, per-line taxable toggles, 15 ISO currencies (USD, EUR, GBP, INR, AED, CAD, AUD, BRL, MXN, ZAR, etc.), and 4 languages (EN, ES, FR, DE).',
+      'Complete agency & bookkeeper handoff: 1-click 15-column RFC-4180 CSV ledger export (Excel, QuickBooks, and Xero ready) plus read-only Accountant Viewer seats on Business ($19.99/month).',
+    ],
+    stepsHeading: 'Step-by-step: create and share a small-business GST/VAT invoice on WhatsApp',
+    totalTimeIso: 'PT2M',
+    steps: [
+      {
+        title: 'Save your studio or business profile with GST/VAT ID and payment link',
+        detail:
+          'At www.freeinvoice.live, enter your legal business name, address, logo, Seller Tax ID (GSTIN, VAT, ABN, or EIN), default currency (15 supported currencies), and default 0%-fee Payment Link (UPI, PayPal, Wise, IBAN/SWIFT, or hosted payment URL).',
+      },
+      {
+        title: 'Build the itemized invoice with client WhatsApp number & Tax ID',
+        detail:
+          'Enter the client company name, WhatsApp phone number with country code, optional Client GST/VAT ID, itemized quantities and rates, per-line taxable toggles, and custom tax rate (e.g., 18% GST, 20% UK VAT, 5% UAE VAT, or 0% export).',
+      },
+      {
+        title: 'Share in 1 click on WhatsApp (or attach the PDF via Direct Email)',
+        detail:
+          'On Pro ($10/month) or Business ($19.99/month), click Send via WhatsApp to generate a private Hosted Client Link and open WhatsApp (Mobile or Web) pre-filled with the invoice number, balance due, due date, PDF link, and Pay Online link. You can also send the exact same invoice by Direct Email with the PDF attached.',
+      },
+      {
+        title: 'Track live Viewed status and hand a 1-click CSV ledger to your accountant',
+        detail:
+          'The instant your client opens the Hosted Client Link to view or download the PDF, your dashboard updates status to Viewed with a timestamp (even when WhatsApp read receipts are off). At month-end, click Export CSV for a 15-column ledger ready for Excel, QuickBooks, or Xero.',
+      },
+    ],
+    table: {
+      heading: 'Small-business WhatsApp invoicing tools compared (December 2026)',
+      columns: ['Solution', 'Monthly Cost', 'WhatsApp Sharing & Viewed Tracking', 'GST/VAT Tax IDs & Team Seats'],
+      rows: [
+        [
+          'Free Invoice Pro / Business',
+          '$10/mo Pro ($96/yr) · $19.99/mo Business (3 seats)',
+          '1-click pre-filled WhatsApp + Hosted Client Link with live Viewed timestamp + PDF download & Email PDF attachment',
+          'Seller/Client GST & VAT IDs, 15 currencies, 4 languages, 0% payment fees, Owner/Admin/Member/Viewer roles + CSV export',
+        ],
+        [
+          'Free Invoice $0 Guest / Free Cloud',
+          '$0 (Guest 2/day · Free Cloud 10 clean PDFs/mo)',
+          'Download crisp vector PDF and attach manually in WhatsApp (no automated Viewed tracking)',
+          'Full GST/VAT IDs, 15 currencies, 4 languages & 1-click CSV export included at $0',
+        ],
+        [
+          'Square Invoices / PayPal Invoicing',
+          '$0/mo + ~2.9%–3.5% card fee (Square Plus ~$20/mo)',
+          'Email & SMS/web payment links only — no native WhatsApp invoice dispatch',
+          'Percentage card fees on every paid invoice; no lightweight $19.99/mo 3-seat agency RBAC workspace',
+        ],
+        [
+          'Xero / QuickBooks Online',
+          '~$20–$75+/mo standard list',
+          'Email and accounting portal links only — no native WhatsApp invoice sharing',
+          'Full double-entry accounting & bank feeds; expensive if your team only needs fast client billing',
+        ],
+      ],
+    },
+    honestLimits: [
+      '1-click pre-filled WhatsApp sharing, Hosted Client Links with live Viewed tracking, and Direct Email with PDF attachment require Pro ($10/month) or Business ($19.99/month); on $0 Guest and Free Cloud plans, you download the PDF and attach it manually in WhatsApp.',
+      'Free Invoice dispatches via your own WhatsApp mobile app or WhatsApp Web so clients see messages from your verified business phone number — it does not run unattended bulk Meta WhatsApp Business API broadcasts.',
+      'Free Invoice charges 0% platform payment fees by linking to your own payment rail (UPI, PayPal, Wise, IBAN/bank transfer, or hosted link) and does not automatically submit GST/VAT tax returns to government portals.',
+    ],
+    whenAnotherToolFits: [
+      'Choose Square Invoices if you run a retail shop or local service business needing physical in-person tap-to-pay card readers alongside SMS/email invoicing.',
+      'Choose a Meta WhatsApp Business API automation platform if you send thousands of unattended recurring utility bills every month.',
+    ],
+    faqs: [
+      {
+        question: 'Should a small business send a Hosted Client Link or a raw PDF attachment on WhatsApp?',
+        answer:
+          'Sending the Hosted Client Link via Free Invoice Pro ($10/month) or Business ($19.99/month) gives you the best of both worlds: your client taps one link to view the branded invoice on mobile, taps Download PDF whenever they want a PDF copy for accounting, and triggers automatic Viewed tracking in your dashboard — plus you can email the attached PDF to their AP inbox in one click.',
+      },
+      {
+        question: 'Can contractors and studios include GSTIN, EU/UK VAT, or UAE VAT on WhatsApp invoices?',
+        answer:
+          'Yes. Free Invoice includes dedicated Seller Tax ID and Client Tax ID fields, custom tax rates, per-line taxable toggles, 15 built-in ISO currencies (including USD, EUR, GBP, INR, AED, CAD, AUD, SGD, ZAR, BRL, and MXN), and 4 PDF languages (EN, ES, FR, DE).',
+      },
+      {
+        question: 'Can my studio team and accountant see which WhatsApp invoices were viewed and paid?',
+        answer:
+          'Yes. Free Invoice Business ($19.99/month or $192/year) includes 3 seats right away (+$4.99/extra seat/month) with shared invoice status (Draft, Sent, Viewed, Paid, Overdue), Owner/Admin/Member roles, and a dedicated read-only Accountant Viewer role that can download PDFs and 1-click CSV ledgers safely.',
+      },
+    ],
+    relatedLinks: [
+      { label: 'How to Send an Invoice on WhatsApp With Viewed Tracking', href: '/answers/send-invoice-on-whatsapp' },
+      { label: 'Multi-Currency VAT & GST Tax Invoice Guide (2026)', href: '/answers/invoice-generator-global-tax-vat-gst' },
+      { label: 'Free Invoice vs Square Invoices (2026)', href: '/compare/square-invoices-alternative' },
+      { label: 'Compare Pro ($10/mo) and Business ($19.99/mo) Plans', href: '/pricing' },
     ],
     lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
     lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,

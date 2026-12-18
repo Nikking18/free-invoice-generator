@@ -11,7 +11,7 @@ import { SiteFooter } from '../../components/SiteFooter';
 export const metadata: Metadata = {
   title: 'Best Free Invoice Generator Alternatives (2026) — Price, Watermark & Privacy Compared',
   description:
-    'Honest 2026 comparison of Free Invoice vs Wave, Invoice Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, and Invoice-Generator.com. Compare exact prices, no-signup mode, watermarks, transaction fees, and team seats.',
+    'Honest 2026 comparison of 10 top invoicing tools: Free Invoice vs Wave, Invoice Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, Square Invoices, Xero, and Invoice-Generator.com. Compare exact prices, no-signup mode, watermarks, transaction fees, and team seats.',
   keywords: [
     'best free invoice generator 2026',
     'free invoice generator without watermark',
@@ -22,11 +22,13 @@ export const metadata: Metadata = {
     'freshbooks alternative',
     'paypal invoicing alternative',
     'quickbooks invoicing alternative',
+    'square invoices alternative',
+    'xero invoicing alternative',
   ],
   openGraph: {
     title: 'Best Free Invoice Generator Alternatives (2026) | Free Invoice',
     description:
-      'Side-by-side 2026 comparison of Free Invoice, Wave, Invoice Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, and Invoice-Generator.com on real prices, fees, limits, and privacy.',
+      'Side-by-side 2026 comparison of 10 top tools — Free Invoice, Wave, Invoice Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, Square Invoices, Xero, and Invoice-Generator.com — on real prices, fees, limits, and privacy.',
     url: 'https://www.freeinvoice.live/alternatives',
     siteName: 'Free Invoice',
     type: 'website',
@@ -43,7 +45,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Best Free Invoice Generator Alternatives (2026) | Free Invoice',
     description:
-      'Compare exact 2026 pricing, transaction fees, watermark rules, no-signup mode, and team seats across the 8 top invoicing tools.',
+      'Compare exact 2026 pricing, transaction fees, watermark rules, no-signup mode, and team seats across the 10 top invoicing tools.',
     images: ['https://www.freeinvoice.live/twitter-image'],
   },
   alternates: {
@@ -58,11 +60,11 @@ const HUB_FAQS = [
   },
   {
     q: 'What is the cheapest unlimited invoice generator with custom logos and email delivery?',
-    a: 'Free Invoice Pro is $10/month ($96/year, or $8/month) with 0% platform transaction fees for unlimited watermark-free PDFs, custom logo exports, all 5 templates, 1-click CSV ledger exports, Hosted Client Links with Viewed tracking, and direct Email & WhatsApp sending — compared to ~$19/month for Wave Pro, ~$21.99/month for Invoice Simple Premium, ~$23–$70/month for FreshBooks, ~$35–$75+/month for QuickBooks Online, or ~2.99%–3.49% + fixed merchant fees on PayPal Invoicing.',
+    a: 'Free Invoice Pro is $10/month ($96/year, or $8/month) with 0% platform transaction fees for unlimited watermark-free PDFs, custom logo exports, all 5 templates, 1-click CSV ledger exports, Hosted Client Links with Viewed tracking, and direct Email & WhatsApp sending — compared to ~$19/month for Wave Pro, ~$20/month for Square Invoices Plus (+ ~2.9%–3.5% card fees), ~$21.99/month for Invoice Simple Premium, ~$23–$70/month for FreshBooks, ~$35–$75+/month for QuickBooks Online, ~$47/month for Xero Growing (Xero Early caps at 20 invoices/month), or ~2.99%–3.49% + fixed merchant fees on PayPal Invoicing.',
   },
   {
-    q: 'When should I choose Wave, FreshBooks, QuickBooks, or PayPal Invoicing instead of Free Invoice?',
-    a: 'Choose Wave (US/Canada), FreshBooks, or QuickBooks Online if you need full double-entry bookkeeping, automated bank feed reconciliation, receipt OCR, inventory, or W-2 payroll inside your invoicing app. Choose PayPal Invoicing if your clients insist on 1-click PayPal wallet or Venmo checkout directly inside the invoice. Choose Free Invoice if you want fast, 0%-fee invoicing, multi-currency/4-language PDFs, WhatsApp delivery, 1-click CSV exports, and affordable team seats without accounting bloat.',
+    q: 'When should I choose Wave, FreshBooks, QuickBooks, Xero, Square Invoices, or PayPal Invoicing instead of Free Invoice?',
+    a: 'Choose Wave (US/Canada), FreshBooks, QuickBooks Online, or Xero if you need full double-entry bookkeeping, automated bank feed reconciliation, receipt OCR, inventory, or payroll inside your invoicing app. Choose Square Invoices if you need physical POS hardware or in-person tap/chip card readers, or PayPal Invoicing if your clients insist on 1-click PayPal wallet or Venmo checkout directly inside the invoice. Choose Free Invoice if you want fast, 0%-fee invoicing, multi-currency/4-language PDFs, WhatsApp delivery, 1-click CSV exports, and affordable team seats without accounting bloat.',
   },
 ];
 
@@ -139,9 +141,9 @@ export default function AlternativesPage() {
             <strong>Free Invoice (freeinvoice.live)</strong> offers Private Guest Mode ($0, 2
             PDFs/day stored in your browser), a $0 Free Cloud Account (10 watermark-free PDFs/month),
             1-click CSV ledger export, and $10/month unlimited Pro with direct Email and WhatsApp
-            delivery. Below is an honest, fact-checked comparison against Wave, Invoice Simple, Zoho
-            Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, and Invoice-Generator.com —
-            including where each competitor is the better fit.
+            delivery. Below is an honest, fact-checked 10-tool comparison against Wave, Invoice
+            Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, Square Invoices,
+            Xero, and Invoice-Generator.com — including where each competitor is the better fit.
           </p>
           <div className="flex items-start gap-2.5 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600">
             <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
@@ -159,7 +161,7 @@ export default function AlternativesPage() {
         {/* Table First (OpenAEO Best Practice) */}
         <section className="space-y-4">
           <h2 className="text-xl font-bold text-slate-950 tracking-tight">
-            Side-by-Side Comparison: Price, No-Signup Mode, Watermarks &amp; Teams ({PRICES_VERIFIED_DATE})
+            Side-by-Side Comparison: All {MARKET_ALTERNATIVES_TABLE.length} Tools on Price, No-Signup Mode, Watermarks &amp; Teams ({PRICES_VERIFIED_DATE})
           </h2>
           <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
             <table className="w-full text-left border-collapse min-w-[820px] text-xs">
@@ -283,6 +285,21 @@ export default function AlternativesPage() {
               <span>
                 <strong>Best for full CPA general-ledger accounting &amp; payroll:</strong>{' '}
                 QuickBooks Online (~$35–$38/mo Simple Start; ~$65–$75/mo Essentials for 3 users).
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-slate-500 shrink-0 mt-1" />
+              <span>
+                <strong>Best for physical POS hardware &amp; in-person card readers:</strong> Square
+                Invoices ($0 Free or ~$20/mo Plus, plus ~2.9%–3.5% + fixed card processing fees).
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-slate-500 shrink-0 mt-1" />
+              <span>
+                <strong>Best for bank-feed double-entry bookkeeping with unlimited advisor seats:</strong>{' '}
+                Xero (~$20–$25/mo Early capped at 20 invoices/mo; ~$47/mo Growing for unlimited
+                invoices).
               </span>
             </li>
           </ul>

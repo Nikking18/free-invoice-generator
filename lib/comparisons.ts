@@ -128,6 +128,30 @@ export const MARKET_ALTERNATIVES_TABLE: CompetitorSummary[] = [
     keyLimit: 'Expensive ($420–$900+/year) and complex chart-of-accounts UI if you only need invoicing',
   },
   {
+    id: 'square-invoices',
+    name: 'Square Invoices',
+    slug: 'square-invoices-alternative',
+    startingPrice: '$0/mo Free (~2.9%–3.5% + fixed card fee) · ~$20/mo Square Invoices Plus',
+    noSignupMode: 'No — Square merchant account & business verification required',
+    watermarkPolicy: 'Square-framed invoice & checkout layout on Free; custom fields/branding on Plus (~$20/mo)',
+    teamPricing: 'Square Team permissions / Plus tier (~$20/mo) + per-location add-ons',
+    deliveryChannels: 'Email, SMS link & Square POS checkout; no native WhatsApp dispatch',
+    bestFor: 'Retailers, salons, and local service pros already using Square POS hardware and in-person card readers',
+    keyLimit: '~2.9%–3.5% + fixed card processing fees on paid invoices and ~$20/mo Plus tier for advanced layouts & workflows',
+  },
+  {
+    id: 'xero',
+    name: 'Xero',
+    slug: 'xero-invoicing-alternative',
+    startingPrice: '~$20–$25/mo Early/Starter (capped at 20 invoices/mo) · ~$47/mo Growing · ~$80/mo Established',
+    noSignupMode: 'No — paid plan or short trial onboarding required',
+    watermarkPolicy: 'No watermarks on paid plans',
+    teamPricing: 'Unlimited users bundled inside accounting tiers starting at ~$20–$25/mo (20-invoice cap) or ~$47/mo',
+    deliveryChannels: 'Email & Xero online invoice portal; no native WhatsApp invoice dispatch',
+    bestFor: 'Businesses and bookkeepers needing full bank-feed double-entry accounting, bills, and payroll',
+    keyLimit: 'Early/Starter tier (~$20–$25/mo) hard-caps invoices at 20/month; unlimited invoicing jumps to ~$47/mo Growing',
+  },
+  {
     id: 'invoice-generator-com',
     name: 'Invoice-Generator.com',
     startingPrice: '$0 basic browser PDF utility',
@@ -632,6 +656,199 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
         question: 'What happens to my invoice history if I cancel Free Invoice Pro or Business?',
         answer:
           'Your workspace simply returns to the $0 Free plan — Free Invoice never deletes or paywalls historical invoices, and 1-click CSV, JSON, and PDF exports remain permanently accessible. Paid subscriptions are billed via Dodo Payments (Merchant of Record) with a 14-day money-back guarantee on first-time upgrades.',
+      },
+    ],
+  },
+  {
+    slug: 'square-invoices-alternative',
+    competitorName: 'Square Invoices',
+    title: 'Free Invoice vs Square Invoices (2026): 0% Platform Fees, Zero Signup & CSV Export Compared',
+    metaTitle: 'Free Invoice vs Square Invoices (2026) — 0% Platform Fees & No Signup Wall',
+    metaDescription:
+      'Compare Free Invoice (freeinvoice.live) and Square Invoices in 2026: 0% platform fees with your own payment link vs Square ~2.9%–3.5% + fixed card processing fees and ~$20/mo Plus, zero signup wall, WhatsApp delivery, and 1-click 15-column CSV export.',
+    directAnswer:
+      'Free Invoice (www.freeinvoice.live) is the 0%-platform-fee alternative to Square Invoices when you want instant zero-signup PDF invoicing, 1-click 15-column CSV ledger exports, and your own ACH, SEPA/IBAN, Wise, UPI, PayPal, or hosted payment link instead of paying Square ~2.9%–3.5% + fixed card processing fees or ~$20/month for Square Invoices Plus. Choose Square Invoices instead if you run a physical counter, salon, or field business that relies on Square POS hardware, in-person tap-to-pay card readers, and unified retail inventory checkout.',
+    lastUpdated: 'December 18, 2026',
+    lastUpdatedIso: '2026-12-18',
+    priceCheckedDate: PRICES_VERIFIED_DATE,
+    competitorPricingSummary:
+      'Square Invoices offers a $0/month Free software tier and Square Invoices Plus at ~$20/month for custom fields, milestone schedules, and auto-converting estimates, while charging merchant card processing fees (~2.9%–3.3% + $0.30 online, ~3.5% + $0.15 card-on-file/keyed; verified December 2026).',
+    rows: [
+      {
+        criterion: 'Platform / Transaction Fees',
+        freeInvoice:
+          '0% platform fee on every plan — paste your own ACH, SEPA/IBAN, Wise, UPI, PayPal, or hosted payment link',
+        competitor:
+          '~2.9%–3.3% + $0.30 per online card payment (~3.5% + $0.15 card-on-file/keyed); 1% ACH (min $1)',
+      },
+      {
+        criterion: 'Estimated Fee on a $4,000 Client Invoice',
+        freeInvoice:
+          '$0 platform cut (ACH/SEPA/IBAN/Wise bank transfer settles at ~$0; flat $0 Free or $10/mo Pro subscription)',
+        competitor:
+          '~$116–$140+ in card processing fees on a single $4,000 invoice (before any $20/mo Plus subscription)',
+      },
+      {
+        criterion: 'Monthly Software Pricing',
+        freeInvoice:
+          '$0 Guest (no signup) · $0 Free Cloud (10 clean PDFs/mo) · $10/mo Pro ($96/yr) · $19.99/mo Business (3 seats)',
+        competitor:
+          '$0/mo Square Invoices Free (basic) · ~$20/mo Square Invoices Plus (custom branding, milestones & auto-reminders)',
+      },
+      {
+        criterion: 'No-Signup Instant Mode & Guided Tour',
+        freeInvoice:
+          'Yes — Private Guest Mode (zero signup, 2 PDFs/day, browser storage) + 30-second interactive tour (/?tour=1)',
+        competitor: 'No — requires Square merchant account signup, banking link, and identity verification',
+      },
+      {
+        criterion: '1-Click CSV Ledger Export & Accountant Access',
+        freeInvoice:
+          '1-click 15-column RFC-4180 CSV Ledger Export (UTF-8 BOM, formula-safe) + JSON Backup on all tiers + Business read-only Accountant Viewer seat',
+        competitor:
+          'Square Dashboard transaction CSV reports tied to Square merchant settlements; full team roles require paid upgrades',
+      },
+      {
+        criterion: 'Direct WhatsApp + Hosted Viewed Link',
+        freeInvoice:
+          'Yes — pre-filled WhatsApp message + Hosted Client Link with live Viewed tracking + Direct Email (Pro/Business)',
+        competitor: 'Email and SMS Square payment link; no native WhatsApp invoice dispatch',
+      },
+      {
+        criterion: 'Physical POS Hardware & In-Person Card Readers',
+        freeInvoice: 'No — dedicated online PDF invoicing & external payment links only',
+        competitor:
+          'Yes — seamless integration with Square Reader, Terminal, Stand, Tap to Pay on mobile, and in-store inventory',
+      },
+    ],
+    chooseFreeInvoiceWhen: [
+      'You send $1,000–$20,000+ B2B freelance, consulting, or agency invoices via ACH, SEPA/IBAN, Wise, or UPI and want 0% platform fees instead of losing ~2.9%–3.5% per payment.',
+      'You want to generate a crisp PDF in under 60 seconds with zero merchant-account onboarding, or run the 30-second interactive guided tour (/?tour=1).',
+      'You need 1-click 15-column CSV ledger exports (Excel, QuickBooks, and Xero ready), 15 currencies, 4 invoice languages (EN/ES/FR/DE), and direct WhatsApp sharing with live Viewed status.',
+      'You want unlimited custom-branded invoices for $10/month ($96/year) or a 3-seat Business workspace for $19.99/month instead of paying ~$20/month for Square Invoices Plus.',
+    ],
+    chooseCompetitorWhen: [
+      'You operate a retail shop, salon, food business, or local trade that relies on physical Square POS hardware, in-person card readers, or Tap to Pay at the counter.',
+      'You want Square to natively store client cards on file, run automated recurring card charges, or collect multi-stage milestone deposits directly inside a Square merchant checkout.',
+      'You already manage appointments, physical inventory, Square Banking, or Square Payroll inside the Square ecosystem.',
+    ],
+    honestLimitsOfFreeInvoice: [
+      'Free Invoice does not sell POS hardware, process in-person tap/chip card readers, or store customer credit cards on file for automated recurring charges.',
+      'Because Free Invoice uses your own external payment link or bank wire instructions (0% platform fee), you mark invoices Paid manually once settled — and any external card gateway you link still charges its own standard fee.',
+      'Free Invoice focuses on fast invoicing and CSV/JSON exports rather than physical inventory tracking or multi-milestone deposit schedules.',
+    ],
+    faqs: [
+      {
+        question: 'Does Free Invoice take a 2.9%–3.5% cut like Square Invoices?',
+        answer:
+          'No. Free Invoice charges 0% transaction fees on every plan — Guest ($0), Free Cloud ($0), Pro ($10/month or $96/year), and Business ($19.99/month for 3 seats). Paste your ACH, SEPA/IBAN, Wise, UPI, PayPal, or hosted payment link so clients pay you directly without extra platform markups.',
+      },
+      {
+        question: 'Can I start using Free Invoice without passing merchant identity verification?',
+        answer:
+          'Yes. Private Guest Mode opens directly at www.freeinvoice.live with zero signup, zero banking link, and zero merchant verification (2 PDFs/day stored locally in your browser). Creating a $0 Free Cloud Account takes seconds and unlocks 10 watermark-free PDFs/month plus 1-click CSV export.',
+      },
+      {
+        question: 'How does Free Invoice compare to Square Invoices Plus ($20/month) for small teams?',
+        answer:
+          'Square Invoices Plus costs ~$20/month on top of ~2.9%–3.5% card processing fees. Free Invoice solo Pro is $10/month ($96/year) for unlimited invoices, all 5 templates, custom logos, Email, and WhatsApp — and Free Invoice Business is $19.99/month ($192/year) including 3 full team seats and a read-only Accountant Viewer role.',
+      },
+    ],
+  },
+  {
+    slug: 'xero-invoicing-alternative',
+    competitorName: 'Xero',
+    title: 'Free Invoice vs Xero (2026): Unlimited $10/mo Invoicing vs 20-Invoice Caps & $47/mo Accounting',
+    metaTitle: 'Free Invoice vs Xero (2026) — Skip Xero 20-Invoice Caps & $47/mo Accounting',
+    metaDescription:
+      'Compare Free Invoice (freeinvoice.live) and Xero in 2026: $0 Free Cloud (10 clean PDFs/mo), $10/mo unlimited Pro, and $19.99/mo 3-seat Business vs Xero Early (~$20–$25/mo capped at 20 invoices/mo) and Growing (~$47/mo), plus 1-click Xero-ready CSV export.',
+    directAnswer:
+      'Free Invoice (www.freeinvoice.live) is the faster, lower-cost alternative to Xero when you only need clean invoicing, WhatsApp/email delivery, and 1-click Xero-ready CSV exports — offering $0 Free Cloud (10 watermark-free PDFs/month), $10/month unlimited Pro ($96/year), and $19.99/month 3-seat Business compared to Xero Early/Starter (~$20–$25/month hard-capped at 20 invoices/month) and Xero Growing (~$47/month for unlimited invoices). Choose Xero instead if you need automated bank-feed double-entry bookkeeping, vendor bill management, Balance Sheet & P&L reporting, or integrated payroll.',
+    lastUpdated: 'December 18, 2026',
+    lastUpdatedIso: '2026-12-18',
+    priceCheckedDate: PRICES_VERIFIED_DATE,
+    competitorPricingSummary:
+      'Xero standard US/global pricing tiers start at ~$20–$25/month for Early/Starter (hard-capped at 20 invoices/quotes and 5 bills per month), ~$47/month for Growing (unlimited invoices and bulk bank reconciliation), and ~$80/month for Established (adding multi-currency and expenses; verified December 2026).',
+    rows: [
+      {
+        criterion: 'Free Forever Tier & No-Signup Mode',
+        freeInvoice:
+          'Yes — $0 Private Guest Mode (zero signup, 2 PDFs/day) + $0 Free Cloud Account (10 watermark-free PDFs/mo)',
+        competitor: 'No permanent free tier (30-day trial or short promotional discount before full monthly billing)',
+      },
+      {
+        criterion: 'Entry Paid Tier & Monthly Invoice Cap',
+        freeInvoice:
+          '$10/mo Pro ($96/yr = $8/mo) — UNLIMITED invoices, PDFs, clients, custom logos, Email & WhatsApp',
+        competitor:
+          '~$20–$25/mo Xero Early/Starter — hard-capped at 20 invoices/month and 5 bills/month',
+      },
+      {
+        criterion: 'Unlimited Monthly Invoicing Cost',
+        freeInvoice:
+          '$10/mo Pro ($96/yr) solo · $19.99/mo ($192/yr) Business including 3 seats (+$4.99/extra seat/mo)',
+        competitor:
+          '~$47/mo Xero Growing (~$564/yr) for unlimited invoices · ~$80/mo Established (~$960/yr) for multi-currency',
+      },
+      {
+        criterion: 'Multi-Currency & Invoice Languages',
+        freeInvoice:
+          '15 ISO currencies & 4 PDF languages (EN, ES, FR, DE) included on ALL plans including $0 Free',
+        competitor:
+          'Multi-currency invoicing requires Xero Established (~$80/month standard list)',
+      },
+      {
+        criterion: 'Xero-Ready CSV Export & Accountant Seat',
+        freeInvoice:
+          '1-click 15-column RFC-4180 CSV Ledger Export (UTF-8 BOM, Xero/Excel ready) + JSON Backup on all tiers + Business read-only Accountant Viewer seat',
+        competitor:
+          'Unlimited advisor/bookkeeper seats inside Xero general ledger with live bank reconciliation',
+      },
+      {
+        criterion: 'Direct WhatsApp + Live Viewed Link',
+        freeInvoice:
+          'Yes — pre-filled WhatsApp message + Hosted Client Link with automatic Viewed timestamp (Pro/Business)',
+        competitor: 'Email and Xero online invoice view (no native WhatsApp invoice dispatch)',
+      },
+      {
+        criterion: 'Bank-Feed Double-Entry Bookkeeping & Payroll',
+        freeInvoice:
+          'No — focused invoicing workspace with Xero-ready CSV & JSON exports for your accountant',
+        competitor:
+          'Yes — full double-entry general ledger, live bank feeds, Hubdoc receipt capture, P&L/Balance Sheet & payroll',
+      },
+    ],
+    chooseFreeInvoiceWhen: [
+      'You send more than 20 invoices/month and refuse to jump to Xero Growing (~$47/month, or ~$564/year) just to unlock unlimited client invoicing.',
+      'You bill international clients in multiple currencies (USD, EUR, GBP, AUD, CAD, INR, AED, etc.) and want multi-currency included on $0 Free and $10/month Pro instead of paying ~$80/month for Xero Established.',
+      'Your bookkeeper already runs Xero on their side and just needs clean monthly PDFs plus a 1-click RFC-4180 CSV invoice ledger (or a Business read-only Accountant Viewer seat at $19.99/month for 3 seats).',
+      'You want zero-signup speed, 5 visual templates, 0% platform transaction fees, and 1-click WhatsApp invoice sharing with live Viewed tracking.',
+    ],
+    chooseCompetitorWhen: [
+      'You need automated daily bank-feed reconciliation, double-entry general ledger accounts, and real-time Profit & Loss and Balance Sheet reporting.',
+      'Your accountant or bookkeeping firm manages vendor bills, Hubdoc receipt OCR, regional VAT/GST e-filing, or payroll directly inside a shared Xero organization.',
+      'You have a large internal finance team that specifically wants unlimited accounting user seats bundled inside a single ERP-lite ledger.',
+    ],
+    honestLimitsOfFreeInvoice: [
+      'Free Invoice is a dedicated invoicing tool, NOT a double-entry accounting ledger — it does not connect to bank feeds, reconcile bank statements, track vendor bills, or run payroll.',
+      'Handing invoices to an accountant who uses Xero relies on Free Invoice’s 1-click RFC-4180 CSV Ledger Export rather than a live two-way Xero API sync.',
+      'Free Invoice Business includes 3 team seats for $19.99/month (+$4.99/extra seat/month), whereas Xero includes unlimited user seats inside its higher-priced accounting tiers.',
+    ],
+    faqs: [
+      {
+        question: 'Why does Xero Early cap invoices at 20 per month?',
+        answer:
+          'Xero’s entry Early/Starter plan (~$20–$25/month) restricts businesses to 20 invoices and quotes per month to encourage growing businesses to upgrade to Xero Growing (~$47/month). Free Invoice Pro is $10/month ($96/year) for unlimited invoices and clients, with a $0 Free Cloud Account covering up to 10 watermark-free PDFs/month.',
+      },
+      {
+        question: 'Can my accountant import Free Invoice records into Xero?',
+        answer:
+          'Yes. Every Free Invoice plan (including $0 Guest Mode, $0 Free Cloud, $10/month Pro, and Business read-only Accountant Viewers) includes a 1-click RFC-4180 CSV Invoice Ledger Export with 15 accounting columns, ISO dates, currency codes, UTF-8 BOM Excel compatibility, and formula-injection safety ready to import into Xero or Excel.',
+      },
+      {
+        question: 'How much can a solo freelancer or 3-person studio save vs Xero?',
+        answer:
+          'A solo freelancer on Free Invoice Pro ($96/year) saves ~$468/year compared to Xero Growing (~$47/month, ~$564/year) — or ~$864/year compared to Xero Established (~$80/month) if you invoice in multiple currencies. A 3-person studio on Free Invoice Business ($192/year) saves ~$372–$768/year while giving their bookkeeper a dedicated read-only Viewer seat.',
       },
     ],
   },

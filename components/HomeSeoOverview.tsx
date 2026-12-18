@@ -43,9 +43,10 @@ export function HomeSeoOverview() {
             <p className="text-sm text-slate-600 leading-relaxed">
               Free Invoice lets freelancers, contractors, and agencies generate crisp, multi-currency
               PDF invoices in under 60 seconds. Start instantly in Private Guest Mode with zero
-              signup, or move to a cloud workspace whenever you want watermark-free exports, custom
-              branding, direct Email &amp; WhatsApp delivery, and team seats — with 0% payment
-              transaction fees.
+              signup (or launch our 30-second interactive guided tour), export 1-click 15-column CSV
+              ledgers for Excel, QuickBooks, or Xero, and upgrade whenever you want watermark-free
+              exports, custom branding, direct Email &amp; WhatsApp delivery, and team seats — with
+              0% payment transaction fees.
             </p>
             <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold">
               <Link
@@ -56,10 +57,16 @@ export function HomeSeoOverview() {
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <Link
+                href="/?tour=1"
+                className="inline-flex items-center gap-1.5 text-emerald-800 hover:text-emerald-950 underline underline-offset-4"
+              >
+                <span>30-second interactive guide</span>
+              </Link>
+              <Link
                 href="/alternatives"
                 className="inline-flex items-center gap-1.5 text-slate-700 hover:text-slate-950 underline underline-offset-4"
               >
-                <span>Compare vs Wave, PayPal, QuickBooks, FreshBooks &amp; more</span>
+                <span>Compare vs Wave, Square, Xero, PayPal, QuickBooks &amp; more</span>
               </Link>
               <Link
                 href="/answers"
@@ -128,7 +135,8 @@ export function HomeSeoOverview() {
               <h3 className="font-bold text-slate-900">Zero Lock-In &amp; 0% Fees</h3>
               <p className="text-slate-600 mt-0.5 leading-relaxed">
                 Add your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link and
-                export 1-click CSV ledgers or JSON backups anytime.
+                export 1-click 15-column CSV ledgers (Excel/QuickBooks/Xero ready) or JSON backups
+                anytime.
               </p>
             </div>
           </div>
@@ -227,6 +235,18 @@ export function HomeSeoOverview() {
             Free Invoice vs QuickBooks Online
           </Link>
           <Link
+            href="/compare/square-invoices-alternative"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Free Invoice vs Square Invoices
+          </Link>
+          <Link
+            href="/compare/xero-invoicing-alternative"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Free Invoice vs Xero
+          </Link>
+          <Link
             href="/answers/export-invoices-csv-for-accountant"
             className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
           >
@@ -237,6 +257,18 @@ export function HomeSeoOverview() {
             className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
           >
             Global VAT &amp; GST Invoices
+          </Link>
+          <Link
+            href="/answers/freelance-invoice-template-pdf-no-signup"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Freelance PDF Templates (No Signup)
+          </Link>
+          <Link
+            href="/answers/whatsapp-invoice-generator-small-business"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            WhatsApp Small-Business Invoicing
           </Link>
           <Link
             href="/blog"
