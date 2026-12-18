@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -19,10 +19,21 @@ import {
   ShieldCheck,
   Sparkles,
   Users,
+  X,
 } from 'lucide-react';
 import { useSession } from '../../../lib/auth-client';
+import { computePlanCostCents, formatUsdCents } from '../../../lib/billing/plans';
 import { FREE_CLOUD_LIMITS } from '../../../lib/entitlements';
-import { getActivePromo, getActivePromoSource } from '../../../lib/billing/promo';
+import {
+  applyPromoDiscountCents,
+  clearActivePromo,
+  getActivePromoCodeSnapshot,
+  getActivePromoServerSnapshot,
+  getActivePromoSource,
+  normalizePromoCode,
+  setActivePromo,
+  subscribePromoChange,
+} from '../../../lib/billing/promo';
 import type { WorkspaceApiResponse } from '../../../lib/repo/types';
 import { SiteFooter } from '../../../components/SiteFooter';
 
@@ -73,8 +84,30 @@ function BillingSettingsContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [wsMenuOpen, setWsMenuOpen] = useState<boolean>(false);
   const [switchingOrgId, setSwitchingOrgId] = useState<string | null>(null);
+  const [showPromoInput, setShowPromoInput] = useState<boolean>(false);
+  const [promoDraft, setPromoDraft] = useState<string>('');
+  const [promoError, setPromoError] = useState<string | null>(null);
   const wsMenuRef = useRef<HTMLDivElement>(null);
   const syncedRef = useRef<boolean>(false);
+
+  const activePromoCode = useSyncExternalStore(
+    subscribePromoChange,
+    getActivePromoCodeSnapshot,
+    getActivePromoServerSnapshot
+  );
+  const activePromo = normalizePromoCode(activePromoCode);
+
+  const handleApplyPromo = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPromoError(null);
+    const applied = setActivePromo(promoDraft, 'billing_settings');
+    if (!applied) {
+      setPromoError('That promo code is not recognized. Early-access code: EARLY25');
+      return;
+    }
+    setPromoDraft('');
+    setShowPromoInput(false);
+  };
 
   useEffect(() => {
     if (!wsMenuOpen) return;
@@ -325,7 +358,7 @@ function BillingSettingsContent() {
         setActionLoading(null);
         return;
       }
-      window.location.href = data.url;
+      window.location.assign(data.url);
     } catch {
       setErrorMsg('Network error opening billing portal.');
       setActionLoading(null);
@@ -335,7 +368,6 @@ function BillingSettingsContent() {
   const handleQuickCheckout = async (plan: 'pro' | 'business', interval: 'month' | 'year') => {
     setErrorMsg(null);
     setActionLoading(`${plan}-${interval}`);
-    const activePromo = getActivePromo();
     const promoSource = getActivePromoSource();
     try {
       const res = await fetch('/api/billing/checkout', {
@@ -356,7 +388,7 @@ function BillingSettingsContent() {
         setActionLoading(null);
         return;
       }
-      window.location.href = data.url;
+      window.location.assign(data.url);
     } catch {
       setErrorMsg('Network error starting checkout.');
       setActionLoading(null);
@@ -447,6 +479,25 @@ function BillingSettingsContent() {
   const pdfRatio = workspace.pdfQuota
     ? Math.min(100, Math.round((workspace.pdfQuota.used / Math.max(1, workspace.pdfQuota.limit)) * 100))
     : 0;
+
+  const proMonthlyCost = computePlanCostCents('pro', 'month', 1);
+  const proYearlyCost = computePlanCostCents('pro', 'year', 1);
+  const bizMonthlyCost = computePlanCostCents('business', 'month', 3);
+  const bizYearlyCost = computePlanCostCents('business', 'year', 3);
+
+  const proMonthlyFinalCents = applyPromoDiscountCents(proMonthlyCost.totalCents, activePromo);
+  const proYearlyFinalCents = applyPromoDiscountCents(proYearlyCost.totalCents, activePromo);
+  const proYearlyMonthlyFinalCents = applyPromoDiscountCents(
+    proYearlyCost.effectiveMonthlyCents,
+    activePromo
+  );
+
+  const bizMonthlyFinalCents = applyPromoDiscountCents(bizMonthlyCost.totalCents, activePromo);
+  const bizYearlyFinalCents = applyPromoDiscountCents(bizYearlyCost.totalCents, activePromo);
+  const bizYearlyMonthlyFinalCents = applyPromoDiscountCents(
+    bizYearlyCost.effectiveMonthlyCents,
+    activePromo
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900">
@@ -745,40 +796,159 @@ function BillingSettingsContent() {
         {/* Upgrade Cards when not on an active paid plan */}
         {isOwner && !org.hasActiveSubscription && (
           <section className="space-y-4">
+            {/* Active EARLY25 Promo Banner OR Subtle Inline Promo Input */}
+            {activePromo ? (
+              <div
+                role="status"
+                className="px-4 py-3 bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs rounded-xl flex items-center justify-between gap-3 shadow-2xs"
+              >
+                <div className="flex items-start gap-2.5">
+                  <span className="w-6 h-6 rounded-full bg-[#047857] text-white inline-flex items-center justify-center shrink-0 mt-0.5">
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-bold text-emerald-950">
+                      {activePromo.headline} ({activePromo.code})
+                    </p>
+                    <p className="text-[11px] text-emerald-800 mt-0.5">
+                      {activePromo.description}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={clearActivePromo}
+                  aria-label="Remove promo code"
+                  className="p-1 rounded-lg text-emerald-700 hover:text-emerald-950 hover:bg-emerald-100 transition-colors shrink-0 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-600">
+                  Upgrade your workspace anytime — 14-day money-back guarantee.
+                </p>
+                <div className="flex flex-col sm:items-end gap-1.5">
+                  {!showPromoInput ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowPromoInput(true)}
+                      className="text-xs font-medium text-slate-500 hover:text-emerald-800 underline underline-offset-2 transition-colors cursor-pointer self-start sm:self-auto"
+                    >
+                      Have an early-adopter promo code?
+                    </button>
+                  ) : (
+                    <form
+                      onSubmit={handleApplyPromo}
+                      className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-1.5 shadow-2xs"
+                    >
+                      <label htmlFor="billing-promo-input" className="sr-only">
+                        Promo code
+                      </label>
+                      <input
+                        id="billing-promo-input"
+                        type="text"
+                        value={promoDraft}
+                        onChange={(e) => setPromoDraft(e.target.value)}
+                        placeholder="Enter code (e.g. EARLY25)"
+                        className="px-2.5 py-1.5 text-xs font-mono uppercase text-slate-900 placeholder:text-slate-400 focus:outline-none w-44"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        Apply
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowPromoInput(false);
+                          setPromoError(null);
+                        }}
+                        aria-label="Close promo code input"
+                        className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </form>
+                  )}
+                  {promoError && (
+                    <p className="text-[11px] text-rose-700 font-medium">{promoError}</p>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="bg-white border-2 border-emerald-700 rounded-2xl p-6 flex flex-col justify-between space-y-5 shadow-sm">
               <div className="space-y-2">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Solo &amp; Freelancers</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Solo &amp; Freelancers</span>
+                  </div>
+                  {activePromo && (
+                    <span className="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-full">
+                      {activePromo.percentOff}% Off ({activePromo.code})
+                    </span>
+                  )}
                 </div>
                 <h2 className="text-lg font-bold text-slate-900">Upgrade to Pro</h2>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Unlimited PDFs, custom logo on exports, all 5 templates, and unlimited cloud sync.
                 </p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 pt-1">
-                  $10<span className="text-xs font-sans font-medium text-slate-500">/mo</span>{' '}
-                  <span className="text-xs font-sans font-semibold text-emerald-700">
-                    or $96/yr ($8/mo billed yearly · Save 20%)
-                  </span>
-                </p>
+                <div className="pt-1 space-y-1 tabular-nums">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    {activePromo && (
+                      <span className="text-base font-mono text-slate-400 line-through">
+                        {formatUsdCents(proMonthlyCost.totalCents)}
+                      </span>
+                    )}
+                    <span className="text-2xl font-bold font-mono text-slate-900">
+                      {formatUsdCents(proMonthlyFinalCents)}
+                      <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
+                    </span>
+                    <span className="text-xs font-sans font-semibold text-emerald-700">
+                      {activePromo ? (
+                        <>
+                          or{' '}
+                          <span className="font-mono text-slate-400 line-through font-normal">
+                            {formatUsdCents(proYearlyCost.totalCents)}
+                          </span>{' '}
+                          {formatUsdCents(proYearlyFinalCents)}/yr (
+                          {formatUsdCents(proYearlyMonthlyFinalCents)}/mo · {activePromo.percentOff}%
+                          off)
+                        </>
+                      ) : (
+                        'or $96/yr ($8/mo billed yearly · Save 20%)'
+                      )}
+                    </span>
+                  </div>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   disabled={actionLoading !== null}
                   onClick={() => void handleQuickCheckout('pro', 'month')}
-                  className="py-2.5 px-3 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
+                  className="py-2.5 px-3 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors tabular-nums"
                 >
-                  {actionLoading === 'pro-month' ? 'Opening...' : '$10 / Month'}
+                  {actionLoading === 'pro-month'
+                    ? 'Opening...'
+                    : `${formatUsdCents(proMonthlyFinalCents)} / Month`}
                 </button>
                 <button
                   type="button"
                   disabled={actionLoading !== null}
                   onClick={() => void handleQuickCheckout('pro', 'year')}
-                  className="py-2.5 px-3 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5 transition-colors"
+                  className="py-2.5 px-3 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5 transition-colors tabular-nums"
                 >
-                  <span>{actionLoading === 'pro-year' ? 'Opening...' : '$96 / Year'}</span>
+                  <span>
+                    {actionLoading === 'pro-year'
+                      ? 'Opening...'
+                      : `${formatUsdCents(proYearlyFinalCents)} / Year`}
+                  </span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -786,37 +956,72 @@ function BillingSettingsContent() {
 
             <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-5 shadow-2xs">
               <div className="space-y-2">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                  <Users className="w-3.5 h-3.5" />
-                  <span>Teams &amp; Accountants</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                    <Users className="w-3.5 h-3.5" />
+                    <span>Teams &amp; Accountants</span>
+                  </div>
+                  {activePromo && (
+                    <span className="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-full">
+                      {activePromo.percentOff}% Off ({activePromo.code})
+                    </span>
+                  )}
                 </div>
                 <h2 className="text-lg font-bold text-slate-900">Upgrade to Business</h2>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Everything in Pro plus 3 included team seats, read-only Accountant Viewer with CSV Ledger export, and prorated extra seats.
                 </p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 pt-1">
-                  $19.99<span className="text-xs font-sans font-medium text-slate-500">/mo</span>{' '}
-                  <span className="text-xs font-sans font-semibold text-emerald-700">
-                    or $192/yr ($16/mo billed yearly · Save 20%)
-                  </span>
-                </p>
+                <div className="pt-1 space-y-1 tabular-nums">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    {activePromo && (
+                      <span className="text-base font-mono text-slate-400 line-through">
+                        {formatUsdCents(bizMonthlyCost.totalCents)}
+                      </span>
+                    )}
+                    <span className="text-2xl font-bold font-mono text-slate-900">
+                      {formatUsdCents(bizMonthlyFinalCents)}
+                      <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
+                    </span>
+                    <span className="text-xs font-sans font-semibold text-emerald-700">
+                      {activePromo ? (
+                        <>
+                          or{' '}
+                          <span className="font-mono text-slate-400 line-through font-normal">
+                            {formatUsdCents(bizYearlyCost.totalCents)}
+                          </span>{' '}
+                          {formatUsdCents(bizYearlyFinalCents)}/yr (
+                          {formatUsdCents(bizYearlyMonthlyFinalCents)}/mo · {activePromo.percentOff}%
+                          off)
+                        </>
+                      ) : (
+                        'or $192/yr ($16/mo billed yearly · Save 20%)'
+                      )}
+                    </span>
+                  </div>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   disabled={actionLoading !== null}
                   onClick={() => void handleQuickCheckout('business', 'month')}
-                  className="py-2.5 px-3 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
+                  className="py-2.5 px-3 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors tabular-nums"
                 >
-                  {actionLoading === 'business-month' ? 'Opening...' : '$19.99 / Month'}
+                  {actionLoading === 'business-month'
+                    ? 'Opening...'
+                    : `${formatUsdCents(bizMonthlyFinalCents)} / Month`}
                 </button>
                 <button
                   type="button"
                   disabled={actionLoading !== null}
                   onClick={() => void handleQuickCheckout('business', 'year')}
-                  className="py-2.5 px-3 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5 transition-colors"
+                  className="py-2.5 px-3 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5 transition-colors tabular-nums"
                 >
-                  <span>{actionLoading === 'business-year' ? 'Opening...' : '$192 / Year'}</span>
+                  <span>
+                    {actionLoading === 'business-year'
+                      ? 'Opening...'
+                      : `${formatUsdCents(bizYearlyFinalCents)} / Year`}
+                  </span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>

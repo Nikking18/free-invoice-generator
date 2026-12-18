@@ -540,9 +540,15 @@ export function PricingPageClient() {
                 <strong>Step 2 of 2:</strong> You&apos;re signed in! Ready to activate{' '}
                 <strong>
                   {requestedPlan === 'pro'
-                    ? `FreeInvoice Pro (${formatUsdCents(proCost.totalCents)}/${interval === 'year' ? 'yr' : 'mo'})`
-                    : `FreeInvoice Business (${businessSeats} seats · ${formatUsdCents(bizCost.totalCents)}/${interval === 'year' ? 'yr' : 'mo'})`}
+                    ? `FreeInvoice Pro (${formatUsdCents(proDiscountedTotalCents)}/${interval === 'year' ? 'yr' : 'mo'})`
+                    : `FreeInvoice Business (${businessSeats} seats · ${formatUsdCents(bizDiscountedTotalCents)}/${interval === 'year' ? 'yr' : 'mo'})`}
                 </strong>
+                {activePromo && (
+                  <span className="font-semibold text-emerald-800">
+                    {' '}
+                    ({activePromo.percentOff}% off with {activePromo.code})
+                  </span>
+                )}
                 .
               </span>
               <button
@@ -1180,7 +1186,7 @@ export function PricingPageClient() {
           </div>
         </section>
         {/* Compare With Alternatives (AEO & SEO internal link hub) */}
-        <section className="max-w-4xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4 shadow-2xs">
+        <section className="max-w-5xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4 shadow-2xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold text-slate-900 tracking-tight">
@@ -1199,42 +1205,54 @@ export function PricingPageClient() {
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs font-semibold">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs font-semibold">
             <Link
               href="/compare/wave-alternative"
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+              className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
             >
               Free Invoice vs Wave
             </Link>
             <Link
               href="/compare/invoice-simple-alternative"
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+              className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
             >
               Free Invoice vs Invoice Simple
             </Link>
             <Link
               href="/compare/zoho-invoice-alternative"
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+              className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
             >
               Free Invoice vs Zoho Invoice
             </Link>
             <Link
               href="/compare/freshbooks-alternative"
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+              className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
             >
               Free Invoice vs FreshBooks
             </Link>
             <Link
               href="/compare/paypal-invoicing-alternative"
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+              className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
             >
               Free Invoice vs PayPal Invoicing
             </Link>
             <Link
               href="/compare/quickbooks-invoicing-alternative"
-              className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+              className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
             >
               Free Invoice vs QuickBooks Online
+            </Link>
+            <Link
+              href="/compare/square-invoices-alternative"
+              className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+            >
+              Free Invoice vs Square Invoices
+            </Link>
+            <Link
+              href="/compare/xero-invoicing-alternative"
+              className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+            >
+              Free Invoice vs Xero
             </Link>
           </div>
         </section>

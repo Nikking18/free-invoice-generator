@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SignIn } from '@clerk/nextjs';
@@ -26,6 +26,14 @@ import {
   type BillingInterval,
   type PaidPlan,
 } from '../../../lib/billing/plans';
+import {
+  applyPromoDiscountCents,
+  getActivePromoCodeSnapshot,
+  getActivePromoServerSnapshot,
+  normalizePromoCode,
+  subscribePromoChange,
+  type PromoDefinition,
+} from '../../../lib/billing/promo';
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
 import type { AppLanguage } from '../../../lib/i18n/translations';
 import { useTurnstile } from '../../../components/TurnstileWidget';
@@ -60,7 +68,8 @@ function sanitizeNextPath(raw: string | null): string {
 
 function parseUpgradeContext(
   safeNext: string,
-  directSearchParams: Pick<URLSearchParams, 'get'>
+  directSearchParams: Pick<URLSearchParams, 'get'>,
+  activePromo: PromoDefinition | null
 ): UpgradeContext | null {
   let nextParams: URLSearchParams | null = null;
   if (safeNext.startsWith('/pricing')) {
@@ -82,12 +91,18 @@ function parseUpgradeContext(
     plan === 'business' ? clampBusinessSeats(parsedSeats) : PLAN_PRICING.pro.includedSeats;
 
   const cost = computePlanCostCents(plan, interval, seats);
+  const finalTotalCents = applyPromoDiscountCents(cost.totalCents, activePromo);
+  const finalEffectiveMonthlyCents = applyPromoDiscountCents(
+    cost.effectiveMonthlyCents,
+    activePromo
+  );
+  const promoSuffix = activePromo ? ` · ${activePromo.percentOff}% off with ${activePromo.code}` : '';
 
   if (plan === 'pro') {
     const priceDetail =
       interval === 'year'
-        ? `${formatUsdCents(cost.totalCents)}/yr billed annually · ${formatUsdCents(cost.effectiveMonthlyCents)}/mo`
-        : `${formatUsdCents(cost.totalCents)}/mo · cancel anytime`;
+        ? `${formatUsdCents(finalTotalCents)}/yr billed annually · ${formatUsdCents(finalEffectiveMonthlyCents)}/mo${promoSuffix}`
+        : `${formatUsdCents(finalTotalCents)}/mo · cancel anytime${promoSuffix}`;
     return {
       plan,
       interval,
@@ -111,8 +126,8 @@ function parseUpgradeContext(
   const seatLabel = `${seats} ${seats === 1 ? 'seat' : 'seats'}`;
   const priceDetail =
     interval === 'year'
-      ? `${seatLabel} · ${formatUsdCents(cost.totalCents)}/yr billed annually`
-      : `${seatLabel} · ${formatUsdCents(cost.totalCents)}/mo · cancel anytime`;
+      ? `${seatLabel} · ${formatUsdCents(finalTotalCents)}/yr billed annually${promoSuffix}`
+      : `${seatLabel} · ${formatUsdCents(finalTotalCents)}/mo · cancel anytime${promoSuffix}`;
 
   return {
     plan,
@@ -226,13 +241,30 @@ function LoginPageContent() {
   const turnstile = useTurnstile();
   const clerkActive = isClerkEnabled();
 
+  const storedPromoCode = useSyncExternalStore(
+    subscribePromoChange,
+    getActivePromoCodeSnapshot,
+    getActivePromoServerSnapshot
+  );
+  const activePromo = useMemo(
+    () =>
+      normalizePromoCode(
+        searchParams.get('promo') ??
+          searchParams.get('coupon') ??
+          searchParams.get('code') ??
+          searchParams.get('discount') ??
+          storedPromoCode
+      ),
+    [searchParams, storedPromoCode]
+  );
+
   const safeNext = useMemo(
     () => sanitizeNextPath(searchParams.get('next') ?? searchParams.get('redirect_url')),
     [searchParams]
   );
   const upgradeContext = useMemo(
-    () => parseUpgradeContext(safeNext, searchParams),
-    [safeNext, searchParams]
+    () => parseUpgradeContext(safeNext, searchParams, activePromo),
+    [safeNext, searchParams, activePromo]
   );
   const effectiveNext = useMemo(() => {
     if (safeNext !== '/') return safeNext;
@@ -247,9 +279,15 @@ function LoginPageContent() {
     const params = new URLSearchParams();
     if (effectiveNext !== '/') params.set('next', effectiveNext);
     if (reason) params.set('reason', reason);
+    const urlPromo =
+      searchParams.get('promo') ??
+      searchParams.get('coupon') ??
+      searchParams.get('code') ??
+      searchParams.get('discount');
+    if (urlPromo && activePromo) params.set('promo', activePromo.code);
     const qs = params.toString();
     return qs ? `/sign-up?${qs}` : '/sign-up';
-  }, [effectiveNext, reason]);
+  }, [effectiveNext, reason, searchParams, activePromo]);
   const reasonBanner = useMemo(
     () => getLoginReasonBanner(reason, safeNext, Boolean(upgradeContext)),
     [reason, safeNext, upgradeContext]
@@ -405,6 +443,24 @@ function LoginPageContent() {
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
         <div className="w-full max-w-5xl space-y-5">
+          {activePromo && (
+            <div
+              role="status"
+              className="w-full rounded-2xl bg-emerald-50 border border-emerald-300 px-4 sm:px-5 py-3 shadow-2xs flex items-center gap-2.5"
+            >
+              <span className="w-6 h-6 rounded-full bg-[#047857] text-white flex items-center justify-center shrink-0">
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+              <p className="text-xs sm:text-sm text-emerald-950 leading-snug">
+                <strong>
+                  {activePromo.headline} ({activePromo.code})
+                </strong>{' '}
+                — Sign in now and your <strong>{activePromo.percentOff}% off</strong> stays locked
+                in automatically whenever you upgrade.
+              </p>
+            </div>
+          )}
+
           {upgradeContext && (
             <div
               role="status"

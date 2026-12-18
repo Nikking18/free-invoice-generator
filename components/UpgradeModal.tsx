@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -11,8 +11,19 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { BillingInterval } from '../lib/billing/plans';
-import { getActivePromo, getActivePromoSource } from '../lib/billing/promo';
+import {
+  computePlanCostCents,
+  formatUsdCents,
+  type BillingInterval,
+} from '../lib/billing/plans';
+import {
+  applyPromoDiscountCents,
+  getActivePromoCodeSnapshot,
+  getActivePromoServerSnapshot,
+  getActivePromoSource,
+  normalizePromoCode,
+  subscribePromoChange,
+} from '../lib/billing/promo';
 import { flushDraftInvoice } from '../lib/draft';
 import type { WorkspaceMode } from '../lib/repo/types';
 
@@ -82,6 +93,13 @@ export function UpgradeModal({
   const [loadingPlan, setLoadingPlan] = useState<'pro' | 'business' | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const activePromoCode = useSyncExternalStore(
+    subscribePromoChange,
+    getActivePromoCodeSnapshot,
+    getActivePromoServerSnapshot
+  );
+  const activePromo = normalizePromoCode(activePromoCode);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -93,12 +111,39 @@ export function UpgradeModal({
 
   if (!open) return null;
 
+  const proCost = computePlanCostCents('pro', interval, 1);
+  const proDiscountedMonthlyCents = applyPromoDiscountCents(
+    proCost.effectiveMonthlyCents,
+    activePromo
+  );
+  const proDiscountedTotalCents = applyPromoDiscountCents(proCost.totalCents, activePromo);
+
+  const bizCost = computePlanCostCents('business', interval, 3);
+  const bizDiscountedMonthlyCents = applyPromoDiscountCents(
+    bizCost.effectiveMonthlyCents,
+    activePromo
+  );
+  const bizDiscountedTotalCents = applyPromoDiscountCents(bizCost.totalCents, activePromo);
+
+  const proYearlyPreview = computePlanCostCents('pro', 'year', 1);
+  const proMonthlyPreview = computePlanCostCents('pro', 'month', 1);
+  const proYearlyDiscountedMo = formatUsdCents(
+    applyPromoDiscountCents(proYearlyPreview.effectiveMonthlyCents, activePromo)
+  );
+  const proYearlyDiscountedTotal = formatUsdCents(
+    applyPromoDiscountCents(proYearlyPreview.totalCents, activePromo)
+  );
+  const proMonthlyDiscounted = formatUsdCents(
+    applyPromoDiscountCents(proMonthlyPreview.totalCents, activePromo)
+  );
+
   const copy =
     reason === 'quota' && mode === 'guest'
       ? {
           title: 'Unlock unlimited watermark-free PDFs',
-          subtitle:
-            'You have reached your daily Guest limit (2 PDFs/day with a subtle FreeInvoice watermark). Upgrade to Pro from $8/mo billed yearly ($96/yr · Save 20%) or $10/mo monthly for unlimited clean PDFs, custom logos on export, and Email & WhatsApp send.',
+          subtitle: activePromo
+            ? `You have reached your daily Guest limit (2 PDFs/day with a subtle FreeInvoice watermark). Upgrade to Pro from ${proYearlyDiscountedMo}/mo billed yearly (${proYearlyDiscountedTotal}/yr with ${activePromo.code}) or ${proMonthlyDiscounted}/mo monthly for unlimited clean PDFs, custom logos on export, and Email & WhatsApp send.`
+            : 'You have reached your daily Guest limit (2 PDFs/day with a subtle FreeInvoice watermark). Upgrade to Pro from $8/mo billed yearly ($96/yr · Save 20%) or $10/mo monthly for unlimited clean PDFs, custom logos on export, and Email & WhatsApp send.',
         }
       : REASON_COPY[reason];
 
@@ -108,13 +153,12 @@ export function UpgradeModal({
       const nextPath = `/pricing?plan=${plan}&interval=${interval}${
         plan === 'business' ? '&seats=3' : ''
       }`;
-      window.location.href = `/sign-up?next=${encodeURIComponent(nextPath)}`;
+      window.location.assign(`/sign-up?next=${encodeURIComponent(nextPath)}`);
       return;
     }
 
     setErrorMsg(null);
     setLoadingPlan(plan);
-    const activePromo = getActivePromo();
     const promoSource = getActivePromoSource();
     try {
       const res = await fetch('/api/billing/checkout', {
@@ -135,7 +179,7 @@ export function UpgradeModal({
         setLoadingPlan(null);
         return;
       }
-      window.location.href = data.url;
+      window.location.assign(data.url);
     } catch {
       setErrorMsg('Network error starting checkout. Please check your connection and try again.');
       setLoadingPlan(null);
@@ -155,9 +199,22 @@ export function UpgradeModal({
       <div className="bg-white border border-slate-200 rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
         <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
-              <Sparkles className="w-3 h-3" />
-              <span>Pro &amp; Business Plans</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
+                <Sparkles className="w-3 h-3" aria-hidden="true" />
+                <span>Pro &amp; Business Plans</span>
+              </div>
+              {activePromo && (
+                <div
+                  role="status"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold bg-[#047857] text-white rounded-full shadow-2xs"
+                >
+                  <Sparkles className="w-3 h-3" aria-hidden="true" />
+                  <span>
+                    Early Adopter {activePromo.percentOff}% Off ({activePromo.code}) Applied
+                  </span>
+                </div>
+              )}
             </div>
             <h2 id="upgrade-modal-title" className="text-lg font-bold text-slate-900 tracking-tight">
               {copy.title}
@@ -225,14 +282,33 @@ export function UpgradeModal({
                 </p>
               </div>
               <div className="text-right tabular-nums">
-                <div className="text-2xl font-extrabold text-slate-900 font-mono">
-                  {interval === 'year' ? '$8' : '$10'}
-                  <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
+                <div className="flex items-baseline justify-end gap-1.5">
+                  {activePromo && (
+                    <span className="text-sm font-mono text-slate-400 line-through">
+                      {formatUsdCents(proCost.effectiveMonthlyCents)}
+                    </span>
+                  )}
+                  <div className="text-2xl font-extrabold text-slate-900 font-mono">
+                    {formatUsdCents(proDiscountedMonthlyCents)}
+                    <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
+                  </div>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  {interval === 'year'
-                    ? 'Billed $96/year · Save 20% ($24/yr off)'
-                    : 'Billed monthly · Cancel anytime'}
+                  {activePromo ? (
+                    <>
+                      <span className="font-semibold text-emerald-700">
+                        {activePromo.percentOff}% off ({activePromo.code})
+                      </span>{' '}
+                      ·{' '}
+                      {interval === 'year'
+                        ? `Billed ${formatUsdCents(proDiscountedTotalCents)}/yr`
+                        : `Billed ${formatUsdCents(proDiscountedTotalCents)}/mo`}
+                    </>
+                  ) : interval === 'year' ? (
+                    'Billed $96/year · Save 20% ($24/yr off)'
+                  ) : (
+                    'Billed monthly · Cancel anytime'
+                  )}
                 </p>
               </div>
             </div>
@@ -263,11 +339,11 @@ export function UpgradeModal({
                     <span>
                       {mode === 'guest'
                         ? interval === 'year'
-                          ? 'Create Account & Upgrade to Pro ($8/mo billed yearly)'
-                          : 'Create Account & Upgrade to Pro ($10/mo)'
+                          ? `Create Account & Upgrade to Pro (${formatUsdCents(proDiscountedMonthlyCents)}/mo billed yearly)`
+                          : `Create Account & Upgrade to Pro (${formatUsdCents(proDiscountedMonthlyCents)}/mo)`
                         : interval === 'year'
-                          ? 'Upgrade to Pro — $8/mo billed yearly'
-                          : 'Upgrade to Pro — $10/mo'}
+                          ? `Upgrade to Pro — ${formatUsdCents(proDiscountedMonthlyCents)}/mo billed yearly`
+                          : `Upgrade to Pro — ${formatUsdCents(proDiscountedMonthlyCents)}/mo`}
                     </span>
                     <ArrowRight className="w-4 h-4" />
                   </>
@@ -286,9 +362,27 @@ export function UpgradeModal({
                 <Users className="w-4 h-4 text-slate-700" />
               </div>
               <div className="text-xs">
-                <p className="font-bold text-slate-900 tabular-nums">
-                  Business Team —{' '}
-                  {interval === 'year' ? '$16/mo ($192/yr · Save 20%)' : '$19.99/mo'}
+                <p className="font-bold text-slate-900 tabular-nums flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                  <span>Business Team —</span>
+                  {activePromo && (
+                    <span className="font-mono font-medium text-slate-400 line-through">
+                      {formatUsdCents(bizCost.effectiveMonthlyCents)}/mo
+                    </span>
+                  )}
+                  <span className="font-mono">
+                    {formatUsdCents(bizDiscountedMonthlyCents)}/mo
+                  </span>
+                  {interval === 'year' ? (
+                    <span className="font-normal text-slate-600">
+                      {activePromo
+                        ? `(${formatUsdCents(bizDiscountedTotalCents)}/yr · ${activePromo.percentOff}% off)`
+                        : '($192/yr · Save 20%)'}
+                    </span>
+                  ) : activePromo ? (
+                    <span className="font-semibold text-emerald-700">
+                      ({activePromo.percentOff}% off)
+                    </span>
+                  ) : null}
                 </p>
                 <p className="text-slate-600 mt-0.5">
                   Includes 3 team seats + {interval === 'year' ? '$4/seat/mo ($48/yr)' : '$4.99/seat/mo'}{' '}
@@ -302,7 +396,11 @@ export function UpgradeModal({
               onClick={() => void startCheckout('business')}
               className="shrink-0 px-3.5 py-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
             >
-              {loadingPlan === 'business' ? 'Opening...' : 'Choose Business'}
+              {loadingPlan === 'business'
+                ? 'Opening...'
+                : activePromo
+                  ? `Choose Business (${formatUsdCents(bizDiscountedMonthlyCents)}/mo)`
+                  : 'Choose Business'}
             </button>
           </div>
 

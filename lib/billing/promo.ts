@@ -53,6 +53,14 @@ export function applyPromoDiscountCents(
   return Math.max(0, Math.round((amountCents * (10_000 - promo.basisPoints)) / 10_000));
 }
 
+function safeDecodeURIComponent(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export function parsePromoFromCookieHeader(cookieHeader: string | null | undefined): {
   promo: PromoDefinition | null;
   source: string | null;
@@ -64,7 +72,8 @@ export function parsePromoFromCookieHeader(cookieHeader: string | null | undefin
     const idx = part.indexOf('=');
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
-    const val = decodeURIComponent(part.slice(idx + 1).trim());
+    if (key !== PROMO_COOKIE_NAME && key !== PROMO_SOURCE_COOKIE_NAME) continue;
+    const val = safeDecodeURIComponent(part.slice(idx + 1).trim());
     if (key === PROMO_COOKIE_NAME) rawCode = val;
     if (key === PROMO_SOURCE_COOKIE_NAME) rawSource = val;
   }
