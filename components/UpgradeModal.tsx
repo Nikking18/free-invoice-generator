@@ -64,10 +64,10 @@ const REASON_COPY: Record<UpgradeReason, { title: string; subtitle: string }> = 
 };
 
 const PRO_HIGHLIGHTS = [
-  'Unlimited watermark-free vector PDF exports',
+  'Unlimited watermark-free vector PDF exports (no subtle Guest watermark)',
   'Custom business logo & brand accent color on every PDF',
   'Instant Email + PDF, 1-click WhatsApp & hosted client links (with Viewed tracking)',
-  'All 5 templates (3 free + Modern & Bold)',
+  'All 5 templates (+ Modern & Bold)',
   'Unlimited cloud invoices, clients & item library',
 ];
 
@@ -92,7 +92,14 @@ export function UpgradeModal({
 
   if (!open) return null;
 
-  const copy = REASON_COPY[reason];
+  const copy =
+    reason === 'quota' && mode === 'guest'
+      ? {
+          title: 'Unlock unlimited watermark-free PDFs',
+          subtitle:
+            'You have reached your daily Guest limit (2 PDFs/day with a subtle FreeInvoice watermark). Upgrade to Pro from $8/mo yearly (Save 20%) for unlimited clean PDFs, custom logos on export, and Email & WhatsApp send.',
+        }
+      : REASON_COPY[reason];
 
   const startCheckout = async (plan: 'pro' | 'business') => {
     if (mode === 'guest') {
@@ -100,7 +107,7 @@ export function UpgradeModal({
       const nextPath = `/pricing?plan=${plan}&interval=${interval}${
         plan === 'business' ? '&seats=3' : ''
       }`;
-      window.location.href = `/login?next=${encodeURIComponent(nextPath)}`;
+      window.location.href = `/sign-up?next=${encodeURIComponent(nextPath)}`;
       return;
     }
 
@@ -165,7 +172,11 @@ export function UpgradeModal({
         <div className="p-6 space-y-5">
           {/* Billing Interval Toggle */}
           <div className="flex items-center justify-center">
-            <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+            <div
+              role="group"
+              aria-label="Billing interval"
+              className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold"
+            >
               <button
                 type="button"
                 onClick={() => setInterval('month')}
@@ -230,26 +241,37 @@ export function UpgradeModal({
               ))}
             </ul>
 
-            <button
-              type="button"
-              disabled={loadingPlan !== null}
-              onClick={() => void startCheckout('pro')}
-              className="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs"
-            >
-              {loadingPlan === 'pro' ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Redirecting to Stripe...</span>
-                </>
-              ) : (
-                <>
-                  <span>
-                    {mode === 'guest' ? 'Sign in & Upgrade to Pro' : 'Upgrade to Pro'}
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={loadingPlan !== null}
+                onClick={() => void startCheckout('pro')}
+                className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs"
+              >
+                {loadingPlan === 'pro' ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Redirecting to Stripe...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      {mode === 'guest'
+                        ? interval === 'year'
+                          ? 'Create Account & Upgrade to Pro ($8/mo)'
+                          : 'Create Account & Upgrade to Pro ($10/mo)'
+                        : interval === 'year'
+                          ? 'Upgrade to Pro — $8/mo'
+                          : 'Upgrade to Pro — $10/mo'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+              <p className="text-[11px] text-slate-500 text-center leading-snug">
+                14-day money-back guarantee · Cancel in 1 click
+              </p>
+            </div>
           </div>
 
           {/* Business Team Option */}
@@ -288,7 +310,7 @@ export function UpgradeModal({
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-2 border-t border-slate-100">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-              <span>14-day money-back guarantee · Stripe checkout · Cancel anytime</span>
+              <span>14-day money-back guarantee · Stripe checkout · Cancel in 1 click</span>
             </span>
             <Link
               href="/pricing"

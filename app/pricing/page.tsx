@@ -204,7 +204,7 @@ function PricingContent() {
       const nextUrl = `/pricing?plan=${plan}&interval=${interval}${
         plan === 'business' ? `&seats=${businessSeats}` : ''
       }`;
-      window.location.href = `/login?next=${encodeURIComponent(nextUrl)}`;
+      window.location.href = `/sign-up?next=${encodeURIComponent(nextUrl)}`;
       return;
     }
     if (!isOwner) {
@@ -426,7 +426,7 @@ function PricingContent() {
               <ul className="space-y-2.5 text-xs text-slate-700">
                 {[
                   { text: '2 PDF downloads per day', limitation: false },
-                  { text: 'Small footer watermark', limitation: true },
+                  { text: 'Subtle FreeInvoice watermark', limitation: true },
                   { text: 'Browser-only local storage', limitation: false },
                   { text: '3 classic invoice templates', limitation: false },
                   { text: 'JSON backup & restore', limitation: false },
@@ -564,24 +564,29 @@ function PricingContent() {
                 <span>{loadingAction === 'portal' ? 'Opening...' : 'Manage Pro Plan'}</span>
               </button>
             ) : (
-              <button
-                type="button"
-                disabled={loadingAction !== null}
-                onClick={() => void handleCheckout('pro')}
-                className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs min-h-[42px]"
-              >
-                {loadingAction === 'pro' ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Redirecting...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>{hasActivePaidSub ? 'Switch via Billing Portal' : 'Upgrade to Pro'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
-                )}
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled={loadingAction !== null}
+                  onClick={() => void handleCheckout('pro')}
+                  className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs min-h-[42px]"
+                >
+                  {loadingAction === 'pro' ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Redirecting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{hasActivePaidSub ? 'Switch via Billing Portal' : 'Upgrade to Pro'}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </>
+                  )}
+                </button>
+                <p className="text-[11px] text-slate-500 text-center leading-snug">
+                  14-day money-back guarantee · Cancel in 1 click
+                </p>
+              </div>
             )}
           </div>
 
@@ -680,26 +685,31 @@ function PricingContent() {
                 Manage Team &amp; Seats
               </Link>
             ) : (
-              <button
-                type="button"
-                disabled={loadingAction !== null}
-                onClick={() => void handleCheckout('business')}
-                className="w-full py-2.5 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer min-h-[42px]"
-              >
-                {loadingAction === 'business' ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Redirecting...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>
-                      {hasActivePaidSub ? 'Manage in Billing Portal' : 'Upgrade to Business'}
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
-                )}
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled={loadingAction !== null}
+                  onClick={() => void handleCheckout('business')}
+                  className="w-full py-2.5 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer min-h-[42px]"
+                >
+                  {loadingAction === 'business' ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Redirecting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        {hasActivePaidSub ? 'Manage in Billing Portal' : 'Upgrade to Business'}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </>
+                  )}
+                </button>
+                <p className="text-[11px] text-slate-500 text-center leading-snug">
+                  14-day money-back guarantee · Cancel in 1 click
+                </p>
+              </div>
             )}
           </div>
         </section>
@@ -722,7 +732,7 @@ function PricingContent() {
               </div>
             </div>
             <Link
-              href={session?.user ? '/' : '/sign-up'}
+              href={session?.user ? '/' : '/sign-up?reason=guest_trial'}
               className="shrink-0 px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors shadow-xs min-h-[40px]"
             >
               <span>{session?.user ? 'Open Workspace' : 'Create Free Account'}</span>
@@ -765,6 +775,92 @@ function PricingContent() {
                 </a>
               </span>
             </span>
+          </div>
+        </section>
+
+        {/* Value Economics: Why Freelancers & Agencies Switch */}
+        <section className="space-y-6">
+          <div className="text-center max-w-2xl mx-auto space-y-1.5">
+            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+              Why Freelancers &amp; Agencies Switch
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Honest annual math with zero per-invoice fees, zero seat-bloat markups, and complete data ownership.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-4 shadow-2xs">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <p className="text-xs font-bold text-slate-900">Solo Freelancers</p>
+                  <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums">
+                    Save $130+/yr
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-slate-100">
+                  <p className="text-xs font-semibold text-emerald-800">Pro Yearly</p>
+                  <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+                    $8<span className="text-xs font-sans font-medium text-slate-500">/mo</span>{' '}
+                    <span className="text-xs font-sans font-semibold text-slate-500">($96/yr)</span>
+                  </p>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Unlimited clean PDFs, custom logo, direct Email + WhatsApp send &amp; hosted Viewed links — less than half typical $19–$29/mo invoicing suites.
+                </p>
+              </div>
+              <p className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 tabular-nums">
+                Typical suites: $228–$348/yr · FreeInvoice Pro: $96/yr
+              </p>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-4 shadow-2xs">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <p className="text-xs font-bold text-slate-900">5-Person Teams</p>
+                  <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums">
+                    Save $300–$600/yr
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-slate-100">
+                  <p className="text-xs font-semibold text-slate-700">Business Yearly</p>
+                  <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+                    $24<span className="text-xs font-sans font-medium text-slate-500">/mo</span>{' '}
+                    <span className="text-xs font-sans font-semibold text-slate-500">($288/yr)</span>
+                  </p>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  3 seats included + $4/seat/mo extra, including read-only Accountant Viewer role — vs $50–$75/mo legacy team billing.
+                </p>
+              </div>
+              <p className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 tabular-nums">
+                Legacy team suites: $600–$900/yr · FreeInvoice Business: $288/yr
+              </p>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-4 shadow-2xs">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <p className="text-xs font-bold text-slate-900">Zero Lock-In Guarantee</p>
+                  <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                    100% Portable
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-slate-100">
+                  <p className="text-xs font-semibold text-slate-700">Your Workspace, Your Rules</p>
+                  <p className="text-lg font-bold text-slate-900 mt-1 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                    <span>Cancel in 1 click anytime</span>
+                  </p>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  1-click JSON export anytime, Stripe Billing Portal self-serve cancellation, and we never delete your invoices if you downgrade to Free.
+                </p>
+              </div>
+              <p className="pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+                14-day money-back guarantee · No retention hoops
+              </p>
+            </div>
           </div>
         </section>
 

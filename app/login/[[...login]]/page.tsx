@@ -133,6 +133,73 @@ function parseUpgradeContext(
   };
 }
 
+interface ReasonBanner {
+  tone: 'emerald' | 'amber';
+  headline: string;
+  subtext: string;
+}
+
+function getLoginReasonBanner(
+  reason: string | null,
+  safeNext: string,
+  hasUpgradeContext: boolean
+): ReasonBanner | null {
+  if (hasUpgradeContext) return null;
+
+  switch (reason) {
+    case 'post_pdf':
+      return {
+        tone: 'emerald',
+        headline: 'Invoice downloaded — sign in for watermark-free PDFs',
+        subtext:
+          'Sign in to your FreeInvoice account for 10 watermark-free PDFs/month, cloud sync, and 1-click browser draft import.',
+      };
+    case 'watermark_preview':
+      return {
+        tone: 'emerald',
+        headline: 'Sign in to remove the subtle FreeInvoice watermark',
+        subtext:
+          'Every Free account includes 10 clean, watermark-free PDFs/month and cloud sync across devices.',
+      };
+    case 'guest_upsell':
+      return {
+        tone: 'emerald',
+        headline: 'Sign in to your Free Cloud Workspace',
+        subtext:
+          'Access 10 watermark-free PDFs/month, cloud sync for up to 25 invoices, and your saved clients & items.',
+      };
+    case 'guest_trial':
+      return {
+        tone: 'emerald',
+        headline: 'Sign in to import your browser drafts & claim your 30-day Pro Trial',
+        subtext:
+          'Returning guests can import saved local invoices in 1 click after signing in — no credit card required.',
+      };
+    case 'guest_limit':
+      return {
+        tone: 'amber',
+        headline: "You've used today's 2 free guest PDFs",
+        subtext:
+          'Sign in free for 10 watermark-free PDFs/month & cloud sync, or upgrade to Pro ($8/mo billed yearly) for unlimited exports.',
+      };
+    case 'session_expired':
+      return {
+        tone: 'amber',
+        headline: 'Your session expired',
+        subtext: 'Sign in again to resume your cloud workspace right where you left off.',
+      };
+    default:
+      if (safeNext.startsWith('/pricing')) {
+        return {
+          tone: 'emerald',
+          headline: 'Sign in to continue to your selected plan checkout',
+          subtext: 'You will return straight to FreeInvoice pricing right after signing in.',
+        };
+      }
+      return null;
+  }
+}
+
 function mapAuthErrorMessage(code: string | null): string | null {
   if (!code) return null;
   const normalized = code.toLowerCase();
@@ -174,10 +241,19 @@ function LoginPageContent() {
       upgradeContext.plan === 'business' ? `&seats=${upgradeContext.seats}` : ''
     }`;
   }, [safeNext, upgradeContext]);
-  const signUpHref =
-    effectiveNext !== '/' ? `/sign-up?next=${encodeURIComponent(effectiveNext)}` : '/sign-up';
   const reason = searchParams.get('reason');
   const urlError = searchParams.get('error');
+  const signUpHref = useMemo(() => {
+    const params = new URLSearchParams();
+    if (effectiveNext !== '/') params.set('next', effectiveNext);
+    if (reason) params.set('reason', reason);
+    const qs = params.toString();
+    return qs ? `/sign-up?${qs}` : '/sign-up';
+  }, [effectiveNext, reason]);
+  const reasonBanner = useMemo(
+    () => getLoginReasonBanner(reason, safeNext, Boolean(upgradeContext)),
+    [reason, safeNext, upgradeContext]
+  );
 
   const [providers, setProviders] = useState<AuthProvidersInfo>({
     clerkEnabled: clerkActive,
@@ -285,19 +361,6 @@ function LoginPageContent() {
     }
   };
 
-  const reasonBanner = (() => {
-    if (reason === 'guest_limit') {
-      return 'You used your 2 free guest PDFs today. Sign in free for 10 watermark-free PDFs/month & cloud sync.';
-    }
-    if (reason === 'session_expired') {
-      return 'Your session expired. Sign in again to resume your cloud workspace.';
-    }
-    if (safeNext.startsWith('/pricing') && !upgradeContext) {
-      return 'Sign in or create a free account to continue to your selected plan checkout.';
-    }
-    return null;
-  })();
-
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-slate-900 flex flex-col">
       <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
@@ -318,8 +381,13 @@ function LoginPageContent() {
               Pricing
             </Link>
             <div className="flex items-center gap-1 border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 min-h-[34px]">
-              <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+              <label htmlFor="login-language" className="sr-only">
+                Interface Language
+              </label>
               <select
+                id="login-language"
+                name="language"
                 value={appLanguage}
                 onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
                 className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
@@ -364,6 +432,57 @@ function LoginPageContent() {
             </div>
           )}
 
+          {reasonBanner && (
+            <div
+              role="status"
+              className={`w-full rounded-2xl border px-4 sm:px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                reasonBanner.tone === 'amber'
+                  ? 'bg-amber-50 border-amber-200'
+                  : 'bg-emerald-50 border-emerald-200'
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                <span
+                  className={`w-6 h-6 rounded-full text-white flex items-center justify-center shrink-0 mt-0.5 ${
+                    reasonBanner.tone === 'amber' ? 'bg-amber-700' : 'bg-[#047857]'
+                  }`}
+                >
+                  {reasonBanner.tone === 'amber' ? (
+                    <AlertCircle className="w-3.5 h-3.5" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  )}
+                </span>
+                <div className="space-y-0.5">
+                  <p
+                    className={`text-xs sm:text-sm font-bold leading-snug ${
+                      reasonBanner.tone === 'amber' ? 'text-amber-950' : 'text-emerald-950'
+                    }`}
+                  >
+                    {reasonBanner.headline}
+                  </p>
+                  <p
+                    className={`text-[11px] sm:text-xs leading-relaxed ${
+                      reasonBanner.tone === 'amber' ? 'text-amber-900' : 'text-emerald-800'
+                    }`}
+                  >
+                    {reasonBanner.subtext}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href={signUpHref}
+                className={`text-[11px] font-semibold underline underline-offset-2 shrink-0 self-start sm:self-center ${
+                  reasonBanner.tone === 'amber'
+                    ? 'text-amber-900 hover:text-amber-950'
+                    : 'text-emerald-800 hover:text-emerald-950'
+                }`}
+              >
+                New here? Create account
+              </Link>
+            </div>
+          )}
+
           <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* Left: Dark Slate & Emerald Editorial Trust Panel (below sign-in card on mobile so CTA stays above the fold) */}
           <div className="order-2 lg:order-1 lg:col-span-5 bg-[#0F172A] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
@@ -391,12 +510,6 @@ function LoginPageContent() {
                   {upgradeContext ? upgradeContext.panelSubtitle : t('loginSubtitle')}
                 </p>
               </div>
-
-              {reasonBanner && (
-                <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-100 text-xs leading-relaxed">
-                  {reasonBanner}
-                </div>
-              )}
 
               <ul className="space-y-3 text-xs sm:text-[13px] text-slate-200 pt-1">
                 {(
@@ -541,6 +654,7 @@ function LoginPageContent() {
                         <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           id="login-email"
+                          name="email"
                           type="email"
                           required
                           autoComplete="email"

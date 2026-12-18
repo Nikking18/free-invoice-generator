@@ -1,11 +1,11 @@
 'use client';
 
-import React, { Suspense, useMemo } from 'react';
+import React, { Suspense, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { SignUp } from '@clerk/nextjs';
-import { ArrowLeft, Check, Globe, Lock, ShieldCheck, Sparkles } from 'lucide-react';
-import { isClerkEnabled } from '../../../lib/auth-client';
+import { AlertCircle, ArrowLeft, Check, Globe, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { isClerkEnabled, useSession } from '../../../lib/auth-client';
 import {
   clampBusinessSeats,
   computePlanCostCents,
@@ -35,6 +35,74 @@ function sanitizeNextPath(raw: string | null): string {
   if (!trimmed.startsWith('/')) return '/';
   if (trimmed.startsWith('//') || trimmed.includes('\\') || trimmed.includes('://')) return '/';
   return trimmed;
+}
+
+interface ReasonBanner {
+  tone: 'emerald' | 'amber';
+  headline: string;
+  subtext: string;
+}
+
+function getSignUpReasonBanner(
+  reason: string | null,
+  safeNext: string,
+  hasUpgradeContext: boolean
+): ReasonBanner | null {
+  if (hasUpgradeContext) return null;
+
+  switch (reason) {
+    case 'post_pdf':
+      return {
+        tone: 'emerald',
+        headline: 'Invoice downloaded — now make your next 10 PDFs watermark-free',
+        subtext:
+          'Create your free account in seconds to remove the FreeInvoice watermark, sync across devices, and import existing browser drafts in 1 click (includes a free 30-day Pro trial).',
+      };
+    case 'watermark_preview':
+      return {
+        tone: 'emerald',
+        headline: 'Remove the subtle FreeInvoice watermark for free',
+        subtext:
+          'Create a free account (no credit card required) for 10 clean, watermark-free PDFs every month and cloud sync across devices.',
+      };
+    case 'guest_upsell':
+      return {
+        tone: 'emerald',
+        headline: 'Upgrade from Guest Mode to a Free Cloud Account',
+        subtext:
+          'Unlock 10 watermark-free PDFs/month ($0 forever), cloud sync for up to 25 invoices, and never lose drafts when clearing your browser.',
+      };
+    case 'guest_trial':
+      return {
+        tone: 'emerald',
+        headline: 'Import your browser drafts & unlock a free 30-day Pro Trial',
+        subtext:
+          'Create your free account (no credit card required) to import your saved local invoices in 1 click and try Pro features free for 30 days.',
+      };
+    case 'guest_limit':
+      return {
+        tone: 'amber',
+        headline: "You've used today's 2 free guest PDFs — keep going free",
+        subtext:
+          'Create a free account right now for 10 watermark-free PDFs/month & cloud sync, or upgrade to Pro ($8/mo billed yearly) for unlimited exports.',
+      };
+    case 'session_expired':
+      return {
+        tone: 'amber',
+        headline: 'Your session expired',
+        subtext: 'Sign in or create an account below to resume your cloud workspace.',
+      };
+    default:
+      if (safeNext.startsWith('/pricing')) {
+        return {
+          tone: 'emerald',
+          headline: 'Create your account to continue to pricing & checkout',
+          subtext:
+            'Your FreeInvoice account takes seconds to set up — you will return straight to pricing right after sign-up.',
+        };
+      }
+      return null;
+  }
 }
 
 function parseUpgradeContext(
@@ -71,13 +139,13 @@ function parseUpgradeContext(
       plan,
       interval,
       seats,
-      headline: `Step 1 of 2: Create your free account to activate FreeInvoice Pro (${priceDetail})`,
+      headline: `Step 1 of 2: Create your account to activate FreeInvoice Pro (${priceDetail})`,
       subtext:
         'Step 2 is Stripe-secured checkout with our 14-day money-back guarantee. Your selected plan stays ready right after sign-up.',
       panelBadge: 'Pro Upgrade',
       panelTitle: 'Complete your Pro upgrade',
       panelSubtitle:
-        'Create your free account once to continue straight to Stripe checkout and unlock unlimited branded invoicing.',
+        'Create your account once to continue straight to Stripe checkout and unlock unlimited branded invoicing.',
       panelBenefits: [
         'Unlimited watermark-free vector PDF exports',
         'Custom business logo & brand accent color on every PDF',
@@ -97,12 +165,12 @@ function parseUpgradeContext(
     plan,
     interval,
     seats,
-    headline: `Step 1 of 2: Create your free account to activate FreeInvoice Business (${priceDetail})`,
+    headline: `Step 1 of 2: Create your account to activate FreeInvoice Business (${priceDetail})`,
     subtext:
       'Step 2 is Stripe-secured checkout with our 14-day money-back guarantee. Your selected team seats stay ready right after sign-up.',
     panelBadge: 'Business Team Upgrade',
     panelTitle: 'Complete your Business upgrade',
-    panelSubtitle: `Create your free account once to continue straight to Stripe checkout with ${seatLabel} ready for your team workspace.`,
+    panelSubtitle: `Create your account once to continue straight to Stripe checkout with ${seatLabel} ready for your team workspace.`,
     panelBenefits: [
       `${seatLabel} ready (3 included · add or adjust seats anytime)`,
       'Team roles: Owner, Admin, Member & read-only Accountant Viewer',
@@ -113,8 +181,10 @@ function parseUpgradeContext(
 }
 
 function SignUpContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { appLanguage, setAppLanguage, t } = useTranslation();
+  const { data: session, isPending: isSessionPending } = useSession();
   const safeNext = useMemo(
     () => sanitizeNextPath(searchParams.get('next') ?? searchParams.get('redirect_url')),
     [searchParams]
@@ -123,6 +193,11 @@ function SignUpContent() {
     () => parseUpgradeContext(safeNext, searchParams),
     [safeNext, searchParams]
   );
+  const reason = searchParams.get('reason');
+  const reasonBanner = useMemo(
+    () => getSignUpReasonBanner(reason, safeNext, Boolean(upgradeContext)),
+    [reason, safeNext, upgradeContext]
+  );
   const effectiveNext = useMemo(() => {
     if (safeNext !== '/') return safeNext;
     if (!upgradeContext) return '/';
@@ -130,9 +205,20 @@ function SignUpContent() {
       upgradeContext.plan === 'business' ? `&seats=${upgradeContext.seats}` : ''
     }`;
   }, [safeNext, upgradeContext]);
-  const signInHref =
-    effectiveNext !== '/' ? `/login?next=${encodeURIComponent(effectiveNext)}` : '/login';
+  const signInHref = useMemo(() => {
+    const params = new URLSearchParams();
+    if (effectiveNext !== '/') params.set('next', effectiveNext);
+    if (reason) params.set('reason', reason);
+    const qs = params.toString();
+    return qs ? `/login?${qs}` : '/login';
+  }, [effectiveNext, reason]);
   const clerkActive = isClerkEnabled();
+
+  useEffect(() => {
+    if (!isSessionPending && session?.user) {
+      router.replace(effectiveNext);
+    }
+  }, [isSessionPending, router, effectiveNext, session?.user]);
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-slate-900 flex flex-col">
@@ -154,8 +240,13 @@ function SignUpContent() {
               Pricing
             </Link>
             <div className="flex items-center gap-1 border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 min-h-[34px]">
-              <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+              <label htmlFor="signup-language" className="sr-only">
+                Interface Language
+              </label>
               <select
+                id="signup-language"
+                name="language"
                 value={appLanguage}
                 onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
                 className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
@@ -196,6 +287,57 @@ function SignUpContent() {
                 className="text-[11px] font-semibold text-emerald-800 hover:text-emerald-950 underline underline-offset-2 shrink-0 self-start sm:self-center"
               >
                 Change plan
+              </Link>
+            </div>
+          )}
+
+          {reasonBanner && (
+            <div
+              role="status"
+              className={`w-full rounded-2xl border px-4 sm:px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                reasonBanner.tone === 'amber'
+                  ? 'bg-amber-50 border-amber-200'
+                  : 'bg-emerald-50 border-emerald-200'
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                <span
+                  className={`w-6 h-6 rounded-full text-white flex items-center justify-center shrink-0 mt-0.5 ${
+                    reasonBanner.tone === 'amber' ? 'bg-amber-700' : 'bg-[#047857]'
+                  }`}
+                >
+                  {reasonBanner.tone === 'amber' ? (
+                    <AlertCircle className="w-3.5 h-3.5" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  )}
+                </span>
+                <div className="space-y-0.5">
+                  <p
+                    className={`text-xs sm:text-sm font-bold leading-snug ${
+                      reasonBanner.tone === 'amber' ? 'text-amber-950' : 'text-emerald-950'
+                    }`}
+                  >
+                    {reasonBanner.headline}
+                  </p>
+                  <p
+                    className={`text-[11px] sm:text-xs leading-relaxed ${
+                      reasonBanner.tone === 'amber' ? 'text-amber-900' : 'text-emerald-800'
+                    }`}
+                  >
+                    {reasonBanner.subtext}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/pricing"
+                className={`text-[11px] font-semibold underline underline-offset-2 shrink-0 self-start sm:self-center ${
+                  reasonBanner.tone === 'amber'
+                    ? 'text-amber-900 hover:text-amber-950'
+                    : 'text-emerald-800 hover:text-emerald-950'
+                }`}
+              >
+                See Pro ($8/mo)
               </Link>
             </div>
           )}

@@ -360,17 +360,23 @@ export function SendInvoiceModal({
         {!canSend ? (
           <div className="p-6 space-y-5">
             <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
-                <Sparkles className="w-3 h-3" />
-                <span>Pro &amp; Business Feature</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
+                  <Sparkles className="w-3 h-3" />
+                  <span>Pro &amp; Business Feature</span>
+                </div>
+                <span className="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-900 rounded-full tabular-nums">
+                  $8/mo yearly · Save 20%
+                </span>
               </div>
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-slate-900">
                   Send invoices directly via Email, WhatsApp &amp; Hosted Link
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Deliver polished invoices in 1 click and see when your client views them — starting
-                  at $8/mo billed yearly ($10/mo monthly).
+                  Deliver polished invoices in 1 click and see when your client views them — just{' '}
+                  <strong className="text-slate-900">$8/mo billed yearly ($96/yr · Save 20%)</strong>{' '}
+                  or $10/mo monthly.
                 </p>
               </div>
               <ul className="space-y-2 text-xs text-slate-700">
@@ -378,7 +384,7 @@ export function SendInvoiceModal({
                   'Email clients straight from FreeInvoice with your PDF attached & verified Reply-To',
                   'Instant 1-click WhatsApp invoice messages + mobile native PDF share ($0 extra fees)',
                   'Hosted freeinvoice.live/i/... client links with Pay Now button & automatic Viewed tracking',
-                  'Unlimited watermark-free PDFs, custom logo on exports & all 5 templates (3 free + Modern & Bold)',
+                  'Unlimited watermark-free PDFs, custom logo on exports & all 5 templates (+ Modern & Bold)',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
@@ -391,7 +397,7 @@ export function SendInvoiceModal({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-600">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                <span>14-day money-back guarantee · Cancel anytime</span>
+                <span>14-day money-back guarantee · Cancel in 1 click</span>
               </span>
               <div className="flex items-center justify-end gap-2">
                 <button
@@ -402,14 +408,18 @@ export function SendInvoiceModal({
                   Maybe later
                 </button>
                 <Link
-                  href="/pricing"
+                  href={
+                    mode === 'guest'
+                      ? `/sign-up?next=${encodeURIComponent('/pricing?plan=pro&interval=year')}`
+                      : '/pricing?plan=pro&interval=year'
+                  }
                   onClick={() => {
                     if (mode === 'guest') flushDraftInvoice();
                     onClose();
                   }}
                   className="px-4 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs"
                 >
-                  <span>Upgrade to Pro ($10/mo)</span>
+                  <span>Upgrade to Pro — $8/mo</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -513,11 +523,17 @@ export function SendInvoiceModal({
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-semibold text-slate-600">
+                    <label
+                      htmlFor="send-recipient-email"
+                      className="block text-[11px] font-semibold text-slate-600"
+                    >
                       Client Email Address <span className="text-rose-500">*</span>
                     </label>
                     <input
+                      id="send-recipient-email"
+                      name="recipientEmail"
                       type="email"
+                      autoComplete="email"
                       required
                       value={recipientEmail}
                       onChange={(e) => setRecipientEmail(e.target.value)}
@@ -527,10 +543,15 @@ export function SendInvoiceModal({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-semibold text-slate-600">
+                    <label
+                      htmlFor="send-personal-note"
+                      className="block text-[11px] font-semibold text-slate-600"
+                    >
                       Personal Note (Plain Text, Optional)
                     </label>
                     <textarea
+                      id="send-personal-note"
+                      name="personalNote"
                       rows={3}
                       maxLength={1000}
                       value={personalNote}
@@ -569,11 +590,17 @@ export function SendInvoiceModal({
               {activeTab === 'whatsapp' && meta && (
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-semibold text-slate-600">
+                    <label
+                      htmlFor="send-whatsapp-phone"
+                      className="block text-[11px] font-semibold text-slate-600"
+                    >
                       Client WhatsApp Number (with country code, optional)
                     </label>
                     <input
+                      id="send-whatsapp-phone"
+                      name="whatsappPhone"
                       type="tel"
+                      autoComplete="tel"
                       value={whatsappPhone}
                       onChange={(e) => setWhatsappPhone(e.target.value)}
                       placeholder="+1 416 555 0199"
@@ -585,10 +612,15 @@ export function SendInvoiceModal({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-semibold text-slate-600">
+                    <label
+                      htmlFor="send-whatsapp-note"
+                      className="block text-[11px] font-semibold text-slate-600"
+                    >
                       Optional Note
                     </label>
                     <input
+                      id="send-whatsapp-note"
+                      name="whatsappNote"
                       type="text"
                       maxLength={300}
                       value={whatsappNote}
@@ -637,11 +669,16 @@ export function SendInvoiceModal({
               {activeTab === 'link' && meta && (
                 <div className="space-y-5">
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-semibold text-slate-600">
+                    <label
+                      htmlFor="send-hosted-url"
+                      className="block text-[11px] font-semibold text-slate-600"
+                    >
                       Hosted Client Invoice Link (No Login Required)
                     </label>
                     <div className="flex gap-2">
                       <input
+                        id="send-hosted-url"
+                        name="hostedUrl"
                         type="text"
                         readOnly
                         value={hostedUrl}
