@@ -178,9 +178,15 @@ export function ClientManagement({
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <label htmlFor="clients-search" className="sr-only">
+              {t('phClientSearch')}
+            </label>
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
+              id="clients-search"
+              name="clientSearch"
               type="text"
+              autoComplete="off"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('phClientSearch')}
@@ -354,12 +360,15 @@ export function ClientManagement({
 
             <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className={LABEL_CLS}>
+                <label htmlFor="client-modal-name" className={LABEL_CLS}>
                   Client Name <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  id="client-modal-name"
+                  name="clientName"
                   type="text"
                   required
+                  autoComplete="name"
                   value={editingClient.name || ''}
                   onChange={(e) => setEditingClient({ ...editingClient, name: e.target.value })}
                   placeholder="e.g. Sarah Jenkins"
@@ -368,9 +377,14 @@ export function ClientManagement({
               </div>
 
               <div>
-                <label className={LABEL_CLS}>Company Name</label>
+                <label htmlFor="client-modal-company" className={LABEL_CLS}>
+                  Company Name
+                </label>
                 <input
+                  id="client-modal-company"
+                  name="clientCompany"
                   type="text"
+                  autoComplete="organization"
                   value={editingClient.company || ''}
                   onChange={(e) => setEditingClient({ ...editingClient, company: e.target.value })}
                   placeholder="e.g. Jenkins Media Group"
@@ -380,9 +394,14 @@ export function ClientManagement({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className={LABEL_CLS}>Email</label>
+                  <label htmlFor="client-modal-email" className={LABEL_CLS}>
+                    Email
+                  </label>
                   <input
+                    id="client-modal-email"
+                    name="clientEmail"
                     type="email"
+                    autoComplete="email"
                     value={editingClient.email || ''}
                     onChange={(e) => setEditingClient({ ...editingClient, email: e.target.value })}
                     placeholder="sarah@jenkins.com"
@@ -390,9 +409,14 @@ export function ClientManagement({
                   />
                 </div>
                 <div>
-                  <label className={LABEL_CLS}>Phone</label>
+                  <label htmlFor="client-modal-phone" className={LABEL_CLS}>
+                    Phone
+                  </label>
                   <input
-                    type="text"
+                    id="client-modal-phone"
+                    name="clientPhone"
+                    type="tel"
+                    autoComplete="tel"
                     value={editingClient.phone || ''}
                     onChange={(e) => setEditingClient({ ...editingClient, phone: e.target.value })}
                     placeholder="(555) 000-0000"
@@ -402,9 +426,14 @@ export function ClientManagement({
               </div>
 
               <div>
-                <label className={LABEL_CLS}>{t('lblClientTaxId')}</label>
+                <label htmlFor="client-modal-tax-id" className={LABEL_CLS}>
+                  {t('lblClientTaxId')}
+                </label>
                 <input
+                  id="client-modal-tax-id"
+                  name="clientTaxId"
                   type="text"
+                  autoComplete="off"
                   value={editingClient.taxId || ''}
                   onChange={(e) => setEditingClient({ ...editingClient, taxId: e.target.value })}
                   placeholder="e.g. GSTIN12345678 or XX-XXXXXXX"
@@ -413,8 +442,13 @@ export function ClientManagement({
               </div>
 
               <div>
-                <label className={LABEL_CLS}>Billing Address</label>
+                <label htmlFor="client-modal-address" className={LABEL_CLS}>
+                  Billing Address
+                </label>
                 <textarea
+                  id="client-modal-address"
+                  name="clientAddress"
+                  autoComplete="street-address"
                   rows={2}
                   value={editingClient.address || ''}
                   onChange={(e) => setEditingClient({ ...editingClient, address: e.target.value })}

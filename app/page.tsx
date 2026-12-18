@@ -179,10 +179,12 @@ export default function Page() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 min-h-[820px]">
-        {/* Non-blocking, dismissible privacy & capability strip for first-time Guest visitors */}
+        {/* Fallback privacy strip only when Guest QuotaBanner is unavailable (prevents 5-bar chrome stacking) */}
         {ws.mode === 'guest' &&
           activeTab === 'builder' &&
           !ws.workspaceError &&
+          Boolean(ws.currentInvoice) &&
+          !ws.quotaState?.quota &&
           !isPrivacyAcknowledged && (
             <PrivacyStrip
               onOpenDetails={() => setShowPrivacyModal(true)}
@@ -310,6 +312,7 @@ export default function Page() {
                 onSaveClient={ws.saveClient}
                 onSaveProfile={ws.saveProfile}
                 onOpenSettings={() => handleTabChange('settings')}
+                onOpenPrivacyModal={() => setShowPrivacyModal(true)}
                 onNewInvoice={() => void handleNewInvoiceClick()}
                 onChangeInvoice={ws.handleBuilderChange}
               />

@@ -386,7 +386,9 @@ export function BusinessSettings({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Interactive Logo Dropzone + Live Mini Header Preview */}
             <div className="space-y-3">
-              <label className={LABEL_CLS}>Business Logo</label>
+              <label htmlFor="settings-business-logo" className={LABEL_CLS}>
+                Business Logo
+              </label>
 
               <div
                 onDragOver={(e) => {
@@ -449,6 +451,8 @@ export function BusinessSettings({
                 )}
 
                 <input
+                  id="settings-business-logo"
+                  name="businessLogo"
                   ref={fileInputRef}
                   type="file"
                   accept="image/png, image/jpeg, image/webp"
@@ -506,12 +510,15 @@ export function BusinessSettings({
             {/* Business Details Inputs */}
             <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className={LABEL_CLS}>
+                <label htmlFor="settings-business-name" className={LABEL_CLS}>
                   Business / Company Name <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  id="settings-business-name"
+                  name="businessName"
                   type="text"
                   required
+                  autoComplete="organization"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g. Acme Creative Studio LLC"
@@ -520,9 +527,14 @@ export function BusinessSettings({
               </div>
 
               <div>
-                <label className={LABEL_CLS}>Owner / Contact Name</label>
+                <label htmlFor="settings-owner-name" className={LABEL_CLS}>
+                  Owner / Contact Name
+                </label>
                 <input
+                  id="settings-owner-name"
+                  name="ownerName"
                   type="text"
+                  autoComplete="name"
                   value={formData.ownerName}
                   onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
                   placeholder="e.g. John Doe"
@@ -532,7 +544,7 @@ export function BusinessSettings({
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <label className="text-[11px] font-semibold text-slate-600">
+                  <label htmlFor="settings-business-email" className="text-[11px] font-semibold text-slate-600">
                     Email Address
                   </label>
                   {mode === 'cloud' && formData.email && (
@@ -555,7 +567,10 @@ export function BusinessSettings({
                   )}
                 </div>
                 <input
+                  id="settings-business-email"
+                  name="businessEmail"
                   type="email"
+                  autoComplete="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="hello@acme.example"
@@ -564,9 +579,14 @@ export function BusinessSettings({
               </div>
 
               <div>
-                <label className={LABEL_CLS}>Phone Number</label>
+                <label htmlFor="settings-business-phone" className={LABEL_CLS}>
+                  Phone Number
+                </label>
                 <input
-                  type="text"
+                  id="settings-business-phone"
+                  name="businessPhone"
+                  type="tel"
+                  autoComplete="tel"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="(555) 123-4567"
@@ -575,9 +595,14 @@ export function BusinessSettings({
               </div>
 
               <div>
-                <label className={LABEL_CLS}>Website URL</label>
+                <label htmlFor="settings-business-website" className={LABEL_CLS}>
+                  Website URL
+                </label>
                 <input
+                  id="settings-business-website"
+                  name="businessWebsite"
                   type="text"
+                  autoComplete="url"
                   value={formData.website}
                   onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                   placeholder="www.acme.example"
@@ -586,9 +611,14 @@ export function BusinessSettings({
               </div>
 
               <div>
-                <label className={LABEL_CLS}>Tax ID / GST Number</label>
+                <label htmlFor="settings-business-tax-id" className={LABEL_CLS}>
+                  Tax ID / GST Number
+                </label>
                 <input
+                  id="settings-business-tax-id"
+                  name="businessTaxId"
                   type="text"
+                  autoComplete="off"
                   value={formData.taxId || ''}
                   onChange={(e) => setFormData({ ...formData, taxId: e.target.value })}
                   placeholder="XX-XXXXXXX"
@@ -597,8 +627,13 @@ export function BusinessSettings({
               </div>
 
               <div className="sm:col-span-2">
-                <label className={LABEL_CLS}>Business Address</label>
+                <label htmlFor="settings-business-address" className={LABEL_CLS}>
+                  Business Address
+                </label>
                 <textarea
+                  id="settings-business-address"
+                  name="businessAddress"
+                  autoComplete="street-address"
                   rows={4}
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
@@ -623,8 +658,12 @@ export function BusinessSettings({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
             <div>
-              <label className={LABEL_CLS}>Default Currency</label>
+              <label htmlFor="settings-default-currency" className={LABEL_CLS}>
+                Default Currency
+              </label>
               <select
+                id="settings-default-currency"
+                name="defaultCurrency"
                 value={formData.defaultCurrency}
                 onChange={(e) => handleCurrencyChange(e.target.value)}
                 className={INPUT_CLS}
@@ -638,11 +677,13 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label className={`${LABEL_CLS} flex items-center gap-1.5`}>
+              <label htmlFor="settings-default-template" className={`${LABEL_CLS} flex items-center gap-1.5`}>
                 <Layout className="w-3.5 h-3.5 text-slate-400" />
                 <span>{t('lblTemplateStyle')}</span>
               </label>
               <select
+                id="settings-default-template"
+                name="defaultTemplateStyle"
                 value={formData.defaultTemplateStyle || 'classic'}
                 onChange={(e) =>
                   setFormData({ ...formData, defaultTemplateStyle: e.target.value as PdfTemplateStyle })
@@ -662,11 +703,13 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label className={`${LABEL_CLS} flex items-center gap-1.5`}>
+              <label htmlFor="settings-default-language" className={`${LABEL_CLS} flex items-center gap-1.5`}>
                 <Globe className="w-3.5 h-3.5 text-slate-400" />
                 <span>Default PDF Language</span>
               </label>
               <select
+                id="settings-default-language"
+                name="defaultInvoiceLanguage"
                 value={formData.defaultInvoiceLanguage || 'en'}
                 onChange={(e) =>
                   setFormData({ ...formData, defaultInvoiceLanguage: e.target.value as InvoiceLanguage })
@@ -681,8 +724,12 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label className={LABEL_CLS}>Default Tax Rate (%)</label>
+              <label htmlFor="settings-default-tax-rate" className={LABEL_CLS}>
+                Default Tax Rate (%)
+              </label>
               <input
+                id="settings-default-tax-rate"
+                name="defaultTaxRate"
                 type="number"
                 step="any"
                 min="0"
@@ -700,8 +747,12 @@ export function BusinessSettings({
             </div>
 
             <div className="sm:col-span-2">
-              <label className={LABEL_CLS}>Default Payment Terms</label>
+              <label htmlFor="settings-default-payment-terms" className={LABEL_CLS}>
+                Default Payment Terms
+              </label>
               <select
+                id="settings-default-payment-terms"
+                name="defaultPaymentTerms"
                 value={formData.defaultPaymentTerms}
                 onChange={(e) => setFormData({ ...formData, defaultPaymentTerms: e.target.value })}
                 className={INPUT_CLS}
@@ -715,14 +766,17 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label className={LABEL_CLS}>
+              <label htmlFor="settings-invoice-prefix" className={LABEL_CLS}>
                 Invoice Prefix{' '}
                 {planInfo.effectivePlan === 'guest' || planInfo.effectivePlan === 'free' ? (
                   <span className="text-[10px] text-amber-700 font-semibold">(Pro)</span>
                 ) : null}
               </label>
               <input
+                id="settings-invoice-prefix"
+                name="invoiceNumberPrefix"
                 type="text"
+                autoComplete="off"
                 maxLength={16}
                 value={formData.invoiceNumberPrefix || 'INV-'}
                 onChange={(e) => setFormData({ ...formData, invoiceNumberPrefix: e.target.value })}
@@ -732,7 +786,7 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label className={LABEL_CLS}>
+              <label htmlFor="settings-brand-accent-hex" className={LABEL_CLS}>
                 Brand Accent Color{' '}
                 {planInfo.effectivePlan === 'guest' || planInfo.effectivePlan === 'free' ? (
                   <span className="text-[10px] text-amber-700 font-semibold">(Pro)</span>
@@ -740,14 +794,19 @@ export function BusinessSettings({
               </label>
               <div className="flex items-center gap-2">
                 <input
+                  id="settings-brand-accent-picker"
+                  name="brandAccentColorPicker"
                   type="color"
                   value={activeAccent}
                   onChange={(e) => setFormData({ ...formData, brandAccentColor: e.target.value })}
-                  aria-label="Brand accent color"
+                  aria-label="Brand accent color picker"
                   className="h-9 w-11 rounded-lg border border-slate-200 bg-white p-0.5 cursor-pointer shrink-0"
                 />
                 <input
+                  id="settings-brand-accent-hex"
+                  name="brandAccentColor"
                   type="text"
+                  autoComplete="off"
                   maxLength={7}
                   value={formData.brandAccentColor || '#0F172A'}
                   onChange={(e) => setFormData({ ...formData, brandAccentColor: e.target.value })}
@@ -778,11 +837,14 @@ export function BusinessSettings({
             </div>
 
             <div className="sm:col-span-2 md:col-span-4">
-              <label className={LABEL_CLS}>
+              <label htmlFor="settings-default-payment-link" className={LABEL_CLS}>
                 Default Pay Now Link (Stripe Payment Link, PayPal.me, UPI, etc.)
               </label>
               <input
+                id="settings-default-payment-link"
+                name="defaultPaymentLink"
                 type="url"
+                autoComplete="url"
                 value={formData.defaultPaymentLink || ''}
                 onChange={(e) => setFormData({ ...formData, defaultPaymentLink: e.target.value })}
                 placeholder="https://buy.stripe.com/... or https://paypal.me/yourname"
@@ -796,8 +858,12 @@ export function BusinessSettings({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2">
             <div>
-              <label className={LABEL_CLS}>Default Notes &amp; Remarks</label>
+              <label htmlFor="settings-default-notes" className={LABEL_CLS}>
+                Default Notes &amp; Remarks
+              </label>
               <textarea
+                id="settings-default-notes"
+                name="defaultNotes"
                 rows={3}
                 value={formData.defaultNotes}
                 onChange={(e) => setFormData({ ...formData, defaultNotes: e.target.value })}
@@ -807,8 +873,12 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label className={LABEL_CLS}>Default Terms &amp; Conditions</label>
+              <label htmlFor="settings-default-terms" className={LABEL_CLS}>
+                Default Terms &amp; Conditions
+              </label>
               <textarea
+                id="settings-default-terms"
+                name="defaultTerms"
                 rows={3}
                 value={formData.defaultTerms}
                 onChange={(e) => setFormData({ ...formData, defaultTerms: e.target.value })}

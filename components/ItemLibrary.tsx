@@ -185,9 +185,15 @@ export function ItemLibrary({
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <label htmlFor="items-search" className="sr-only">
+              {t('phItemSearch')}
+            </label>
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
+              id="items-search"
+              name="itemSearch"
               type="text"
+              autoComplete="off"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('phItemSearch')}
@@ -452,12 +458,15 @@ export function ItemLibrary({
 
             <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className={LABEL_CLS}>
+                <label htmlFor="item-modal-name" className={LABEL_CLS}>
                   Item / Service Name <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  id="item-modal-name"
+                  name="itemName"
                   type="text"
                   required
+                  autoComplete="off"
                   value={editingItem.name || ''}
                   onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })}
                   placeholder="e.g. Web Design Consultation"
@@ -466,8 +475,12 @@ export function ItemLibrary({
               </div>
 
               <div>
-                <label className={LABEL_CLS}>Description</label>
+                <label htmlFor="item-modal-description" className={LABEL_CLS}>
+                  Description
+                </label>
                 <textarea
+                  id="item-modal-description"
+                  name="itemDescription"
                   rows={2}
                   value={editingItem.description || ''}
                   onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
@@ -478,8 +491,12 @@ export function ItemLibrary({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className={LABEL_CLS}>Unit Type</label>
+                  <label htmlFor="item-modal-unit-type" className={LABEL_CLS}>
+                    Unit Type
+                  </label>
                   <select
+                    id="item-modal-unit-type"
+                    name="itemUnitType"
                     value={editingItem.unitType || 'hour'}
                     onChange={(e) => setEditingItem({ ...editingItem, unitType: e.target.value })}
                     className={INPUT_CLS}
@@ -493,8 +510,12 @@ export function ItemLibrary({
                 </div>
 
                 <div>
-                  <label className={LABEL_CLS}>Default Price ({currencySymbol})</label>
+                  <label htmlFor="item-modal-price" className={LABEL_CLS}>
+                    Default Price ({currencySymbol})
+                  </label>
                   <input
+                    id="item-modal-price"
+                    name="itemDefaultUnitPrice"
                     type="number"
                     step="any"
                     min="0"
@@ -513,8 +534,10 @@ export function ItemLibrary({
               </div>
 
               <div className="pt-1">
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label htmlFor="item-modal-taxable" className="flex items-center gap-2 cursor-pointer">
                   <input
+                    id="item-modal-taxable"
+                    name="itemTaxable"
                     type="checkbox"
                     checked={editingItem.taxable ?? true}
                     onChange={(e) => setEditingItem({ ...editingItem, taxable: e.target.checked })}

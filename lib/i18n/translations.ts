@@ -154,7 +154,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     importLocalShortcut: 'Import local browser data',
 
     // Quota Banner
-    quotaGuestLeft: 'free guest PDFs left today. Guest PDFs include a small watermark.',
+    quotaGuestLeft: 'free guest PDFs left today. Guest PDFs include a subtle FreeInvoice watermark.',
+    quotaGuestPrivacyChip: 'Browser-private · 3 free templates, 2 Pro',
     quotaGuestUpsell: 'Sign up free (10 clean PDFs/mo)',
     quotaGuestTrialNote: 'Local drafts detected — claim a free 30-day Pro Trial when you sign up.',
     quotaGuestTrialCta: 'Claim 30-day Pro Trial',
@@ -383,7 +384,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     importLocalShortcut: 'Importar datos del navegador',
 
     // Quota Banner
-    quotaGuestLeft: 'PDFs gratuitos de invitado hoy. Incluyen una pequeña marca de agua.',
+    quotaGuestLeft: 'PDFs gratuitos de invitado hoy. Incluyen una sutil marca de agua de FreeInvoice.',
+    quotaGuestPrivacyChip: 'Privado en navegador · 3 plantillas gratis, 2 Pro',
     quotaGuestUpsell: 'Regístrate gratis (10 PDFs limpios/mes)',
     quotaGuestTrialNote: 'Borradores locales detectados — obtén 30 días gratis de Prueba Pro al registrarte.',
     quotaGuestTrialCta: 'Activar 30 días Pro',
@@ -612,7 +614,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     importLocalShortcut: 'Importer les données locales',
 
     // Quota Banner
-    quotaGuestLeft: 'PDF invités gratuits restants aujourd\'hui. Incluent un petit filigrane.',
+    quotaGuestLeft: 'PDF invités gratuits restants aujourd\'hui. Incluent un discret filigrane FreeInvoice.',
+    quotaGuestPrivacyChip: 'Privé dans le navigateur · 3 modèles gratuits, 2 Pro',
     quotaGuestUpsell: 'Compte gratuit (10 PDF propres/mois)',
     quotaGuestTrialNote: 'Données locales détectées — bénéficiez de 30 jours d\'essai Pro gratuit.',
     quotaGuestTrialCta: 'Essai Pro 30 jours',
@@ -841,7 +844,8 @@ export const APP_TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     importLocalShortcut: 'Lokale Browserdaten importieren',
 
     // Quota Banner
-    quotaGuestLeft: 'kostenlose Gast-PDFs heute übrig. Gast-PDFs enthalten ein kleines Wasserzeichen.',
+    quotaGuestLeft: 'kostenlose Gast-PDFs heute übrig. Gast-PDFs enthalten ein dezentes FreeInvoice-Wasserzeichen.',
+    quotaGuestPrivacyChip: 'Privat im Browser · 3 kostenlose Vorlagen, 2 Pro',
     quotaGuestUpsell: 'Kostenlos anmelden (10 saubere PDFs/Monat)',
     quotaGuestTrialNote: 'Lokale Entwürfe erkannt — sichern Sie sich 30 Tage Pro kostenlos bei der Anmeldung.',
     quotaGuestTrialCta: '30 Tage Pro testen',
