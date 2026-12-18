@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
   ChevronRight,
+  Compass,
 } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { AppLanguage } from '../lib/i18n/translations';
@@ -38,6 +39,7 @@ export interface HeaderProps {
   onSignOut?: () => Promise<void>;
   onNewInvoiceClick?: () => void;
   onShowPrivacyModal?: () => void;
+  onStartTour?: () => void;
 }
 
 export function Header({
@@ -54,6 +56,7 @@ export function Header({
   onSwitchWorkspace,
   onSignOut,
   onShowPrivacyModal,
+  onStartTour,
 }: HeaderProps) {
   const { appLanguage, setAppLanguage, t } = useTranslation();
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -142,6 +145,19 @@ export function Header({
 
           {/* Right Utility Controls — Clear Text Labels on Both Mobile & Desktop */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {onStartTour && (
+              <button
+                type="button"
+                onClick={onStartTour}
+                aria-label="Start interactive product guide"
+                title="Start interactive 30-second product guide"
+                className="inline-flex items-center justify-center gap-1.5 border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-900 text-slate-700 font-semibold text-[11px] sm:text-xs rounded-lg px-2 sm:px-2.5 py-1.5 sm:py-2 min-h-[34px] sm:min-h-[36px] transition-colors shrink-0 whitespace-nowrap cursor-pointer"
+              >
+                <Compass className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                <span className="hidden md:inline">{t('btnGuide')}</span>
+              </button>
+            )}
+
             <Link
               href="/pricing"
               className="inline-flex items-center justify-center gap-1.5 sm:border sm:border-slate-200 sm:bg-white hover:bg-slate-100 sm:hover:bg-slate-50 text-slate-700 hover:text-slate-900 font-semibold text-[11px] sm:text-xs rounded-lg px-1.5 sm:px-2.5 py-1.5 sm:py-2 min-h-[34px] sm:min-h-[36px] transition-colors shrink-0 whitespace-nowrap"
@@ -203,6 +219,7 @@ export function Header({
           )}
           <nav
             aria-label="Workspace sections"
+            data-tour="workspace-tabs"
             onScroll={handleTabsScroll}
             className="flex items-center gap-0.5 sm:gap-2 overflow-x-auto h-10 sm:h-11 scrollbar-none text-xs sm:text-[13px] pr-6 sm:pr-0"
           >

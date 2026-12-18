@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import type { Driver } from 'driver.js';
 import {
   AlertCircle,
   CheckCircle2,
@@ -24,6 +25,15 @@ import { FeedbackWidget } from './FeedbackWidget';
 import { SiteFooter } from './SiteFooter';
 import { useAutoBackupScheduler } from '../hooks/useAutoBackupScheduler';
 import { useRepository } from '../hooks/useRepository';
+import { useTranslation } from '../lib/i18n/LanguageContext';
+import {
+  getTourSeenServerSnapshot,
+  hasSeenProductTour,
+  markProductTourSeen,
+  startProductTour,
+  subscribeTourSeen,
+  type TourMobileView,
+} from '../lib/productTour';
 
 const PRIVACY_ACK_KEY = 'fig_privacy_ack';
 const PRIVACY_ACK_EVENT = 'fig-privacy-ack-change';
@@ -67,13 +77,21 @@ export interface HomeWorkspaceClientProps {
 }
 
 export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabType>('builder');
   const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
   const [emailVerifyNotice, setEmailVerifyNotice] = useState<string | null>(null);
+  const activeTourRef = useRef<Driver | null>(null);
+  const hasAutoLaunchedTourRef = useRef<boolean>(false);
   const isPrivacyAcknowledged = useSyncExternalStore(
     subscribePrivacyAck,
     getPrivacyAckSnapshot,
     getPrivacyAckServerSnapshot
+  );
+  const hasSeenTour = useSyncExternalStore(
+    subscribeTourSeen,
+    hasSeenProductTour,
+    getTourSeenServerSnapshot
   );
 
   useEffect(() => {
@@ -91,6 +109,61 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
   }, []);
 
   const ws = useRepository();
+
+  const dispatchTourMobileView = useCallback((view: TourMobileView) => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent<TourMobileView>('fig-tour-mobile-view', { detail: view }));
+    }
+  }, []);
+
+  const handleStartTour = useCallback(() => {
+    if (activeTourRef.current?.isActive()) {
+      activeTourRef.current.destroy();
+    }
+    setActiveTab('builder');
+    const launch = () => {
+      void startProductTour({
+        t,
+        mode: ws.mode,
+        isReadOnlyViewer: ws.mode === 'cloud' && ws.planInfo.role === 'viewer',
+        onMobileViewChange: dispatchTourMobileView,
+        onComplete: () => {
+          activeTourRef.current = null;
+        },
+      }).then((instance) => {
+        activeTourRef.current = instance;
+      });
+    };
+    requestAnimationFrame(() => {
+      requestAnimationFrame(launch);
+    });
+  }, [dispatchTourMobileView, t, ws.mode, ws.planInfo.role]);
+
+  // Clean up any active Driver.js tour if workspace unmounts
+  useEffect(() => {
+    return () => {
+      if (activeTourRef.current?.isActive()) {
+        activeTourRef.current.destroy();
+      }
+      activeTourRef.current = null;
+    };
+  }, []);
+
+  // Support deep-link `/?tour=1` for welcome emails, launch demos & onboarding links
+  useEffect(() => {
+    if (hasAutoLaunchedTourRef.current || !ws.currentInvoice) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tour') !== '1') return;
+    hasAutoLaunchedTourRef.current = true;
+    params.delete('tour');
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+    const id = window.setTimeout(() => {
+      handleStartTour();
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [handleStartTour, ws.currentInvoice]);
 
   // Background auto-backup runs on every tab, not just the Backup tab
   useAutoBackupScheduler({
@@ -179,6 +252,7 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
         onSwitchWorkspace={ws.switchWorkspace}
         onSignOut={ws.signOut}
         onShowPrivacyModal={() => setShowPrivacyModal(true)}
+        onStartTour={handleStartTour}
       />
 
       {/* Main Container */}
@@ -319,6 +393,9 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
                 onOpenPrivacyModal={() => setShowPrivacyModal(true)}
                 onNewInvoice={() => void handleNewInvoiceClick()}
                 onChangeInvoice={ws.handleBuilderChange}
+                onStartTour={handleStartTour}
+                showTourCue={!hasSeenTour}
+                onDismissTourCue={markProductTourSeen}
               />
             )}
 

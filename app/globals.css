@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "driver.js/dist/driver.css";
 
 @theme {
   --color-white: #ffffff;
@@ -150,4 +151,123 @@
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
+
+  .driver-popover,
+  .driver-overlay {
+    display: none !important;
+  }
+}
+
+/* Free Invoice editorial theme for Driver.js interactive product guide */
+.driver-popover.fig-driver-popover {
+  background-color: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
+  max-width: 340px;
+  box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.24), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+  font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-title {
+  font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+  padding-right: 26px;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-description {
+  font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #475569;
+  margin-top: 6px;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-close-btn {
+  color: #64748b;
+  width: 28px;
+  height: 28px;
+  top: 12px;
+  right: 12px;
+  border-radius: 8px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-close-btn:hover,
+.driver-popover.fig-driver-popover .driver-popover-close-btn:focus-visible {
+  color: #0f172a;
+  background-color: #f1f5f9;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-footer {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+  align-items: center;
+  gap: 8px;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-progress-text {
+  font-family: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-navigation-btns {
+  gap: 6px;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-prev-btn {
+  background-color: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-shadow: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-prev-btn:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-next-btn {
+  background-color: #047857;
+  color: #ffffff;
+  border: 1px solid #047857;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  text-shadow: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-next-btn:hover {
+  background-color: #065f46;
+  border-color: #065f46;
+}
+
+.driver-popover.fig-driver-popover .driver-popover-arrow-side-left {
+  border-left-color: #ffffff;
+}
+.driver-popover.fig-driver-popover .driver-popover-arrow-side-right {
+  border-right-color: #ffffff;
+}
+.driver-popover.fig-driver-popover .driver-popover-arrow-side-top {
+  border-top-color: #ffffff;
+}
+.driver-popover.fig-driver-popover .driver-popover-arrow-side-bottom {
+  border-bottom-color: #ffffff;
 }

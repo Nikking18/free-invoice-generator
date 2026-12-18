@@ -1,0 +1,254 @@
+import type { DriveStep, Driver } from 'driver.js';
+import type { WorkspaceMode } from './repo/types';
+
+export const TOUR_SEEN_KEY = 'fig_tour_seen_v1';
+const TOUR_SEEN_EVENT = 'fig-tour-seen-change';
+
+export type TourMobileView = 'edit' | 'preview';
+
+export interface ProductTourOptions {
+  /** Translation lookup function matching LanguageContext's `t(key)`. */
+  t: (key: string) => string;
+  /** Current viewport width in px (defaults to `window.innerWidth` or 1440). */
+  viewportWidth?: number;
+  /** Workspace storage mode (`guest` or `cloud`). */
+  mode?: WorkspaceMode;
+  /** True for Business read-only Accountant Viewer seats. */
+  isReadOnlyViewer?: boolean;
+  /** Switches mobile Edit <-> Preview pane so mobile steps never target hidden nodes. */
+  onMobileViewChange?: (view: TourMobileView) => void;
+  /** Called once the tour closes or completes. */
+  onComplete?: () => void;
+}
+
+export function subscribeTourSeen(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onChange = () => callback();
+  window.addEventListener('storage', onChange);
+  window.addEventListener(TOUR_SEEN_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(TOUR_SEEN_EVENT, onChange);
+  };
+}
+
+export function hasSeenProductTour(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(TOUR_SEEN_KEY) === 'true';
+  } catch {
+    return true;
+  }
+}
+
+export function getTourSeenServerSnapshot(): boolean {
+  return true;
+}
+
+export function markProductTourSeen(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(TOUR_SEEN_KEY, 'true');
+  } catch {
+    /* storage blocked */
+  }
+  window.dispatchEvent(new Event(TOUR_SEEN_EVENT));
+}
+
+function scheduleAfterPaint(fn: () => void): void {
+  if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(fn);
+    });
+  } else {
+    fn();
+  }
+}
+
+export function buildProductTourSteps({
+  t,
+  viewportWidth = 1440,
+  mode = 'guest',
+  isReadOnlyViewer = false,
+  onMobileViewChange,
+}: Omit<ProductTourOptions, 'onComplete'>): DriveStep[] {
+  const isMobile = viewportWidth < 1024;
+  const pdfSelector = isMobile
+    ? '[data-tour="download-pdf-mobile"]'
+    : '[data-tour="download-pdf-desktop"]';
+
+  if (isReadOnlyViewer) {
+    return [
+      {
+        element: '[data-tour="workspace-tabs"]',
+        popover: {
+          title: t('tourStep5Title'),
+          description: t('tourStepViewerCsvDesc'),
+          side: 'bottom',
+          align: 'start',
+        },
+      },
+      {
+        element: '[data-tour="templates-preview"]',
+        onHighlightStarted: () => {
+          if (isMobile) onMobileViewChange?.('preview');
+        },
+        popover: {
+          title: t('tourStep4Title'),
+          description: t('tourStep4Desc'),
+          side: isMobile ? 'top' : 'left',
+          align: 'center',
+        },
+      },
+      {
+        element: pdfSelector,
+        popover: {
+          title: t('tourStep7Title'),
+          description: t('tourStep7CloudDesc'),
+          side: isMobile ? 'top' : 'bottom',
+          align: 'end',
+        },
+      },
+    ];
+  }
+
+  return [
+    {
+      element: '[data-tour="business-profile"]',
+      popover: {
+        title: t('tourStep1Title'),
+        description: t('tourStep1Desc'),
+        side: isMobile ? 'bottom' : 'right',
+        align: 'start',
+      },
+    },
+    {
+      element: '[data-tour="client-section"]',
+      popover: {
+        title: t('tourStep2Title'),
+        description: t('tourStep2Desc'),
+        side: isMobile ? 'bottom' : 'right',
+        align: 'start',
+      },
+    },
+    {
+      element: '[data-tour="line-items"]',
+      popover: {
+        title: t('tourStep3Title'),
+        description: t('tourStep3Desc'),
+        side: isMobile ? 'top' : 'right',
+        align: 'start',
+        onNextClick: (_el, _step, opts) => {
+          if (isMobile && onMobileViewChange) {
+            onMobileViewChange('preview');
+            scheduleAfterPaint(() => opts.driver.moveNext());
+            return;
+          }
+          opts.driver.moveNext();
+        },
+      },
+    },
+    {
+      element: '[data-tour="templates-preview"]',
+      popover: {
+        title: t('tourStep4Title'),
+        description: t('tourStep4Desc'),
+        side: isMobile ? 'bottom' : 'left',
+        align: 'start',
+        onPrevClick: (_el, _step, opts) => {
+          if (isMobile && onMobileViewChange) {
+            onMobileViewChange('edit');
+            scheduleAfterPaint(() => opts.driver.movePrevious());
+            return;
+          }
+          opts.driver.movePrevious();
+        },
+      },
+    },
+    {
+      element: '[data-tour="workspace-tabs"]',
+      popover: {
+        title: t('tourStep5Title'),
+        description: t('tourStep5Desc'),
+        side: 'bottom',
+        align: 'start',
+      },
+    },
+    {
+      element: '[data-tour="send-invoice"]',
+      popover: {
+        title: t('tourStep6Title'),
+        description: t('tourStep6Desc'),
+        side: 'bottom',
+        align: 'center',
+      },
+    },
+    {
+      element: pdfSelector,
+      popover: {
+        title: t('tourStep7Title'),
+        description: mode === 'cloud' ? t('tourStep7CloudDesc') : t('tourStep7GuestDesc'),
+        side: isMobile ? 'top' : 'bottom',
+        align: 'end',
+      },
+    },
+  ];
+}
+
+export async function startProductTour(options: ProductTourOptions): Promise<Driver | null> {
+  if (typeof window === 'undefined') return null;
+
+  const viewportWidth = options.viewportWidth ?? window.innerWidth;
+  const isMobile = viewportWidth < 1024;
+
+  // Ensure mobile starts on Edit view before Step 1 highlights the form
+  if (isMobile && !options.isReadOnlyViewer) {
+    options.onMobileViewChange?.('edit');
+  } else if (isMobile && options.isReadOnlyViewer) {
+    options.onMobileViewChange?.('preview');
+  }
+
+  const { driver } = await import('driver.js');
+
+  const steps = buildProductTourSteps({
+    t: options.t,
+    viewportWidth,
+    mode: options.mode,
+    isReadOnlyViewer: options.isReadOnlyViewer,
+    onMobileViewChange: options.onMobileViewChange,
+  });
+
+  const driverObj = driver({
+    steps,
+    animate: true,
+    smoothScroll: true,
+    allowClose: true,
+    allowKeyboardControl: true,
+    skipMissingElement: true,
+    overlayColor: '#0F172A',
+    overlayOpacity: 0.58,
+    stagePadding: 8,
+    stageRadius: 12,
+    popoverOffset: 14,
+    popoverClass: 'fig-driver-popover',
+    showProgress: true,
+    progressText: '{{current}} / {{total}}',
+    nextBtnText: options.t('tourNext'),
+    prevBtnText: options.t('tourPrev'),
+    doneBtnText: options.t('tourDone'),
+    closeBtnLabel: options.t('tourClose'),
+    onDestroyed: () => {
+      markProductTourSeen();
+      if (isMobile) {
+        options.onMobileViewChange?.('edit');
+      }
+      options.onComplete?.();
+    },
+  });
+
+  scheduleAfterPaint(() => {
+    driverObj.drive(0);
+  });
+
+  return driverObj;
+}
