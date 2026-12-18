@@ -14,6 +14,11 @@ export async function generateStaticParams() {
   }));
 }
 
+function toIsoDate(raw: string): string {
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? '2026-12-01T00:00:00.000Z' : parsed.toISOString();
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const post = getBlogPostBySlug(slug);
@@ -24,10 +29,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const publishedDate = '2026-08-01T00:00:00.000Z';
+  const publishedDate = toIsoDate(post.date);
 
   return {
-    title: `${post.title} | Free Invoice Generator`,
+    title: `${post.title} | Free Invoice`,
     description: post.summary,
     keywords: [
       post.category,
@@ -40,28 +45,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ],
     authors: [{ name: 'Nikhil Khanpara', url: 'https://github.com/Nikking18' }],
     openGraph: {
-      title: `${post.title} | Free Invoice Generator Guide`,
+      title: `${post.title} | Free Invoice Guide`,
       description: post.summary,
       url: `https://www.freeinvoice.live/blog/${post.slug}`,
-      siteName: 'Free Invoice Generator',
+      siteName: 'Free Invoice',
       type: 'article',
       publishedTime: publishedDate,
-      modifiedTime: new Date().toISOString(),
+      modifiedTime: publishedDate,
       authors: ['Nikhil Khanpara'],
-      images: [
-        {
-          url: '/favicon.png',
-          width: 512,
-          height: 512,
-          alt: post.title,
-        },
-      ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${post.title} | Free Invoice Generator`,
+      title: `${post.title} | Free Invoice`,
       description: post.summary,
-      images: ['/favicon.png'],
       creator: '@nikhilkhanpara',
     },
     alternates: {
@@ -78,7 +74,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     notFound();
   }
 
-  const publishedDate = '2026-08-01T00:00:00.000Z';
+  const publishedDate = toIsoDate(post.date);
 
   const blogPostingJsonLd = {
     '@context': 'https://schema.org',
@@ -86,7 +82,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     headline: post.title,
     description: post.summary,
     datePublished: publishedDate,
-    dateModified: new Date().toISOString(),
+    dateModified: publishedDate,
     inLanguage: 'en-US',
     articleSection: post.category,
     author: {

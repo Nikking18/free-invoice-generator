@@ -1,21 +1,37 @@
 import { MetadataRoute } from 'next';
 
+const PRIVATE_PATHS = ['/api/', '/admin', '/settings/', '/invite/', '/i/'];
+
+const AI_AND_SEARCH_BOTS = [
+  'Googlebot',
+  'Google-Extended',
+  'Bingbot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'GPTBot',
+  'ClaudeBot',
+  'Claude-SearchBot',
+  'Claude-User',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Applebot-Extended',
+  'DuckAssistBot',
+  'MistralAI-User',
+];
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/'],
+        disallow: PRIVATE_PATHS,
       },
-      {
-        userAgent: 'Googlebot',
+      ...AI_AND_SEARCH_BOTS.map((userAgent) => ({
+        userAgent,
         allow: '/',
-      },
-      {
-        userAgent: 'Bingbot',
-        allow: '/',
-      },
+        disallow: PRIVATE_PATHS,
+      })),
     ],
     sitemap: 'https://www.freeinvoice.live/sitemap.xml',
     host: 'https://www.freeinvoice.live',

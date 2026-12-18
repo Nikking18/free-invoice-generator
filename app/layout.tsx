@@ -25,27 +25,28 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const DESCRIPTION =
-  'Create and download professional PDF invoices in seconds. No signup needed: private guest mode keeps your drafts in your browser. Multi-currency, 4 languages, 5 templates.';
+  'Create and download professional PDF invoices in 60 seconds with zero signup. Private Guest Mode ($0, 2 PDFs/day), Free Cloud Account ($0, 10 watermark-free PDFs/mo), Pro ($10/mo unlimited + Email & WhatsApp), and Business ($19.99/mo for 3 seats).';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.freeinvoice.live'),
-  title: 'Free Invoice Generator - Private Guest Mode, No Signup PDF Invoices',
+  title: 'Free Invoice Generator — Private No-Signup PDF Invoices & Cloud Billing',
   description: DESCRIPTION,
   keywords: [
     'free invoice generator',
-    'invoice generator no signup',
-    'privacy focused invoice maker',
+    'free invoice generator no signup',
+    'free invoice generator without watermark',
     'pdf invoice maker online',
-    'free invoice template',
+    'whatsapp invoice generator',
     'freelancer invoice generator',
-    'business invoice builder',
-    'download invoice pdf',
+    'small business invoice software',
+    'wave invoicing alternative',
+    'invoice simple alternative',
     'tax invoice generator free',
     'gst invoice generator',
   ],
   authors: [{ name: 'Nikhil Khanpara', url: 'https://github.com/Nikking18' }],
   creator: 'Nikhil Khanpara',
-  publisher: 'Nikhil Khanpara',
+  publisher: 'Free Invoice',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -56,27 +57,19 @@ export const metadata: Metadata = {
     apple: [{ url: '/favicon.png' }],
   },
   openGraph: {
-    title: 'Free Invoice Generator - Private, No Signup PDF Invoices',
+    title: 'Free Invoice Generator — Private No-Signup PDF Invoices',
     description:
-      'Build professional invoices in seconds without signing up. Drafts stay private in your browser; download crisp PDF invoices instantly.',
+      'Create and download crisp PDF invoices in 60 seconds without signing up. Free Cloud Account removes watermarks (10 PDFs/mo); Pro ($10/mo) unlocks unlimited PDFs, logos, Email & WhatsApp.',
     url: 'https://www.freeinvoice.live',
-    siteName: 'Free Invoice Generator',
-    images: [
-      {
-        url: '/favicon.png',
-        width: 512,
-        height: 512,
-        alt: 'Free Invoice Generator Logo',
-      },
-    ],
+    siteName: 'Free Invoice',
     locale: 'en_US',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Invoice Generator - Private, No Signup',
-    description: 'Create and download PDF invoices instantly. No signup needed; drafts stay in your browser.',
-    images: ['/favicon.png'],
+    title: 'Free Invoice Generator — Private, No Signup PDF Invoices',
+    description:
+      'Build and download PDF invoices instantly. $0 Guest Mode, $0 Free Account (10 clean PDFs/mo), $10/mo Pro unlimited + Email & WhatsApp.',
     creator: '@nikhilkhanpara',
   },
   robots: {
@@ -99,61 +92,97 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const webAppJsonLd = {
+  const structuredDataGraph = {
     '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: 'Free Invoice Generator',
-    url: 'https://www.freeinvoice.live',
-    description: 'Invoice generator for freelancers, agencies and small businesses, with a private no-signup guest mode.',
-    applicationCategory: 'BusinessApplication',
-    operatingSystem: 'Any Web Browser',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
-    author: {
-      '@type': 'Person',
-      name: 'Nikhil Khanpara',
-      url: 'https://github.com/Nikking18',
-    },
-  };
-
-  const faqJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: [
+    '@graph': [
       {
-        '@type': 'Question',
-        name: 'Is this invoice generator free?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Yes. You can create invoices for free without an account. Guests can download 2 PDF invoices per day, which include a small freeinvoice.live watermark.',
+        '@type': 'Organization',
+        '@id': 'https://www.freeinvoice.live/#organization',
+        name: 'Free Invoice',
+        alternateName: 'Free Invoice Generator',
+        url: 'https://www.freeinvoice.live',
+        logo: {
+          '@type': 'ImageObject',
+          url: 'https://www.freeinvoice.live/favicon.png',
         },
+        email: 'support@freeinvoice.live',
+        contactPoint: {
+          '@type': 'ContactPoint',
+          contactType: 'customer support',
+          email: 'support@freeinvoice.live',
+          url: 'https://www.freeinvoice.live/refund-policy',
+        },
+        founder: {
+          '@type': 'Person',
+          name: 'Nikhil Khanpara',
+          url: 'https://github.com/Nikking18',
+        },
+        sameAs: [
+          'https://github.com/Nikking18',
+          'https://www.producthunt.com/products/free-invoice-generator-23',
+        ],
       },
       {
-        '@type': 'Question',
-        name: 'Is my financial data stored on your servers?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'In guest mode, your invoices, clients and settings are saved only in your browser. When you download a PDF, the invoice is sent securely to our server to create the file and is not stored.',
-        },
+        '@type': 'WebSite',
+        '@id': 'https://www.freeinvoice.live/#website',
+        url: 'https://www.freeinvoice.live',
+        name: 'Free Invoice',
+        publisher: { '@id': 'https://www.freeinvoice.live/#organization' },
+        inLanguage: ['en', 'es', 'fr', 'de'],
       },
       {
-        '@type': 'Question',
-        name: 'Do I need to register or create an account?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'No registration is required. Private Guest Mode lets you create and download 2 PDFs per day with drafts saved in your browser. You can optionally sign in with Google or an email magic link for a free account with 10 watermark-free PDFs per month and cloud sync.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Can I export a backup of my invoices and clients?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Yes. You can export all your data as a single JSON file at any time and restore it on any browser or computer.',
-        },
+        '@type': 'SoftwareApplication',
+        '@id': 'https://www.freeinvoice.live/#software',
+        name: 'Free Invoice',
+        alternateName: 'Free Invoice Generator',
+        url: 'https://www.freeinvoice.live',
+        description: DESCRIPTION,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Any Web Browser',
+        inLanguage: ['en', 'es', 'fr', 'de'],
+        publisher: { '@id': 'https://www.freeinvoice.live/#organization' },
+        featureList: [
+          'Private Guest Mode with zero account signup (2 PDFs/day stored in browser)',
+          'Free Cloud Account with 10 watermark-free PDFs/month and 25 cloud invoices',
+          'Pro Plan ($10/mo or $96/yr) with unlimited PDFs, custom logos, and all 5 templates',
+          'Direct Email delivery with PDF attachment and Hosted Client Links with live Viewed tracking',
+          'Direct WhatsApp invoice sharing',
+          'Business Plan ($19.99/mo or $192/yr) with 3 seats included and Owner/Admin/Member/Viewer roles',
+          'Multi-currency support, tax & discount calculations, and 1-click JSON backup portability',
+        ],
+        offers: [
+          {
+            '@type': 'Offer',
+            name: 'Private Guest Mode',
+            price: '0',
+            priceCurrency: 'USD',
+            description: 'Zero signup, drafts saved locally in browser, 2 watermarked PDFs per day.',
+          },
+          {
+            '@type': 'Offer',
+            name: 'Free Cloud Account',
+            price: '0',
+            priceCurrency: 'USD',
+            description:
+              'No credit card required. 10 watermark-free PDFs per month, cloud sync up to 25 invoices, 5 clients, and 10 items.',
+          },
+          {
+            '@type': 'Offer',
+            name: 'Pro Plan',
+            price: '10.00',
+            priceCurrency: 'USD',
+            description:
+              'Unlimited watermark-free PDFs, custom logo exports, all 5 templates, Hosted Client Links, Direct Email & WhatsApp ($96/year billed annually).',
+          },
+          {
+            '@type': 'Offer',
+            name: 'Business Plan',
+            price: '19.99',
+            priceCurrency: 'USD',
+            description:
+              'Everything in Pro plus 3 team seats included (+$4.99/extra seat/month; $192/year billed annually) and role permissions.',
+          },
+        ],
       },
     ],
   };
@@ -169,8 +198,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon.png" type="image/png" />
         <link rel="apple-touch-icon" href="/favicon.png" />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppJsonLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredDataGraph) }}
+        />
       </head>
       <body
         suppressHydrationWarning

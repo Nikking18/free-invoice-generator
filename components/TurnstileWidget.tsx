@@ -60,6 +60,7 @@ export function useTurnstile(): TurnstileController {
     if (!window.turnstile || !containerRef.current || widgetIdRef.current) return;
     widgetIdRef.current = window.turnstile.render(containerRef.current, {
       sitekey: SITE_KEY,
+      action: 'guest_pdf',
       execution: 'execute',
       appearance: 'interaction-only',
       callback: (token: string) => {

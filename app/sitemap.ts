@@ -1,53 +1,73 @@
 import { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '../lib/blogs';
+import { COMPARISON_GUIDES, COMPARISONS_LAST_MODIFIED_ISO } from '../lib/comparisons';
 
-export const revalidate = 86400; // Revalidate sitemap daily
+export const revalidate = 86400;
+
+function parseBlogDate(raw: string): Date {
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? new Date('2026-12-01T00:00:00.000Z') : parsed;
+}
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://www.freeinvoice.live';
 
   const blogRoutes: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
     url: `${baseUrl}/blog/${post.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'weekly',
+    lastModified: parseBlogDate(post.date),
+    changeFrequency: 'monthly',
     priority: 0.8,
+  }));
+
+  const comparisonRoutes: MetadataRoute.Sitemap = COMPARISON_GUIDES.map((guide) => ({
+    url: `${baseUrl}/compare/${guide.slug}`,
+    lastModified: new Date(`${guide.lastUpdatedIso}T00:00:00.000Z`),
+    changeFrequency: 'monthly',
+    priority: 0.85,
   }));
 
   return [
     {
       url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
+      lastModified: new Date('2026-12-18T00:00:00.000Z'),
+      changeFrequency: 'weekly',
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 0.9,
+      url: `${baseUrl}/pricing`,
+      lastModified: new Date('2026-12-18T00:00:00.000Z'),
+      changeFrequency: 'weekly',
+      priority: 0.95,
     },
     {
-      url: `${baseUrl}/pricing`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
+      url: `${baseUrl}/alternatives`,
+      lastModified: new Date(`${COMPARISONS_LAST_MODIFIED_ISO}T00:00:00.000Z`),
+      changeFrequency: 'monthly',
       priority: 0.9,
+    },
+    ...comparisonRoutes,
+    {
+      url: `${baseUrl}/blog`,
+      lastModified: new Date('2026-12-15T00:00:00.000Z'),
+      changeFrequency: 'weekly',
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/privacy`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
+      lastModified: new Date('2026-12-16T00:00:00.000Z'),
+      changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: `${baseUrl}/terms`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
+      lastModified: new Date('2026-12-16T00:00:00.000Z'),
+      changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: `${baseUrl}/refund-policy`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
+      lastModified: new Date('2026-12-16T00:00:00.000Z'),
+      changeFrequency: 'yearly',
       priority: 0.3,
     },
     ...blogRoutes,

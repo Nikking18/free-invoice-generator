@@ -21,23 +21,14 @@ export const metadata: Metadata = {
     description:
       'Learn how to create professional PDF invoices, calculate statutory late fees, navigate cross-border VAT, and enforce payment terms.',
     url: 'https://www.freeinvoice.live/blog',
-    siteName: 'Free Invoice Generator',
+    siteName: 'Free Invoice',
     type: 'website',
-    images: [
-      {
-        url: '/favicon.png',
-        width: 512,
-        height: 512,
-        alt: 'Free Invoice Generator Knowledge Base',
-      },
-    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Invoicing Guides & Freelance Billing Masterclass',
     description:
       'Learn how to create professional PDF invoices, calculate statutory late fees, navigate cross-border VAT, and enforce payment terms.',
-    images: ['/favicon.png'],
   },
   alternates: {
     canonical: 'https://www.freeinvoice.live/blog',

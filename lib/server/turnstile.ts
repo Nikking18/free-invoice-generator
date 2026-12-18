@@ -1,4 +1,6 @@
 const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const EXPECTED_ACTION = 'guest_pdf';
+const MAX_TOKEN_LENGTH = 2048;
 
 let warnedMissingSecret = false;
 
@@ -6,12 +8,35 @@ export function isTurnstileConfigured(): boolean {
   return !!process.env.TURNSTILE_SECRET_KEY;
 }
 
+function getAllowedHostnames(): Set<string> {
+  const raw = process.env.TURNSTILE_HOSTNAMES ?? '';
+  return new Set(
+    raw
+      .split(',')
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}
+
+interface TurnstileVerifyResponse {
+  success?: boolean;
+  hostname?: string;
+  action?: string;
+  'error-codes'?: string[];
+}
+
 /**
- * Verify a Cloudflare Turnstile token server-side.
- * If no secret is configured (local dev, or before setup), verification is skipped with a warning.
+ * Verify a Cloudflare Turnstile token server-side via canonical Siteverify.
+ * - If TURNSTILE_SECRET_KEY is not configured (local dev / unit tests), verification is skipped.
+ * - When TURNSTILE_HOSTNAMES is configured (Production), verifies the hostname matches our allowlist
+ *   so localhost tokens can never be replayed against production.
+ * - Fails closed on missing/oversized tokens, non-2xx responses, invalid action, or verification errors.
  */
-export async function verifyTurnstile(token: string | undefined, remoteIp?: string): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
+export async function verifyTurnstile(
+  token: string | undefined,
+  remoteIp?: string
+): Promise<boolean> {
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   if (!secret) {
     if (process.env.NODE_ENV === 'production' && !warnedMissingSecret) {
       warnedMissingSecret = true;
@@ -19,17 +44,51 @@ export async function verifyTurnstile(token: string | undefined, remoteIp?: stri
     }
     return true;
   }
-  if (!token) return false;
+
+  if (typeof token !== 'string' || token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
+    return false;
+  }
 
   try {
     const body = new URLSearchParams({ secret, response: token });
-    if (remoteIp && !remoteIp.includes('/')) body.set('remoteip', remoteIp);
-    const res = await fetch(VERIFY_URL, { method: 'POST', body, signal: AbortSignal.timeout(5000) });
-    const data = (await res.json()) as { success?: boolean };
-    return data.success === true;
-  } catch (err) {
-    // Cloudflare unreachable: don't block real users; the IP quota still applies.
-    console.error('[turnstile] verification request failed, allowing:', err);
+    if (remoteIp && !remoteIp.includes('/')) {
+      body.set('remoteip', remoteIp);
+    }
+
+    const res = await fetch(VERIFY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+      signal: AbortSignal.timeout(8_000),
+    });
+
+    if (!res.ok) {
+      console.error(`[turnstile] siteverify returned HTTP ${res.status}`);
+      return false;
+    }
+
+    const data = (await res.json()) as TurnstileVerifyResponse;
+    if (data.success !== true) {
+      return false;
+    }
+
+    if (data.action && data.action !== EXPECTED_ACTION) {
+      console.warn(`[turnstile] unexpected action "${data.action}"`);
+      return false;
+    }
+
+    const allowedHostnames = getAllowedHostnames();
+    if (allowedHostnames.size > 0) {
+      const actualHost = (data.hostname || '').trim().toLowerCase();
+      if (!actualHost || !allowedHostnames.has(actualHost)) {
+        console.warn(`[turnstile] rejected token for unapproved hostname "${actualHost}"`);
+        return false;
+      }
+    }
+
     return true;
+  } catch (err) {
+    console.error('[turnstile] verification request failed:', err);
+    return false;
   }
 }

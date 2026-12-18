@@ -1,0 +1,214 @@
+import Link from 'next/link';
+import { ArrowRight, CheckCircle2, Lock, Mail, Users } from 'lucide-react';
+
+export const HOME_FAQS = [
+  {
+    q: 'Is Free Invoice really free without creating an account?',
+    a: 'Yes. Private Guest Mode requires zero registration and zero credit card. You can build and download up to 2 PDF invoices per day per network (with a small freeinvoice.live footer watermark) while all drafts stay saved locally in your browser.',
+  },
+  {
+    q: 'How do I remove the watermark from my PDF invoices?',
+    a: 'Create a $0 Free Cloud Account (no credit card required) to unlock 10 watermark-free PDF downloads per month plus cloud sync for up to 25 invoices, 5 clients, and 10 reusable items. Need unlimited volume and custom logo exports? Upgrade to Pro ($10/month or $96/year).',
+  },
+  {
+    q: 'Can I send invoices directly to clients by Email or WhatsApp?',
+    a: 'Yes. On the Pro ($10/month) and Business ($19.99/month) plans, you can email invoices with the PDF attached from your verified Reply-To address or dispatch a pre-filled WhatsApp message linking to a Hosted Client Invoice page with automatic Viewed tracking.',
+  },
+  {
+    q: 'Is my financial data stored on your servers?',
+    a: 'In Private Guest Mode, your drafts, clients, and business settings never leave your browser storage — the PDF engine renders your download and discards it immediately. When you sign into a Cloud Workspace, data is isolated per organization in Postgres and exportable as a 1-click JSON backup anytime.',
+  },
+  {
+    q: 'How much does team invoicing cost for agencies and accountants?',
+    a: 'The Business plan costs $19.99/month (or $192/year) and includes 3 seats right away, with extra seats at $4.99/seat/month ($4/seat/month billed yearly). It includes Owner, Admin, Member, and read-only Viewer roles built for bookkeepers and accountants.',
+  },
+];
+
+export function HomeSeoOverview() {
+  return (
+    <section
+      aria-label="About Free Invoice Generator"
+      className="no-print border-t border-slate-200 bg-slate-50/70 text-slate-800"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
+        {/* Summary + 4-Tier Plain-Text Overview */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+              Free Invoice · www.freeinvoice.live
+            </p>
+            <h2 className="text-2xl font-bold text-slate-950 tracking-tight leading-snug">
+              Fast, Private PDF Invoicing — From Solo Freelancers to Multi-Seat Teams
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Free Invoice lets freelancers, contractors, and agencies generate crisp, multi-currency
+              PDF invoices in under 60 seconds. Start instantly in Private Guest Mode with zero
+              signup, or move to a cloud workspace whenever you want watermark-free exports, custom
+              branding, direct Email &amp; WhatsApp delivery, and team seats — with 0% payment
+              transaction fees.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold">
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-1.5 text-emerald-800 hover:text-emerald-950 underline underline-offset-4"
+              >
+                <span>Compare all 4 plans</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/alternatives"
+                className="inline-flex items-center gap-1.5 text-slate-700 hover:text-slate-950 underline underline-offset-4"
+              >
+                <span>Compare vs Wave, Invoice Simple, Zoho &amp; FreshBooks</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-slate-950 text-sm">Private Guest Mode</h3>
+                <span className="font-bold text-emerald-700">$0 · No Signup</span>
+              </div>
+              <p className="text-slate-600 leading-relaxed">
+                2 PDF downloads per day per network (small footer watermark), 3 templates (Classic,
+                Minimal, Compact), multi-currency &amp; 4 languages (EN, ES, FR, DE). Drafts stay
+                private in your browser.
+              </p>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-slate-950 text-sm">Free Cloud Account</h3>
+                <span className="font-bold text-emerald-700">$0 · No Card</span>
+              </div>
+              <p className="text-slate-600 leading-relaxed">
+                10 watermark-free PDFs per month, cross-device cloud sync up to 25 invoices, 5
+                clients, and 10 reusable items, live logo preview, and 1-click JSON backups.
+              </p>
+            </div>
+
+            <div className="bg-white border border-emerald-200 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-slate-950 text-sm">Pro Plan</h3>
+                <span className="font-bold text-emerald-800">$10/mo ($8/mo yearly)</span>
+              </div>
+              <p className="text-slate-600 leading-relaxed">
+                Unlimited clean PDFs, custom logo &amp; brand colors on exports, all 5 templates
+                (adding Modern &amp; Bold), Hosted Client Links with live Viewed tracking, and direct
+                Email &amp; WhatsApp send.
+              </p>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-slate-950 text-sm">Business Plan</h3>
+                <span className="font-bold text-slate-900">$19.99/mo · 3 Seats</span>
+              </div>
+              <p className="text-slate-600 leading-relaxed">
+                Everything in Pro plus 3 team seats included ($192/year billed annually), extra seats
+                at $4.99/seat/mo, and Owner, Admin, Member, and read-only Accountant Viewer roles.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Key Advantages Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div className="flex items-start gap-3 bg-white border border-slate-200 rounded-xl p-4">
+            <Lock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <div>
+              <h3 className="font-bold text-slate-900">Zero Lock-In &amp; 0% Fees</h3>
+              <p className="text-slate-600 mt-0.5 leading-relaxed">
+                Add your own Stripe, PayPal, Wise, or bank transfer link and export full JSON backups
+                anytime.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3 bg-white border border-slate-200 rounded-xl p-4">
+            <Mail className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <div>
+              <h3 className="font-bold text-slate-900">Email + WhatsApp Delivery</h3>
+              <p className="text-slate-600 mt-0.5 leading-relaxed">
+                Send PDF invoices straight from your verified Reply-To address or WhatsApp and see
+                when clients open them.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3 bg-white border border-slate-200 rounded-xl p-4">
+            <Users className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+            <div>
+              <h3 className="font-bold text-slate-900">Built for Global Freelancers &amp; Teams</h3>
+              <p className="text-slate-600 mt-0.5 leading-relaxed">
+                Multi-currency formatting, tax/VAT/GST line items, 4 invoice languages, and 14-day
+                money-back guarantee.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Visible FAQs matching Homepage FAQPage JSON-LD */}
+        <div className="space-y-4">
+          <h2 className="text-lg font-bold text-slate-950 tracking-tight">
+            Frequently Asked Questions
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {HOME_FAQS.map((item) => (
+              <div
+                key={item.q}
+                className="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5"
+              >
+                <h3 className="text-sm font-bold text-slate-900 flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <span>{item.q}</span>
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed pl-6">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Popular Comparisons & Guides */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 text-xs">
+          <span className="font-semibold text-slate-700 mr-1">Popular resources:</span>
+          <Link
+            href="/alternatives"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Best Invoice Alternatives (2026)
+          </Link>
+          <Link
+            href="/compare/wave-alternative"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Free Invoice vs Wave
+          </Link>
+          <Link
+            href="/compare/invoice-simple-alternative"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Free Invoice vs Invoice Simple
+          </Link>
+          <Link
+            href="/compare/zoho-invoice-alternative"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Free Invoice vs Zoho Invoice
+          </Link>
+          <Link
+            href="/compare/freshbooks-alternative"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Free Invoice vs FreshBooks
+          </Link>
+          <Link
+            href="/blog"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Invoicing &amp; Tax Guides
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
