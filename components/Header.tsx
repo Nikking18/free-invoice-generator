@@ -24,6 +24,25 @@ import { GUEST_PLAN_INFO, WorkspaceMode, WorkspacePlanInfo } from '../lib/repo/t
 
 export type TabType = 'builder' | 'saved' | 'clients' | 'items' | 'settings' | 'backup';
 
+const GUIDE_BUTTON_A11Y: Record<AppLanguage, { ariaLabel: string; title: string }> = {
+  en: {
+    ariaLabel: 'Start interactive product guide',
+    title: 'Start interactive 30-second product guide',
+  },
+  es: {
+    ariaLabel: 'Iniciar guía interactiva del producto',
+    title: 'Iniciar guía interactiva de 30 segundos',
+  },
+  fr: {
+    ariaLabel: 'Démarrer le guide interactif du produit',
+    title: 'Démarrer la visite interactive de 30 secondes',
+  },
+  de: {
+    ariaLabel: 'Interaktive Produktanleitung starten',
+    title: 'Interaktive 30-Sekunden-Tour starten',
+  },
+};
+
 export interface HeaderProps {
   activeTab: TabType;
   setActiveTab: (tab: TabType) => void;
@@ -59,6 +78,7 @@ export function Header({
   onStartTour,
 }: HeaderProps) {
   const { appLanguage, setAppLanguage, t } = useTranslation();
+  const guideA11y = GUIDE_BUTTON_A11Y[appLanguage] ?? GUIDE_BUTTON_A11Y.en;
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
 
@@ -149,8 +169,8 @@ export function Header({
               <button
                 type="button"
                 onClick={onStartTour}
-                aria-label="Start interactive product guide"
-                title="Start interactive 30-second product guide"
+                aria-label={guideA11y.ariaLabel}
+                title={guideA11y.title}
                 className="inline-flex items-center justify-center gap-1.5 border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-900 text-slate-700 font-semibold text-[11px] sm:text-xs rounded-lg px-2 sm:px-2.5 py-1.5 sm:py-2 min-h-[34px] sm:min-h-[36px] transition-colors shrink-0 whitespace-nowrap cursor-pointer"
               >
                 <Compass className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />

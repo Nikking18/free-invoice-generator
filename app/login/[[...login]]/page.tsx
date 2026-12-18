@@ -126,7 +126,7 @@ function parseUpgradeContext(
   const seatLabel = `${seats} ${seats === 1 ? 'seat' : 'seats'}`;
   const priceDetail =
     interval === 'year'
-      ? `${seatLabel} · ${formatUsdCents(finalTotalCents)}/yr billed annually${promoSuffix}`
+      ? `${seatLabel} · ${formatUsdCents(finalTotalCents)}/yr billed annually · ${formatUsdCents(finalEffectiveMonthlyCents)}/mo${promoSuffix}`
       : `${seatLabel} · ${formatUsdCents(finalTotalCents)}/mo · cancel anytime${promoSuffix}`;
 
   return {
@@ -157,7 +157,8 @@ interface ReasonBanner {
 function getLoginReasonBanner(
   reason: string | null,
   safeNext: string,
-  hasUpgradeContext: boolean
+  hasUpgradeContext: boolean,
+  activePromo: PromoDefinition | null
 ): ReasonBanner | null {
   if (hasUpgradeContext) return null;
 
@@ -190,13 +191,21 @@ function getLoginReasonBanner(
         subtext:
           'Returning guests can import saved local invoices in 1 click after signing in — no credit card required.',
       };
-    case 'guest_limit':
+    case 'guest_limit': {
+      const proYearlyMo = formatUsdCents(
+        applyPromoDiscountCents(
+          computePlanCostCents('pro', 'year', 1).effectiveMonthlyCents,
+          activePromo
+        )
+      );
       return {
         tone: 'amber',
         headline: "You've used today's 2 free guest PDFs",
-        subtext:
-          'Sign in free for 10 watermark-free PDFs/month & cloud sync, or upgrade to Pro ($8/mo billed yearly) for unlimited exports.',
+        subtext: activePromo
+          ? `Sign in free for 10 watermark-free PDFs/month & cloud sync, or upgrade to Pro (${proYearlyMo}/mo billed yearly with ${activePromo.code}) for unlimited exports.`
+          : 'Sign in free for 10 watermark-free PDFs/month & cloud sync, or upgrade to Pro ($8/mo billed yearly) for unlimited exports.',
       };
+    }
     case 'session_expired':
       return {
         tone: 'amber',
@@ -289,8 +298,8 @@ function LoginPageContent() {
     return qs ? `/sign-up?${qs}` : '/sign-up';
   }, [effectiveNext, reason, searchParams, activePromo]);
   const reasonBanner = useMemo(
-    () => getLoginReasonBanner(reason, safeNext, Boolean(upgradeContext)),
-    [reason, safeNext, upgradeContext]
+    () => getLoginReasonBanner(reason, safeNext, Boolean(upgradeContext), activePromo),
+    [reason, safeNext, upgradeContext, activePromo]
   );
 
   const [providers, setProviders] = useState<AuthProvidersInfo>({

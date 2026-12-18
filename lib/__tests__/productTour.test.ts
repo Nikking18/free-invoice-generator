@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   buildProductTourSteps,
+  computeSafeMobilePopoverTop,
   hasSeenProductTour,
   markProductTourSeen,
   TOUR_SEEN_KEY,
@@ -51,6 +52,10 @@ describe('productTour (Driver.js guided tour)', () => {
     });
 
     expect(steps).toHaveLength(7);
+    expect(steps[1].element).toBe('[data-tour="client-section"] > :first-child');
+    expect(steps[2].element).toBe('[data-tour="line-items"] > :first-child');
+    expect(steps[1].scrollIntoView).toEqual({ block: 'start', inline: 'nearest' });
+    expect(steps[2].scrollIntoView).toEqual({ block: 'start', inline: 'nearest' });
     expect(steps[6].element).toBe('[data-tour="download-pdf-mobile"]');
     expect(steps[6].popover?.side).toBe('top');
 
@@ -158,5 +163,37 @@ describe('productTour (Driver.js guided tour)', () => {
     expect(TOUR_SEEN_KEY).toBe('fig_tour_seen_v1');
     expect(typeof hasSeenProductTour()).toBe('boolean');
     expect(() => markProductTourSeen()).not.toThrow();
+  });
+
+  it('clamps mobile popover positions clear of sticky header and fixed bottom bar', () => {
+    // Popover overlapping 94px sticky header (e.g. top: 12) gets pushed down to 102px
+    expect(
+      computeSafeMobilePopoverTop({
+        popoverTop: 12,
+        popoverHeight: 165,
+        headerBottom: 94,
+        bottomBarTop: 771,
+      })
+    ).toBe(102);
+
+    // Popover overlapping 771px bottom bar (top: 653 + 181 = 834) gets pulled up to 582px
+    expect(
+      computeSafeMobilePopoverTop({
+        popoverTop: 653,
+        popoverHeight: 181,
+        headerBottom: 94,
+        bottomBarTop: 771,
+      })
+    ).toBe(582);
+
+    // Popover already safely between header (94px) and bottom bar (771px) stays unchanged
+    expect(
+      computeSafeMobilePopoverTop({
+        popoverTop: 172,
+        popoverHeight: 155,
+        headerBottom: 94,
+        bottomBarTop: 771,
+      })
+    ).toBe(172);
   });
 });

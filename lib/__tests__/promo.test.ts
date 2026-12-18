@@ -1,13 +1,18 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { computePlanCostCents, formatUsdCents } from '../billing/plans';
 import {
   applyPromoDiscountCents,
+  clearActivePromo,
   EARLY_ADOPTER_CODE,
+  getActivePromoCodeSnapshot,
+  getActivePromoSource,
   normalizePromoCode,
   parsePromoFromCookieHeader,
   PROMO_COOKIE_NAME,
   PROMO_SOURCE_COOKIE_NAME,
   sanitizePromoSource,
+  setActivePromo,
+  stripPromoParamsFromUrl,
 } from '../billing/promo';
 
 describe('Early Adopter 25% marketing promo (EARLY25)', () => {
@@ -94,5 +99,74 @@ describe('Early Adopter 25% marketing promo (EARLY25)', () => {
     expect(sanitizePromoSource('a'.repeat(80))).toHaveLength(48);
     expect(sanitizePromoSource('')).toBeNull();
     expect(sanitizePromoSource(null)).toBeNull();
+  });
+
+  it('strips promo query params cleanly while preserving unrelated params and hash', () => {
+    expect(
+      stripPromoParamsFromUrl(
+        'https://www.freeinvoice.live/pricing?plan=pro&interval=year&promo=EARLY25&coupon=LAUNCH25#plans'
+      )
+    ).toBe('/pricing?plan=pro&interval=year#plans');
+    expect(stripPromoParamsFromUrl('https://www.freeinvoice.live/pricing?promo=EARLY25')).toBe(
+      '/pricing'
+    );
+    expect(
+      stripPromoParamsFromUrl('https://www.freeinvoice.live/pricing?code=EARLY25&discount=EARLY25')
+    ).toBe('/pricing');
+    expect(stripPromoParamsFromUrl('https://www.freeinvoice.live/pricing?plan=pro')).toBeNull();
+  });
+
+  describe('browser fallback & URL cleanup on clearActivePromo', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      clearActivePromo();
+    });
+
+    it('falls back to in-memory promo state when localStorage & cookies are blocked and strips URL on clear', () => {
+      const replaceState = vi.fn();
+      const dispatchEvent = vi.fn();
+      const blockedStorage = {
+        getItem: () => {
+          throw new Error('SecurityError');
+        },
+        setItem: () => {
+          throw new Error('SecurityError');
+        },
+        removeItem: () => {
+          throw new Error('SecurityError');
+        },
+      };
+
+      vi.stubGlobal('window', {
+        localStorage: blockedStorage,
+        location: {
+          href: 'https://www.freeinvoice.live/pricing?plan=pro&promo=EARLY25',
+          protocol: 'https:',
+        },
+        history: {
+          state: { idx: 0 },
+          replaceState,
+        },
+        dispatchEvent,
+      });
+      vi.stubGlobal('document', {
+        get cookie() {
+          return '';
+        },
+        set cookie(_val: string) {
+          // Simulates blocked cookies in strict private mode
+        },
+      });
+
+      expect(setActivePromo('EARLY25', 'linkedin')?.code).toBe('EARLY25');
+      expect(getActivePromoCodeSnapshot()).toBe('EARLY25');
+      expect(getActivePromoSource()).toBe('linkedin');
+
+      clearActivePromo();
+      expect(getActivePromoCodeSnapshot()).toBeNull();
+      expect(getActivePromoSource()).toBeNull();
+      expect(replaceState).toHaveBeenCalledWith({ idx: 0 }, '', '/pricing?plan=pro');
+      expect(dispatchEvent).toHaveBeenCalledTimes(2);
+    });
   });
 });

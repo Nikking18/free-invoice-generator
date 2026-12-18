@@ -83,6 +83,7 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
   const [emailVerifyNotice, setEmailVerifyNotice] = useState<string | null>(null);
   const activeTourRef = useRef<Driver | null>(null);
   const hasAutoLaunchedTourRef = useRef<boolean>(false);
+  const autoLaunchTimerRef = useRef<number | null>(null);
   const isPrivacyAcknowledged = useSyncExternalStore(
     subscribePrivacyAck,
     getPrivacyAckSnapshot,
@@ -139,9 +140,18 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
     });
   }, [dispatchTourMobileView, t, ws.mode, ws.planInfo.role]);
 
-  // Clean up any active Driver.js tour if workspace unmounts
+  const handleStartTourRef = useRef(handleStartTour);
+  useEffect(() => {
+    handleStartTourRef.current = handleStartTour;
+  }, [handleStartTour]);
+
+  // Clean up any active Driver.js tour or pending auto-launch timer if workspace unmounts
   useEffect(() => {
     return () => {
+      if (autoLaunchTimerRef.current !== null) {
+        window.clearTimeout(autoLaunchTimerRef.current);
+        autoLaunchTimerRef.current = null;
+      }
       if (activeTourRef.current?.isActive()) {
         activeTourRef.current.destroy();
       }
@@ -149,9 +159,11 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
     };
   }, []);
 
+  const hasCurrentInvoice = Boolean(ws.currentInvoice);
+
   // Support deep-link `/?tour=1` for welcome emails, launch demos & onboarding links
   useEffect(() => {
-    if (hasAutoLaunchedTourRef.current || !ws.currentInvoice) return;
+    if (hasAutoLaunchedTourRef.current || !hasCurrentInvoice) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('tour') !== '1') return;
     hasAutoLaunchedTourRef.current = true;
@@ -159,11 +171,11 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
     const nextSearch = params.toString();
     const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
     window.history.replaceState(null, '', nextUrl);
-    const id = window.setTimeout(() => {
-      handleStartTour();
+    autoLaunchTimerRef.current = window.setTimeout(() => {
+      autoLaunchTimerRef.current = null;
+      handleStartTourRef.current();
     }, 350);
-    return () => window.clearTimeout(id);
-  }, [handleStartTour, ws.currentInvoice]);
+  }, [hasCurrentInvoice]);
 
   // Background auto-backup runs on every tab, not just the Backup tab
   useAutoBackupScheduler({

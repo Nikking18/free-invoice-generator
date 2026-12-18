@@ -15,6 +15,10 @@ export const PROMO_STORAGE_KEY = 'fig_promo_code_v1';
 export const PROMO_SOURCE_STORAGE_KEY = 'fig_promo_source_v1';
 const PROMO_CHANGE_EVENT = 'fig-promo-change';
 const PROMO_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
+const PROMO_URL_PARAMS = ['promo', 'coupon', 'code', 'discount'] as const;
+
+let memoryPromoCode: string | null = null;
+let memoryPromoSource: string | null = null;
 
 const EARLY_ADOPTER_PROMO: PromoDefinition = {
   code: EARLY_ADOPTER_CODE,
@@ -101,7 +105,7 @@ export function getActivePromoCodeSnapshot(): string | null {
     const { promo } = parsePromoFromCookieHeader(document.cookie);
     if (promo) return promo.code;
   }
-  return null;
+  return memoryPromoCode;
 }
 
 export function getActivePromoServerSnapshot(): string | null {
@@ -121,9 +125,28 @@ export function getActivePromoSource(): string | null {
     /* ignore */
   }
   if (typeof document !== 'undefined') {
-    return parsePromoFromCookieHeader(document.cookie).source;
+    const fromCookie = parsePromoFromCookieHeader(document.cookie).source;
+    if (fromCookie) return fromCookie;
   }
-  return null;
+  return memoryPromoSource;
+}
+
+export function stripPromoParamsFromUrl(urlLike: string): string | null {
+  try {
+    const parsed = new URL(urlLike, 'https://freeinvoice.local');
+    let mutated = false;
+    for (const key of PROMO_URL_PARAMS) {
+      if (parsed.searchParams.has(key)) {
+        parsed.searchParams.delete(key);
+        mutated = true;
+      }
+    }
+    if (!mutated) return null;
+    const qs = parsed.searchParams.toString();
+    return `${parsed.pathname}${qs ? `?${qs}` : ''}${parsed.hash}`;
+  } catch {
+    return null;
+  }
 }
 
 export function setActivePromo(
@@ -135,6 +158,10 @@ export function setActivePromo(
   const source = sanitizePromoSource(rawSource);
 
   if (typeof window !== 'undefined') {
+    memoryPromoCode = promo.code;
+    if (source) {
+      memoryPromoSource = source;
+    }
     try {
       window.localStorage.setItem(PROMO_STORAGE_KEY, promo.code);
       if (source) {
@@ -153,6 +180,8 @@ export function setActivePromo(
 }
 
 export function clearActivePromo(): void {
+  memoryPromoCode = null;
+  memoryPromoSource = null;
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(PROMO_STORAGE_KEY);
@@ -162,17 +191,34 @@ export function clearActivePromo(): void {
   }
   writeCookie(PROMO_COOKIE_NAME, '', 0);
   writeCookie(PROMO_SOURCE_COOKIE_NAME, '', 0);
+  try {
+    const cleaned = stripPromoParamsFromUrl(window.location.href);
+    if (cleaned !== null && window.history?.replaceState) {
+      window.history.replaceState(window.history.state, '', cleaned);
+    }
+  } catch {
+    /* ignore history errors */
+  }
   window.dispatchEvent(new Event(PROMO_CHANGE_EVENT));
 }
 
 export function subscribePromoChange(callback: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
-  const onChange = () => callback();
-  window.addEventListener('storage', onChange);
-  window.addEventListener(PROMO_CHANGE_EVENT, onChange);
+  const onPromoEvent = () => callback();
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === PROMO_STORAGE_KEY) {
+      memoryPromoCode = normalizePromoCode(event.newValue)?.code ?? null;
+    }
+    if (event.key === null || event.key === PROMO_SOURCE_STORAGE_KEY) {
+      memoryPromoSource = sanitizePromoSource(event.newValue);
+    }
+    callback();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(PROMO_CHANGE_EVENT, onPromoEvent);
   return () => {
-    window.removeEventListener('storage', onChange);
-    window.removeEventListener(PROMO_CHANGE_EVENT, onChange);
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(PROMO_CHANGE_EVENT, onPromoEvent);
   };
 }
 

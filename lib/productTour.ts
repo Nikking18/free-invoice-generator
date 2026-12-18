@@ -65,6 +65,29 @@ function scheduleAfterPaint(fn: () => void): void {
   }
 }
 
+/**
+ * Clamps a mobile tour popover's viewport top coordinate so it clears both
+ * the sticky header and fixed bottom action bar.
+ */
+export function computeSafeMobilePopoverTop(params: {
+  popoverTop: number;
+  popoverHeight: number;
+  headerBottom: number;
+  bottomBarTop: number;
+  gap?: number;
+}): number {
+  const gap = params.gap ?? 8;
+  const minTop = Math.ceil(params.headerBottom) + gap;
+  const maxBottom = Math.floor(params.bottomBarTop) - gap;
+  if (params.popoverTop < minTop) {
+    return minTop;
+  }
+  if (params.popoverTop + params.popoverHeight > maxBottom) {
+    return Math.max(minTop, maxBottom - params.popoverHeight);
+  }
+  return params.popoverTop;
+}
+
 export function buildProductTourSteps({
   t,
   viewportWidth = 1440,
@@ -76,6 +99,13 @@ export function buildProductTourSteps({
   const pdfSelector = isMobile
     ? '[data-tour="download-pdf-mobile"]'
     : '[data-tour="download-pdf-desktop"]';
+  const clientSelector = isMobile
+    ? '[data-tour="client-section"] > :first-child'
+    : '[data-tour="client-section"]';
+  const lineItemsSelector = isMobile
+    ? '[data-tour="line-items"] > :first-child'
+    : '[data-tour="line-items"]';
+  const mobileStartScroll = isMobile ? ({ block: 'start', inline: 'nearest' } as const) : undefined;
 
   if (isReadOnlyViewer) {
     return [
@@ -119,6 +149,7 @@ export function buildProductTourSteps({
   return [
     {
       element: '[data-tour="business-profile"]',
+      scrollIntoView: mobileStartScroll,
       popover: {
         title: t('tourStep1Title'),
         description: t('tourStep1Desc'),
@@ -127,7 +158,8 @@ export function buildProductTourSteps({
       },
     },
     {
-      element: '[data-tour="client-section"]',
+      element: clientSelector,
+      scrollIntoView: mobileStartScroll,
       popover: {
         title: t('tourStep2Title'),
         description: t('tourStep2Desc'),
@@ -136,7 +168,8 @@ export function buildProductTourSteps({
       },
     },
     {
-      element: '[data-tour="line-items"]',
+      element: lineItemsSelector,
+      scrollIntoView: mobileStartScroll,
       onHighlightStarted: (el, _step, opts) => {
         const isHidden = !el || (typeof el.getBoundingClientRect === 'function' && el.getBoundingClientRect().height === 0);
         if (isMobile && isHidden && onMobileViewChange) {
@@ -246,9 +279,9 @@ export async function startProductTour(options: ProductTourOptions): Promise<Dri
     skipMissingElement: true,
     overlayColor: '#0F172A',
     overlayOpacity: 0.58,
-    stagePadding: 8,
+    stagePadding: isMobile ? 6 : 8,
     stageRadius: 12,
-    popoverOffset: 14,
+    popoverOffset: isMobile ? 10 : 14,
     popoverClass: 'fig-driver-popover',
     showProgress: true,
     progressText: '{{current}} / {{total}}',
@@ -256,6 +289,33 @@ export async function startProductTour(options: ProductTourOptions): Promise<Dri
     prevBtnText: options.t('tourPrev'),
     doneBtnText: options.t('tourDone'),
     closeBtnLabel: options.t('tourClose'),
+    onPopoverPositioned: (popover) => {
+      if (!isMobile || !popover?.wrapper) return;
+      const wrapper = popover.wrapper;
+      const rect = wrapper.getBoundingClientRect();
+      const headerEl = document.querySelector('header');
+      const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 96;
+      const mobileBar = document
+        .querySelector('[data-tour="download-pdf-mobile"]')
+        ?.closest('div.fixed');
+      const bottomBarTop = mobileBar
+        ? mobileBar.getBoundingClientRect().top
+        : window.innerHeight - 76;
+      const safeTop = computeSafeMobilePopoverTop({
+        popoverTop: rect.top,
+        popoverHeight: rect.height,
+        headerBottom,
+        bottomBarTop,
+      });
+      if (Math.abs(safeTop - rect.top) >= 1) {
+        const parsedTop = Number.parseFloat(wrapper.style.top);
+        const nextTop = Number.isFinite(parsedTop)
+          ? parsedTop + (safeTop - rect.top)
+          : safeTop;
+        wrapper.style.top = `${Math.round(nextTop)}px`;
+        wrapper.style.bottom = 'auto';
+      }
+    },
     onDestroyed: () => {
       markProductTourSeen();
       if (isMobile) {

@@ -159,8 +159,9 @@
 }
 
 /* Ensure Driver.js targets never scroll underneath the sticky header or mobile bottom bar */
-[data-tour] {
-  scroll-margin-top: 120px;
+[data-tour],
+[data-tour] > :first-child {
+  scroll-margin-top: 112px;
   scroll-margin-bottom: 100px;
 }
 
@@ -276,4 +277,24 @@
 }
 .driver-popover.fig-driver-popover .driver-popover-arrow-side-bottom {
   border-bottom-color: #ffffff;
+}
+
+@media (max-width: 1023px) {
+  .driver-popover.fig-driver-popover {
+    padding: 14px 16px;
+  }
+
+  .driver-popover.fig-driver-popover .driver-popover-title {
+    font-size: 14px;
+  }
+
+  .driver-popover.fig-driver-popover .driver-popover-description {
+    font-size: 12.5px;
+    line-height: 1.48;
+  }
+
+  .driver-popover.fig-driver-popover .driver-popover-footer {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
 }

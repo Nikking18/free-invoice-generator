@@ -15,10 +15,12 @@ import {
   type PaidPlan,
 } from '../../../lib/billing/plans';
 import {
+  applyPromoDiscountCents,
   getActivePromoCodeSnapshot,
   getActivePromoServerSnapshot,
   normalizePromoCode,
   subscribePromoChange,
+  type PromoDefinition,
 } from '../../../lib/billing/promo';
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
 import type { AppLanguage } from '../../../lib/i18n/translations';
@@ -52,7 +54,8 @@ interface ReasonBanner {
 function getSignUpReasonBanner(
   reason: string | null,
   safeNext: string,
-  hasUpgradeContext: boolean
+  hasUpgradeContext: boolean,
+  activePromo: PromoDefinition | null
 ): ReasonBanner | null {
   if (hasUpgradeContext) return null;
 
@@ -85,13 +88,21 @@ function getSignUpReasonBanner(
         subtext:
           'Create your free account (no credit card required) to import your saved local invoices in 1 click and try Pro features free for 30 days.',
       };
-    case 'guest_limit':
+    case 'guest_limit': {
+      const proYearlyMo = formatUsdCents(
+        applyPromoDiscountCents(
+          computePlanCostCents('pro', 'year', 1).effectiveMonthlyCents,
+          activePromo
+        )
+      );
       return {
         tone: 'amber',
         headline: "You've used today's 2 free guest PDFs — keep going free",
-        subtext:
-          'Create a free account right now for 10 watermark-free PDFs/month & cloud sync, or upgrade to Pro ($8/mo billed yearly) for unlimited exports.',
+        subtext: activePromo
+          ? `Create a free account right now for 10 watermark-free PDFs/month & cloud sync, or upgrade to Pro (${proYearlyMo}/mo billed yearly with ${activePromo.code}) for unlimited exports.`
+          : 'Create a free account right now for 10 watermark-free PDFs/month & cloud sync, or upgrade to Pro ($8/mo billed yearly) for unlimited exports.',
       };
+    }
     case 'session_expired':
       return {
         tone: 'amber',
@@ -113,7 +124,8 @@ function getSignUpReasonBanner(
 
 function parseUpgradeContext(
   safeNext: string,
-  directSearchParams: Pick<URLSearchParams, 'get'>
+  directSearchParams: Pick<URLSearchParams, 'get'>,
+  activePromo: PromoDefinition | null
 ): UpgradeContext | null {
   let nextParams: URLSearchParams | null = null;
   if (safeNext.startsWith('/pricing')) {
@@ -135,12 +147,20 @@ function parseUpgradeContext(
     plan === 'business' ? clampBusinessSeats(parsedSeats) : PLAN_PRICING.pro.includedSeats;
 
   const cost = computePlanCostCents(plan, interval, seats);
+  const finalTotalCents = applyPromoDiscountCents(cost.totalCents, activePromo);
+  const finalEffectiveMonthlyCents = applyPromoDiscountCents(
+    cost.effectiveMonthlyCents,
+    activePromo
+  );
+  const promoSuffix = activePromo
+    ? ` · ${activePromo.percentOff}% off with ${activePromo.code}`
+    : '';
 
   if (plan === 'pro') {
     const priceDetail =
       interval === 'year'
-        ? `${formatUsdCents(cost.totalCents)}/yr billed annually · ${formatUsdCents(cost.effectiveMonthlyCents)}/mo`
-        : `${formatUsdCents(cost.totalCents)}/mo · cancel anytime`;
+        ? `${formatUsdCents(finalTotalCents)}/yr billed annually · ${formatUsdCents(finalEffectiveMonthlyCents)}/mo${promoSuffix}`
+        : `${formatUsdCents(finalTotalCents)}/mo · cancel anytime${promoSuffix}`;
     return {
       plan,
       interval,
@@ -164,8 +184,8 @@ function parseUpgradeContext(
   const seatLabel = `${seats} ${seats === 1 ? 'seat' : 'seats'}`;
   const priceDetail =
     interval === 'year'
-      ? `${seatLabel} · ${formatUsdCents(cost.totalCents)}/yr billed annually`
-      : `${seatLabel} · ${formatUsdCents(cost.totalCents)}/mo · cancel anytime`;
+      ? `${seatLabel} · ${formatUsdCents(finalTotalCents)}/yr billed annually · ${formatUsdCents(finalEffectiveMonthlyCents)}/mo${promoSuffix}`
+      : `${seatLabel} · ${formatUsdCents(finalTotalCents)}/mo · cancel anytime${promoSuffix}`;
 
   return {
     plan,
@@ -191,18 +211,41 @@ function SignUpContent() {
   const searchParams = useSearchParams();
   const { appLanguage, setAppLanguage, t } = useTranslation();
   const { data: session, isPending: isSessionPending } = useSession();
+  const clerkActive = isClerkEnabled();
+  const storedPromoCode = useSyncExternalStore(
+    subscribePromoChange,
+    getActivePromoCodeSnapshot,
+    getActivePromoServerSnapshot
+  );
+  const activePromo = useMemo(
+    () =>
+      normalizePromoCode(
+        searchParams.get('promo') ??
+          searchParams.get('coupon') ??
+          searchParams.get('code') ??
+          searchParams.get('discount') ??
+          storedPromoCode
+      ),
+    [searchParams, storedPromoCode]
+  );
+  const proYearlyMonthlyLabel = formatUsdCents(
+    applyPromoDiscountCents(
+      computePlanCostCents('pro', 'year', 1).effectiveMonthlyCents,
+      activePromo
+    )
+  );
   const safeNext = useMemo(
     () => sanitizeNextPath(searchParams.get('next') ?? searchParams.get('redirect_url')),
     [searchParams]
   );
   const upgradeContext = useMemo(
-    () => parseUpgradeContext(safeNext, searchParams),
-    [safeNext, searchParams]
+    () => parseUpgradeContext(safeNext, searchParams, activePromo),
+    [safeNext, searchParams, activePromo]
   );
   const reason = searchParams.get('reason');
   const reasonBanner = useMemo(
-    () => getSignUpReasonBanner(reason, safeNext, Boolean(upgradeContext)),
-    [reason, safeNext, upgradeContext]
+    () => getSignUpReasonBanner(reason, safeNext, Boolean(upgradeContext), activePromo),
+    [reason, safeNext, upgradeContext, activePromo]
   );
   const effectiveNext = useMemo(() => {
     if (safeNext !== '/') return safeNext;
@@ -215,22 +258,15 @@ function SignUpContent() {
     const params = new URLSearchParams();
     if (effectiveNext !== '/') params.set('next', effectiveNext);
     if (reason) params.set('reason', reason);
+    const urlPromo =
+      searchParams.get('promo') ??
+      searchParams.get('coupon') ??
+      searchParams.get('code') ??
+      searchParams.get('discount');
+    if (urlPromo && activePromo) params.set('promo', activePromo.code);
     const qs = params.toString();
     return qs ? `/login?${qs}` : '/login';
-  }, [effectiveNext, reason]);
-  const clerkActive = isClerkEnabled();
-  const storedPromoCode = useSyncExternalStore(
-    subscribePromoChange,
-    getActivePromoCodeSnapshot,
-    getActivePromoServerSnapshot
-  );
-  const activePromo = useMemo(
-    () =>
-      normalizePromoCode(
-        searchParams.get('promo') ?? searchParams.get('coupon') ?? storedPromoCode
-      ),
-    [searchParams, storedPromoCode]
-  );
+  }, [effectiveNext, reason, searchParams, activePromo]);
 
   useEffect(() => {
     if (!isSessionPending && session?.user) {
@@ -371,7 +407,9 @@ function SignUpContent() {
                     : 'text-emerald-800 hover:text-emerald-950'
                 }`}
               >
-                See Pro ($8/mo yearly)
+                {activePromo
+                  ? `See Pro (${proYearlyMonthlyLabel}/mo yearly · ${activePromo.code})`
+                  : 'See Pro ($8/mo yearly)'}
               </Link>
             </div>
           )}

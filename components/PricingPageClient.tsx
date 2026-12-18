@@ -841,7 +841,11 @@ export function PricingPageClient() {
                   <div className="text-[11px]">
                     <span className="font-semibold text-slate-900">Team Seats</span>
                     <span className="block text-slate-500">
-                      3 incl. · +{interval === 'year' ? '$4/mo ($48/yr)' : '$4.99/mo'} extra
+                      {activePromo
+                        ? interval === 'year'
+                          ? `3 incl. · +${formatUsdCents(applyPromoDiscountCents(Math.round(PLAN_PRICING.business.extraSeatYearlyCents! / 12), activePromo))}/mo (${formatUsdCents(applyPromoDiscountCents(PLAN_PRICING.business.extraSeatYearlyCents!, activePromo))}/yr) · ${activePromo.percentOff}% off`
+                          : `3 incl. · +$4.99/mo extra (${activePromo.percentOff}% off total)`
+                        : `3 incl. · +${interval === 'year' ? '$4/mo ($48/yr)' : '$4.99/mo'} extra`}
                     </span>
                   </div>
                   <div className="inline-flex items-center gap-1.5">

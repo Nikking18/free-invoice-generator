@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -22,6 +22,14 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { computePlanCostCents, formatUsdCents } from '../lib/billing/plans';
+import {
+  applyPromoDiscountCents,
+  getActivePromoCodeSnapshot,
+  getActivePromoServerSnapshot,
+  normalizePromoCode,
+  subscribePromoChange,
+} from '../lib/billing/promo';
 import { flushDraftInvoice } from '../lib/draft';
 import { getEntitlements } from '../lib/entitlements';
 import { formatSafeDateTime } from '../lib/invoiceDefaults';
@@ -111,6 +119,12 @@ export function SendInvoiceModal({
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [prevKey, setPrevKey] = useState<string>(`${open}:${invoice.id}`);
+  const activePromoCode = useSyncExternalStore(
+    subscribePromoChange,
+    getActivePromoCodeSnapshot,
+    getActivePromoServerSnapshot
+  );
+  const activePromo = normalizePromoCode(activePromoCode);
 
   const currentKey = `${open}:${invoice.id}`;
   if (currentKey !== prevKey) {
@@ -194,6 +208,18 @@ export function SendInvoiceModal({
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const proYearlyCost = computePlanCostCents('pro', 'year', 1);
+  const proMonthlyCost = computePlanCostCents('pro', 'month', 1);
+  const proYearlyMoLabel = formatUsdCents(
+    applyPromoDiscountCents(proYearlyCost.effectiveMonthlyCents, activePromo)
+  );
+  const proYearlyTotalLabel = formatUsdCents(
+    applyPromoDiscountCents(proYearlyCost.totalCents, activePromo)
+  );
+  const proMonthlyLabel = formatUsdCents(
+    applyPromoDiscountCents(proMonthlyCost.totalCents, activePromo)
+  );
 
   const hostedUrl =
     meta?.publicUrl ||
@@ -473,18 +499,42 @@ export function SendInvoiceModal({
                   <Sparkles className="w-3 h-3" />
                   <span>Pro &amp; Business Feature</span>
                 </div>
-                <span className="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-900 rounded-full tabular-nums">
-                  $8/mo billed yearly · Save 20%
-                </span>
+                {activePromo ? (
+                  <span className="px-2.5 py-0.5 text-[11px] font-bold bg-[#047857] text-white rounded-full tabular-nums">
+                    {proYearlyMoLabel}/mo billed yearly · {activePromo.percentOff}% Off (
+                    {activePromo.code})
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-900 rounded-full tabular-nums">
+                    $8/mo billed yearly · Save 20%
+                  </span>
+                )}
               </div>
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-slate-900">
                   Send invoices directly via Email, WhatsApp &amp; Hosted Link
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Deliver polished invoices in 1 click and see when your client views them — just{' '}
-                  <strong className="text-slate-900">$8/mo billed yearly ($96/yr · Save 20%)</strong>{' '}
-                  or $10/mo monthly.
+                  {activePromo ? (
+                    <>
+                      Deliver polished invoices in 1 click and see when your client views them —
+                      just{' '}
+                      <strong className="text-slate-900 tabular-nums">
+                        {proYearlyMoLabel}/mo billed yearly ({proYearlyTotalLabel}/yr ·{' '}
+                        {activePromo.percentOff}% off with {activePromo.code})
+                      </strong>{' '}
+                      or {proMonthlyLabel}/mo monthly.
+                    </>
+                  ) : (
+                    <>
+                      Deliver polished invoices in 1 click and see when your client views them —
+                      just{' '}
+                      <strong className="text-slate-900">
+                        $8/mo billed yearly ($96/yr · Save 20%)
+                      </strong>{' '}
+                      or $10/mo monthly.
+                    </>
+                  )}
                 </p>
               </div>
               <ul className="space-y-2 text-xs text-slate-700">
@@ -527,7 +577,11 @@ export function SendInvoiceModal({
                   }}
                   className="px-4 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs"
                 >
-                  <span>Upgrade to Pro — $8/mo billed yearly</span>
+                  <span>
+                    {activePromo
+                      ? `Upgrade to Pro — ${proYearlyMoLabel}/mo billed yearly (${activePromo.code})`
+                      : 'Upgrade to Pro — $8/mo billed yearly'}
+                  </span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
