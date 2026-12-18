@@ -584,7 +584,7 @@ function PricingContent() {
                   )}
                 </button>
                 <p className="text-[11px] text-slate-500 text-center leading-snug">
-                  14-day money-back guarantee · Cancel in 1 click
+                  14-day guarantee · Cancel in 1 click
                 </p>
               </div>
             )}
@@ -707,7 +707,7 @@ function PricingContent() {
                   )}
                 </button>
                 <p className="text-[11px] text-slate-500 text-center leading-snug">
-                  14-day money-back guarantee · Cancel in 1 click
+                  14-day guarantee · Cancel in 1 click
                 </p>
               </div>
             )}
@@ -874,7 +874,7 @@ function PricingContent() {
               Every tier includes multi-currency support, discounts, tax calculation, and JSON portability.
             </p>
           </div>
-          <p className="md:hidden text-right text-[11px] font-medium text-slate-500">
+          <p className="md:hidden text-right text-[11px] font-medium text-slate-600">
             Swipe to compare all plans →
           </p>
           <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">

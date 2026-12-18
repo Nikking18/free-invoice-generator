@@ -503,9 +503,9 @@ function LoginPageContent() {
               </div>
 
               <div className="space-y-2">
-                <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white leading-tight">
+                <h2 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white leading-tight">
                   {upgradeContext ? upgradeContext.panelTitle : t('loginTitle')}
-                </h1>
+                </h2>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                   {upgradeContext ? upgradeContext.panelSubtitle : t('loginSubtitle')}
                 </p>
