@@ -17,6 +17,7 @@ import {
   Plus,
   RefreshCw,
   Shield,
+  ShieldCheck,
   Trash2,
   UserPlus,
   Users,
@@ -93,7 +94,7 @@ const ROLE_DESCRIPTIONS = [
   },
   {
     role: 'Viewer (Accountant)',
-    desc: 'Read-only access to browse invoices, check totals, and download PDFs.',
+    desc: 'Read-only access to browse invoices, verify totals, download PDFs, and export 1-click CSV ledgers.',
   },
 ];
 
@@ -747,6 +748,17 @@ export default function TeamSettingsPage() {
                   <p className="text-[11px] text-slate-600 leading-relaxed">{item.desc}</p>
                 </div>
               ))}
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span>Secured by Dodo Payments (Merchant of Record)</span>
+              </span>
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
+              <span>Cards, Apple Pay, Google Pay, PayPal &amp; UPI</span>
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
+              <span>Automatic VAT/GST receipts · 14-day money-back guarantee</span>
             </div>
           </section>
         ) : (

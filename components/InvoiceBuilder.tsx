@@ -2282,7 +2282,7 @@ export function InvoiceBuilder({
 
               <div>
                 <label htmlFor="builder-payment-link" className={LABEL_CLS}>
-                  Pay Now Link (Optional — Stripe Link, PayPal.me, UPI)
+                  Pay Now Link (Optional — PayPal, Wise, UPI, or hosted payment link)
                 </label>
                 <input
                   id="builder-payment-link"
@@ -2291,7 +2291,7 @@ export function InvoiceBuilder({
                   autoComplete="url"
                   value={invoice.paymentLink || ''}
                   onChange={(e) => setInvoice({ ...invoice, paymentLink: e.target.value })}
-                  placeholder="https://buy.stripe.com/... or https://paypal.me/..."
+                  placeholder="https://pay.yourbusiness.com/... or https://paypal.me/..."
                   className={INPUT_CLS}
                 />
               </div>

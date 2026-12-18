@@ -11,10 +11,12 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Clock,
   CreditCard,
   ExternalLink,
   Loader2,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -30,20 +32,42 @@ function formatDate(iso: string | null | undefined): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+interface CheckoutBannerState {
+  kind: 'confirmed' | 'processing' | 'failed';
+  title: string;
+  message: string;
+}
+
+function collectCheckoutIds(
+  subscriptionId: string | null,
+  paymentId: string | null,
+  sessionId: string | null
+): string[] {
+  const out: string[] = [];
+  for (const id of [subscriptionId, paymentId, sessionId]) {
+    if (id && id.length >= 5 && !out.includes(id)) {
+      out.push(id);
+    }
+  }
+  return out;
+}
+
 function BillingSettingsContent() {
   const searchParams = useSearchParams();
   const { data: session, isPending: isSessionPending } = useSession();
 
   const checkoutState = searchParams.get('checkout');
-  const checkoutSessionId =
-    searchParams.get('subscription_id') ||
-    searchParams.get('payment_id') ||
-    searchParams.get('session_id');
+  const dodoStatusParam = searchParams.get('status')?.trim().toLowerCase() ?? null;
+  const subscriptionIdParam = searchParams.get('subscription_id')?.trim() || null;
+  const paymentIdParam = searchParams.get('payment_id')?.trim() || null;
+  const sessionIdParam = searchParams.get('session_id')?.trim() || null;
 
   const [workspace, setWorkspace] = useState<WorkspaceApiResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [checkoutBanner, setCheckoutBanner] = useState<CheckoutBannerState | null>(null);
+  const [refreshingStatus, setRefreshingStatus] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [wsMenuOpen, setWsMenuOpen] = useState<boolean>(false);
@@ -69,7 +93,7 @@ function BillingSettingsContent() {
     };
   }, [wsMenuOpen]);
 
-  const loadWorkspace = useCallback(async () => {
+  const loadWorkspace = useCallback(async (): Promise<WorkspaceApiResponse | null> => {
     setLoadError(null);
     try {
       const res = await fetch('/api/v1/workspace', {
@@ -82,38 +106,124 @@ function BillingSettingsContent() {
           (data as { message?: string }).message ||
             `Could not load billing details (HTTP ${res.status}).`
         );
-      } else {
-        const data: WorkspaceApiResponse = await res.json();
-        setWorkspace(data);
+        return null;
       }
+      const data: WorkspaceApiResponse = await res.json();
+      setWorkspace(data);
+      return data;
     } catch {
       setLoadError('Network error while loading billing details. Please try again.');
+      return null;
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  const syncDodoCheckout = useCallback(async (ids: string[]) => {
+    for (const id of ids) {
+      try {
+        const syncRes = await fetch('/api/billing/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ sessionId: id }),
+        });
+        if (!syncRes.ok) continue;
+        const data = (await syncRes.json().catch(() => null)) as {
+          synced?: boolean;
+          pending?: boolean;
+          effectivePlan?: string;
+          subscriptionStatus?: string;
+        } | null;
+        if (data?.pending) {
+          return { synced: false, activated: false, pending: true };
+        }
+        if (data?.synced) {
+          const isActivated =
+            (data.effectivePlan === 'pro' || data.effectivePlan === 'business') &&
+            data.subscriptionStatus === 'active';
+          return { synced: true, activated: isActivated, pending: !isActivated };
+        }
+      } catch {
+        // Try next candidate ID or let webhook reconcile
+      }
+    }
+    return { synced: false, activated: false, pending: false };
   }, []);
 
   useEffect(() => {
     if (isSessionPending || !session?.user) return;
 
     let alive = true;
+    const candidateIds = collectCheckoutIds(subscriptionIdParam, paymentIdParam, sessionIdParam);
+    const hasCheckoutReturn =
+      checkoutState === 'success' || candidateIds.length > 0 || Boolean(dodoStatusParam);
+
     const run = async () => {
-      if (checkoutState === 'success' && checkoutSessionId && !syncedRef.current) {
+      if (hasCheckoutReturn && !syncedRef.current) {
         syncedRef.current = true;
-        try {
-          const syncRes = await fetch('/api/billing/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
-            body: JSON.stringify({ sessionId: checkoutSessionId }),
-          });
-          if (alive && syncRes.ok) {
-            setSyncMessage('Payment confirmed! Your upgraded plan is active right now.');
+
+        if (
+          dodoStatusParam === 'failed' ||
+          dodoStatusParam === 'cancelled' ||
+          dodoStatusParam === 'canceled'
+        ) {
+          if (alive) {
+            setCheckoutBanner({
+              kind: 'failed',
+              title: 'Payment was not completed',
+              message:
+                'Your Dodo Payments checkout did not complete and no active subscription was started. You can retry checkout below whenever you are ready.',
+            });
+            await loadWorkspace();
           }
-        } catch {
-          // Webhook will still reconcile
+          return;
         }
+
+        const syncOutcome =
+          candidateIds.length > 0
+            ? await syncDodoCheckout(candidateIds)
+            : { synced: false, activated: false, pending: false };
+
+        const freshWorkspace = alive ? await loadWorkspace() : null;
+        if (!alive) return;
+
+        const isProcessingParam =
+          dodoStatusParam === 'processing' || dodoStatusParam === 'pending';
+        const isActivePaid =
+          !syncOutcome.pending &&
+          (syncOutcome.activated ||
+            (!isProcessingParam && Boolean(freshWorkspace?.organization.hasActiveSubscription)));
+
+        if (isActivePaid) {
+          setCheckoutBanner({
+            kind: 'confirmed',
+            title: 'Payment confirmed',
+            message:
+              'Your upgraded plan is active right now. Automatic VAT/GST-compliant receipts are available anytime in the Dodo Billing Portal.',
+          });
+        } else if (syncOutcome.pending || isProcessingParam) {
+          setCheckoutBanner({
+            kind: 'processing',
+            title: 'Payment is still processing',
+            message:
+              'Dodo Payments is confirming your payment (typically a few seconds, or up to a minute for UPI or bank methods). Click Refresh Billing Status to check again — your plan unlocks automatically once confirmed.',
+          });
+        } else if (
+          checkoutState === 'success' ||
+          dodoStatusParam === 'active' ||
+          dodoStatusParam === 'succeeded'
+        ) {
+          setCheckoutBanner({
+            kind: 'processing',
+            title: 'Finalizing your subscription',
+            message:
+              'We received your return from Dodo Payments and are syncing your subscription. Click Refresh Billing Status in a few seconds if your plan has not updated yet.',
+          });
+        }
+        return;
       }
+
       if (alive) {
         await loadWorkspace();
       }
@@ -123,7 +233,51 @@ function BillingSettingsContent() {
     return () => {
       alive = false;
     };
-  }, [isSessionPending, session?.user, checkoutState, checkoutSessionId, loadWorkspace]);
+  }, [
+    isSessionPending,
+    session?.user,
+    checkoutState,
+    dodoStatusParam,
+    subscriptionIdParam,
+    paymentIdParam,
+    sessionIdParam,
+    syncDodoCheckout,
+    loadWorkspace,
+  ]);
+
+  const handleRefreshBillingStatus = async () => {
+    setRefreshingStatus(true);
+    setErrorMsg(null);
+    try {
+      const candidateIds = collectCheckoutIds(subscriptionIdParam, paymentIdParam, sessionIdParam);
+      const syncOutcome =
+        candidateIds.length > 0
+          ? await syncDodoCheckout(candidateIds)
+          : { synced: false, activated: false, pending: false };
+      const freshWorkspace = await loadWorkspace();
+      const isActivePaid =
+        !syncOutcome.pending &&
+        (syncOutcome.activated || Boolean(freshWorkspace?.organization.hasActiveSubscription));
+
+      if (isActivePaid) {
+        setCheckoutBanner({
+          kind: 'confirmed',
+          title: 'Payment confirmed',
+          message:
+            'Your upgraded plan is active right now. Automatic VAT/GST-compliant receipts are available anytime in the Dodo Billing Portal.',
+        });
+      } else {
+        setCheckoutBanner({
+          kind: 'processing',
+          title: 'Still processing with Dodo Payments',
+          message:
+            'Your payment has not finalized yet. Wait a few seconds and click Refresh Billing Status again — no duplicate charge will occur.',
+        });
+      }
+    } finally {
+      setRefreshingStatus(false);
+    }
+  };
 
   const handleSwitchWorkspace = async (organizationId: string, name: string) => {
     if (organizationId === workspace?.organization.id) {
@@ -132,6 +286,7 @@ function BillingSettingsContent() {
     }
     setErrorMsg(null);
     setSyncMessage(null);
+    setCheckoutBanner(null);
     setSwitchingOrgId(organizationId);
     try {
       const res = await fetch('/api/v1/workspace/switch', {
@@ -396,8 +551,50 @@ function BillingSettingsContent() {
           )}
         </div>
 
+        {checkoutBanner && (
+          <div
+            role={checkoutBanner.kind === 'failed' ? 'alert' : 'status'}
+            className={`p-4 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${
+              checkoutBanner.kind === 'confirmed'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                : checkoutBanner.kind === 'processing'
+                  ? 'bg-amber-50 border-amber-200 text-amber-950'
+                  : 'bg-rose-50 border-rose-200 text-rose-950'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              {checkoutBanner.kind === 'confirmed' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+              ) : checkoutBanner.kind === 'processing' ? (
+                <Clock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-0.5 leading-relaxed">
+                <p className="font-bold">{checkoutBanner.title}</p>
+                <p>{checkoutBanner.message}</p>
+              </div>
+            </div>
+
+            {checkoutBanner.kind === 'processing' && (
+              <button
+                type="button"
+                disabled={refreshingStatus}
+                onClick={() => void handleRefreshBillingStatus()}
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-amber-900 hover:bg-amber-950 text-white font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshingStatus ? 'animate-spin' : ''}`} />
+                <span>{refreshingStatus ? 'Checking...' : 'Refresh Billing Status'}</span>
+              </button>
+            )}
+          </div>
+        )}
+
         {syncMessage && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs flex items-center gap-2.5">
+          <div
+            role="status"
+            className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs flex items-center gap-2.5"
+          >
             <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
             <span className="font-semibold">{syncMessage}</span>
           </div>
@@ -461,6 +658,11 @@ function BillingSettingsContent() {
                       : `Billed ${org.billingInterval === 'year' ? 'yearly' : 'monthly'} · Renews on ${formatDate(org.currentPeriodEnd)}.`
                     : 'Free cloud workspace with 10 watermark-free PDFs per month.'}
               </p>
+              {org.hasBillingCustomer && (
+                <p className="text-[11px] text-slate-500">
+                  Managed via Dodo Payments (Merchant of Record) — automatic VAT/GST tax receipts available in the Billing Portal.
+                </p>
+              )}
             </div>
 
             {isOwner && org.hasBillingCustomer && (
@@ -537,7 +739,8 @@ function BillingSettingsContent() {
 
         {/* Upgrade Cards when not on an active paid plan */}
         {isOwner && !org.hasActiveSubscription && (
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <section className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="bg-white border-2 border-emerald-700 rounded-2xl p-6 flex flex-col justify-between space-y-5 shadow-sm">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
@@ -584,7 +787,7 @@ function BillingSettingsContent() {
                 </div>
                 <h2 className="text-lg font-bold text-slate-900">Upgrade to Business</h2>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Everything in Pro plus 3 included team seats, role-based access, and prorated extra seats.
+                  Everything in Pro plus 3 included team seats, read-only Accountant Viewer with CSV Ledger export, and prorated extra seats.
                 </p>
                 <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 pt-1">
                   $19.99<span className="text-xs font-sans font-medium text-slate-500">/mo</span>{' '}
@@ -612,6 +815,20 @@ function BillingSettingsContent() {
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
+            </div>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600 shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span>Dodo Payments (Merchant of Record)</span>
+              </span>
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
+              <span>Cards, Apple Pay, Google Pay, PayPal &amp; UPI</span>
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
+              <span>Automatic VAT/GST receipts</span>
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
+              <span>0% platform fees · 14-day money-back guarantee</span>
             </div>
           </section>
         )}

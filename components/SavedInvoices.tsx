@@ -6,6 +6,7 @@ import { Invoice, InvoiceStatus, BusinessProfile } from '../lib/types';
 import { formatCurrency, getInvoiceCurrency, parseLocalDate } from '../lib/calculations';
 import { formatSafeDate, isValidISODate } from '../lib/invoiceDefaults';
 import { downloadInvoicePdf, PdfDownloadError, type PdfQuotaState, type QuotaInfo } from '../lib/pdfClient';
+import { downloadInvoicesCsv } from '../lib/csvExport';
 import { flushDraftInvoice } from '../lib/draft';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
@@ -21,6 +22,7 @@ import {
   Copy,
   Trash2,
   Download,
+  FileSpreadsheet,
   CheckCircle,
   Receipt,
   AlertCircle,
@@ -70,8 +72,25 @@ export function SavedInvoices({
   const isReadOnlyViewer = mode === 'cloud' && planInfo.role === 'viewer';
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [exportError, setExportError] = useState<{ message: string; showSignUp?: boolean } | null>(null);
+  const [csvNotice, setCsvNotice] = useState<string | null>(null);
   const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
   const turnstile = useTurnstile();
+
+  const handleExportCsv = () => {
+    if (invoices.length === 0) return;
+    setExportError(null);
+    try {
+      const { filename, rowCount } = downloadInvoicesCsv(invoices, businessProfile);
+      setCsvNotice(
+        `Exported ${rowCount} ${rowCount === 1 ? 'invoice' : 'invoices'} to ${filename} (Excel & QuickBooks ready).`
+      );
+    } catch (err) {
+      console.error('CSV Export failed:', err);
+      setExportError({
+        message: 'Failed to export CSV ledger. Please try again.',
+      });
+    }
+  };
 
   const handleSafeMarkAsPaid = async (invoiceId: string) => {
     setExportError(null);
@@ -330,6 +349,26 @@ export function SavedInvoices({
         </div>
       )}
 
+      {csvNotice && (
+        <div
+          role="status"
+          className="px-4 py-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 bg-emerald-50 text-emerald-950 border-emerald-200"
+        >
+          <span className="flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>{csvNotice}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setCsvNotice(null)}
+            className="text-emerald-700 hover:text-emerald-950 min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-lg cursor-pointer"
+            aria-label="Dismiss CSV export notice"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* 4 Health-First KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <div className="bg-white border border-slate-200 border-l-[3px] border-l-slate-900 rounded-xl p-4 space-y-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -411,9 +450,9 @@ export function SavedInvoices({
       </div>
 
       {/* Filter Pills, Search & Primary CTA */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
         {/* Status Filter Pills with Live Counts */}
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 lg:pb-0 text-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 xl:pb-0 min-w-0 text-xs">
           {FILTER_STATUSES.map((status) => {
             const isActive = statusFilter === status;
             const count = statusCounts[status] ?? 0;
@@ -441,8 +480,8 @@ export function SavedInvoices({
           })}
         </div>
 
-        {/* Search, Usage Pill & New Invoice */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        {/* Search, Usage Pill, Export CSV & New Invoice */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
           {planInfo.effectivePlan === 'free' && (
             <CloudUsagePill
               resource="invoices"
@@ -458,9 +497,24 @@ export function SavedInvoices({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('searchInvoicesPlaceholder')}
               aria-label={t('searchInvoicesPlaceholder')}
-              className="pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 w-full sm:w-60 focus:outline-none focus:border-slate-900 focus:bg-white transition-colors"
+              className="pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 w-full sm:w-52 xl:w-56 focus:outline-none focus:border-slate-900 focus:bg-white transition-colors"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={invoices.length === 0}
+            title={
+              invoices.length === 0
+                ? 'Save at least one invoice to export CSV'
+                : `Export ${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'} to CSV (Excel & QuickBooks ready)`
+            }
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-2xs transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>Export CSV</span>
+          </button>
 
           {!isReadOnlyViewer && (
             <button

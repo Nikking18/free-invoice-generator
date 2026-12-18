@@ -18,6 +18,7 @@ import {
   type BackupSanitizationResult,
 } from '../lib/invoiceDefaults';
 import { useTranslation } from '../lib/i18n/LanguageContext';
+import { downloadInvoicesCsv } from '../lib/csvExport';
 import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
 import {
   getStoredAutoBackupConfig,
@@ -42,6 +43,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   FileJson,
+  FileSpreadsheet,
   X,
   Clock,
   Folder,
@@ -328,6 +330,20 @@ export function BackupRestore({
     setNotification({ type: 'success', message: 'Backup JSON downloaded successfully!' });
   };
 
+  const handleExportCsv = () => {
+    if (invoices.length === 0) return;
+    try {
+      const { filename, rowCount } = downloadInvoicesCsv(invoices, businessProfile);
+      setNotification({
+        type: 'success',
+        message: `Exported ${rowCount} ${rowCount === 1 ? 'invoice' : 'invoices'} to ${filename} (Excel & QuickBooks ready).`,
+      });
+    } catch (err) {
+      console.error('CSV export error:', err);
+      setNotification({ type: 'error', message: 'Failed to export CSV ledger.' });
+    }
+  };
+
   const openImportPreview = (rawBackup: unknown) => {
     const analysis = sanitizeBackupPayload(rawBackup);
     if (!analysis.hasValidData) {
@@ -489,7 +505,7 @@ export function BackupRestore({
             </h2>
             <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Full data portability. Export, restore, or schedule local JSON snapshots.</span>
+              <span>Full data portability. Export CSV ledgers, JSON backups, restore, or schedule local snapshots.</span>
             </p>
           </div>
         </div>
@@ -561,10 +577,10 @@ export function BackupRestore({
               <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-mono text-xs font-bold inline-flex items-center justify-center">
                 1
               </span>
-              <h3 className="text-sm font-bold text-slate-900">Export Data Backup</h3>
+              <h3 className="text-sm font-bold text-slate-900">Export JSON Backup &amp; CSV Ledger</h3>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Download your complete invoice history, client directory, item library, and business settings as a single portable JSON file.
+              Download your complete workspace as a portable JSON backup, or export a spreadsheet-ready CSV invoice ledger for Excel, QuickBooks, or your accountant.
             </p>
 
             <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs font-mono tabular-nums space-y-1.5">
@@ -583,14 +599,31 @@ export function BackupRestore({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void handleExportBackup()}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
-            <span>{t('btnDownloadBackup')}</span>
-          </button>
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => void handleExportBackup()}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>{t('btnDownloadBackup')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={invoices.length === 0}
+              title={
+                invoices.length === 0
+                  ? 'Save at least one invoice to export CSV'
+                  : `Export ${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'} as RFC-4180 CSV`
+              }
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>Export CSV Ledger</span>
+            </button>
+          </div>
         </div>
 
         {/* Import Card */}

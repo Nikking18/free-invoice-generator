@@ -9,12 +9,15 @@ import {
   Building2,
   Check,
   CreditCard,
+  FileSpreadsheet,
+  Globe,
   Info,
   Loader2,
   Lock,
   Mail,
   Minus,
   Plus,
+  Receipt,
   ShieldCheck,
   Sparkles,
   Users,
@@ -86,6 +89,20 @@ function getComparisonRows(interval: BillingInterval): ComparisonRow[] {
       business: true,
     },
     {
+      feature: '1-click CSV Ledger & JSON export',
+      guest: true,
+      free: true,
+      pro: true,
+      business: 'Included (+ Accountant Viewer)',
+    },
+    {
+      feature: 'Platform fees on client invoices',
+      guest: '0% (BYO link)',
+      free: '0% (BYO link)',
+      pro: '0% (BYO link)',
+      business: '0% (BYO link)',
+    },
+    {
       feature: 'Direct Email & WhatsApp send',
       guest: false,
       free: false,
@@ -117,7 +134,11 @@ const FAQS: FaqItem[] = [
   },
   {
     q: 'What happens to my data if I cancel or downgrade?',
-    a: 'We never delete your invoices, clients, or items. When a paid plan ends, your workspace returns to Free, all existing records remain viewable and exportable as JSON, and you can upgrade again anytime.',
+    a: 'We never delete your invoices, clients, or items. When a paid plan ends, your workspace returns to Free, all existing records remain viewable and exportable as a 1-click CSV Ledger or JSON backup, and you can upgrade again anytime.',
+  },
+  {
+    q: 'What payment methods and tax receipts are supported?',
+    a: 'Checkout is handled by Dodo Payments as our Merchant of Record. Pay securely with global cards, Apple Pay, Google Pay, PayPal, or UPI — with automatic VAT, GST, and sales-tax-compliant receipts delivered right away, and 0% platform transaction fees on the invoices you send to clients.',
   },
   {
     q: 'How does Business team seat pricing work?',
@@ -141,7 +162,7 @@ const FAQS: FaqItem[] = [
 function renderCell(val: string | boolean) {
   if (val === true) {
     return (
-      <span className="inline-flex items-center justify-center">
+      <span className="relative inline-flex items-center justify-center">
         <Check className="w-4 h-4 text-emerald-700 mx-auto" aria-hidden="true" />
         <span className="sr-only">Included</span>
       </span>
@@ -149,7 +170,7 @@ function renderCell(val: string | boolean) {
   }
   if (val === false) {
     return (
-      <span className="inline-flex items-center justify-center">
+      <span className="relative inline-flex items-center justify-center">
         <X className="w-4 h-4 text-slate-300 mx-auto" aria-hidden="true" />
         <span className="sr-only">Not included</span>
       </span>
@@ -468,7 +489,7 @@ export function PricingPageClient() {
                   { text: 'Subtle FreeInvoice watermark', limitation: true },
                   { text: 'Browser-only local storage', limitation: false },
                   { text: '3 classic invoice templates', limitation: false },
-                  { text: 'JSON backup & restore', limitation: false },
+                  { text: '1-click CSV Ledger & JSON backup', limitation: false },
                 ].map((f) => (
                   <li key={f.text} className="flex items-start gap-2">
                     {f.limitation ? (
@@ -518,6 +539,7 @@ export function PricingPageClient() {
                   'Cloud sync (25 invoices, 5 clients, 10 items)',
                   'Logo preview in editor',
                   '3 classic invoice templates',
+                  '1-click CSV Ledger & JSON export',
                   'Passwordless email verification login',
                 ].map((f) => (
                   <li key={f} className="flex items-start gap-2">
@@ -583,7 +605,7 @@ export function PricingPageClient() {
                   'Unlimited cloud invoices, clients & items',
                   'All 5 templates (+ Modern & Bold)',
                   'Direct Email & WhatsApp sending',
-                  '14-day money-back guarantee',
+                  '1-click CSV Ledger & JSON export',
                 ].map((f) => (
                   <li key={f} className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
@@ -705,6 +727,7 @@ export function PricingPageClient() {
                   'Everything in Pro, unlimited',
                   '3 team seats included in base price',
                   'Roles: Owner, Admin, Member, Viewer (Accountant)',
+                  '1-click CSV Ledger export for accountants',
                   'Email team invitations & seat counter',
                   'Prorated seat changes anytime',
                 ].map((f) => (
@@ -779,41 +802,84 @@ export function PricingPageClient() {
             </Link>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 text-xs text-slate-600 shadow-2xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
-              <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-              <span>Dodo Payments-secured checkout</span>
-            </span>
-            <span className="hidden sm:inline text-slate-300" aria-hidden="true">
-              ·
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>14-day no-hoops money-back guarantee</span>
-            </span>
-            <span className="hidden sm:inline text-slate-300" aria-hidden="true">
-              ·
-            </span>
-            <span>1-click JSON export</span>
-            <span className="hidden sm:inline text-slate-300" aria-hidden="true">
-              ·
-            </span>
-            <span>We never delete your data on downgrade</span>
-            <span className="hidden sm:inline text-slate-300" aria-hidden="true">
-              ·
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>
-                Support:{' '}
-                <a
-                  href="mailto:support@freeinvoice.live"
-                  className="font-semibold text-emerald-800 hover:underline"
-                >
-                  support@freeinvoice.live
-                </a>
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                <p className="text-xs sm:text-sm font-bold text-slate-900">
+                  Global Checkout &amp; Tax Compliance via Dodo Payments (Merchant of Record)
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full self-start sm:self-auto">
+                <Lock className="w-3 h-3 shrink-0" />
+                <span>0% platform transaction fees</span>
               </span>
-            </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+              <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                <p className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span>Global Payment Methods</span>
+                </p>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  Cards, Apple Pay, Google Pay, PayPal &amp; UPI supported seamlessly at checkout.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                <p className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <Receipt className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span>Auto VAT / GST Receipts</span>
+                </p>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  Merchant of Record tax calculation &amp; compliant global tax invoices issued automatically.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                <p className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span>CSV Ledger &amp; JSON Export</span>
+                </p>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  1-click spreadsheet CSV ledger and JSON backup included across every plan.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1">
+                <p className="font-bold text-slate-900 flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <span>14-Day Money-Back</span>
+                </p>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  No-hoops 14-day guarantee on first-time paid plans, 1-click cancel, zero data deletion.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-slate-600">
+              <span>We never delete your data on downgrade</span>
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">
+                ·
+              </span>
+              <span>Self-serve Dodo Billing Portal</span>
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>
+                  Support:{' '}
+                  <a
+                    href="mailto:support@freeinvoice.live"
+                    className="font-semibold text-emerald-800 hover:underline"
+                  >
+                    support@freeinvoice.live
+                  </a>
+                </span>
+              </span>
+            </div>
           </div>
         </section>
 
@@ -893,7 +959,7 @@ export function PricingPageClient() {
                   </p>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  1-click JSON export anytime, Dodo Billing Portal self-serve cancellation, and we never delete your invoices if you downgrade to Free.
+                  1-click CSV Ledger &amp; JSON export anytime, 0% platform transaction fees, Dodo Billing Portal self-serve cancellation, and we never delete your invoices if you downgrade to Free.
                 </p>
               </div>
               <p className="pt-3 border-t border-slate-100 text-[11px] text-slate-500">
@@ -910,13 +976,13 @@ export function PricingPageClient() {
               Compare Plans Side by Side
             </h2>
             <p className="text-xs text-slate-600">
-              Every tier includes multi-currency support, discounts, tax calculation, and JSON portability.
+              Every tier includes multi-currency support, discounts, tax calculation, 1-click CSV Ledger export, and JSON portability.
             </p>
           </div>
           <p className="md:hidden text-right text-[11px] font-medium text-slate-600">
             Swipe to compare all plans →
           </p>
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
+          <div className="relative bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
             <table className="w-full text-left border-collapse min-w-[640px]">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -983,11 +1049,11 @@ export function PricingPageClient() {
               href="/alternatives"
               className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 inline-flex items-center gap-1 shrink-0"
             >
-              <span>View all 6 compared</span>
+              <span>View all comparisons</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs font-semibold">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs font-semibold">
             <Link
               href="/compare/wave-alternative"
               className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
@@ -1011,6 +1077,18 @@ export function PricingPageClient() {
               className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
             >
               Free Invoice vs FreshBooks
+            </Link>
+            <Link
+              href="/compare/paypal-invoicing-alternative"
+              className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+            >
+              Free Invoice vs PayPal Invoicing
+            </Link>
+            <Link
+              href="/compare/quickbooks-invoicing-alternative"
+              className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+            >
+              Free Invoice vs QuickBooks Online
             </Link>
           </div>
         </section>
