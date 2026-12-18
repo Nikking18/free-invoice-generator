@@ -127,7 +127,7 @@ export const organization = pgTable('organization', {
   trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
   gracePeriodEndsAt: timestamp('grace_period_ends_at', { withTimezone: true }),
   seatsPurchased: integer('seats_purchased').notNull().default(1),
-  billingProvider: text('billing_provider'), // 'stripe' | 'paddle' | null
+  billingProvider: text('billing_provider'), // 'dodo' | 'paddle' | null
   billingInterval: text('billing_interval', { enum: ['month', 'year'] }),
   currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
   cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
@@ -400,8 +400,8 @@ export const usageMonthly = pgTable(
 export const billingEvents = pgTable(
   'billing_events',
   {
-    id: text('id').primaryKey(), // Provider event ID (e.g. Stripe evt_...)
-    provider: text('provider').notNull(), // 'stripe' | 'paddle'
+    id: text('id').primaryKey(), // Provider event ID (e.g. Dodo webhook-id)
+    provider: text('provider').notNull(), // 'dodo' | 'paddle'
     type: text('type').notNull(),
     organizationId: text('organization_id').references(() => organization.id, {
       onDelete: 'set null',

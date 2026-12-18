@@ -187,7 +187,7 @@ export default async function PublicInvoicePage(context: {
 
   return (
     <div className="min-h-screen bg-[var(--bg-desk)] text-slate-900 flex flex-col">
-      {/* Sticky Stripe-Grade Client Action Bar */}
+      {/* Sticky Client Action Bar */}
       <header className="no-print bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

@@ -578,7 +578,7 @@ describe('Tier 1 Pre-Marketing Launch Fixes Regression Suite', () => {
     expect(orgRow.emailSendingPaused).toBe(false);
   });
 
-  it('T1-8b (H-6, H-7, H-8): Admin SQL search works cleanly, default pause mentions Free Invoice Support, and set_plan enforces seat floor & Stripe detach', async () => {
+  it('T1-8b (H-6, H-7, H-8): Admin SQL search works cleanly, default pause mentions Free Invoice Support, and set_plan enforces seat floor & Dodo Payments detach', async () => {
     dbHandle = await createTestDb();
     process.env.ADMIN_EMAILS = SUPER_ADMIN_EMAIL;
 
@@ -658,7 +658,7 @@ describe('Tier 1 Pre-Marketing Launch Fixes Regression Suite', () => {
     expect(pausedOrg.emailPauseReason).toContain('Free Invoice Support');
     expect(pausedOrg.emailPauseReason).toContain('support@freeinvoice.live');
 
-    // 4. Downgrading to free with clearBillingSubscription: true detaches Stripe subscription & sets status canceled
+    // 4. Downgrading to free with clearBillingSubscription: true detaches Dodo Payments subscription & sets status canceled
     const downgradeRes = await ADMIN_WORKSPACE_PATCH(
       new Request(`http://localhost:3000/api/admin/workspaces/${biz.organization.id}`, {
         method: 'PATCH',

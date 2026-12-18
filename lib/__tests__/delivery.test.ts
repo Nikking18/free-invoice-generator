@@ -52,7 +52,7 @@ describe('Stage 4 Delivery: WhatsApp, Resend webhooks, daily caps & hosted links
       amountPaid: 0,
       notes: '',
       paymentInstructions: '',
-      paymentLink: 'https://buy.stripe.com/test_pay_123',
+      paymentLink: 'https://pay.example.com/test_pay_123',
       terms: '',
       subtotal: 500,
       discountTotal: 0,
@@ -90,7 +90,7 @@ describe('Stage 4 Delivery: WhatsApp, Resend webhooks, daily caps & hosted links
     expect(msg).toContain('Northstar Studio');
     expect(msg).toContain('$500.00');
     expect(msg).toContain('https://www.freeinvoice.live/i/abc123token');
-    expect(msg).toContain('https://buy.stripe.com/test_pay_123');
+    expect(msg).toContain('https://pay.example.com/test_pay_123');
 
     const withPhone = buildWhatsAppUrl('+1 (416) 555-0199', msg);
     expect(withPhone.startsWith('https://wa.me/14165550199?text=')).toBe(true);
@@ -175,7 +175,7 @@ describe('Stage 4 Delivery: WhatsApp, Resend webhooks, daily caps & hosted links
         currencyCode: 'USD',
         currencySymbol: '$',
         clientSnapshot: { name: 'Client Co', address: '123 Main St' },
-        paymentLink: 'https://buy.stripe.com/live_abc',
+        paymentLink: 'https://pay.example.com/live_abc',
         grandTotalMu: 25000,
         balanceDueMu: 25000,
       })
@@ -184,7 +184,7 @@ describe('Stage 4 Delivery: WhatsApp, Resend webhooks, daily caps & hosted links
     const loaded = await loadPublicInvoiceByToken(token);
     expect(loaded).not.toBeNull();
     expect(loaded?.invoice.invoiceNumber).toBe('INV-0099');
-    expect(loaded?.invoice.paymentLink).toBe('https://buy.stripe.com/live_abc');
+    expect(loaded?.invoice.paymentLink).toBe('https://pay.example.com/live_abc');
     expect(loaded?.effectivePlan).toBe('pro');
     expect(await loadPublicInvoiceByToken('nonexistent-token-123456')).toBeNull();
 

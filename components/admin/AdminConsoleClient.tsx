@@ -399,7 +399,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
   const [editPlan, setEditPlan] = useState<'free' | 'pro' | 'business'>('pro');
   const [editSeats, setEditSeats] = useState<number>(3);
   const [editTrialDays, setEditTrialDays] = useState<number>(0);
-  const [clearStripeSub, setClearStripeSub] = useState<boolean>(false);
+  const [clearBillingSub, setClearBillingSub] = useState<boolean>(false);
   const [pauseReason, setPauseReason] = useState<string>('');
   const [pendingConfirm, setPendingConfirm] = useState<{
     title: string;
@@ -607,7 +607,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     setEditPlan(org.plan);
     setEditSeats(Math.max(3, org.activeMembers || 3, org.seatsPurchased || 3));
     setEditTrialDays(0);
-    setClearStripeSub(false);
+    setClearBillingSub(false);
     setPauseReason(
       org.emailPauseReason ||
         'Email sending has been temporarily paused by Free Invoice Support. Please contact support@freeinvoice.live.'
@@ -1887,8 +1887,8 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                       <label className="flex items-center gap-2 text-[11px] font-semibold cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={clearStripeSub}
-                          onChange={(e) => setClearStripeSub(e.target.checked)}
+                          checked={clearBillingSub}
+                          onChange={(e) => setClearBillingSub(e.target.checked)}
                           className="rounded border-amber-400 text-amber-800"
                         />
                         <span>Detach stored Dodo Payments subscription link from this workspace</span>
@@ -1918,7 +1918,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                         ...(editTrialDays > 0 && editPlan !== 'free'
                           ? { trialDays: editTrialDays }
                           : {}),
-                        ...(editPlan === 'free' && clearStripeSub
+                        ...(editPlan === 'free' && clearBillingSub
                           ? { clearBillingSubscription: true }
                           : {}),
                       },

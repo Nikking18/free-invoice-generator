@@ -861,7 +861,7 @@ export function BusinessSettings({
 
             <div className="sm:col-span-2 md:col-span-4">
               <label htmlFor="settings-default-payment-link" className={LABEL_CLS}>
-                Default Pay Now Link (Stripe Payment Link, PayPal.me, UPI, etc.)
+                Default Pay Now Link (PayPal, Wise, UPI, or bank payment link)
               </label>
               <input
                 id="settings-default-payment-link"
@@ -870,7 +870,7 @@ export function BusinessSettings({
                 autoComplete="url"
                 value={formData.defaultPaymentLink || ''}
                 onChange={(e) => setFormData({ ...formData, defaultPaymentLink: e.target.value })}
-                placeholder="https://buy.stripe.com/... or https://paypal.me/yourname"
+                placeholder="https://pay.yourbusiness.com/inv-101 or https://paypal.me/yourname"
                 className={INPUT_CLS}
               />
               <p className="text-[11px] text-slate-500 mt-1.5">

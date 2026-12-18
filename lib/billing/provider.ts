@@ -1,6 +1,6 @@
 import type { BillingInterval, PaidPlan } from './plans';
 
-export type BillingProviderName = 'dodo' | 'stripe' | 'paddle';
+export type BillingProviderName = 'dodo' | 'paddle';
 
 export interface CreateCheckoutInput {
   organizationId: string;

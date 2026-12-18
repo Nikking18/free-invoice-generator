@@ -682,7 +682,7 @@ describe('Tier 2 Polish: Burst Rate Limits, Chunked Migration, Admin Console & C
           businessProfile: {
             ...DEFAULT_BUSINESS_PROFILE,
             name: 'Emerald Brand Studio',
-            defaultPaymentLink: 'https://buy.stripe.com/live_default_pay',
+            defaultPaymentLink: 'https://pay.example.com/live_default_pay',
             brandAccentColor: '#047857',
             invoiceNumberPrefix: 'EBS-',
           },
@@ -692,7 +692,7 @@ describe('Tier 2 Polish: Burst Rate Limits, Chunked Migration, Admin Console & C
               invoiceNumber: 'EBS-0001',
               date: '2026-12-18',
               clientName: 'Paylink Client',
-              paymentLink: 'https://buy.stripe.com/live_inv_0001',
+              paymentLink: 'https://pay.example.com/live_inv_0001',
               lineItems: [
                 { description: 'Brand Kit', quantity: 1, unitType: 'flat', unitPrice: 1200 },
               ],
@@ -705,13 +705,13 @@ describe('Tier 2 Polish: Burst Rate Limits, Chunked Migration, Admin Console & C
 
     const scoped = withOrgScope(pro.organization.id, dbHandle.db);
     const savedProfile = await scoped.getDefaultProfile();
-    expect(savedProfile?.defaultPaymentLink).toBe('https://buy.stripe.com/live_default_pay');
+    expect(savedProfile?.defaultPaymentLink).toBe('https://pay.example.com/live_default_pay');
     expect(savedProfile?.brandAccentColor).toBe('#047857');
     expect(savedProfile?.invoiceNumberPrefix).toBe('EBS-');
 
     const savedInvoices = await scoped.listInvoicesWithItems();
     expect(savedInvoices).toHaveLength(1);
-    expect(savedInvoices[0].invoice.paymentLink).toBe('https://buy.stripe.com/live_inv_0001');
+    expect(savedInvoices[0].invoice.paymentLink).toBe('https://pay.example.com/live_inv_0001');
 
     // Attempt to overwrite profile defaultPaymentLink with unsafe javascript: URL -> stripped safely
     const badProfileRes = await MIGRATION_IMPORT_POST(
@@ -736,6 +736,6 @@ describe('Tier 2 Polish: Burst Rate Limits, Chunked Migration, Admin Console & C
     const badProfileBody = (await badProfileRes.json()) as { warnings: string[] };
     expect(badProfileBody.warnings.some((w) => w.includes('defaultPaymentLink'))).toBe(true);
     const afterBadProfile = await scoped.getDefaultProfile();
-    expect(afterBadProfile?.defaultPaymentLink).toBe('https://buy.stripe.com/live_default_pay');
+    expect(afterBadProfile?.defaultPaymentLink).toBe('https://pay.example.com/live_default_pay');
   });
 });
