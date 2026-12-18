@@ -56,12 +56,15 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
           <Link href="/" className="hover:text-slate-900 transition-colors">
             {t('appName')}
           </Link>
-          <span>/</span>
+          <span aria-hidden="true">/</span>
           <Link href="/blog" className="hover:text-slate-900 transition-colors">
             {t('blogTitle')}
           </Link>
-          <span>/</span>
-          <span className="text-slate-900 font-semibold truncate max-w-[200px] sm:max-w-xs">
+          <span aria-hidden="true">/</span>
+          <span
+            aria-current="page"
+            className="text-slate-900 font-semibold truncate max-w-[200px] sm:max-w-xs"
+          >
             {post.title}
           </span>
         </nav>
@@ -73,12 +76,12 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
               {post.category}
             </span>
             <span className="text-slate-500 flex items-center gap-1 font-mono text-[11px]">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
+              <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
               {post.readTime}
             </span>
-            <span className="text-slate-300">·</span>
+            <span aria-hidden="true" className="text-slate-300">·</span>
             <span className="text-slate-500 flex items-center gap-1 font-mono text-[11px]">
-              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              <Calendar className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
               {post.date}
             </span>
           </div>
@@ -98,7 +101,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
             role="note"
             className="flex items-start gap-3 p-4 rounded-2xl border border-amber-200 bg-amber-50 text-amber-950 text-xs sm:text-sm leading-relaxed"
           >
-            <Info className="w-5 h-5 shrink-0 mt-0.5 text-amber-700" />
+            <Info className="w-5 h-5 shrink-0 mt-0.5 text-amber-700" aria-hidden="true" />
             <p>{t('blogUpdateNote')}</p>
           </div>
         )}
@@ -123,7 +126,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
                       key={i}
                       className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-800 font-medium"
                     >
-                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{bullet}</span>
                     </li>
                   ))}
@@ -132,7 +135,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
 
               {sec.proTip && (
                 <div className="mt-4 p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl text-xs sm:text-sm text-emerald-950 flex items-start gap-3">
-                  <Lightbulb className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <Lightbulb className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
                     <span className="font-bold">Pro Tip: </span>
                     {sec.proTip}
@@ -145,7 +148,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
           {/* Key Takeaway Box */}
           <div className="bg-[#0F172A] text-white p-6 rounded-2xl space-y-2">
             <h3 className="font-bold text-base flex items-center gap-2 text-white">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-400" aria-hidden="true" />
               {t('lblKeyTakeaway')}
             </h3>
             <p className="text-sm text-slate-200 leading-relaxed">{post.content.conclusion}</p>
@@ -154,11 +157,14 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
           {/* Author Signature */}
           <div className="pt-6 border-t border-slate-200 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#0F172A] text-white font-bold flex items-center justify-center text-sm shrink-0">
+              <div
+                aria-hidden="true"
+                className="w-10 h-10 rounded-full bg-[#0F172A] text-white font-bold flex items-center justify-center text-sm shrink-0"
+              >
                 NK
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">Nikhil Khanpara</h4>
+                <p className="text-sm font-bold text-slate-900">Nikhil Khanpara</p>
                 <p className="text-xs text-slate-500">Creator of Free Invoice Generator</p>
               </div>
             </div>
@@ -175,7 +181,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
         >
           <div className="space-y-2">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Free Invoice Builder</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-normal text-slate-900 tracking-tight">
@@ -193,7 +199,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
               href="/"
               className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
             >
-              <FileText className="w-4 h-4 shrink-0" />
+              <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Open Free Invoice Builder</span>
             </Link>
             <Link
@@ -201,7 +207,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
               className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs sm:text-sm font-semibold rounded-xl transition-colors"
             >
               <span>Compare Pro &amp; Business Plans</span>
-              <ArrowRight className="w-4 h-4 shrink-0 text-emerald-700" />
+              <ArrowRight className="w-4 h-4 shrink-0 text-emerald-700" aria-hidden="true" />
             </Link>
           </div>
 
@@ -212,11 +218,14 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
 
         {/* Related Articles Section */}
         {relatedPosts.length > 0 && (
-          <div className="space-y-4 pt-2">
-            <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-emerald-700" />
+          <section aria-labelledby="related-guides-heading" className="space-y-4 pt-2">
+            <h2
+              id="related-guides-heading"
+              className="text-lg font-bold text-slate-900 flex items-center gap-2"
+            >
+              <BookOpen className="w-5 h-5 text-emerald-700" aria-hidden="true" />
               <span>{t('lblRelatedGuides')}</span>
-            </h3>
+            </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {relatedPosts.map((rel) => (
@@ -232,18 +241,18 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
                       </span>
                       <span className="text-[10px] font-mono text-slate-500">{rel.readTime}</span>
                     </div>
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-emerald-800 line-clamp-2 transition-colors">
+                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-emerald-800 line-clamp-2 transition-colors">
                       {rel.title}
-                    </h4>
+                    </h3>
                   </div>
                   <span className="pt-3 text-[11px] font-semibold text-emerald-700 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                     <span>{t('btnReadArticle')}</span>
-                    <ArrowRight className="w-3 h-3" />
+                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
                   </span>
                 </Link>
               ))}
             </div>
-          </div>
+          </section>
         )}
       </main>
 

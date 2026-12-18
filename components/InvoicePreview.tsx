@@ -56,16 +56,22 @@ export const InvoicePreview = memo(function InvoicePreview({
             className="guest-watermark pointer-events-none absolute inset-0 overflow-hidden select-none"
           >
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="-rotate-30 text-4xl sm:text-6xl font-bold tracking-widest text-slate-900/[0.055] whitespace-nowrap">
+              <span className="-rotate-30 text-4xl sm:text-6xl font-bold tracking-widest text-slate-900/[0.045] whitespace-nowrap">
                 freeinvoice.live
               </span>
             </div>
           </div>
-          <div
-            aria-hidden="true"
-            className="guest-watermark pointer-events-none select-none border-t border-slate-100 bg-slate-50/80 px-4 py-2 text-center text-[10px] leading-snug text-slate-500"
-          >
-            Created with freeinvoice.live · Sign up free to remove this watermark
+          <div className="guest-watermark relative z-10 select-none border-t border-slate-100 bg-slate-50/80 px-4 py-2 text-center text-[11px] leading-snug text-slate-600">
+            <span>Created with freeinvoice.live</span>
+            <span className="no-print" aria-hidden="true">
+              {' · '}
+            </span>
+            <Link
+              href="/sign-up?reason=watermark_preview"
+              className="no-print font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2"
+            >
+              Remove watermark free →
+            </Link>
           </div>
         </>
       )}
