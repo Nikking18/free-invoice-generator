@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -26,8 +26,18 @@ import { useSession } from '../../../lib/auth-client';
 import {
   BUSINESS_INCLUDED_SEATS,
   MAX_BUSINESS_SEATS,
+  computePlanCostCents,
+  formatUsdCents,
   type BillingInterval,
 } from '../../../lib/billing/plans';
+import {
+  applyPromoDiscountCents,
+  getActivePromoCodeSnapshot,
+  getActivePromoServerSnapshot,
+  getActivePromoSource,
+  normalizePromoCode,
+  subscribePromoChange,
+} from '../../../lib/billing/promo';
 import { formatSafeDate } from '../../../lib/invoiceDefaults';
 import type { WorkspaceApiResponse, WorkspaceSummary } from '../../../lib/repo/types';
 import { SiteFooter } from '../../../components/SiteFooter';
@@ -124,6 +134,20 @@ export default function TeamSettingsPage() {
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const activePromoCode = useSyncExternalStore(
+    subscribePromoChange,
+    getActivePromoCodeSnapshot,
+    getActivePromoServerSnapshot
+  );
+  const activePromo = normalizePromoCode(activePromoCode);
+  const bizMonthlyCents = computePlanCostCents('business', 'month', BUSINESS_INCLUDED_SEATS).totalCents;
+  const bizYearlyCents = computePlanCostCents('business', 'year', BUSINESS_INCLUDED_SEATS).totalCents;
+  const bizMonthlyDiscounted = applyPromoDiscountCents(bizMonthlyCents, activePromo);
+  const bizYearlyDiscounted = applyPromoDiscountCents(bizYearlyCents, activePromo);
+  const bizYearlyMonthlyDiscounted = Math.round(bizYearlyDiscounted / 12);
+  const bizExtraSeatYearly = applyPromoDiscountCents(4800, activePromo);
+  const bizExtraSeatYearlyMonthly = Math.round(bizExtraSeatYearly / 12);
+  const bizExtraSeatMonthly = applyPromoDiscountCents(499, activePromo);
 
   useEffect(() => {
     if (!wsMenuOpen) return;
@@ -288,11 +312,18 @@ export default function TeamSettingsPage() {
     setUpgrading(true);
     setFeedback(null);
     try {
+      const promoSource = activePromo ? getActivePromoSource() : null;
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ plan: 'business', interval: upgradeInterval, seats: 3 }),
+        body: JSON.stringify({
+          plan: 'business',
+          interval: upgradeInterval,
+          seats: 3,
+          ...(activePromo ? { promoCode: activePromo.code } : {}),
+          ...(promoSource ? { promoSource } : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
@@ -300,7 +331,7 @@ export default function TeamSettingsPage() {
         setUpgrading(false);
         return;
       }
-      window.location.href = data.url;
+      window.location.assign(data.url);
     } catch {
       setFeedback({ kind: 'err', text: 'Network error starting checkout.' });
       setUpgrading(false);
@@ -652,18 +683,44 @@ export default function TeamSettingsPage() {
             )}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
               <div className="space-y-2 max-w-xl">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
-                  <Building2 className="w-3 h-3" />
-                  <span>Business Plan Feature</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
+                    <Building2 className="w-3 h-3" />
+                    <span>Business Plan Feature</span>
+                  </div>
+                  {activePromo && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold bg-emerald-700 text-white rounded-full">
+                      <span>{activePromo.percentOff}% Off Applied ({activePromo.code})</span>
+                    </span>
+                  )}
                 </div>
                 <h2 className="text-xl font-bold text-slate-900">
                   Invite teammates &amp; accountants with Business
                 </h2>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   {upgradeInterval === 'year' ? (
+                    activePromo ? (
+                      <>
+                        <span className="line-through text-slate-400 mr-1.5">$16/mo ($192/yr)</span>
+                        <strong className="text-emerald-800">
+                          {formatUsdCents(bizYearlyMonthlyDiscounted)}/mo billed yearly ({formatUsdCents(bizYearlyDiscounted)}/yr · {activePromo.percentOff}% off with {activePromo.code})
+                        </strong>{' '}
+                        with <strong>3 team seats included</strong>. Extra seats {formatUsdCents(bizExtraSeatYearly)}/yr ({formatUsdCents(bizExtraSeatYearlyMonthly)}/mo) each.
+                      </>
+                    ) : (
+                      <>
+                        <strong>$16/mo billed yearly ($192/yr · Save 20%)</strong> with{' '}
+                        <strong>3 team seats included</strong>. Add extra seats anytime for $48/yr ($4/mo) per seat.
+                      </>
+                    )
+                  ) : activePromo ? (
                     <>
-                      <strong>$16/mo billed yearly ($192/yr · Save 20%)</strong> with{' '}
-                      <strong>3 team seats included</strong>. Add extra seats anytime for $48/yr ($4/mo) per seat.
+                      <span className="line-through text-slate-400 mr-1.5">$19.99/month</span>
+                      <strong className="text-emerald-800">
+                        {formatUsdCents(bizMonthlyDiscounted)}/month
+                      </strong>{' '}
+                      (or <strong>{formatUsdCents(bizYearlyDiscounted)}/year · {activePromo.percentOff}% off with {activePromo.code}</strong>) with{' '}
+                      <strong>3 team seats included</strong>. Extra seats {formatUsdCents(bizExtraSeatMonthly)}/mo each.
                     </>
                   ) : (
                     <>
@@ -721,7 +778,10 @@ export default function TeamSettingsPage() {
                       <>
                         <span>
                           Upgrade to Business —{' '}
-                          {upgradeInterval === 'year' ? '$192/yr' : '$19.99/mo'}
+                          {upgradeInterval === 'year'
+                            ? `${formatUsdCents(bizYearlyDiscounted)}/yr`
+                            : `${formatUsdCents(bizMonthlyDiscounted)}/mo`}
+                          {activePromo ? ` (${activePromo.code})` : ''}
                         </span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </>

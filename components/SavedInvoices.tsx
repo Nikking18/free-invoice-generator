@@ -5,7 +5,13 @@ import Link from 'next/link';
 import { Invoice, InvoiceStatus, BusinessProfile } from '../lib/types';
 import { formatCurrency, getInvoiceCurrency, parseLocalDate } from '../lib/calculations';
 import { formatSafeDate, isValidISODate } from '../lib/invoiceDefaults';
-import { downloadInvoicePdf, PdfDownloadError, type PdfQuotaState, type QuotaInfo } from '../lib/pdfClient';
+import {
+  downloadInvoicePdf,
+  downloadSavedInvoicePdf,
+  PdfDownloadError,
+  type PdfQuotaState,
+  type QuotaInfo,
+} from '../lib/pdfClient';
 import { downloadInvoicesCsv } from '../lib/csvExport';
 import { flushDraftInvoice } from '../lib/draft';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
@@ -76,22 +82,6 @@ export function SavedInvoices({
   const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
   const turnstile = useTurnstile();
 
-  const handleExportCsv = () => {
-    if (invoices.length === 0) return;
-    setExportError(null);
-    try {
-      const { filename, rowCount } = downloadInvoicesCsv(invoices, businessProfile);
-      setCsvNotice(
-        `Exported ${rowCount} ${rowCount === 1 ? 'invoice' : 'invoices'} to ${filename} (Excel & QuickBooks ready).`
-      );
-    } catch (err) {
-      console.error('CSV Export failed:', err);
-      setExportError({
-        message: 'Failed to export CSV ledger. Please try again.',
-      });
-    }
-  };
-
   const handleSafeMarkAsPaid = async (invoiceId: string) => {
     setExportError(null);
     try {
@@ -143,13 +133,14 @@ export function SavedInvoices({
     setExportingId(inv.id);
     setExportError(null);
     try {
-      const token = mode === 'guest' ? await turnstile.getToken() : undefined;
-      const result = await downloadInvoicePdf({
-        invoice: inv,
-        profile: businessProfile,
-        turnstileToken: token,
-        mode,
-      });
+      const result = isReadOnlyViewer
+        ? await downloadSavedInvoicePdf(inv.id, inv.invoiceNumber)
+        : await downloadInvoicePdf({
+            invoice: inv,
+            profile: businessProfile,
+            turnstileToken: mode === 'guest' ? await turnstile.getToken() : undefined,
+            mode,
+          });
       onQuotaUpdated?.(result.quota);
     } catch (err) {
       if (err instanceof PdfDownloadError) {
@@ -278,6 +269,25 @@ export function SavedInvoices({
       return matchQuery && matchStatus;
     });
   }, [invoices, searchQuery, statusFilter]);
+
+  const isFilteredView = statusFilter !== 'All' || searchQuery.trim().length > 0;
+  const csvExportTarget = isFilteredView ? filteredInvoices : invoices;
+
+  const handleExportCsv = () => {
+    if (csvExportTarget.length === 0) return;
+    setExportError(null);
+    try {
+      const { filename, rowCount } = downloadInvoicesCsv(csvExportTarget, businessProfile);
+      setCsvNotice(
+        `Exported ${rowCount} ${isFilteredView ? 'filtered ' : ''}${rowCount === 1 ? 'invoice' : 'invoices'} to ${filename} (Excel & QuickBooks ready).`
+      );
+    } catch (err) {
+      console.error('CSV Export failed:', err);
+      setExportError({
+        message: 'Failed to export CSV ledger. Please try again.',
+      });
+    }
+  };
 
   const getStatusBadgeStyle = (status: InvoiceStatus) => {
     switch (status) {
@@ -504,16 +514,20 @@ export function SavedInvoices({
           <button
             type="button"
             onClick={handleExportCsv}
-            disabled={invoices.length === 0}
+            disabled={csvExportTarget.length === 0}
             title={
-              invoices.length === 0
-                ? 'Save at least one invoice to export CSV'
-                : `Export ${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'} to CSV (Excel & QuickBooks ready)`
+              csvExportTarget.length === 0
+                ? isFilteredView
+                  ? 'No invoices match the current filter to export'
+                  : 'Save at least one invoice to export CSV'
+                : `Export ${csvExportTarget.length} ${isFilteredView ? 'filtered ' : ''}${csvExportTarget.length === 1 ? 'invoice' : 'invoices'} to CSV (Excel & QuickBooks ready)`
             }
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-2xs transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
-            <span>Export CSV</span>
+            <span>
+              {isFilteredView ? `Export CSV (${csvExportTarget.length})` : 'Export CSV'}
+            </span>
           </button>
 
           {!isReadOnlyViewer && (

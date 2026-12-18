@@ -42,6 +42,11 @@ const nextConfig: NextConfig = {
       './node_modules/pdfkit/js/standard-fonts/**/*',
       './node_modules/pdfkit/js/data/**/*',
     ],
+    '/api/v1/invoices/[id]/pdf': [
+      './assets/fonts/**/*',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
+    ],
   },
   experimental: {
     authInterrupts: true,
@@ -111,6 +116,13 @@ const nextConfig: NextConfig = {
       {
         source: '/api/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+      {
+        // Preserve strict sandbox CSP on private user-uploaded logo endpoint (overrides global /:path* CSP)
+        source: '/api/v1/logo',
+        headers: [
+          { key: 'Content-Security-Policy', value: "default-src 'none'; sandbox" },
+        ],
       },
       {
         source: '/_next/static/:path*',

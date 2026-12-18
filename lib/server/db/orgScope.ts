@@ -190,11 +190,12 @@ export function withOrgScope(organizationId: string, executor: DbOrTx = getDb())
       const rawPrefix = (prefixOverride || profile?.invoiceNumberPrefix || 'INV-').trim();
       const prefix = rawPrefix || 'INV-';
       const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const pattern = `(?i)${escaped}([0-9]+)`;
+      // Anchor full invoice_number and cap to 15 digits (safe for both PG BIGINT and JS MAX_SAFE_INTEGER)
+      const pattern = `(?i)^${escaped}([0-9]{1,15})$`;
 
       const res = await executor.execute(sql`
         SELECT COALESCE(
-          MAX(CAST(substring(invoice_number FROM ${pattern}) AS INTEGER)),
+          MAX(CAST(substring(invoice_number FROM ${pattern}) AS BIGINT)),
           0
         ) AS max_num
         FROM invoices

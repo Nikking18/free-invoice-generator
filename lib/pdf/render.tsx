@@ -28,6 +28,7 @@ export function policyFor(plan: Plan): RenderPolicy {
 export async function renderInvoicePdf(invoice: Invoice, profile: BusinessProfile, policy: RenderPolicy): Promise<Buffer> {
   registerPdfFonts();
 
+  const currency = getInvoiceCurrency(invoice, profile);
   const totals = calculateInvoiceTotals(
     invoice.lineItems,
     invoice.invoiceDiscountType,
@@ -35,7 +36,8 @@ export async function renderInvoicePdf(invoice: Invoice, profile: BusinessProfil
     invoice.taxRate,
     invoice.shippingFee,
     invoice.amountPaid,
-    invoice.status
+    invoice.status,
+    currency.code
   );
 
   const safeProfile: BusinessProfile = policy.logoOnExport ? profile : { ...profile, logoBase64: '' };
@@ -46,7 +48,7 @@ export async function renderInvoicePdf(invoice: Invoice, profile: BusinessProfil
       profile={safeProfile}
       totals={totals}
       templateStyle={resolveTemplate(policy.plan, invoice.templateStyle)}
-      currency={getInvoiceCurrency(invoice, profile)}
+      currency={currency}
       watermark={policy.watermark}
       showLogo={policy.logoOnExport}
     />

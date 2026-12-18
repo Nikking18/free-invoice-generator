@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   Invoice,
@@ -34,9 +34,18 @@ import {
   isValidISODate,
   sanitizeISODate,
 } from '../lib/invoiceDefaults';
+import { computePlanCostCents, formatUsdCents } from '../lib/billing/plans';
+import {
+  applyPromoDiscountCents,
+  getActivePromoCodeSnapshot,
+  getActivePromoServerSnapshot,
+  normalizePromoCode,
+  subscribePromoChange,
+} from '../lib/billing/promo';
 import { getEntitlements, isProTemplate, isTemplateAllowed } from '../lib/entitlements';
 import {
   downloadInvoicePdf,
+  downloadSavedInvoicePdf,
   PdfDownloadError,
   type PdfQuotaState,
   type QuotaInfo,
@@ -253,6 +262,18 @@ export function InvoiceBuilder({
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   const turnstile = useTurnstile();
+  const activePromoCode = useSyncExternalStore(
+    subscribePromoChange,
+    getActivePromoCodeSnapshot,
+    getActivePromoServerSnapshot
+  );
+  const activePromo = normalizePromoCode(activePromoCode);
+  const proMonthlyLabel = formatUsdCents(
+    applyPromoDiscountCents(computePlanCostCents('pro', 'month', 1).totalCents, activePromo)
+  );
+  const proYearlyMonthlyLabel = formatUsdCents(
+    Math.round(applyPromoDiscountCents(computePlanCostCents('pro', 'year', 1).totalCents, activePromo) / 12)
+  );
 
   useEffect(() => {
     onSaveProfileRef.current = onSaveProfile;
@@ -333,6 +354,7 @@ export function InvoiceBuilder({
   }, [mode]);
 
   // Memoize invoice totals
+  const activeCurrencyCode = invoice.currencyCode || localProfile.defaultCurrency || 'USD';
   const computedTotals = useMemo(() => {
     return calculateInvoiceTotals(
       invoice.lineItems,
@@ -341,7 +363,8 @@ export function InvoiceBuilder({
       invoice.taxRate,
       invoice.shippingFee,
       invoice.amountPaid,
-      invoice.status
+      invoice.status,
+      activeCurrencyCode
     );
   }, [
     invoice.lineItems,
@@ -351,6 +374,7 @@ export function InvoiceBuilder({
     invoice.shippingFee,
     invoice.amountPaid,
     invoice.status,
+    activeCurrencyCode,
   ]);
 
   // Adjust state when external businessProfile prop changes (e.g. from Settings tab or workspace load)
@@ -768,7 +792,8 @@ export function InvoiceBuilder({
         invoice.taxRate,
         invoice.shippingFee,
         0,
-        'Paid'
+        'Paid',
+        currencyCode
       );
 
       const updated: Invoice = {
@@ -833,7 +858,8 @@ export function InvoiceBuilder({
       invoice.taxRate,
       invoice.shippingFee,
       0,
-      'Draft'
+      'Draft',
+      currencyCode
     );
 
     const existingNumbers = new Set<string>(knownInvoiceNumbersRef.current);
@@ -931,6 +957,30 @@ export function InvoiceBuilder({
   };
 
   const handleDirectPdfExport = async () => {
+    if (isReadOnlyViewer) {
+      setIsDownloadingPdf(true);
+      setNotification(null);
+      try {
+        const result = await downloadSavedInvoicePdf(invoice.id, invoice.invoiceNumber);
+        onQuotaUpdated?.(result.quota);
+        setNotification({ type: 'success', message: t('msgPdfSuccess') });
+      } catch (err) {
+        if (err instanceof PdfDownloadError) {
+          if (err.quota) onQuotaUpdated?.(err.quota);
+          setNotification({ type: 'error', message: err.userMessage });
+        } else {
+          console.error('Saved PDF export failed:', err);
+          setNotification({
+            type: 'error',
+            message: 'Failed to export saved PDF. Please check your connection and try again.',
+          });
+        }
+      } finally {
+        setIsDownloadingPdf(false);
+      }
+      return;
+    }
+
     if (!validateInvoice()) {
       setMobileView('edit');
       setNotification({ type: 'error', message: 'Please fix validation errors before downloading PDF.' });
@@ -1235,7 +1285,11 @@ export function InvoiceBuilder({
                   onClick={() => flushDraftInvoice()}
                   className="inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors whitespace-nowrap"
                 >
-                  <span>See Pro ($10/mo · $8/mo yearly)</span>
+                  <span>
+                    {activePromo
+                      ? `See Pro (${proMonthlyLabel}/mo · ${proYearlyMonthlyLabel}/mo yearly · ${activePromo.code})`
+                      : 'See Pro ($10/mo · $8/mo yearly)'}
+                  </span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
               </>
@@ -1244,7 +1298,11 @@ export function InvoiceBuilder({
                 href="/pricing"
                 className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors whitespace-nowrap"
               >
-                <span>Upgrade to Pro ($10/mo · $8/mo yearly)</span>
+                <span>
+                  {activePromo
+                    ? `Upgrade to Pro (${proMonthlyLabel}/mo · ${proYearlyMonthlyLabel}/mo yearly · ${activePromo.code})`
+                    : 'Upgrade to Pro ($10/mo · $8/mo yearly)'}
+                </span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             )}
@@ -1334,6 +1392,10 @@ export function InvoiceBuilder({
             mobileView === 'edit' ? 'block' : 'hidden lg:block'
           }`}
         >
+          <fieldset
+            disabled={isReadOnlyViewer}
+            className="space-y-4 sm:space-y-5 min-w-0 border-0 p-0 m-0 disabled:opacity-95"
+          >
           {/* From — Your Business (Inline Letterhead Editor) */}
           <section
             data-tour="business-profile"
@@ -1740,6 +1802,7 @@ export function InvoiceBuilder({
                 >
                   <option value="Draft">Draft</option>
                   <option value="Sent">Sent</option>
+                  <option value="Viewed">Viewed</option>
                   <option value="Paid">Paid</option>
                   <option value="Overdue">Overdue</option>
                   <option value="Cancelled">Cancelled</option>
@@ -1925,7 +1988,7 @@ export function InvoiceBuilder({
                 </div>
               )}
               {invoice.lineItems.map((item, idx) => {
-                const lineTotal = calculateLineItemTotal(item);
+                const lineTotal = calculateLineItemTotal(item, currencyCode);
                 const itemKey = item.id || String(idx);
 
                 return (
@@ -1937,26 +2000,28 @@ export function InvoiceBuilder({
                       <span className="font-mono text-[11px] font-semibold text-slate-500">
                         Line #{idx + 1}
                       </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleDuplicateLineItem(idx)}
-                          className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-white rounded-lg transition-colors cursor-pointer"
-                          title="Duplicate line item"
-                          aria-label={`Duplicate item ${idx + 1}`}
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveLineItem(idx)}
-                          className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                          title="Remove line item"
-                          aria-label={`Remove item ${idx + 1}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      {!isReadOnlyViewer && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicateLineItem(idx)}
+                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-white rounded-lg transition-colors cursor-pointer"
+                            title="Duplicate line item"
+                            aria-label={`Duplicate item ${idx + 1}`}
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLineItem(idx)}
+                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                            title="Remove line item"
+                            aria-label={`Remove item ${idx + 1}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     <div>
@@ -2111,14 +2176,16 @@ export function InvoiceBuilder({
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={handleAddLineItem}
-              className="w-full py-2.5 border border-dashed border-slate-300 hover:border-slate-900 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{t('btnAddCustomItem')}</span>
-            </button>
+            {!isReadOnlyViewer && (
+              <button
+                type="button"
+                onClick={handleAddLineItem}
+                className="w-full py-2.5 border border-dashed border-slate-300 hover:border-slate-900 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t('btnAddCustomItem')}</span>
+              </button>
+            )}
           </section>
 
           {/* Section 4: Tax, Discount & Totals */}
@@ -2367,6 +2434,7 @@ export function InvoiceBuilder({
               </div>
             </div>
           </section>
+          </fieldset>
         </div>
 
         {/* Live Preview & Visual Template Selector Panel */}
@@ -2563,7 +2631,11 @@ export function InvoiceBuilder({
                   onClick={() => flushDraftInvoice()}
                   className="inline-flex items-center justify-center gap-1 px-3 py-2 min-h-[38px] text-[11px] font-semibold text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors whitespace-nowrap"
                 >
-                  <span>Pro ($10/mo · $8/mo yearly)</span>
+                  <span>
+                    {activePromo
+                      ? `Pro (${proMonthlyLabel}/mo · ${proYearlyMonthlyLabel}/mo yr · ${activePromo.code})`
+                      : 'Pro ($10/mo · $8/mo yearly)'}
+                  </span>
                 </Link>
               </>
             ) : (
@@ -2571,7 +2643,11 @@ export function InvoiceBuilder({
                 href="/pricing"
                 className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors"
               >
-                <span>Upgrade to Pro ($10/mo · $8/mo yearly)</span>
+                <span>
+                  {activePromo
+                    ? `Upgrade to Pro (${proMonthlyLabel}/mo · ${proYearlyMonthlyLabel}/mo yearly · ${activePromo.code})`
+                    : 'Upgrade to Pro ($10/mo · $8/mo yearly)'}
+                </span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </Link>
             )}

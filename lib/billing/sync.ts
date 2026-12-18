@@ -58,6 +58,22 @@ export async function applySubscriptionSnapshot(
   }
 
   const isCanceled = snapshot.subscriptionStatus === 'canceled' || snapshot.plan === 'free';
+  const incomingSubId = snapshot.sourceSubscriptionId ?? snapshot.subscriptionId;
+  // Guard against out-of-order or historical webhooks from a prior subscription wiping a newer active plan.
+  if (
+    (isCanceled || snapshot.subscriptionStatus === 'past_due') &&
+    org.billingSubscriptionId &&
+    incomingSubId &&
+    incomingSubId !== org.billingSubscriptionId
+  ) {
+    console.warn('[billing-sync] Ignoring stale subscription snapshot for non-active subscription', {
+      organizationId: org.id,
+      activeSubscriptionId: org.billingSubscriptionId,
+      incomingSubscriptionId: incomingSubId,
+      incomingStatus: snapshot.subscriptionStatus,
+    });
+    return org;
+  }
   const nextPlan: 'free' | 'pro' | 'business' = isCanceled ? 'free' : snapshot.plan;
   const nextStatus: 'active' | 'trialing' | 'past_due' | 'canceled' = isCanceled
     ? 'canceled'
@@ -122,7 +138,7 @@ export async function processBillingEvent(
     if (event.kind === 'subscription_sync') {
       org = await resolveTargetOrg(tx, {
         organizationId: event.snapshot.organizationId,
-        subscriptionId: event.snapshot.subscriptionId,
+        subscriptionId: event.snapshot.subscriptionId ?? event.snapshot.sourceSubscriptionId,
         customerId: event.snapshot.customerId,
       });
     } else if (event.kind === 'payment_failed' || event.kind === 'payment_succeeded') {
@@ -169,20 +185,42 @@ export async function processBillingEvent(
     if (event.kind === 'subscription_sync') {
       await applySubscriptionSnapshot(tx, lockedOrg, event.snapshot, now);
     } else if (event.kind === 'payment_failed') {
-      // 7-day grace period on failed renewals (preserved if already started)
-      const graceEnd =
-        lockedOrg.gracePeriodEndsAt ??
-        new Date(now.getTime() + BILLING_GRACE_PERIOD_DAYS * 86_400_000);
-      await tx
-        .update(schema.organization)
-        .set({
-          subscriptionStatus: 'past_due',
-          gracePeriodEndsAt: graceEnd,
-          updatedAt: now,
-        })
-        .where(eq(schema.organization.id, lockedOrg.id));
+      if (
+        lockedOrg.billingSubscriptionId &&
+        event.subscriptionId &&
+        event.subscriptionId !== lockedOrg.billingSubscriptionId
+      ) {
+        console.warn('[billing-sync] Ignoring payment_failed for non-active subscription', {
+          organizationId: lockedOrg.id,
+          activeSubscriptionId: lockedOrg.billingSubscriptionId,
+          incomingSubscriptionId: event.subscriptionId,
+        });
+      } else {
+        // 7-day grace period on failed renewals (preserved if already started)
+        const graceEnd =
+          lockedOrg.gracePeriodEndsAt ??
+          new Date(now.getTime() + BILLING_GRACE_PERIOD_DAYS * 86_400_000);
+        await tx
+          .update(schema.organization)
+          .set({
+            subscriptionStatus: 'past_due',
+            gracePeriodEndsAt: graceEnd,
+            updatedAt: now,
+          })
+          .where(eq(schema.organization.id, lockedOrg.id));
+      }
     } else if (event.kind === 'payment_succeeded') {
-      if (lockedOrg.plan !== 'free') {
+      if (
+        lockedOrg.billingSubscriptionId &&
+        event.subscriptionId &&
+        event.subscriptionId !== lockedOrg.billingSubscriptionId
+      ) {
+        console.warn('[billing-sync] Ignoring payment_succeeded for non-active subscription', {
+          organizationId: lockedOrg.id,
+          activeSubscriptionId: lockedOrg.billingSubscriptionId,
+          incomingSubscriptionId: event.subscriptionId,
+        });
+      } else if (lockedOrg.plan !== 'free') {
         await tx
           .update(schema.organization)
           .set({

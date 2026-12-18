@@ -47,7 +47,8 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
       invoice.taxRate,
       invoice.shippingFee,
       invoice.amountPaid,
-      invoice.status
+      invoice.status,
+      currencyCode
     );
   }, [
     invoice.lineItems,
@@ -57,6 +58,7 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
     invoice.shippingFee,
     invoice.amountPaid,
     invoice.status,
+    currencyCode,
   ]);
 
   const paidAmount = Math.max(0, totals.grandTotal - totals.balanceDue);
@@ -211,7 +213,7 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
                 </tr>
               ) : (
                 invoice.lineItems.map((item, idx) => {
-                  const lineTotal = calculateLineItemTotal(item);
+                  const lineTotal = calculateLineItemTotal(item, currencyCode);
                   return (
                     <tr
                       key={item.id || idx}

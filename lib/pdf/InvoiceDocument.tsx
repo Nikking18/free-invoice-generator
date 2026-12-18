@@ -445,7 +445,7 @@ export function InvoiceDocument({
                     </Text>
                     <Text style={[s.td, s.colPrice]}>{money(item.unitPrice)}</Text>
                     <Text style={[s.td, s.colAmt, { fontWeight: 700 }]}>
-                      {money(calculateLineItemTotal(item))}
+                      {money(calculateLineItemTotal(item, currency.code))}
                     </Text>
                   </View>
                 ))

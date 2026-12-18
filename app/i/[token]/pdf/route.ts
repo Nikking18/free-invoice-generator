@@ -24,6 +24,15 @@ export async function GET(
     if (!bundle) {
       return jsonNoStore({ error: 'not_found', message: 'Invoice link not found.' }, 404);
     }
+    if (bundle.effectivePlan === 'free' && !bundle.sentAt) {
+      return jsonNoStore(
+        {
+          error: 'plan_required',
+          message: 'Hosted client PDF downloads require a sent Pro or Business invoice.',
+        },
+        403
+      );
+    }
 
     const pdfBuffer = await renderInvoicePdf(
       bundle.invoice,

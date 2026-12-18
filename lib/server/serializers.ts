@@ -270,7 +270,8 @@ export function encodeInvoiceWrite(
     input.taxRate,
     input.shippingFee,
     input.amountPaid,
-    input.status
+    input.status,
+    currencyCode
   );
 
   const discountValueEncoded =

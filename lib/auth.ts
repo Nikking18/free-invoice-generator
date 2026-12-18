@@ -32,6 +32,14 @@ export async function ensurePersonalWorkspace(u: {
   const db = getDb();
 
   return db.transaction(async (tx) => {
+    // Serialize concurrent first-login requests (e.g. parallel /api/v1/* mounts) on the user row
+    // so a brand-new user never gets duplicate personal workspaces under READ COMMITTED.
+    await tx
+      .select({ id: schema.user.id })
+      .from(schema.user)
+      .where(eq(schema.user.id, u.id))
+      .for('update');
+
     const existing = await tx
       .select({ organizationId: schema.member.organizationId })
       .from(schema.member)

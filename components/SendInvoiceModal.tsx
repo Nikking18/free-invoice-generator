@@ -52,8 +52,8 @@ interface DeliveryEntry {
 }
 
 interface DeliveriesResponse {
-  publicToken: string;
-  publicUrl: string;
+  publicToken: string | null;
+  publicUrl: string | null;
   status: string;
   sentAt: string | null;
   lastViewedAt: string | null;

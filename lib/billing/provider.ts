@@ -42,6 +42,8 @@ export interface NormalizedSubscriptionSnapshot {
   organizationId: string | null;
   customerId: string | null;
   subscriptionId: string | null;
+  /** Original provider subscription ID preserved even on canceled/expired snapshots for stale-event guards. */
+  sourceSubscriptionId?: string | null;
   plan: 'free' | 'pro' | 'business';
   subscriptionStatus: 'active' | 'trialing' | 'past_due' | 'canceled' | 'pending';
   billingInterval: BillingInterval | null;

@@ -47,7 +47,8 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
       invoice.taxRate,
       invoice.shippingFee,
       invoice.amountPaid,
-      invoice.status
+      invoice.status,
+      currencyCode
     );
   }, [
     invoice.lineItems,
@@ -57,6 +58,7 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
     invoice.shippingFee,
     invoice.amountPaid,
     invoice.status,
+    currencyCode,
   ]);
 
   const paidAmount = Math.max(0, totals.grandTotal - totals.balanceDue);
@@ -211,7 +213,7 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
                 </tr>
               ) : (
                 invoice.lineItems.map((item, idx) => {
-                  const lineTotal = calculateLineItemTotal(item);
+                  const lineTotal = calculateLineItemTotal(item, currencyCode);
                   return (
                     <tr key={item.id || idx} style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                       <td className="py-3 sm:py-3.5 pr-2 sm:pr-4 font-medium text-slate-900">

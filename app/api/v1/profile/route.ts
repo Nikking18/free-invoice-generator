@@ -180,6 +180,13 @@ export async function DELETE(req: Request) {
       defaultTerms: def.defaultTerms,
       defaultTemplateStyle: def.defaultTemplateStyle ?? ('classic' as const),
       defaultInvoiceLanguage: def.defaultInvoiceLanguage ?? ('en' as const),
+      defaultPaymentLink: '',
+      brandAccentColor: '#111827',
+      invoiceNumberPrefix: 'INV-',
+      emailVerified: false,
+      emailVerifyTokenHash: null,
+      emailVerifyPending: null,
+      emailVerifyExpiresAt: null,
       updatedAt: now,
     };
 

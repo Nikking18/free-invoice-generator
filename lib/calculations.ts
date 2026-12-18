@@ -1,4 +1,5 @@
 import { LineItem, DiscountType, CURRENCIES, Invoice, BusinessProfile } from './types';
+import { currencyFactor } from './server/money';
 
 export interface InvoiceCalculations {
   subtotal: number;
@@ -9,11 +10,18 @@ export interface InvoiceCalculations {
   balanceDue: number;
 }
 
-export function calculateLineItemTotal(item: LineItem): number {
+function roundToCurrency(amount: number, currencyCode = 'USD'): number {
+  const factor = currencyFactor(currencyCode);
+  const scaled = (amount + Math.sign(amount) * Number.EPSILON * Math.max(1, Math.abs(amount))) * factor;
+  const rounded = Math.round(scaled) / factor;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+export function calculateLineItemTotal(item: LineItem, currencyCode = 'USD'): number {
   const qty = Math.max(0, item.quantity || 0);
   const price = Math.max(0, item.unitPrice || 0);
   const discount = Math.max(0, item.discount || 0);
-  return Math.max(0, Math.round((qty * price - discount) * 100) / 100);
+  return Math.max(0, roundToCurrency(qty * price - discount, currencyCode));
 }
 
 export function calculateInvoiceTotals(
@@ -23,24 +31,26 @@ export function calculateInvoiceTotals(
   taxRate: number,
   shippingFee: number,
   amountPaid: number,
-  status?: string
+  status?: string,
+  currencyCode = 'USD'
 ): InvoiceCalculations {
   const safeItems = lineItems || [];
-  
+  const r = (n: number) => roundToCurrency(n, currencyCode);
+
   // 1. Calculate line item subtotal and raw taxable subtotal
   let subtotal = 0;
   let rawTaxableSubtotal = 0;
 
   safeItems.forEach(item => {
-    const lineTotal = calculateLineItemTotal(item);
+    const lineTotal = calculateLineItemTotal(item, currencyCode);
     subtotal += lineTotal;
     if (item.taxable === true || String(item.taxable) === 'true') {
       rawTaxableSubtotal += lineTotal;
     }
   });
 
-  subtotal = Math.round(subtotal * 100) / 100;
-  rawTaxableSubtotal = Math.round(rawTaxableSubtotal * 100) / 100;
+  subtotal = r(subtotal);
+  rawTaxableSubtotal = r(rawTaxableSubtotal);
 
   // 2. Invoice Level Discount
   const safeDiscountVal = Math.max(0, invoiceDiscountValue || 0);
@@ -52,7 +62,7 @@ export function calculateInvoiceTotals(
     discountTotal = safeDiscountVal;
   }
   discountTotal = Math.min(subtotal, Math.max(0, discountTotal));
-  discountTotal = Math.round(discountTotal * 100) / 100;
+  discountTotal = r(discountTotal);
 
   // 3. Taxable Subtotal (Apply proportional discount if subtotal > 0)
   let taxableSubtotal = rawTaxableSubtotal;
@@ -60,30 +70,30 @@ export function calculateInvoiceTotals(
     const discountRatio = discountTotal / subtotal;
     taxableSubtotal = rawTaxableSubtotal * (1 - discountRatio);
   }
-  taxableSubtotal = Math.max(0, Math.round(taxableSubtotal * 100) / 100);
+  taxableSubtotal = Math.max(0, r(taxableSubtotal));
 
   // 4. Tax Total
   const safeTaxRate = Math.max(0, taxRate || 0);
-  const taxTotal = Math.round(((taxableSubtotal * safeTaxRate) / 100) * 100) / 100;
+  const taxTotal = r((taxableSubtotal * safeTaxRate) / 100);
 
   // 5. Grand Total & Balance Due
-  const safeShipping = Math.max(0, shippingFee || 0);
-  const grandTotal = Math.max(0, Math.round((subtotal - discountTotal + taxTotal + safeShipping) * 100) / 100);
+  const safeShipping = Math.max(0, r(shippingFee || 0));
+  const grandTotal = Math.max(0, r(subtotal - discountTotal + taxTotal + safeShipping));
 
-  let effectiveAmountPaid = Math.max(0, amountPaid || 0);
+  let effectiveAmountPaid = Math.max(0, r(amountPaid || 0));
   if (status === 'Paid') {
     effectiveAmountPaid = grandTotal;
   }
 
-  const balanceDue = Math.max(0, Math.round((grandTotal - effectiveAmountPaid) * 100) / 100);
+  const balanceDue = Math.max(0, r(grandTotal - effectiveAmountPaid));
 
   return {
-    subtotal: Math.round(subtotal * 100) / 100,
-    discountTotal: Math.round(discountTotal * 100) / 100,
-    taxableSubtotal: Math.round(taxableSubtotal * 100) / 100,
-    taxTotal: Math.round(taxTotal * 100) / 100,
-    grandTotal: Math.round(grandTotal * 100) / 100,
-    balanceDue: Math.round(balanceDue * 100) / 100,
+    subtotal: r(subtotal),
+    discountTotal: r(discountTotal),
+    taxableSubtotal: r(taxableSubtotal),
+    taxTotal: r(taxTotal),
+    grandTotal: r(grandTotal),
+    balanceDue: r(balanceDue),
   };
 }
 

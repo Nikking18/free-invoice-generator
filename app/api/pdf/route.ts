@@ -12,7 +12,7 @@ import {
 } from '../../../lib/server/monthlyQuota';
 import { consumeGuestQuota, refundGuestQuota } from '../../../lib/server/quota';
 import { enforceRateLimit } from '../../../lib/server/rateLimit';
-import { getOptionalOrgContext } from '../../../lib/server/session';
+import { assertOrgRole, getOptionalOrgContext } from '../../../lib/server/session';
 import { verifyTurnstile } from '../../../lib/server/turnstile';
 import {
   invoiceContentHash,
@@ -150,6 +150,14 @@ export async function POST(req: Request) {
         500
       );
     }
+  }
+
+  // Prevent read-only VIEWERs from submitting arbitrary client JSON to be stamped with the org's logo.
+  // Viewers download authoritative saved PDFs via GET /api/v1/invoices/[id]/pdf instead.
+  try {
+    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+  } catch (err) {
+    return handleApiError(err);
   }
 
   // Authenticated burst rate limit (60 renders / 60s per org across Free, Pro Trial, Pro, and Business)

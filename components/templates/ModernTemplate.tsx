@@ -52,7 +52,8 @@ export const ModernTemplate = memo(function ModernTemplate({ invoice, businessPr
       invoice.taxRate,
       invoice.shippingFee,
       invoice.amountPaid,
-      invoice.status
+      invoice.status,
+      currencyCode
     );
   }, [
     invoice.lineItems,
@@ -62,6 +63,7 @@ export const ModernTemplate = memo(function ModernTemplate({ invoice, businessPr
     invoice.shippingFee,
     invoice.amountPaid,
     invoice.status,
+    currencyCode,
   ]);
 
   const paidAmount = Math.max(0, totals.grandTotal - totals.balanceDue);
@@ -233,7 +235,7 @@ export const ModernTemplate = memo(function ModernTemplate({ invoice, businessPr
                   </tr>
                 ) : (
                   invoice.lineItems.map((item, idx) => {
-                    const lineTotal = calculateLineItemTotal(item);
+                    const lineTotal = calculateLineItemTotal(item, currencyCode);
                     return (
                       <tr key={item.id || idx} style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                         <td className="py-2.5 sm:py-3 px-1.5 sm:px-2 pr-2 sm:pr-4">

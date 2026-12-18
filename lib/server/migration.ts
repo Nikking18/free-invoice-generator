@@ -404,13 +404,21 @@ export async function runMigrationImport(
           previousLogoKeyToDelete = defaultProfile.logoStorageKey;
         }
 
+        const nextEmail = (p.email ?? defaultProfile?.email ?? ctx.user.email).trim();
+        const normalizedNextEmail = nextEmail.toLowerCase();
+        const normalizedPrevEmail = (defaultProfile?.email ?? '').trim().toLowerCase();
+        const normalizedSignedInEmail = ctx.user.email.trim().toLowerCase();
+        const emailChanged = !defaultProfile || normalizedNextEmail !== normalizedPrevEmail;
+        const matchesSignedInEmail =
+          normalizedNextEmail.length > 0 && normalizedNextEmail === normalizedSignedInEmail;
+
         if (defaultProfile) {
           const [updatedProfile] = await tx
             .update(schema.businessProfiles)
             .set({
               name: p.name ?? defaultProfile.name,
               ownerName: p.ownerName ?? defaultProfile.ownerName,
-              email: p.email ?? defaultProfile.email,
+              email: nextEmail,
               phone: p.phone ?? defaultProfile.phone,
               website: p.website ?? defaultProfile.website,
               address: p.address ?? defaultProfile.address,
@@ -434,6 +442,14 @@ export async function runMigrationImport(
               defaultPaymentLink: nextDefaultPaymentLink,
               brandAccentColor: nextBrandAccentColor,
               invoiceNumberPrefix: nextInvoiceNumberPrefix,
+              ...(emailChanged
+                ? {
+                    emailVerified: matchesSignedInEmail,
+                    emailVerifyTokenHash: null,
+                    emailVerifyPending: null,
+                    emailVerifyExpiresAt: null,
+                  }
+                : {}),
               updatedAt: now,
             })
             .where(
@@ -451,7 +467,7 @@ export async function runMigrationImport(
               organizationId: ctx.organization.id,
               name: p.name ?? '',
               ownerName: p.ownerName ?? '',
-              email: p.email ?? ctx.user.email,
+              email: nextEmail,
               phone: p.phone ?? '',
               website: p.website ?? '',
               address: p.address ?? '',
@@ -470,6 +486,7 @@ export async function runMigrationImport(
               defaultPaymentLink: nextDefaultPaymentLink,
               brandAccentColor: nextBrandAccentColor,
               invoiceNumberPrefix: nextInvoiceNumberPrefix,
+              emailVerified: matchesSignedInEmail,
               isDefault: true,
             })
             .returning();
@@ -746,7 +763,8 @@ export async function runMigrationImport(
           inv.taxRate ?? 0,
           inv.shippingFee ?? 0,
           inv.amountPaid ?? 0,
-          inv.status ?? 'Draft'
+          inv.status ?? 'Draft',
+          currencyCode
         );
 
         const grandTotalMu = toMinorUnits(totals.grandTotal, currencyCode);

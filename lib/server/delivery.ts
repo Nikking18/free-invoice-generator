@@ -125,6 +125,7 @@ export interface PublicInvoiceBundle {
   organizationId: string;
   organizationName: string;
   effectivePlan: Plan;
+  sentAt: string | null;
   logoBase64: string;
   allowLogoOnExport: boolean;
 }
@@ -150,6 +151,13 @@ export async function loadPublicInvoiceByToken(
 
   if (!row) return null;
 
+  const effectivePlan = getEffectivePlan(row.org);
+  // Block public access to unsent drafts and unentitled Free invoices that were never sent while paid.
+  // Preserves hosted links already sent (`sentAt != null`) even if an org later downgrades to Free.
+  if (!row.invoice.sentAt && (row.invoice.status === 'Draft' || effectivePlan === 'free')) {
+    return null;
+  }
+
   const [lineRows, profileRow] = await Promise.all([
     db
       .select()
@@ -169,7 +177,6 @@ export async function loadPublicInvoiceByToken(
       .then((rows) => rows[0] ?? null),
   ]);
 
-  const effectivePlan = getEffectivePlan(row.org);
   const entitlements = getEntitlements(effectivePlan);
   const invoice = serializeInvoice(row.invoice, lineRows);
   const profile = serializeProfile(profileRow);
@@ -211,6 +218,7 @@ export async function loadPublicInvoiceByToken(
     organizationId: row.org.id,
     organizationName: row.org.name,
     effectivePlan,
+    sentAt: row.invoice.sentAt ? row.invoice.sentAt.toISOString() : null,
     logoBase64,
     allowLogoOnExport: entitlements.logoOnExport,
   };

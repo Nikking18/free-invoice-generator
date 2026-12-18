@@ -71,10 +71,13 @@ export async function GET(
       Boolean(profileRow?.emailVerified);
     const dailyLimit = getDailyEmailLimit(ctx.organization.createdAt);
     const entitlements = getEntitlements(ctx.effectivePlan);
+    const canExposePublicLink = entitlements.whatsapp || Boolean(invRow.sentAt);
 
     return jsonNoStore({
-      publicToken: invRow.publicToken,
-      publicUrl: `${resolveAppOrigin(req)}/i/${invRow.publicToken}`,
+      publicToken: canExposePublicLink ? invRow.publicToken : null,
+      publicUrl: canExposePublicLink
+        ? `${resolveAppOrigin(req)}/i/${invRow.publicToken}`
+        : null,
       status: invRow.status,
       sentAt: invRow.sentAt?.toISOString() ?? null,
       lastViewedAt: invRow.lastViewedAt?.toISOString() ?? null,

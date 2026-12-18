@@ -20,6 +20,7 @@ export interface PdfQuotaState {
 export type PdfDownloadErrorCode =
   | 'quota'
   | 'bot_check'
+  | 'forbidden'
   | 'validation_error'
   | 'payload_too_large'
   | 'server_error'
@@ -29,6 +30,7 @@ export type PdfDownloadErrorCode =
 const KNOWN_API_PDF_ERROR_CODES = new Set<PdfDownloadErrorCode>([
   'quota',
   'bot_check',
+  'forbidden',
   'validation_error',
   'payload_too_large',
   'server_error',
@@ -174,6 +176,65 @@ export async function downloadInvoicePdf({
   const a = document.createElement('a');
   a.href = url;
   a.download = fileNameFrom(res, `Invoice_${invoice.invoiceNumber || 'Draft'}.pdf`);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+
+  return { quota: headerQuota };
+}
+
+/**
+ * Download an authoritative PDF rendered strictly from a persisted cloud invoice record.
+ * Used by read-only VIEWER roles (who are blocked from posting arbitrary payloads to POST /api/pdf).
+ */
+export async function downloadSavedInvoicePdf(
+  invoiceId: string,
+  fallbackInvoiceNumber?: string
+): Promise<{ quota?: QuotaInfo }> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1/invoices/${encodeURIComponent(invoiceId)}/pdf`, {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+  } catch {
+    throw new PdfDownloadError(
+      'network',
+      'Could not reach the server. Check your internet connection and try again.'
+    );
+  }
+
+  const headerQuota = readQuotaHeaders(res);
+
+  if (!res.ok) {
+    let data: {
+      error?: string;
+      plan?: Plan;
+      message?: string;
+      quota?: Partial<QuotaInfo> & { per?: 'day' | 'month' };
+    } = {};
+    try {
+      data = await res.json();
+    } catch {
+      /* non-JSON error */
+    }
+    const code = resolvePdfErrorCode(res.status, data.error);
+    const quota = normalizeQuota(data.quota) ?? headerQuota;
+    throw new PdfDownloadError(
+      code,
+      data.message || 'Failed to download the saved invoice PDF. Please try again.',
+      quota,
+      data.plan
+    );
+  }
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileNameFrom(res, `Invoice_${fallbackInvoiceNumber || 'Saved'}.pdf`);
   document.body.appendChild(a);
   a.click();
   a.remove();
