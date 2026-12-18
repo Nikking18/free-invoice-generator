@@ -33,7 +33,12 @@ export async function POST(req: Request) {
       req,
     });
 
-    if (ctx.effectivePlan !== 'business' || !ctx.organization.billingSubscriptionId) {
+    const provider = getBillingProvider();
+    if (
+      ctx.effectivePlan !== 'business' ||
+      !ctx.organization.billingSubscriptionId ||
+      ctx.organization.billingProvider !== provider.providerName
+    ) {
       throw new ApiError(
         403,
         'plan_required',
@@ -80,7 +85,6 @@ export async function POST(req: Request) {
       );
     }
 
-    const provider = getBillingProvider();
     if (!provider.isConfigured()) {
       throw new ApiError(503, 'billing_unavailable', 'Billing provider is not configured.');
     }

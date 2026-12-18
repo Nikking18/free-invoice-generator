@@ -84,7 +84,7 @@ export async function PATCH(
         );
       }
 
-      const detachStripe = Boolean(input.clearBillingSubscription);
+      const detachBilling = Boolean(input.clearBillingSubscription);
       const nextStatus =
         input.plan === 'free' ? 'canceled' : isTrialGrant ? 'trialing' : 'active';
 
@@ -99,7 +99,7 @@ export async function PATCH(
             : null,
           gracePeriodEndsAt: null,
           seatsPurchased: nextSeats,
-          ...(detachStripe
+          ...(detachBilling
             ? {
                 billingSubscriptionId: null,
                 billingSeatItemId: null,
@@ -116,7 +116,7 @@ export async function PATCH(
       const auditSummary = `Set plan to ${input.plan.toUpperCase()}${
         input.plan === 'business' ? ` (${nextSeats} seats)` : ''
       }${isTrialGrant ? ` (${input.trialDays}-day trial)` : ''}${
-        detachStripe ? ' [Stripe detached]' : ''
+        detachBilling ? ' [Billing subscription detached]' : ''
       }`;
       const auditEvent = {
         id: `audit_${now.getTime()}_${id.slice(0, 8)}`,
@@ -139,7 +139,7 @@ export async function PATCH(
           plan: input.plan,
           seatsPurchased: nextSeats,
           trialDays: input.trialDays ?? 0,
-          detachedStripe: detachStripe,
+          detachedBilling: detachBilling,
           timestamp: now.toISOString(),
         })
       );

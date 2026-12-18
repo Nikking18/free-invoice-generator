@@ -99,6 +99,7 @@ describe('Tier 1 Pre-Marketing Launch Fixes Regression Suite', () => {
       .update(schema.organization)
       .set({
         seatsPurchased: 4,
+        billingProvider: 'dodo',
         billingSubscriptionId: 'sub_biz_test_1',
         billingInterval: 'month',
       })
@@ -591,6 +592,7 @@ describe('Tier 1 Pre-Marketing Launch Fixes Regression Suite', () => {
       .update(schema.organization)
       .set({
         seatsPurchased: 4,
+        billingProvider: 'dodo',
         billingSubscriptionId: 'sub_live_123',
         billingInterval: 'year',
       })

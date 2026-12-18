@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
   BUSINESS_INCLUDED_SEATS,
@@ -19,8 +19,17 @@ import {
 } from '../billing/dodo';
 import { processBillingEvent, syncOrgFromCheckoutSession } from '../billing/sync';
 import { getEffectivePlan } from '../entitlements';
+import { SUPER_ADMIN_EMAIL } from '../server/admin';
 import * as schema from '../server/db/schema';
+import { withOrgScope } from '../server/db/orgScope';
+import { resetRateLimitStoreForTests } from '../server/rateLimit';
+import * as sessionMod from '../server/session';
+import { POST as checkoutPost } from '../../app/api/billing/checkout/route';
+import { POST as portalPost } from '../../app/api/billing/portal/route';
+import { POST as seatsPost } from '../../app/api/billing/seats/route';
+import { POST as syncPost } from '../../app/api/billing/sync/route';
 import { POST as webhookPost } from '../../app/api/billing/webhook/route';
+import { GET as adminActivityGet } from '../../app/api/admin/activity/route';
 import {
   createTestDb,
   seedWorkspace,
@@ -36,6 +45,12 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
 
   beforeEach(async () => {
     setBillingProviderForTests(null);
+    resetRateLimitStoreForTests();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetRateLimitStoreForTests();
   });
 
   afterAll(async () => {
@@ -486,6 +501,314 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
       else process.env.DODO_PRODUCT_BUSINESS_BASE_YEARLY = prevBizBase;
       if (prevSeatAddon === undefined) delete process.env.DODO_ADDON_BUSINESS_SEAT_YEARLY;
       else process.env.DODO_ADDON_BUSINESS_SEAT_YEARLY = prevSeatAddon;
+    }
+  });
+
+  it('does NOT downgrade orgs when Dodo subscription is pending and returns synced=false, pending=true from POST /api/billing/sync', async () => {
+    const ws = await seedWorkspace(handle.db, {
+      email: 'pending-sync@example.com',
+      plan: 'pro',
+    });
+    const orgId = ws.organization.id;
+    await handle.db
+      .update(schema.organization)
+      .set({
+        billingProvider: 'dodo',
+        billingCustomerId: 'cus_existing_pro',
+        billingSubscriptionId: 'sub_existing_pro',
+        subscriptionStatus: 'active',
+        billingInterval: 'month',
+      })
+      .where(eq(schema.organization.id, orgId));
+
+    const [beforeOrg] = await handle.db
+      .select()
+      .from(schema.organization)
+      .where(eq(schema.organization.id, orgId));
+
+    // 1. normalizeDodoSubscription preserves pending instead of downgrading to canceled/free
+    const pendingNormalized = normalizeDodoSubscription({
+      subscription_id: 'sub_pending_1',
+      product_id: 'pdt_pro_mo',
+      status: 'pending',
+      quantity: 1,
+      currency: 'USD',
+      recurring_pre_tax_amount: 1000,
+      payment_frequency_count: 1,
+      payment_frequency_interval: 'Month',
+      subscription_period_count: 1,
+      subscription_period_interval: 'Month',
+      next_billing_date: '2027-01-18T00:00:00.000Z',
+      previous_billing_date: '2026-12-18T00:00:00.000Z',
+      cancel_at_next_billing_date: false,
+      created_at: '2026-12-18T00:00:00.000Z',
+      tax_inclusive: false,
+      trial_period_days: 0,
+      on_demand: false,
+      billing_mode: 'normal',
+      brand_id: 'brd_1',
+      has_payment_method: true,
+      billing: { country: 'US' },
+      customer: {
+        customer_id: 'cus_existing_pro',
+        email: 'pending-sync@example.com',
+        name: 'Pending User',
+      },
+      metadata: { organizationId: orgId, plan: 'business', interval: 'month' },
+      addons: [],
+      meters: [],
+      credit_entitlement_cart: [],
+      meter_credit_entitlement_cart: [],
+    } as Parameters<typeof normalizeDodoSubscription>[0]);
+
+    expect(pendingNormalized.subscriptionStatus).toBe('pending');
+    expect(pendingNormalized.plan).toBe('business');
+
+    // 2. POST /api/billing/sync returns 200 { synced: false, pending: true, plan: 'pro', subscriptionStatus: 'pending' } without mutating DB
+    setBillingProviderForTests({
+      providerName: 'dodo',
+      isConfigured: () => true,
+      createCheckoutSession: async () => ({ url: '', sessionId: '' }),
+      createPortalSession: async () => ({ url: '' }),
+      updateSubscriptionSeats: async () => ({ seatsPurchased: 3, seatItemId: null }),
+      retrieveCheckoutSession: async () => pendingNormalized,
+      verifyAndParseWebhook: async () => ({
+        id: 'evt_noop',
+        provider: 'dodo',
+        type: 'noop',
+        kind: 'ignored',
+      }),
+    });
+
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce({
+      user: {
+        id: ws.user.id,
+        email: ws.user.email,
+        emailVerified: true,
+        name: ws.user.name,
+        image: null,
+        trialClaimedAt: null,
+      },
+      sessionId: 'sess_pending',
+      organization: beforeOrg,
+      role: 'owner',
+      effectivePlan: 'pro',
+      trial: { active: false, expired: false, daysRemaining: 0, endsAt: null },
+      scoped: withOrgScope(orgId, handle.db),
+    });
+
+    const syncRes = await syncPost(
+      new Request('http://localhost:3000/api/billing/sync', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
+        body: JSON.stringify({ sessionId: 'sub_pending_1' }),
+      })
+    );
+    expect(syncRes.status).toBe(200);
+    const syncBody = (await syncRes.json()) as {
+      synced: boolean;
+      pending: boolean;
+      plan: string;
+      subscriptionStatus: string;
+    };
+    expect(syncBody.synced).toBe(false);
+    expect(syncBody.pending).toBe(true);
+    expect(syncBody.plan).toBe('pro');
+    expect(syncBody.subscriptionStatus).toBe('pending');
+
+    // Verify organization row was NOT downgraded or mutated in Postgres
+    const [afterOrg] = await handle.db
+      .select()
+      .from(schema.organization)
+      .where(eq(schema.organization.id, orgId));
+    expect(afterOrg.plan).toBe('pro');
+    expect(afterOrg.subscriptionStatus).toBe('active');
+    expect(afterOrg.billingSubscriptionId).toBe('sub_existing_pro');
+  });
+
+  it('guards checkout, portal, and seats endpoints when billingProvider mismatches the active Dodo provider', async () => {
+    const ws = await seedWorkspace(handle.db, {
+      email: 'legacy-provider@example.com',
+      plan: 'business',
+    });
+    const orgId = ws.organization.id;
+    await handle.db
+      .update(schema.organization)
+      .set({
+        seatsPurchased: 4,
+        billingProvider: 'paddle',
+        billingCustomerId: 'cus_legacy_mismatch_1',
+        billingSubscriptionId: 'sub_legacy_mismatch_1',
+        subscriptionStatus: 'active',
+        billingInterval: 'month',
+      })
+      .where(eq(schema.organization.id, orgId));
+
+    const [legacyOrg] = await handle.db
+      .select()
+      .from(schema.organization)
+      .where(eq(schema.organization.id, orgId));
+
+    const createCheckoutMock = vi.fn(async () => ({
+      url: 'https://checkout.dodopayments.com/session/cks_fresh',
+      sessionId: 'cks_fresh',
+    }));
+    const createPortalMock = vi.fn(async () => ({
+      url: 'https://customer.dodopayments.com/portal/should-not-be-called',
+    }));
+    const updateSeatsMock = vi.fn(async () => ({
+      seatsPurchased: 5,
+      seatItemId: 'adn_seat_mo',
+    }));
+
+    setBillingProviderForTests({
+      providerName: 'dodo',
+      isConfigured: () => true,
+      createCheckoutSession: createCheckoutMock,
+      createPortalSession: createPortalMock,
+      updateSubscriptionSeats: updateSeatsMock,
+      retrieveCheckoutSession: async () => null,
+      verifyAndParseWebhook: async () => ({
+        id: 'evt_noop',
+        provider: 'dodo',
+        type: 'noop',
+        kind: 'ignored',
+      }),
+    });
+
+    const mockCtx = {
+      user: {
+        id: ws.user.id,
+        email: ws.user.email,
+        emailVerified: true,
+        name: ws.user.name,
+        image: null,
+        trialClaimedAt: null,
+      },
+      sessionId: 'sess_legacy',
+      organization: legacyOrg,
+      role: 'owner' as const,
+      effectivePlan: 'business' as const,
+      trial: { active: false, expired: false, daysRemaining: 0, endsAt: null },
+      scoped: withOrgScope(orgId, handle.db),
+    };
+
+    // 1. Checkout creates a fresh Dodo checkout with existingCustomerId: null (never calls portal with legacy ID)
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(mockCtx);
+    const checkoutRes = await checkoutPost(
+      new Request('http://localhost:3000/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
+        body: JSON.stringify({ plan: 'pro', interval: 'month' }),
+      })
+    );
+    expect(checkoutRes.status).toBe(200);
+    expect(await checkoutRes.json()).toMatchObject({ action: 'checkout', sessionId: 'cks_fresh' });
+    expect(createPortalMock).not.toHaveBeenCalled();
+    expect(createCheckoutMock).toHaveBeenCalledWith(
+      expect.objectContaining({ existingCustomerId: null })
+    );
+
+    // 2. Portal returns 400 no_billing_account without calling Dodo portal API
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(mockCtx);
+    const portalRes = await portalPost(
+      new Request('http://localhost:3000/api/billing/portal', {
+        method: 'POST',
+        headers: { origin: 'http://localhost:3000' },
+      })
+    );
+    expect(portalRes.status).toBe(400);
+    expect(createPortalMock).not.toHaveBeenCalled();
+
+    // 3. Seats returns 403 plan_required without calling Dodo subscription seat API
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(mockCtx);
+    const seatsRes = await seatsPost(
+      new Request('http://localhost:3000/api/billing/seats', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
+        body: JSON.stringify({ seats: 5 }),
+      })
+    );
+    expect(seatsRes.status).toBe(403);
+    expect(updateSeatsMock).not.toHaveBeenCalled();
+  });
+
+  it('maps Dodo subscription.cancelled, expired, past_due, and on_hold webhooks to warn in GET /api/admin/activity', async () => {
+    const prevAdmins = process.env.ADMIN_EMAILS;
+    try {
+      process.env.ADMIN_EMAILS = SUPER_ADMIN_EMAIL;
+      const ws = await seedWorkspace(handle.db, {
+        email: 'admin-warn@example.com',
+        plan: 'pro',
+      });
+      const now = new Date();
+      await handle.db.insert(schema.billingEvents).values([
+        {
+          id: 'evt_dodo_cancelled_warn',
+          provider: 'dodo',
+          type: 'subscription.cancelled',
+          organizationId: ws.organization.id,
+          processedAt: now,
+        },
+        {
+          id: 'evt_dodo_expired_warn',
+          provider: 'dodo',
+          type: 'subscription.expired',
+          organizationId: ws.organization.id,
+          processedAt: now,
+        },
+        {
+          id: 'evt_dodo_past_due_warn',
+          provider: 'dodo',
+          type: 'subscription.past_due',
+          organizationId: ws.organization.id,
+          processedAt: now,
+        },
+        {
+          id: 'evt_dodo_on_hold_warn',
+          provider: 'dodo',
+          type: 'subscription.on_hold',
+          organizationId: ws.organization.id,
+          processedAt: now,
+        },
+        {
+          id: 'evt_dodo_active_ok',
+          provider: 'dodo',
+          type: 'subscription.active',
+          organizationId: ws.organization.id,
+          processedAt: now,
+        },
+      ]);
+
+      vi.spyOn(sessionMod, 'getAuthenticatedIdentity').mockResolvedValueOnce({
+        user: {
+          id: 'usr_super_admin',
+          email: SUPER_ADMIN_EMAIL,
+          emailVerified: true,
+          name: 'Founder',
+          image: null,
+          trialClaimedAt: null,
+          activeOrganizationId: null,
+        },
+        sessionId: null,
+        provider: 'clerk',
+      });
+
+      const res = await adminActivityGet(new Request('http://localhost:3000/api/admin/activity'));
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as {
+        recentActivity: Array<{ id: string; status: string }>;
+      };
+
+      const statusById = new Map(body.recentActivity.map((item) => [item.id, item.status]));
+      expect(statusById.get('billing:evt_dodo_cancelled_warn')).toBe('warn');
+      expect(statusById.get('billing:evt_dodo_expired_warn')).toBe('warn');
+      expect(statusById.get('billing:evt_dodo_past_due_warn')).toBe('warn');
+      expect(statusById.get('billing:evt_dodo_on_hold_warn')).toBe('warn');
+      expect(statusById.get('billing:evt_dodo_active_ok')).toBe('ok');
+    } finally {
+      if (prevAdmins === undefined) delete process.env.ADMIN_EMAILS;
+      else process.env.ADMIN_EMAILS = prevAdmins;
     }
   });
 });

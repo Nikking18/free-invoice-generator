@@ -52,6 +52,11 @@ export async function applySubscriptionSnapshot(
   snapshot: NormalizedSubscriptionSnapshot,
   now: Date = new Date()
 ): Promise<typeof schema.organization.$inferSelect> {
+  if (snapshot.subscriptionStatus === 'pending') {
+    // Never downgrade or mutate an organization while a checkout/subscription is still pending.
+    return org;
+  }
+
   const isCanceled = snapshot.subscriptionStatus === 'canceled' || snapshot.plan === 'free';
   const nextPlan: 'free' | 'pro' | 'business' = isCanceled ? 'free' : snapshot.plan;
   const nextStatus: 'active' | 'trialing' | 'past_due' | 'canceled' = isCanceled
@@ -197,10 +202,14 @@ export async function processBillingEvent(
  * Synchronizes an organization directly from a Dodo Payments checkout / subscription redirect,
  * so the user's plan unlocks immediately even if the asynchronous webhook takes a moment.
  */
+export type SyncOrgCheckoutResult =
+  | (typeof schema.organization.$inferSelect & { syncPending?: boolean })
+  | null;
+
 export async function syncOrgFromCheckoutSession(
   organizationId: string,
   sessionId: string
-): Promise<typeof schema.organization.$inferSelect | null> {
+): Promise<SyncOrgCheckoutResult> {
   const provider = getBillingProvider();
   const snapshot = await provider.retrieveCheckoutSession(sessionId);
   if (!snapshot) return null;
@@ -218,6 +227,9 @@ export async function syncOrgFromCheckoutSession(
       .where(eq(schema.organization.id, organizationId))
       .for('update');
     if (!lockedOrg) return null;
+    if (snapshot.subscriptionStatus === 'pending') {
+      return { ...lockedOrg, syncPending: true };
+    }
     return applySubscriptionSnapshot(tx, lockedOrg, snapshot);
   });
 }

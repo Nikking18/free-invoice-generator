@@ -52,10 +52,12 @@ export function getDodoClient(): DodoPayments {
 
 function mapDodoStatus(
   status: SubscriptionStatus
-): 'active' | 'trialing' | 'past_due' | 'canceled' {
+): 'active' | 'trialing' | 'past_due' | 'canceled' | 'pending' {
   switch (status) {
     case 'active':
       return 'active';
+    case 'pending':
+      return 'pending';
     case 'past_due':
     case 'on_hold':
       return 'past_due';
@@ -63,7 +65,6 @@ function mapDodoStatus(
     case 'expired':
     case 'failed':
     case 'paused':
-    case 'pending':
     default:
       return 'canceled';
   }
@@ -329,10 +330,30 @@ export class DodoBillingProvider implements BillingProvider {
     // 2. Direct payment ID from Dodo return_url (?payment_id=pay_...)
     if (trimmed.startsWith('pay_')) {
       const payment = await dodo.payments.retrieve(trimmed);
+      const orgId = metaString(payment.metadata, 'organizationId');
       const subId = extractPaymentSubscriptionId(payment);
-      if (!subId) return null;
+      if (!subId) {
+        if (payment.status === 'processing' && orgId) {
+          const metaPlan = metaString(payment.metadata, 'plan');
+          const metaInterval = metaString(payment.metadata, 'interval');
+          return {
+            provider: 'dodo',
+            organizationId: orgId,
+            customerId: payment.customer?.customer_id || null,
+            subscriptionId: null,
+            plan: metaPlan === 'business' ? 'business' : 'pro',
+            subscriptionStatus: 'pending',
+            billingInterval: metaInterval === 'year' ? 'year' : 'month',
+            seatsPurchased: 1,
+            seatItemId: null,
+            currentPeriodEnd: null,
+            cancelAtPeriodEnd: false,
+          };
+        }
+        return null;
+      }
       const sub = await dodo.subscriptions.retrieve(subId);
-      return normalizeDodoSubscription(sub, metaString(payment.metadata, 'organizationId'));
+      return normalizeDodoSubscription(sub, orgId);
     }
 
     // 3. Checkout Session ID (cks_...)
@@ -341,12 +362,30 @@ export class DodoBillingProvider implements BillingProvider {
       return null;
     }
     const payment = await dodo.payments.retrieve(status.payment_id);
+    const orgId = metaString(payment.metadata, 'organizationId');
     const subId = extractPaymentSubscriptionId(payment);
     if (!subId) {
+      if (payment.status === 'processing' && orgId) {
+        const metaPlan = metaString(payment.metadata, 'plan');
+        const metaInterval = metaString(payment.metadata, 'interval');
+        return {
+          provider: 'dodo',
+          organizationId: orgId,
+          customerId: payment.customer?.customer_id || null,
+          subscriptionId: null,
+          plan: metaPlan === 'business' ? 'business' : 'pro',
+          subscriptionStatus: 'pending',
+          billingInterval: metaInterval === 'year' ? 'year' : 'month',
+          seatsPurchased: 1,
+          seatItemId: null,
+          currentPeriodEnd: null,
+          cancelAtPeriodEnd: false,
+        };
+      }
       return null;
     }
     const sub = await dodo.subscriptions.retrieve(subId);
-    return normalizeDodoSubscription(sub, metaString(payment.metadata, 'organizationId'));
+    return normalizeDodoSubscription(sub, orgId);
   }
 
   async verifyAndParseWebhook(

@@ -94,11 +94,11 @@ function parseUpgradeContext(
       seats,
       headline: `Step 1 of 2: Sign in to activate FreeInvoice Pro (${priceDetail})`,
       subtext:
-        'Step 2 is Stripe-secured checkout with our 14-day money-back guarantee. Your selected plan stays ready right after sign-in.',
+        'Step 2 is Dodo Payments-secured checkout with our 14-day money-back guarantee. Your selected plan stays ready right after sign-in.',
       panelBadge: 'Pro Upgrade',
       panelTitle: 'Complete your Pro upgrade',
       panelSubtitle:
-        'Sign in once to continue straight to Stripe checkout and unlock unlimited branded invoicing.',
+        'Sign in once to continue straight to Dodo Payments checkout and unlock unlimited branded invoicing.',
       panelBenefits: [
         'Unlimited watermark-free vector PDF exports',
         'Custom business logo & brand accent color on every PDF',
@@ -120,10 +120,10 @@ function parseUpgradeContext(
     seats,
     headline: `Step 1 of 2: Sign in to activate FreeInvoice Business (${priceDetail})`,
     subtext:
-      'Step 2 is Stripe-secured checkout with our 14-day money-back guarantee. Your selected team seats stay ready right after sign-in.',
+      'Step 2 is Dodo Payments-secured checkout with our 14-day money-back guarantee. Your selected team seats stay ready right after sign-in.',
     panelBadge: 'Business Team Upgrade',
     panelTitle: 'Complete your Business upgrade',
-    panelSubtitle: `Sign in once to continue straight to Stripe checkout with ${seatLabel} ready for your team workspace.`,
+    panelSubtitle: `Sign in once to continue straight to Dodo Payments checkout with ${seatLabel} ready for your team workspace.`,
     panelBenefits: [
       `${seatLabel} ready (3 included · add or adjust seats anytime)`,
       'Team roles: Owner, Admin, Member & read-only Accountant Viewer',

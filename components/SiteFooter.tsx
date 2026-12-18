@@ -198,7 +198,7 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
         <div className="py-4 border-b border-slate-100 flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-2 text-xs text-slate-600">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
             <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-            <span>Stripe-secured billing</span>
+            <span>Dodo Payments-secured billing</span>
             <span aria-hidden="true" className="text-slate-300">·</span>
             <span>Clerk authentication</span>
             <span aria-hidden="true" className="text-slate-300">·</span>

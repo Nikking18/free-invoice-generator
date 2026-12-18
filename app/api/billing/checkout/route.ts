@@ -45,15 +45,19 @@ export async function POST(req: Request) {
 
     const origin = resolveAppOrigin(req);
 
-    // Prevent double-subscribing an organization that already has an active paid subscription.
-    // Redirect them directly to the Billing Portal to change plans or manage payment details.
+    const isSameProvider = ctx.organization.billingProvider === provider.providerName;
+    const providerCustomerId = isSameProvider ? ctx.organization.billingCustomerId : null;
+    const providerSubscriptionId = isSameProvider ? ctx.organization.billingSubscriptionId : null;
+
+    // Prevent double-subscribing an organization that already has an active paid subscription
+    // on the active billing provider. Redirect them directly to the Billing Portal to change plans.
     if (
-      ctx.organization.billingSubscriptionId &&
-      ctx.organization.billingCustomerId &&
+      providerSubscriptionId &&
+      providerCustomerId &&
       ctx.organization.subscriptionStatus !== 'canceled'
     ) {
       const portal = await provider.createPortalSession({
-        customerId: ctx.organization.billingCustomerId,
+        customerId: providerCustomerId,
         returnUrl: `${origin}/settings/billing`,
       });
       return jsonNoStore({
@@ -69,7 +73,7 @@ export async function POST(req: Request) {
       interval: input.interval,
       seats,
       customerEmail: ctx.user.email,
-      existingCustomerId: ctx.organization.billingCustomerId,
+      existingCustomerId: providerCustomerId,
       successUrl: `${origin}/settings/billing?checkout=success`,
       cancelUrl: `${origin}/pricing?checkout=canceled`,
     });

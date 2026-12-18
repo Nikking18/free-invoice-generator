@@ -24,20 +24,23 @@ export async function POST(req: Request) {
       req,
     });
 
-    if (!ctx.organization.billingCustomerId) {
-      throw new ApiError(
-        400,
-        'no_billing_account',
-        'No active billing account found for this workspace yet.'
-      );
-    }
-
     const provider = getBillingProvider();
     if (!provider.isConfigured()) {
       throw new ApiError(
         503,
         'billing_unavailable',
         'Billing is currently being configured. Please try again shortly.'
+      );
+    }
+
+    if (
+      !ctx.organization.billingCustomerId ||
+      ctx.organization.billingProvider !== provider.providerName
+    ) {
+      throw new ApiError(
+        400,
+        'no_billing_account',
+        'No active billing account found for this workspace yet.'
       );
     }
 

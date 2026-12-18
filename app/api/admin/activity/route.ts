@@ -152,10 +152,15 @@ export async function GET(req: Request) {
     }
 
     for (const ev of billingEvents) {
+      const eventType = ev.type.toLowerCase();
       const isWarn =
-        ev.type.includes('failed') ||
-        ev.type.includes('deleted') ||
-        ev.type.includes('canceled');
+        eventType.includes('failed') ||
+        eventType.includes('deleted') ||
+        eventType.includes('canceled') ||
+        eventType.includes('cancelled') ||
+        eventType.includes('expired') ||
+        eventType.includes('past_due') ||
+        eventType.includes('on_hold');
       recentActivity.push({
         id: `billing:${ev.id}`,
         kind: 'upgrade',

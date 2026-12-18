@@ -41,7 +41,7 @@ export interface NormalizedSubscriptionSnapshot {
   customerId: string | null;
   subscriptionId: string | null;
   plan: 'free' | 'pro' | 'business';
-  subscriptionStatus: 'active' | 'trialing' | 'past_due' | 'canceled';
+  subscriptionStatus: 'active' | 'trialing' | 'past_due' | 'canceled' | 'pending';
   billingInterval: BillingInterval | null;
   seatsPurchased: number;
   seatItemId: string | null;

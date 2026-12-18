@@ -40,8 +40,22 @@ export async function POST(req: Request) {
       );
     }
 
+    if (updated.syncPending) {
+      return jsonNoStore({
+        synced: false,
+        pending: true,
+        plan: updated.plan,
+        effectivePlan: getEffectivePlan(updated),
+        subscriptionStatus: 'pending',
+        seatsPurchased: updated.seatsPurchased,
+        billingInterval: updated.billingInterval,
+        currentPeriodEnd: updated.currentPeriodEnd?.toISOString() ?? null,
+      });
+    }
+
     return jsonNoStore({
       synced: true,
+      pending: false,
       plan: updated.plan,
       effectivePlan: getEffectivePlan(updated),
       subscriptionStatus: updated.subscriptionStatus,

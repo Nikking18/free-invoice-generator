@@ -41,7 +41,7 @@ export interface BusinessProfile {
   defaultTerms: string;
   defaultTemplateStyle?: PdfTemplateStyle;
   defaultInvoiceLanguage?: InvoiceLanguage;
-  /** Optional default payment URL (Stripe Payment Link, PayPal.me, UPI, etc.). */
+  /** Optional default Pay Now URL (PayPal, Wise, UPI, or hosted payment link). */
   defaultPaymentLink?: string;
   /** Pro/Business brand accent color hex (e.g. '#111827', '#059669'). */
   brandAccentColor?: string;
