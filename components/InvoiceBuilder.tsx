@@ -62,7 +62,6 @@ import {
   ChevronDown,
   ChevronUp,
   ArrowRight,
-  Palette,
   Sparkles,
   ImagePlus,
 } from 'lucide-react';
@@ -956,8 +955,8 @@ export function InvoiceBuilder({
         </div>
       </div>
 
-      {/* Post-PDF Download Celebration & Next-Step Card (Guest & Free only) */}
-      {showPostPdfCard && isGuestOrFree && (
+      {/* Post-PDF Download Celebration & Next-Step Card (Guest & Free only) — replaces QuotaBanner while open */}
+      {showPostPdfCard && isGuestOrFree ? (
         <div
           role="status"
           className="no-print relative rounded-xl border border-emerald-300 bg-gradient-to-r from-emerald-50/90 via-white to-emerald-50/50 px-4 py-3.5 shadow-[0_2px_8px_rgba(4,120,87,0.08)] flex flex-col lg:flex-row lg:items-center justify-between gap-3"
@@ -1027,15 +1026,15 @@ export function InvoiceBuilder({
             </button>
           </div>
         </div>
+      ) : (
+        /* Plan-aware PDF allowance & trial banner */
+        <QuotaBanner
+          quotaState={quotaState}
+          mode={mode}
+          hasLocalData={hasLocalData}
+          onOpenPrivacyModal={onOpenPrivacyModal}
+        />
       )}
-
-      {/* Plan-aware PDF allowance & trial banner */}
-      <QuotaBanner
-        quotaState={quotaState}
-        mode={mode}
-        hasLocalData={hasLocalData}
-        onOpenPrivacyModal={onOpenPrivacyModal}
-      />
 
       {/* Free cloud cap alert */}
       {capAlert && (
@@ -1134,67 +1133,49 @@ export function InvoiceBuilder({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                {profileLogoSrc ? (
-                  onOpenSettings && canEditProfile ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void flushProfileSave();
-                        onOpenSettings();
-                      }}
-                      title="Manage business logo in Settings"
-                      aria-label="Manage business logo in Settings"
-                      className="inline-flex items-center justify-center h-7 px-1.5 rounded-md border border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-white transition-colors cursor-pointer shrink-0"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={profileLogoSrc}
-                        alt={`${localProfile.name || 'Business'} logo`}
-                        className="h-5 w-auto max-w-[48px] object-contain"
-                      />
-                    </button>
-                  ) : (
-                    <span className="inline-flex items-center justify-center h-7 px-1.5 rounded-md border border-slate-200 bg-slate-50 shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={profileLogoSrc}
-                        alt={`${localProfile.name || 'Business'} logo`}
-                        className="h-5 w-auto max-w-[48px] object-contain"
-                      />
-                    </span>
-                  )
-                ) : (
-                  onOpenSettings &&
-                  canEditProfile && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void flushProfileSave();
-                        onOpenSettings();
-                      }}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:text-emerald-800 bg-slate-50 hover:bg-emerald-50 border border-dashed border-slate-300 hover:border-emerald-300 rounded-md transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <ImagePlus className="w-3 h-3 text-emerald-700 shrink-0" aria-hidden="true" />
-                      <span>+ Add Logo</span>
-                    </button>
-                  )
-                )}
-
-                {onOpenSettings && canEditProfile && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                {onOpenSettings && canEditProfile ? (
                   <button
                     type="button"
                     onClick={() => {
                       void flushProfileSave();
                       onOpenSettings();
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                    title={profileLogoSrc ? 'Manage business logo & brand color in Settings' : 'Add business logo & brand color in Settings'}
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                      profileLogoSrc
+                        ? 'bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200/80'
+                        : 'bg-emerald-50/60 hover:bg-emerald-50 border border-dashed border-emerald-300'
+                    }`}
                   >
-                    <Palette className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>{t('btnLogoBrandColor')}</span>
+                    {profileLogoSrc ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={profileLogoSrc}
+                          alt={`${localProfile.name || 'Business'} logo`}
+                          className="h-4 w-auto max-w-[32px] object-contain rounded-[2px] shrink-0"
+                        />
+                        <span>Logo &amp; Color</span>
+                      </>
+                    ) : (
+                      <>
+                        <ImagePlus className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>+ Add Logo &amp; Color</span>
+                      </>
+                    )}
                     <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
                   </button>
-                )}
+                ) : profileLogoSrc ? (
+                  <span className="inline-flex items-center justify-center h-6 px-1.5 rounded-md border border-slate-200 bg-slate-50 shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={profileLogoSrc}
+                      alt={`${localProfile.name || 'Business'} logo`}
+                      className="h-4 w-auto max-w-[32px] object-contain"
+                    />
+                  </span>
+                ) : null}
 
                 {canEditProfile && (
                   <button
