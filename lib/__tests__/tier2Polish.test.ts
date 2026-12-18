@@ -577,7 +577,7 @@ describe('Tier 2 Polish: Burst Rate Limits, Chunked Migration, Admin Console & C
     expect(actBody.auditLogInfo.logPrefix).toBe('[admin-audit]');
   });
 
-  it('permits Google OAuth, Clerk Production, Turnstile, Stripe, and Product Hunt in next.config.ts CSP & headers', async () => {
+  it('permits Google OAuth, Clerk Production, Turnstile, Dodo Payments, and Product Hunt in next.config.ts CSP & headers', async () => {
     const headerRules = await nextConfig.headers!();
     const globalRule = headerRules.find((r) => r.source === '/:path*');
     expect(globalRule).toBeDefined();
@@ -610,12 +610,12 @@ describe('Tier 2 Polish: Burst Rate Limits, Chunked Migration, Admin Console & C
     expect(directive('connect-src')).toContain('https://challenges.cloudflare.com');
     expect(directive('frame-src')).toContain('https://challenges.cloudflare.com');
 
-    // Stripe
-    expect(directive('script-src')).toContain('https://js.stripe.com');
-    expect(directive('connect-src')).toContain('https://api.stripe.com');
-    expect(directive('frame-src')).toContain('https://checkout.stripe.com');
-    expect(directive('form-action')).toContain('https://checkout.stripe.com');
-    expect(directive('form-action')).toContain('https://billing.stripe.com');
+    // Dodo Payments
+    expect(directive('connect-src')).toContain('https://live.dodopayments.com');
+    expect(directive('connect-src')).toContain('https://test.dodopayments.com');
+    expect(directive('frame-src')).toContain('https://checkout.dodopayments.com');
+    expect(directive('form-action')).toContain('https://checkout.dodopayments.com');
+    expect(directive('form-action')).toContain('https://customer.dodopayments.com');
 
     // Product Hunt
     expect(directive('img-src')).toContain('https://api.producthunt.com');

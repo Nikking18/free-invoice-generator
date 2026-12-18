@@ -1,7 +1,7 @@
 import { and, count, eq, gt } from 'drizzle-orm';
 import { z } from 'zod';
 import { BUSINESS_INCLUDED_SEATS, MAX_BUSINESS_SEATS } from '../../../../lib/billing/plans';
-import { getBillingProvider } from '../../../../lib/billing/stripe';
+import { getBillingProvider } from '../../../../lib/billing/dodo';
 import { getDb } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import {

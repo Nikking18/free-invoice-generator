@@ -121,7 +121,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: 'How does Business team seat pricing work?',
-    a: 'Business starts at $19.99/month (or $192/year) and includes 3 seats right away. Need more teammates? Add extra seats anytime for $4.99/seat/month (or $48/seat/year) — Stripe automatically prorates mid-cycle changes.',
+    a: 'Business starts at $19.99/month (or $192/year) and includes 3 seats right away. Need more teammates? Add extra seats anytime for $4.99/seat/month (or $48/seat/year) — Dodo Payments automatically prorates mid-cycle changes.',
   },
   {
     q: 'Do you offer refunds?',
@@ -420,7 +420,7 @@ export function PricingPageClient() {
                   </>
                 ) : (
                   <>
-                    <span>Continue to Stripe</span>
+                    <span>Continue to Checkout</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </>
                 )}
@@ -782,7 +782,7 @@ export function PricingPageClient() {
           <div className="bg-white border border-slate-200 rounded-2xl px-5 py-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 text-xs text-slate-600 shadow-2xs">
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
               <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-              <span>Stripe-secured checkout</span>
+              <span>Dodo Payments-secured checkout</span>
             </span>
             <span className="hidden sm:inline text-slate-300" aria-hidden="true">
               ·
@@ -893,7 +893,7 @@ export function PricingPageClient() {
                   </p>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  1-click JSON export anytime, Stripe Billing Portal self-serve cancellation, and we never delete your invoices if you downgrade to Free.
+                  1-click JSON export anytime, Dodo Billing Portal self-serve cancellation, and we never delete your invoices if you downgrade to Free.
                 </p>
               </div>
               <p className="pt-3 border-t border-slate-100 text-[11px] text-slate-500">

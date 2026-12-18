@@ -1,6 +1,6 @@
 import type { BillingInterval, PaidPlan } from './plans';
 
-export type BillingProviderName = 'stripe' | 'paddle';
+export type BillingProviderName = 'dodo' | 'stripe' | 'paddle';
 
 export interface CreateCheckoutInput {
   organizationId: string;
@@ -94,5 +94,8 @@ export interface BillingProvider {
   createPortalSession(input: CreatePortalInput): Promise<{ url: string }>;
   updateSubscriptionSeats(input: UpdateSeatsInput): Promise<UpdateSeatsOutput>;
   retrieveCheckoutSession(sessionId: string): Promise<NormalizedSubscriptionSnapshot | null>;
-  verifyAndParseWebhook(rawBody: string, signature: string): Promise<NormalizedBillingEvent>;
+  verifyAndParseWebhook(
+    rawBody: string,
+    headers: Headers | Record<string, string>
+  ): Promise<NormalizedBillingEvent>;
 }

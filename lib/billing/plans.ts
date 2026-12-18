@@ -1,5 +1,6 @@
 export type PaidPlan = 'pro' | 'business';
 export type BillingInterval = 'month' | 'year';
+export type DodoEnvironment = 'live_mode' | 'test_mode';
 
 export const BUSINESS_INCLUDED_SEATS = 3;
 export const MAX_BUSINESS_SEATS = 100;
@@ -28,7 +29,7 @@ export const PLAN_PRICING: Record<PaidPlan, PlanPricing> = {
   },
 };
 
-export interface StripePriceCatalog {
+export interface DodoProductCatalog {
   proMonthly: string;
   proYearly: string;
   businessBaseMonthly: string;
@@ -37,21 +38,28 @@ export interface StripePriceCatalog {
   businessSeatYearly: string;
 }
 
-export function getStripePriceCatalog(): StripePriceCatalog {
+export function getDodoEnvironment(): DodoEnvironment {
+  const raw = process.env.DODO_PAYMENTS_ENVIRONMENT?.trim().toLowerCase();
+  if (raw === 'test_mode' || raw === 'test') return 'test_mode';
+  if (raw === 'live_mode' || raw === 'live') return 'live_mode';
+  return process.env.NODE_ENV === 'production' ? 'live_mode' : 'test_mode';
+}
+
+export function getDodoProductCatalog(): DodoProductCatalog {
   return {
-    proMonthly: process.env.STRIPE_PRICE_PRO_MONTHLY?.trim() || '',
-    proYearly: process.env.STRIPE_PRICE_PRO_YEARLY?.trim() || '',
-    businessBaseMonthly: process.env.STRIPE_PRICE_BUSINESS_BASE_MONTHLY?.trim() || '',
-    businessBaseYearly: process.env.STRIPE_PRICE_BUSINESS_BASE_YEARLY?.trim() || '',
-    businessSeatMonthly: process.env.STRIPE_PRICE_BUSINESS_SEAT_MONTHLY?.trim() || '',
-    businessSeatYearly: process.env.STRIPE_PRICE_BUSINESS_SEAT_YEARLY?.trim() || '',
+    proMonthly: process.env.DODO_PRODUCT_PRO_MONTHLY?.trim() || '',
+    proYearly: process.env.DODO_PRODUCT_PRO_YEARLY?.trim() || '',
+    businessBaseMonthly: process.env.DODO_PRODUCT_BUSINESS_BASE_MONTHLY?.trim() || '',
+    businessBaseYearly: process.env.DODO_PRODUCT_BUSINESS_BASE_YEARLY?.trim() || '',
+    businessSeatMonthly: process.env.DODO_ADDON_BUSINESS_SEAT_MONTHLY?.trim() || '',
+    businessSeatYearly: process.env.DODO_ADDON_BUSINESS_SEAT_YEARLY?.trim() || '',
   };
 }
 
-export function isStripeCatalogConfigured(): boolean {
-  const c = getStripePriceCatalog();
+export function isDodoCatalogConfigured(): boolean {
+  const c = getDodoProductCatalog();
   return Boolean(
-    process.env.STRIPE_SECRET_KEY &&
+    process.env.DODO_PAYMENTS_API_KEY?.trim() &&
       c.proMonthly &&
       c.proYearly &&
       c.businessBaseMonthly &&
@@ -61,16 +69,16 @@ export function isStripeCatalogConfigured(): boolean {
   );
 }
 
-export function getBasePriceId(plan: PaidPlan, interval: BillingInterval): string {
-  const c = getStripePriceCatalog();
+export function getBaseProductId(plan: PaidPlan, interval: BillingInterval): string {
+  const c = getDodoProductCatalog();
   if (plan === 'pro') {
     return interval === 'year' ? c.proYearly : c.proMonthly;
   }
   return interval === 'year' ? c.businessBaseYearly : c.businessBaseMonthly;
 }
 
-export function getExtraSeatPriceId(interval: BillingInterval): string {
-  const c = getStripePriceCatalog();
+export function getExtraSeatAddonId(interval: BillingInterval): string {
+  const c = getDodoProductCatalog();
   return interval === 'year' ? c.businessSeatYearly : c.businessSeatMonthly;
 }
 
@@ -130,20 +138,20 @@ export function formatUsdCents(cents: number): string {
   return Number.isInteger(dollars) ? `$${dollars}` : `$${dollars.toFixed(2)}`;
 }
 
-export function identifyStripePriceId(
-  priceId: string | null | undefined
+export function identifyDodoProductId(
+  id: string | null | undefined
 ):
   | { kind: 'pro'; interval: BillingInterval }
   | { kind: 'business_base'; interval: BillingInterval }
   | { kind: 'business_seat'; interval: BillingInterval }
   | null {
-  if (!priceId) return null;
-  const c = getStripePriceCatalog();
-  if (priceId === c.proMonthly) return { kind: 'pro', interval: 'month' };
-  if (priceId === c.proYearly) return { kind: 'pro', interval: 'year' };
-  if (priceId === c.businessBaseMonthly) return { kind: 'business_base', interval: 'month' };
-  if (priceId === c.businessBaseYearly) return { kind: 'business_base', interval: 'year' };
-  if (priceId === c.businessSeatMonthly) return { kind: 'business_seat', interval: 'month' };
-  if (priceId === c.businessSeatYearly) return { kind: 'business_seat', interval: 'year' };
+  if (!id) return null;
+  const c = getDodoProductCatalog();
+  if (id === c.proMonthly) return { kind: 'pro', interval: 'month' };
+  if (id === c.proYearly) return { kind: 'pro', interval: 'year' };
+  if (id === c.businessBaseMonthly) return { kind: 'business_base', interval: 'month' };
+  if (id === c.businessBaseYearly) return { kind: 'business_base', interval: 'year' };
+  if (id === c.businessSeatMonthly) return { kind: 'business_seat', interval: 'month' };
+  if (id === c.businessSeatYearly) return { kind: 'business_seat', interval: 'year' };
   return null;
 }

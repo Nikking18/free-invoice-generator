@@ -96,13 +96,14 @@ export default function TermsOfServicePage() {
 
           <Section title="2. Billing, renewals &amp; cancellations">
             <p>
-              Paid plans are billed in advance on a monthly or annual basis via our payment processor, Stripe. Business
-              subscriptions include 3 team seats in the base price ($19.99/mo or $192/yr); extra seats ($4.99/mo or
-              $48/yr per seat) are prorated automatically by Stripe when added or removed mid-cycle.
+              Paid plans are billed in advance on a monthly or annual basis via our Merchant of Record, Dodo Payments,
+              which handles global payment processing and applicable sales tax, VAT, or GST. Business subscriptions
+              include 3 team seats in the base price ($19.99/mo or $192/yr); extra seats ($4.99/mo or $48/yr per seat)
+              are prorated automatically by Dodo Payments when added or removed mid-cycle.
             </p>
             <p>
               Subscriptions renew automatically unless canceled before the end of the current billing period via the
-              Stripe Billing Portal in your workspace settings. When you cancel, you retain paid access until the end of
+              Dodo Billing Portal in your workspace settings. When you cancel, you retain paid access until the end of
               your paid period, after which your workspace returns to the Free plan. We never delete your invoices,
               clients, or items upon downgrade.
             </p>

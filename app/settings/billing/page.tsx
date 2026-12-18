@@ -35,7 +35,10 @@ function BillingSettingsContent() {
   const { data: session, isPending: isSessionPending } = useSession();
 
   const checkoutState = searchParams.get('checkout');
-  const checkoutSessionId = searchParams.get('session_id');
+  const checkoutSessionId =
+    searchParams.get('subscription_id') ||
+    searchParams.get('payment_id') ||
+    searchParams.get('session_id');
 
   const [workspace, setWorkspace] = useState<WorkspaceApiResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -189,7 +192,7 @@ function BillingSettingsContent() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
-        setErrorMsg(data.message || 'Could not start Stripe checkout.');
+        setErrorMsg(data.message || 'Could not start Dodo Payments checkout.');
         setActionLoading(null);
         return;
       }
@@ -248,7 +251,7 @@ function BillingSettingsContent() {
         </div>
         <h1 className="text-xl font-bold text-slate-900">Sign in to manage billing</h1>
         <p className="text-xs text-slate-600 max-w-sm leading-relaxed">
-          Sign in to view your subscription status, download Stripe invoices, or upgrade your workspace.
+          Sign in to view your subscription status, download billing receipts, or upgrade your workspace.
         </p>
         <div className="flex items-center gap-3">
           <Link
@@ -407,7 +410,7 @@ function BillingSettingsContent() {
               <div className="space-y-1">
                 <p className="font-bold">Payment failed — 7-day grace period active</p>
                 <p>
-                  Please update your card in the Stripe Billing Portal before{' '}
+                  Please update your payment method in the Dodo Billing Portal before{' '}
                   <strong>{formatDate(org.gracePeriodEndsAt)}</strong> to avoid returning to the Free plan.
                 </p>
               </div>

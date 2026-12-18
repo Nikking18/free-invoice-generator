@@ -68,7 +68,8 @@ interface OverviewResponse {
   };
   systemHealth: {
     clerk: { configured: boolean; mode: 'live' | 'test' | 'disabled' };
-    stripe: {
+    billing: {
+      provider: string;
       configured: boolean;
       mode: 'live' | 'test' | 'disabled';
       catalogConfigured: boolean;
@@ -1020,29 +1021,29 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                 <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
                   <div className="space-y-1">
-                    <p className="font-bold text-slate-900">Stripe Payments</p>
+                    <p className="font-bold text-slate-900">Dodo Payments</p>
                     <p className="text-[11px] text-slate-600">
-                      Catalog: {systemHealth.stripe.catalogConfigured ? '6 Prices Ready' : 'Missing'} · Webhook:{' '}
-                      {systemHealth.stripe.webhookConfigured ? 'Active' : 'Missing'}
+                      Catalog: {systemHealth.billing.catalogConfigured ? '6 Products Ready' : 'Missing'} · Webhook:{' '}
+                      {systemHealth.billing.webhookConfigured ? 'Active' : 'Missing'}
                     </p>
                     <a
-                      href="https://dashboard.stripe.com/apikeys"
+                      href="https://app.dodopayments.com"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline pt-0.5"
                     >
-                      <span>Open Stripe API Keys</span>
+                      <span>Open Dodo Dashboard</span>
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
                   <StatusPill
-                    ok={systemHealth.stripe.mode === 'live'}
-                    warn={systemHealth.stripe.mode === 'test'}
+                    ok={systemHealth.billing.mode === 'live'}
+                    warn={systemHealth.billing.mode === 'test'}
                     label={
-                      systemHealth.stripe.mode === 'live'
-                        ? 'Live Money'
-                        : systemHealth.stripe.mode === 'test'
-                          ? 'Test Keys'
+                      systemHealth.billing.mode === 'live'
+                        ? 'Live Mode'
+                        : systemHealth.billing.mode === 'test'
+                          ? 'Test Mode'
                           : 'Disabled'
                     }
                   />
@@ -1558,7 +1559,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
           <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Recent Stripe Webhook Events ({activity.billingEvents.length})
+                Recent Dodo Payments Webhook Events ({activity.billingEvents.length})
               </h2>
             </div>
             <table className="w-full text-left border-collapse min-w-[680px] text-xs">
@@ -1574,7 +1575,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                 {activity.billingEvents.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="py-10 text-center text-slate-500">
-                      No billing webhook events recorded yet. Complete a Stripe test checkout on /pricing to see events appear here live.
+                      No billing webhook events recorded yet. Complete a Dodo Payments test checkout on /pricing to see events appear here live.
                     </td>
                   </tr>
                 ) : (
@@ -1877,9 +1878,9 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                 {managingOrg.hasActiveSubscription && (
                   <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
                     <p className="text-[11px] leading-relaxed">
-                      <strong>Active Stripe Subscription Detected:</strong> Changing the plan here
-                      does not automatically cancel billing in Stripe. Cancel or update their
-                      subscription in Stripe Dashboard too so future renewal webhooks do not
+                      <strong>Active Subscription Detected:</strong> Changing the plan here
+                      does not automatically cancel billing in Dodo Payments. Cancel or update their
+                      subscription in Dodo Payments Dashboard too so future renewal webhooks do not
                       overwrite this change.
                     </p>
                     {editPlan === 'free' && (
@@ -1890,7 +1891,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                           onChange={(e) => setClearStripeSub(e.target.checked)}
                           className="rounded border-amber-400 text-amber-800"
                         />
-                        <span>Detach stored Stripe subscription link from this workspace</span>
+                        <span>Detach stored Dodo Payments subscription link from this workspace</span>
                       </label>
                     )}
                   </div>
@@ -1906,7 +1907,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                         editPlan === 'business' ? ` (${editSeats} seats)` : ''
                       }${editTrialDays > 0 && editPlan !== 'free' ? ` for ${editTrialDays} trial days` : ''}.`,
                       warning: managingOrg.hasActiveSubscription
-                        ? 'This workspace has an active Stripe subscription. Remember to reconcile it in Stripe Dashboard.'
+                        ? 'This workspace has an active Dodo Payments subscription. Remember to reconcile it in Dodo Payments Dashboard.'
                         : undefined,
                       confirmLabel: 'Confirm Plan Change',
                       tone: 'emerald',

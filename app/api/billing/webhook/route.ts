@@ -1,4 +1,4 @@
-import { getBillingProvider } from '../../../../lib/billing/stripe';
+import { getBillingProvider } from '../../../../lib/billing/dodo';
 import { processBillingEvent } from '../../../../lib/billing/sync';
 import { ensureDbReady } from '../../../../lib/server/db';
 import { jsonNoStore } from '../../../../lib/server/http';
@@ -7,9 +7,15 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
-  const signature = req.headers.get('stripe-signature') || '';
-  if (!signature) {
-    return jsonNoStore({ error: 'missing_signature', message: 'Missing webhook signature.' }, 400);
+  const webhookId = req.headers.get('webhook-id') || '';
+  const webhookSignature = req.headers.get('webhook-signature') || '';
+  const webhookTimestamp = req.headers.get('webhook-timestamp') || '';
+
+  if (!webhookId || !webhookSignature || !webhookTimestamp) {
+    return jsonNoStore(
+      { error: 'missing_signature', message: 'Missing Dodo Payments webhook signature headers.' },
+      400
+    );
   }
 
   let rawBody: string;
@@ -22,7 +28,7 @@ export async function POST(req: Request) {
   const provider = getBillingProvider();
   let event;
   try {
-    event = await provider.verifyAndParseWebhook(rawBody, signature);
+    event = await provider.verifyAndParseWebhook(rawBody, req.headers);
   } catch (err) {
     console.error('[billing/webhook] signature verification failed:', err);
     return jsonNoStore(

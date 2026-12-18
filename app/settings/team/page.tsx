@@ -81,7 +81,7 @@ interface TeamResponse {
 const ROLE_DESCRIPTIONS = [
   {
     role: 'Owner',
-    desc: 'Full control over invoices, clients, team roles, seat count, and Stripe billing.',
+    desc: 'Full control over invoices, clients, team roles, seat count, and subscription billing.',
   },
   {
     role: 'Admin',
@@ -359,7 +359,7 @@ export default function TeamSettingsPage() {
         setSeatLimitHit(false);
         setFeedback({
           kind: 'ok',
-          text: `Workspace updated to ${data.seatsPurchased} seats (prorated automatically by Stripe).`,
+          text: `Workspace updated to ${data.seatsPurchased} seats (prorated automatically by Dodo Payments).`,
         });
         await loadTeam();
       }

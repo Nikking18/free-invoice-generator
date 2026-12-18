@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { clampBusinessSeats, MAX_BUSINESS_SEATS } from '../../../../lib/billing/plans';
-import { getBillingProvider } from '../../../../lib/billing/stripe';
+import { getBillingProvider } from '../../../../lib/billing/dodo';
 import {
   ApiError,
   assertSameOrigin,
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
       seats,
       customerEmail: ctx.user.email,
       existingCustomerId: ctx.organization.billingCustomerId,
-      successUrl: `${origin}/settings/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+      successUrl: `${origin}/settings/billing?checkout=success`,
       cancelUrl: `${origin}/pricing?checkout=canceled`,
     });
 

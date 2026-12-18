@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
@@ -11,7 +12,11 @@ import type {
   NormalizedBillingEvent,
   NormalizedSubscriptionSnapshot,
 } from '../billing/provider';
-import { setBillingProviderForTests } from '../billing/stripe';
+import {
+  DodoBillingProvider,
+  normalizeDodoSubscription,
+  setBillingProviderForTests,
+} from '../billing/dodo';
 import { processBillingEvent, syncOrgFromCheckoutSession } from '../billing/sync';
 import { getEffectivePlan } from '../entitlements';
 import * as schema from '../server/db/schema';
@@ -100,11 +105,11 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     // 1. Upgrade to Business with 5 seats
     const upgradeEvent: NormalizedBillingEvent = {
       id: 'evt_upgrade_1',
-      provider: 'stripe',
-      type: 'customer.subscription.created',
+      provider: 'dodo',
+      type: 'subscription.active',
       kind: 'subscription_sync',
       snapshot: {
-        provider: 'stripe',
+        provider: 'dodo',
         organizationId: orgId,
         customerId: 'cus_test_1',
         subscriptionId: 'sub_test_1',
@@ -112,7 +117,7 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
         subscriptionStatus: 'active',
         billingInterval: 'month',
         seatsPurchased: 5,
-        seatItemId: 'si_seat_1',
+        seatItemId: 'adn_seat_monthly',
         currentPeriodEnd: periodEnd,
         cancelAtPeriodEnd: false,
       },
@@ -141,8 +146,8 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     const fail1 = await processBillingEvent(
       {
         id: 'evt_fail_1',
-        provider: 'stripe',
-        type: 'invoice.payment_failed',
+        provider: 'dodo',
+        type: 'payment.failed',
         kind: 'payment_failed',
         organizationId: null,
         customerId: 'cus_test_1',
@@ -167,8 +172,8 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     await processBillingEvent(
       {
         id: 'evt_fail_2',
-        provider: 'stripe',
-        type: 'invoice.payment_failed',
+        provider: 'dodo',
+        type: 'payment.failed',
         kind: 'payment_failed',
         organizationId: null,
         customerId: 'cus_test_1',
@@ -186,8 +191,8 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     await processBillingEvent(
       {
         id: 'evt_paid_1',
-        provider: 'stripe',
-        type: 'invoice.payment_succeeded',
+        provider: 'dodo',
+        type: 'payment.succeeded',
         kind: 'payment_succeeded',
         organizationId: null,
         customerId: 'cus_test_1',
@@ -206,11 +211,11 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     await processBillingEvent(
       {
         id: 'evt_cancel_1',
-        provider: 'stripe',
-        type: 'customer.subscription.deleted',
+        provider: 'dodo',
+        type: 'subscription.cancelled',
         kind: 'subscription_sync',
         snapshot: {
-          provider: 'stripe',
+          provider: 'dodo',
           organizationId: orgId,
           customerId: 'cus_test_1',
           subscriptionId: null,
@@ -243,23 +248,33 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     const orgId = ws.organization.id;
 
     const mockProvider: BillingProvider = {
-      providerName: 'stripe',
+      providerName: 'dodo',
       isConfigured: () => true,
-      createCheckoutSession: async () => ({ url: 'https://checkout.stripe.com/test', sessionId: 'cs_1' }),
-      createPortalSession: async () => ({ url: 'https://billing.stripe.com/test' }),
-      updateSubscriptionSeats: async ({ totalSeats }) => ({ seatsPurchased: totalSeats, seatItemId: 'si_1' }),
+      createCheckoutSession: async () => ({
+        url: 'https://checkout.dodopayments.com/session/cks_1',
+        sessionId: 'cks_1',
+      }),
+      createPortalSession: async () => ({ url: 'https://customer.dodopayments.com/portal/1' }),
+      updateSubscriptionSeats: async ({ totalSeats }) => ({
+        seatsPurchased: totalSeats,
+        seatItemId: 'adn_seat_monthly',
+      }),
       retrieveCheckoutSession: async () => null,
-      verifyAndParseWebhook: async (_rawBody, signature) => {
-        if (signature !== 'valid-sig') {
-          throw new Error('Invalid Stripe signature');
+      verifyAndParseWebhook: async (_rawBody, headers) => {
+        const sig =
+          headers instanceof Headers
+            ? headers.get('webhook-signature')
+            : headers['webhook-signature'];
+        if (sig !== 'valid-sig') {
+          throw new Error('Invalid Dodo Payments signature');
         }
         return {
           id: 'evt_webhook_pro_1',
-          provider: 'stripe',
-          type: 'checkout.session.completed',
+          provider: 'dodo',
+          type: 'subscription.active',
           kind: 'subscription_sync',
           snapshot: {
-            provider: 'stripe',
+            provider: 'dodo',
             organizationId: orgId,
             customerId: 'cus_wh_1',
             subscriptionId: 'sub_wh_1',
@@ -276,7 +291,7 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     };
     setBillingProviderForTests(mockProvider);
 
-    // Missing signature -> 400
+    // Missing signature headers -> 400
     const missingSigRes = await webhookPost(
       new Request('https://www.freeinvoice.live/api/billing/webhook', {
         method: 'POST',
@@ -289,7 +304,11 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     const badSigRes = await webhookPost(
       new Request('https://www.freeinvoice.live/api/billing/webhook', {
         method: 'POST',
-        headers: { 'stripe-signature': 'tampered' },
+        headers: {
+          'webhook-id': 'msg_bad_1',
+          'webhook-timestamp': '1700000000',
+          'webhook-signature': 'tampered',
+        },
         body: '{}',
       })
     );
@@ -299,8 +318,12 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     const goodRes1 = await webhookPost(
       new Request('https://www.freeinvoice.live/api/billing/webhook', {
         method: 'POST',
-        headers: { 'stripe-signature': 'valid-sig' },
-        body: '{"id":"evt_webhook_pro_1"}',
+        headers: {
+          'webhook-id': 'evt_webhook_pro_1',
+          'webhook-timestamp': '1700000000',
+          'webhook-signature': 'valid-sig',
+        },
+        body: '{"type":"subscription.active"}',
       })
     );
     expect(goodRes1.status).toBe(200);
@@ -310,8 +333,12 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     const goodRes2 = await webhookPost(
       new Request('https://www.freeinvoice.live/api/billing/webhook', {
         method: 'POST',
-        headers: { 'stripe-signature': 'valid-sig' },
-        body: '{"id":"evt_webhook_pro_1"}',
+        headers: {
+          'webhook-id': 'evt_webhook_pro_1',
+          'webhook-timestamp': '1700000000',
+          'webhook-signature': 'valid-sig',
+        },
+        body: '{"type":"subscription.active"}',
       })
     );
     expect(goodRes2.status).toBe(200);
@@ -332,7 +359,7 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     const orgB = { orgId: wsB.organization.id };
 
     const snapshotForA: NormalizedSubscriptionSnapshot = {
-      provider: 'stripe',
+      provider: 'dodo',
       organizationId: orgA.orgId,
       customerId: 'cus_a',
       subscriptionId: 'sub_a',
@@ -346,7 +373,7 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
     };
 
     setBillingProviderForTests({
-      providerName: 'stripe',
+      providerName: 'dodo',
       isConfigured: () => true,
       createCheckoutSession: async () => ({ url: '', sessionId: '' }),
       createPortalSession: async () => ({ url: '' }),
@@ -354,18 +381,111 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
       retrieveCheckoutSession: async () => snapshotForA,
       verifyAndParseWebhook: async () => ({
         id: 'evt_noop',
-        provider: 'stripe',
+        provider: 'dodo',
         type: 'noop',
         kind: 'ignored',
       }),
     });
 
     // Org B attempting to sync Org A's checkout session must be rejected
-    const spoofAttempt = await syncOrgFromCheckoutSession(orgB.orgId, 'cs_test_a');
+    const spoofAttempt = await syncOrgFromCheckoutSession(orgB.orgId, 'sub_test_a');
     expect(spoofAttempt).toBeNull();
 
     // Org A syncing its own checkout session succeeds
-    const validSync = await syncOrgFromCheckoutSession(orgA.orgId, 'cs_test_a');
+    const validSync = await syncOrgFromCheckoutSession(orgA.orgId, 'sub_test_a');
     expect(validSync?.plan).toBe('pro');
+  });
+
+  it('verifies real Dodo Payments Standard Webhooks HMAC signatures and normalizes Business seat add-ons', async () => {
+    const prevKey = process.env.DODO_PAYMENTS_WEBHOOK_KEY;
+    const prevBizBase = process.env.DODO_PRODUCT_BUSINESS_BASE_YEARLY;
+    const prevSeatAddon = process.env.DODO_ADDON_BUSINESS_SEAT_YEARLY;
+    try {
+      const rawSecretBytes = Buffer.from('test-dodo-webhook-secret-32bytes!');
+      const whSecret = `whsec_${rawSecretBytes.toString('base64')}`;
+      process.env.DODO_PAYMENTS_WEBHOOK_KEY = whSecret;
+      process.env.DODO_PRODUCT_BUSINESS_BASE_YEARLY = 'pdt_biz_yr';
+      process.env.DODO_ADDON_BUSINESS_SEAT_YEARLY = 'adn_seat_yr';
+
+      const payload = JSON.stringify({
+        business_id: 'bus_123',
+        timestamp: new Date().toISOString(),
+        type: 'subscription.active',
+        data: {
+          subscription_id: 'sub_dodo_biz_5',
+          product_id: 'pdt_biz_yr',
+          status: 'active',
+          quantity: 1,
+          currency: 'USD',
+          recurring_pre_tax_amount: 19200,
+          payment_frequency_count: 1,
+          payment_frequency_interval: 'Year',
+          subscription_period_count: 1,
+          subscription_period_interval: 'Year',
+          next_billing_date: '2027-12-18T00:00:00.000Z',
+          previous_billing_date: '2026-12-18T00:00:00.000Z',
+          cancel_at_next_billing_date: false,
+          created_at: '2026-12-18T00:00:00.000Z',
+          tax_inclusive: false,
+          trial_period_days: 0,
+          on_demand: false,
+          billing_mode: 'normal',
+          brand_id: 'brd_1',
+          has_payment_method: true,
+          billing: { country: 'US' },
+          customer: {
+            customer_id: 'cus_dodo_1',
+            email: 'agency@example.com',
+            name: 'Agency Owner',
+          },
+          metadata: { organizationId: 'org_dodo_1' },
+          addons: [{ addon_id: 'adn_seat_yr', quantity: 2 }],
+          meters: [],
+          credit_entitlement_cart: [],
+          meter_credit_entitlement_cart: [],
+        },
+      });
+
+      const msgId = 'msg_dodo_sig_1';
+      const ts = String(Math.floor(Date.now() / 1000));
+      const sig = createHmac('sha256', rawSecretBytes)
+        .update(`${msgId}.${ts}.${payload}`)
+        .digest('base64');
+
+      const dodoProvider = new DodoBillingProvider();
+      const parsed = await dodoProvider.verifyAndParseWebhook(payload, {
+        'webhook-id': msgId,
+        'webhook-timestamp': ts,
+        'webhook-signature': `v1,${sig}`,
+      });
+
+      expect(parsed.kind).toBe('subscription_sync');
+      if (parsed.kind === 'subscription_sync') {
+        expect(parsed.id).toBe(msgId);
+        expect(parsed.snapshot.provider).toBe('dodo');
+        expect(parsed.snapshot.organizationId).toBe('org_dodo_1');
+        expect(parsed.snapshot.plan).toBe('business');
+        expect(parsed.snapshot.billingInterval).toBe('year');
+        // 3 included seats + 2 extra add-on seats = 5 total
+        expect(parsed.snapshot.seatsPurchased).toBe(5);
+        expect(parsed.snapshot.seatItemId).toBe('adn_seat_yr');
+      }
+
+      // Direct unit check on cancelled subscription normalization
+      const canceledSnap = normalizeDodoSubscription({
+        ...(JSON.parse(payload).data),
+        status: 'cancelled',
+      });
+      expect(canceledSnap.plan).toBe('free');
+      expect(canceledSnap.subscriptionStatus).toBe('canceled');
+      expect(canceledSnap.seatsPurchased).toBe(1);
+    } finally {
+      if (prevKey === undefined) delete process.env.DODO_PAYMENTS_WEBHOOK_KEY;
+      else process.env.DODO_PAYMENTS_WEBHOOK_KEY = prevKey;
+      if (prevBizBase === undefined) delete process.env.DODO_PRODUCT_BUSINESS_BASE_YEARLY;
+      else process.env.DODO_PRODUCT_BUSINESS_BASE_YEARLY = prevBizBase;
+      if (prevSeatAddon === undefined) delete process.env.DODO_ADDON_BUSINESS_SEAT_YEARLY;
+      else process.env.DODO_ADDON_BUSINESS_SEAT_YEARLY = prevSeatAddon;
+    }
   });
 });

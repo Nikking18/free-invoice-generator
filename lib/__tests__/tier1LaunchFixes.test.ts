@@ -43,7 +43,7 @@ import { POST as RESEND_WEBHOOK_POST } from '../../app/api/webhooks/resend/route
 import { GET as ADMIN_WORKSPACES_GET } from '../../app/api/admin/workspaces/route';
 import { PATCH as ADMIN_WORKSPACE_PATCH } from '../../app/api/admin/workspaces/[id]/route';
 import { POST as INVOICES_POST } from '../../app/api/v1/invoices/route';
-import { setBillingProviderForTests } from '../billing/stripe';
+import { setBillingProviderForTests } from '../billing/dodo';
 import type { BillingProvider } from '../billing/provider';
 
 function signSvix(rawBody: string, secret: string, svixId: string) {
@@ -202,7 +202,7 @@ describe('Tier 1 Pre-Marketing Launch Fixes Regression Suite', () => {
 
     // 4. Owner tries to lower seats 4 -> 3 while 3 active + 1 pending invite exist -> 400 seats_below_allocated
     setBillingProviderForTests({
-      name: 'stripe',
+      providerName: 'dodo',
       isConfigured: () => true,
       updateSubscriptionSeats: vi.fn(),
     } as unknown as BillingProvider);

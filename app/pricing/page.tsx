@@ -66,7 +66,7 @@ export default function PricingPage() {
         name: 'How does Business team seat pricing work?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Business starts at $19.99/month (or $192/year) and includes 3 seats right away. Need more teammates? Add extra seats anytime for $4.99/seat/month (or $48/seat/year) — Stripe automatically prorates mid-cycle changes.',
+          text: 'Business starts at $19.99/month (or $192/year) and includes 3 seats right away. Need more teammates? Add extra seats anytime for $4.99/seat/month (or $48/seat/year) — Dodo Payments automatically prorates mid-cycle changes.',
         },
       },
       {

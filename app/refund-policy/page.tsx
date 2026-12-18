@@ -96,7 +96,7 @@ export default function RefundPolicyPage() {
           <Section title="3. Business team seat adjustments">
             <p>
               Business subscriptions include 3 team seats in the base plan. When you add or reduce extra seats ($4.99/mo
-              or $48/yr per seat), Stripe automatically calculates a fair proration for the remaining days in your billing
+              or $48/yr per seat), Dodo Payments automatically calculates a fair proration for the remaining days in your billing
               period. Credits from seat reductions are applied automatically toward your next invoice.
             </p>
           </Section>
@@ -119,7 +119,7 @@ export default function RefundPolicyPage() {
               </a>{' '}
               with your account email and invoice/receipt ID — refunds are approved within{' '}
               <strong>1–2 business days</strong> and return to your original payment method in{' '}
-              <strong>5–10 business days via Stripe</strong>.
+              <strong>5–10 business days via Dodo Payments</strong>.
             </p>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
@@ -135,7 +135,7 @@ export default function RefundPolicyPage() {
                   </a>
                 </p>
                 <p className="text-xs text-slate-600">
-                  Include your account email &amp; Stripe receipt/invoice ID · Approved in 1–2 business days
+                  Include your account email &amp; Dodo Payments receipt/invoice ID · Approved in 1–2 business days
                 </p>
               </div>
               <a

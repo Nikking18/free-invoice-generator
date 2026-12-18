@@ -1,4 +1,4 @@
-import { getBillingProvider } from '../../../../lib/billing/stripe';
+import { getBillingProvider } from '../../../../lib/billing/dodo';
 import {
   ApiError,
   assertSameOrigin,

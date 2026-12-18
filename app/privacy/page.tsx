@@ -127,8 +127,9 @@ export default function PrivacyPolicyPage() {
                 <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">clerk.freeinvoice.live</code>).
               </li>
               <li>
-                <strong>Stripe:</strong> payment processing, subscription billing, prorated seat billing, and customer
-                billing portal for Pro and Business plans. We never store your credit card numbers.
+                <strong>Dodo Payments (Merchant of Record):</strong> payment processing, global sales tax/VAT/GST
+                compliance, subscription billing, prorated seat billing, and customer billing portal for Pro and
+                Business plans. We never store your credit card numbers.
               </li>
               <li>
                 <strong>Neon:</strong> managed Postgres database storing cloud workspaces for signed-in accounts.

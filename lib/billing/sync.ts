@@ -6,7 +6,7 @@ import type {
   NormalizedBillingEvent,
   NormalizedSubscriptionSnapshot,
 } from './provider';
-import { getBillingProvider } from './stripe';
+import { getBillingProvider } from './dodo';
 
 async function resolveTargetOrg(
   executor: DbOrTx,
@@ -194,7 +194,7 @@ export async function processBillingEvent(
 }
 
 /**
- * Synchronizes an organization directly from a Stripe Checkout session right after redirect,
+ * Synchronizes an organization directly from a Dodo Payments checkout / subscription redirect,
  * so the user's plan unlocks immediately even if the asynchronous webhook takes a moment.
  */
 export async function syncOrgFromCheckoutSession(

@@ -1,5 +1,5 @@
 import { count, eq, gte, sql } from 'drizzle-orm';
-import { isStripeCatalogConfigured } from '../../../../lib/billing/plans';
+import { getDodoEnvironment, isDodoCatalogConfigured } from '../../../../lib/billing/plans';
 import { getEffectivePlan, getTrialInfo } from '../../../../lib/entitlements';
 import { estimateOrgMrrCents, requireAdminContext } from '../../../../lib/server/admin';
 import { ensureDbReady } from '../../../../lib/server/db';
@@ -157,11 +157,16 @@ export async function GET(req: Request) {
             'pk_test_'
           ),
         },
-        stripe: {
-          configured: Boolean(process.env.STRIPE_SECRET_KEY),
-          mode: detectKeyMode(process.env.STRIPE_SECRET_KEY, 'sk_live_', 'sk_test_'),
-          catalogConfigured: isStripeCatalogConfigured(),
-          webhookConfigured: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
+        billing: {
+          provider: 'dodo',
+          configured: Boolean(process.env.DODO_PAYMENTS_API_KEY?.trim()),
+          mode: !process.env.DODO_PAYMENTS_API_KEY?.trim()
+            ? 'disabled'
+            : getDodoEnvironment() === 'live_mode'
+              ? 'live'
+              : 'test',
+          catalogConfigured: isDodoCatalogConfigured(),
+          webhookConfigured: Boolean(process.env.DODO_PAYMENTS_WEBHOOK_KEY?.trim()),
         },
         database: {
           connected: true,
