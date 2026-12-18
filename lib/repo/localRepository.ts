@@ -20,6 +20,7 @@ import {
   getStoredBusinessProfile,
   saveStoredBusinessProfile,
 } from '../storage';
+import { sanitizeBackupPayload } from '../invoiceDefaults';
 import {
   ImportBackupInput,
   ImportBackupOptions,
@@ -150,26 +151,28 @@ export class LocalRepository implements InvoiceRepository {
     mode: 'merge' | 'replace',
     options?: ImportBackupOptions
   ): Promise<ImportSummary> {
+    const { sanitized, warnings } = sanitizeBackupPayload(data);
+
     if (mode === 'replace') {
       await clearAllAppData();
     }
 
     const currentProfile = getStoredBusinessProfile();
     const fallbackCurrency =
-      data.businessProfile?.defaultCurrency || currentProfile.defaultCurrency || 'USD';
+      sanitized.businessProfile?.defaultCurrency || currentProfile.defaultCurrency || 'USD';
     const fallbackSymbol =
-      data.businessProfile?.defaultCurrencySymbol || currentProfile.defaultCurrencySymbol || '$';
+      sanitized.businessProfile?.defaultCurrencySymbol || currentProfile.defaultCurrencySymbol || '$';
 
     let profileImported = false;
-    if (data.businessProfile) {
+    if (sanitized.businessProfile) {
       const sanitizedProfile = {
         ...DEFAULT_BUSINESS_PROFILE,
-        ...data.businessProfile,
+        ...sanitized.businessProfile,
         // Strip private cloud-only logo URLs on Guest restore so embedded logoBase64 renders cleanly
         logoUrl:
-          data.businessProfile.logoUrl?.trim().startsWith('/api/v1/logo')
+          sanitized.businessProfile.logoUrl?.trim().startsWith('/api/v1/logo')
             ? ''
-            : data.businessProfile.logoUrl || '',
+            : sanitized.businessProfile.logoUrl || '',
       };
       saveStoredBusinessProfile(sanitizedProfile);
       profileImported = true;
@@ -178,24 +181,19 @@ export class LocalRepository implements InvoiceRepository {
     }
 
     let clientsImported = 0;
-    if (Array.isArray(data.clients)) {
-      for (const c of data.clients) {
-        await dbSaveClient(c);
-        clientsImported += 1;
-      }
+    for (const c of sanitized.clients) {
+      await dbSaveClient(c);
+      clientsImported += 1;
     }
 
     let itemsImported = 0;
-    if (Array.isArray(data.items)) {
-      for (const it of data.items) {
-        await dbSaveItem(it);
-        itemsImported += 1;
-      }
+    for (const it of sanitized.items) {
+      await dbSaveItem(it);
+      itemsImported += 1;
     }
 
     let invoicesImported = 0;
-    const invoices = Array.isArray(data.invoices) ? data.invoices : [];
-    for (const inv of invoices) {
+    for (const inv of sanitized.invoices) {
       await dbSaveInvoice({
         ...inv,
         currencyCode: inv.currencyCode || fallbackCurrency,
@@ -209,7 +207,7 @@ export class LocalRepository implements InvoiceRepository {
       batchIndex: 1,
       totalBatches: 1,
       processedInvoices: invoicesImported,
-      totalInvoices: invoices.length,
+      totalInvoices: sanitized.invoices.length,
     });
 
     return {
@@ -223,7 +221,7 @@ export class LocalRepository implements InvoiceRepository {
       skippedStarterPresets: 0,
       skippedDueToLimit: { clients: 0, items: 0, invoices: 0 },
       renamedInvoices: [],
-      warnings: [],
+      warnings,
       trial: { activated: false, active: false, endsAt: null, daysRemaining: 0 },
       effectivePlan: 'guest',
     };

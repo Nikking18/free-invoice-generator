@@ -97,7 +97,7 @@ export function UpgradeModal({
       ? {
           title: 'Unlock unlimited watermark-free PDFs',
           subtitle:
-            'You have reached your daily Guest limit (2 PDFs/day with a subtle FreeInvoice watermark). Upgrade to Pro from $8/mo yearly (Save 20%) for unlimited clean PDFs, custom logos on export, and Email & WhatsApp send.',
+            'You have reached your daily Guest limit (2 PDFs/day with a subtle FreeInvoice watermark). Upgrade to Pro from $8/mo billed yearly ($96/yr · Save 20%) or $10/mo monthly for unlimited clean PDFs, custom logos on export, and Email & WhatsApp send.',
         }
       : REASON_COPY[reason];
 
@@ -258,10 +258,10 @@ export function UpgradeModal({
                     <span>
                       {mode === 'guest'
                         ? interval === 'year'
-                          ? 'Create Account & Upgrade to Pro ($8/mo)'
+                          ? 'Create Account & Upgrade to Pro ($8/mo billed yearly)'
                           : 'Create Account & Upgrade to Pro ($10/mo)'
                         : interval === 'year'
-                          ? 'Upgrade to Pro — $8/mo'
+                          ? 'Upgrade to Pro — $8/mo billed yearly'
                           : 'Upgrade to Pro — $10/mo'}
                     </span>
                     <ArrowRight className="w-4 h-4" />

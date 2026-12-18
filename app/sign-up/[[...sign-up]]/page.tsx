@@ -337,7 +337,7 @@ function SignUpContent() {
                     : 'text-emerald-800 hover:text-emerald-950'
                 }`}
               >
-                See Pro ($8/mo)
+                See Pro ($8/mo yearly)
               </Link>
             </div>
           )}

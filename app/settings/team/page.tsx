@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Building2,
   Check,
+  ChevronDown,
   Copy,
   CreditCard,
   Loader2,
@@ -21,7 +22,13 @@ import {
   Users,
 } from 'lucide-react';
 import { useSession } from '../../../lib/auth-client';
-import { BUSINESS_INCLUDED_SEATS, MAX_BUSINESS_SEATS } from '../../../lib/billing/plans';
+import {
+  BUSINESS_INCLUDED_SEATS,
+  MAX_BUSINESS_SEATS,
+  type BillingInterval,
+} from '../../../lib/billing/plans';
+import { formatSafeDate } from '../../../lib/invoiceDefaults';
+import type { WorkspaceApiResponse, WorkspaceSummary } from '../../../lib/repo/types';
 import { SiteFooter } from '../../../components/SiteFooter';
 
 interface TeamMember {
@@ -94,6 +101,11 @@ export default function TeamSettingsPage() {
   const { data: session, isPending: isSessionPending } = useSession();
 
   const [team, setTeam] = useState<TeamResponse | null>(null);
+  const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
+  const [wsMenuOpen, setWsMenuOpen] = useState<boolean>(false);
+  const [switchingOrgId, setSwitchingOrgId] = useState<string | null>(null);
+  const wsMenuRef = useRef<HTMLDivElement>(null);
+
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [orgName, setOrgName] = useState<string>('');
@@ -106,29 +118,60 @@ export default function TeamSettingsPage() {
 
   const [targetSeats, setTargetSeats] = useState<number>(BUSINESS_INCLUDED_SEATS);
   const [updatingSeats, setUpdatingSeats] = useState<boolean>(false);
+  const [upgradeInterval, setUpgradeInterval] = useState<BillingInterval>('year');
   const [upgrading, setUpgrading] = useState<boolean>(false);
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
+  useEffect(() => {
+    if (!wsMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (wsMenuRef.current && !wsMenuRef.current.contains(e.target as Node)) {
+        setWsMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setWsMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [wsMenuOpen]);
+
   const loadTeam = useCallback(async () => {
     setLoadError(null);
     try {
-      const res = await fetch('/api/v1/team', {
-        cache: 'no-store',
-        credentials: 'same-origin',
-      });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
+      const [teamRes, wsRes] = await Promise.all([
+        fetch('/api/v1/team', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        }),
+        fetch('/api/v1/workspace', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        }).catch(() => null),
+      ]);
+      if (!teamRes.ok) {
+        const errData = await teamRes.json().catch(() => ({}));
         setLoadError(
           (errData as { message?: string }).message ||
-            `Could not load team settings (HTTP ${res.status}).`
+            `Could not load team settings (HTTP ${teamRes.status}).`
         );
       } else {
-        const data: TeamResponse = await res.json();
+        const data: TeamResponse = await teamRes.json();
         setTeam(data);
         setOrgName(data.organization.name);
         setTargetSeats(Math.max(BUSINESS_INCLUDED_SEATS, data.seats.purchased));
+      }
+      if (wsRes && wsRes.ok) {
+        const wsData = (await wsRes.json().catch(() => null)) as WorkspaceApiResponse | null;
+        if (wsData?.workspaces) {
+          setWorkspaces(wsData.workspaces);
+        }
       }
     } catch {
       setLoadError('Network error while loading team settings. Please try again.');
@@ -140,11 +183,17 @@ export default function TeamSettingsPage() {
   useEffect(() => {
     if (isSessionPending || !session?.user) return;
     let alive = true;
-    void fetch('/api/v1/team', {
-      cache: 'no-store',
-      credentials: 'same-origin',
-    })
-      .then(async (res) => {
+    void Promise.all([
+      fetch('/api/v1/team', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      }),
+      fetch('/api/v1/workspace', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      }).catch(() => null),
+    ])
+      .then(async ([res, wsRes]) => {
         if (!alive) return;
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
@@ -159,6 +208,12 @@ export default function TeamSettingsPage() {
           setTargetSeats(Math.max(BUSINESS_INCLUDED_SEATS, data.seats.purchased));
           setLoadError(null);
         }
+        if (wsRes && wsRes.ok) {
+          const wsData = (await wsRes.json().catch(() => null)) as WorkspaceApiResponse | null;
+          if (alive && wsData?.workspaces) {
+            setWorkspaces(wsData.workspaces);
+          }
+        }
         setLoading(false);
       })
       .catch(() => {
@@ -171,6 +226,36 @@ export default function TeamSettingsPage() {
       alive = false;
     };
   }, [isSessionPending, session?.user]);
+
+  const handleSwitchWorkspace = async (organizationId: string, name: string) => {
+    if (organizationId === team?.organization.id) {
+      setWsMenuOpen(false);
+      return;
+    }
+    setFeedback(null);
+    setSeatLimitHit(false);
+    setSwitchingOrgId(organizationId);
+    try {
+      const res = await fetch('/api/v1/workspace/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ organizationId }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: data.message || 'Could not switch workspace.' });
+        return;
+      }
+      setWsMenuOpen(false);
+      await loadTeam();
+      setFeedback({ kind: 'ok', text: `Switched active workspace to ${name}.` });
+    } catch {
+      setFeedback({ kind: 'err', text: 'Network error switching workspace. Please try again.' });
+    } finally {
+      setSwitchingOrgId(null);
+    }
+  };
 
   const handleRenameWorkspace = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,6 +276,8 @@ export default function TeamSettingsPage() {
         setFeedback({ kind: 'ok', text: 'Workspace name saved.' });
         await loadTeam();
       }
+    } catch {
+      setFeedback({ kind: 'err', text: 'Network error while saving workspace name. Please try again.' });
     } finally {
       setSavingName(false);
     }
@@ -204,7 +291,7 @@ export default function TeamSettingsPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ plan: 'business', interval: 'month', seats: 3 }),
+        body: JSON.stringify({ plan: 'business', interval: upgradeInterval, seats: 3 }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
@@ -248,6 +335,8 @@ export default function TeamSettingsPage() {
         });
         await loadTeam();
       }
+    } catch {
+      setFeedback({ kind: 'err', text: 'Network error while sending invitation. Please try again.' });
     } finally {
       setInviting(false);
     }
@@ -274,6 +363,8 @@ export default function TeamSettingsPage() {
         });
         await loadTeam();
       }
+    } catch {
+      setFeedback({ kind: 'err', text: 'Network error while updating seats. Please try again.' });
     } finally {
       setUpdatingSeats(false);
     }
@@ -281,54 +372,76 @@ export default function TeamSettingsPage() {
 
   const handleRoleChange = async (memberId: string, role: 'admin' | 'member' | 'viewer') => {
     setFeedback(null);
-    const res = await fetch(`/api/v1/team/members/${memberId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify({ role }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setFeedback({ kind: 'err', text: data.message || 'Could not update role.' });
-    } else {
-      setFeedback({ kind: 'ok', text: 'Member role updated.' });
-      await loadTeam();
+    try {
+      const res = await fetch(`/api/v1/team/members/${memberId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ role }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: data.message || 'Could not update role.' });
+      } else {
+        setFeedback({ kind: 'ok', text: 'Member role updated.' });
+        await loadTeam();
+      }
+    } catch {
+      setFeedback({ kind: 'err', text: 'Network error while updating member role. Please try again.' });
     }
   };
 
   const handleRemoveMember = async (memberId: string, label: string) => {
     if (!window.confirm(`Remove ${label} from this workspace?`)) return;
     setFeedback(null);
-    const res = await fetch(`/api/v1/team/members/${memberId}`, {
-      method: 'DELETE',
-      credentials: 'same-origin',
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setFeedback({ kind: 'err', text: data.message || 'Could not remove member.' });
-    } else {
-      setFeedback({ kind: 'ok', text: `${label} removed from workspace.` });
-      await loadTeam();
+    try {
+      const res = await fetch(`/api/v1/team/members/${memberId}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: data.message || 'Could not remove member.' });
+      } else {
+        setFeedback({ kind: 'ok', text: `${label} removed from workspace.` });
+        await loadTeam();
+      }
+    } catch {
+      setFeedback({ kind: 'err', text: 'Network error while removing member. Please try again.' });
     }
   };
 
   const handleRevokeInvite = async (inviteId: string) => {
     setFeedback(null);
-    const res = await fetch(`/api/v1/team/invitations/${inviteId}`, {
-      method: 'DELETE',
-      credentials: 'same-origin',
-    });
-    if (res.ok) {
-      setFeedback({ kind: 'ok', text: 'Invitation revoked and seat freed.' });
-      await loadTeam();
+    try {
+      const res = await fetch(`/api/v1/team/invitations/${inviteId}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({ kind: 'err', text: data.message || 'Could not revoke invitation.' });
+      } else {
+        setFeedback({ kind: 'ok', text: 'Invitation revoked and seat freed.' });
+        await loadTeam();
+      }
+    } catch {
+      setFeedback({ kind: 'err', text: 'Network error while revoking invitation. Please try again.' });
     }
   };
 
   const copyInviteLink = async (inviteId: string) => {
     const url = `${window.location.origin}/invite/${inviteId}`;
-    await navigator.clipboard.writeText(url);
-    setCopiedId(inviteId);
-    setTimeout(() => setCopiedId(null), 2000);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(inviteId);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      setFeedback({
+        kind: 'err',
+        text: `Could not access clipboard automatically. Share this invite URL manually: ${url}`,
+      });
+    }
   };
 
   if (isSessionPending || (session?.user && loading)) {
@@ -427,24 +540,87 @@ export default function TeamSettingsPage() {
               <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                 Team &amp; Seats
               </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">
-                <Building2 className="w-3 h-3 text-slate-500" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">
+                <Building2 className="w-3 h-3 text-slate-500 shrink-0" />
                 <span>{team.organization.name}</span>
+                <span className="text-slate-400">·</span>
+                <span className="capitalize text-slate-600">{team.role}</span>
               </span>
             </div>
             <p className="text-xs text-slate-600">
               Collaborate on shared invoices, clients, and templates with role-based permissions.
             </p>
           </div>
-          {isBusiness && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs shadow-2xs">
-              <Users className="w-3.5 h-3.5 text-emerald-700" />
-              <span className="font-semibold font-mono tabular-nums text-slate-900">
-                {team.seats.used} / {team.seats.purchased} seats used
-              </span>
-              <span className="text-slate-500 tabular-nums">({team.seats.available} open)</span>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {workspaces.length > 1 && (
+              <div ref={wsMenuRef} className="relative shrink-0">
+                <button
+                  type="button"
+                  aria-label="Switch active workspace"
+                  aria-haspopup="menu"
+                  aria-expanded={wsMenuOpen}
+                  disabled={switchingOrgId !== null}
+                  onClick={() => setWsMenuOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {switchingOrgId ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700 shrink-0" />
+                  ) : (
+                    <Building2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  )}
+                  <span className="max-w-[180px] truncate">{team.organization.name}</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                </button>
+
+                {wsMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Workspaces"
+                    className="absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-1 text-xs"
+                  >
+                    <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      Switch Workspace ({workspaces.length})
+                    </p>
+                    {workspaces.map((wsItem) => {
+                      const isActive = wsItem.id === team.organization.id;
+                      return (
+                        <button
+                          key={wsItem.id}
+                          type="button"
+                          role="menuitem"
+                          disabled={switchingOrgId !== null}
+                          onClick={() => void handleSwitchWorkspace(wsItem.id, wsItem.name)}
+                          className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-emerald-50/80 border border-emerald-200 text-slate-900 font-semibold'
+                              : 'text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-slate-900">{wsItem.name}</p>
+                            <p className="text-[10px] text-slate-500 capitalize">
+                              {wsItem.effectivePlan} · {wsItem.role}
+                            </p>
+                          </div>
+                          {isActive && <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {isBusiness && (
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs shadow-2xs">
+                <Users className="w-3.5 h-3.5 text-emerald-700" />
+                <span className="font-semibold font-mono tabular-nums text-slate-900">
+                  {team.seats.used} / {team.seats.purchased} seats used
+                </span>
+                <span className="text-slate-500 tabular-nums">({team.seats.available} open)</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {feedback && (
@@ -473,7 +649,7 @@ export default function TeamSettingsPage() {
                 back to Business to invite new members or expand team seats.
               </div>
             )}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
               <div className="space-y-2 max-w-xl">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
                   <Building2 className="w-3 h-3" />
@@ -483,26 +659,74 @@ export default function TeamSettingsPage() {
                   Invite teammates &amp; accountants with Business
                 </h2>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Starts at <strong>$19.99/month</strong> (or <strong>$192/year</strong>) with{' '}
-                  <strong>3 team seats included</strong>. Add extra seats anytime for just $4.99/mo per seat.
+                  {upgradeInterval === 'year' ? (
+                    <>
+                      <strong>$16/mo billed yearly ($192/yr · Save 20%)</strong> with{' '}
+                      <strong>3 team seats included</strong>. Add extra seats anytime for $48/yr ($4/mo) per seat.
+                    </>
+                  ) : (
+                    <>
+                      Starts at <strong>$19.99/month</strong> (or <strong>$192/year · Save 20%</strong>) with{' '}
+                      <strong>3 team seats included</strong>. Add extra seats anytime for $4.99/mo per seat.
+                    </>
+                  )}
                 </p>
               </div>
               {team.canManageBilling ? (
-                <button
-                  type="button"
-                  disabled={upgrading}
-                  onClick={() => void handleUpgradeBusiness()}
-                  className="shrink-0 px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 transition-colors shadow-xs"
-                >
-                  {upgrading ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <>
-                      <span>Upgrade to Business</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </>
-                  )}
-                </button>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                  <div
+                    role="group"
+                    aria-label="Business billing interval"
+                    className="inline-flex items-center justify-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={upgradeInterval === 'month'}
+                      onClick={() => setUpgradeInterval('month')}
+                      className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                        upgradeInterval === 'month'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Monthly
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={upgradeInterval === 'year'}
+                      onClick={() => setUpgradeInterval('year')}
+                      className={`px-3 py-1.5 rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                        upgradeInterval === 'year'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <span>Yearly</span>
+                      <span className="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded-full">
+                        Save 20%
+                      </span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={upgrading}
+                    onClick={() => void handleUpgradeBusiness()}
+                    className="shrink-0 px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors shadow-xs whitespace-nowrap"
+                  >
+                    {upgrading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <>
+                        <span>
+                          Upgrade to Business —{' '}
+                          {upgradeInterval === 'year' ? '$192/yr' : '$19.99/mo'}
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
               ) : (
                 <Link
                   href="/pricing"
@@ -792,7 +1016,7 @@ export default function TeamSettingsPage() {
                       <p className="font-semibold text-slate-900">{inv.email}</p>
                       <p className="text-slate-500">
                         Role: <span className="capitalize font-semibold">{inv.role}</span> · Expires{' '}
-                        {new Date(inv.expiresAt).toLocaleDateString()}
+                        {formatSafeDate(inv.expiresAt, '—')}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

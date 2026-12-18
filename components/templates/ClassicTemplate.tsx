@@ -78,9 +78,9 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
                 className="max-h-14 object-contain mb-2"
               />
             ) : (
-              <h1 className="text-2xl sm:text-[26px] font-serif text-slate-900 tracking-tight leading-tight">
+              <p className="text-2xl sm:text-[26px] font-serif text-slate-900 tracking-tight leading-tight">
                 {businessProfile.name || 'Your Business Name'}
-              </h1>
+              </p>
             )}
 
             <div className="text-[11px] text-slate-600 space-y-0.5 leading-relaxed">

@@ -18,6 +18,7 @@ import {
   getProfileLogoSrc,
 } from '../lib/types';
 import { DEFAULT_BUSINESS_PROFILE, saveStoredBusinessProfile } from '../lib/storage';
+import { getAllInvoices } from '../lib/db';
 import { isCustomBusinessProfile } from '../lib/localDataDetect';
 import { InvoicePreview } from './InvoicePreview';
 import {
@@ -25,8 +26,14 @@ import {
   calculateLineItemTotal,
   formatCurrency,
   getInvoiceCurrency,
+  localToday,
 } from '../lib/calculations';
-import { computeDueDate } from '../lib/invoiceDefaults';
+import {
+  computeDueDate,
+  generateSequentialCopyNumber,
+  isValidISODate,
+  sanitizeISODate,
+} from '../lib/invoiceDefaults';
 import { getEntitlements, isProTemplate, isTemplateAllowed } from '../lib/entitlements';
 import {
   downloadInvoicePdf,
@@ -199,11 +206,14 @@ export function InvoiceBuilder({
   const profileEditSeqRef = useRef<number>(0);
   const onSaveProfileRef = useRef(onSaveProfile);
   const hasToggledMobileViewRef = useRef<boolean>(false);
+  const knownInvoiceNumbersRef = useRef<Set<string>>(new Set());
 
   const [invoice, setInvoice] = useState<Invoice>(() => {
     const cur = getInvoiceCurrency(initialInvoice, businessProfile);
     return {
       ...initialInvoice,
+      date: sanitizeISODate(initialInvoice.date, ''),
+      dueDate: sanitizeISODate(initialInvoice.dueDate, ''),
       templateStyle: initialInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic',
       invoiceLanguage: initialInvoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en',
       currencyCode: cur.code,
@@ -337,6 +347,8 @@ export function InvoiceBuilder({
     setPrevInitialInvoice(initialInvoice);
     setInvoice({
       ...initialInvoice,
+      date: sanitizeISODate(initialInvoice.date, ''),
+      dueDate: sanitizeISODate(initialInvoice.dueDate, ''),
       templateStyle: initialInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic',
       invoiceLanguage: initialInvoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en',
       currencyCode: cur.code,
@@ -541,6 +553,11 @@ export function InvoiceBuilder({
     }
     if (!invoice.date) {
       errors.push('Invoice date is required.');
+    } else if (!isValidISODate(invoice.date)) {
+      errors.push('Invoice date must be a valid YYYY-MM-DD date.');
+    }
+    if (invoice.dueDate && !isValidISODate(invoice.dueDate)) {
+      errors.push('Due date must be a valid YYYY-MM-DD date.');
     }
     const sanitizedClient = getSanitizedClientName(invoice.clientName);
     if (!sanitizedClient) {
@@ -672,49 +689,123 @@ export function InvoiceBuilder({
   };
 
   const handleMarkAsPaid = async () => {
-    const totals = calculateInvoiceTotals(
-      invoice.lineItems,
-      invoice.invoiceDiscountType,
-      invoice.invoiceDiscountValue,
-      invoice.taxRate,
-      invoice.shippingFee,
-      0,
-      'Paid'
-    );
+    if (!validateInvoice()) {
+      setMobileView('edit');
+      setNotification({
+        type: 'error',
+        message: 'Please fix validation errors before marking this invoice as paid.',
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
 
-    const updated: Invoice = {
-      ...invoice,
-      status: 'Paid' as InvoiceStatus,
-      subtotal: totals.subtotal,
-      discountTotal: totals.discountTotal,
-      taxableSubtotal: totals.taxableSubtotal,
-      taxTotal: totals.taxTotal,
-      grandTotal: totals.grandTotal,
-      amountPaid: totals.grandTotal,
-      balanceDue: 0,
-      updatedAt: new Date().toISOString(),
-    };
+    await flushProfileSave();
+
+    setIsSaving(true);
+    setNotification(null);
     setCapAlert(null);
+    setInvoiceNumberError(null);
+
     try {
+      let linkedClientId = invoice.clientId;
+      if (saveManualClient && !selectedClientId && invoice.clientName.trim()) {
+        const nowIso = new Date().toISOString();
+        const newClient: Client = {
+          id: makeLocalId('client'),
+          name: invoice.clientName,
+          company: invoice.clientCompany,
+          email: invoice.clientEmail || '',
+          phone: invoice.clientPhone,
+          taxId: invoice.clientTaxId,
+          address: invoice.clientAddress,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        try {
+          const savedClient = await onSaveClient(newClient);
+          setSaveManualClient(false);
+          setSelectedClientId(savedClient.id);
+          linkedClientId = savedClient.id;
+        } catch (clientErr) {
+          if (clientErr instanceof RepoError && clientErr.code === 'PLAN_LIMIT_REACHED') {
+            setCapAlert({
+              resource: 'clients',
+              current: clientErr.meta?.current,
+              limit: clientErr.meta?.limit,
+              extraHint:
+                'Uncheck "Save this client to client library" below to still mark this invoice as paid.',
+            });
+            return;
+          }
+          throw clientErr;
+        }
+      }
+
+      const totals = calculateInvoiceTotals(
+        invoice.lineItems,
+        invoice.invoiceDiscountType,
+        invoice.invoiceDiscountValue,
+        invoice.taxRate,
+        invoice.shippingFee,
+        0,
+        'Paid'
+      );
+
+      const updated: Invoice = {
+        ...invoice,
+        clientId: linkedClientId,
+        currencyCode,
+        currencySymbol,
+        status: 'Paid' as InvoiceStatus,
+        subtotal: totals.subtotal,
+        discountTotal: totals.discountTotal,
+        taxableSubtotal: totals.taxableSubtotal,
+        taxTotal: totals.taxTotal,
+        grandTotal: totals.grandTotal,
+        amountPaid: totals.grandTotal,
+        balanceDue: 0,
+        updatedAt: new Date().toISOString(),
+      };
+
+      // Sync latest pending edits upward before saving status transition
+      onChangeInvoice?.(updated);
       const saved = await onSaveInvoice(updated);
+      knownInvoiceNumbersRef.current.add(saved.invoiceNumber);
       setInvoice(saved);
       setNotification({ type: 'success', message: 'Invoice marked as Paid!' });
     } catch (err) {
-      if (err instanceof RepoError && err.code === 'PLAN_LIMIT_REACHED') {
-        setCapAlert({
-          resource: 'invoices',
-          current: err.meta?.current,
-          limit: err.meta?.limit,
-        });
-      } else if (err instanceof RepoError) {
-        setNotification({ type: 'error', message: err.userMessage });
+      if (err instanceof RepoError) {
+        if (err.code === 'PLAN_LIMIT_REACHED') {
+          setCapAlert({
+            resource: err.meta?.resource ?? 'invoices',
+            current: err.meta?.current,
+            limit: err.meta?.limit,
+          });
+        } else if (err.code === 'CONFLICT') {
+          const msg = `Invoice #${invoice.invoiceNumber} already exists. Please use a different invoice number.`;
+          setInvoiceNumberError(msg);
+          setNotification({ type: 'error', message: msg });
+        } else if (err.code === 'UNAUTHORIZED') {
+          setNotification({
+            type: 'error',
+            message: err.userMessage,
+            ctaHref: '/login?reason=session_expired',
+            ctaLabel: t('btnSignIn'),
+          });
+        } else {
+          setNotification({ type: 'error', message: err.userMessage });
+        }
       } else {
         setNotification({ type: 'error', message: 'Failed to update invoice status.' });
       }
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const handleDuplicateInvoice = async () => {
+    await flushProfileSave();
+
     const totals = calculateInvoiceTotals(
       invoice.lineItems,
       invoice.invoiceDiscountType,
@@ -725,14 +816,33 @@ export function InvoiceBuilder({
       'Draft'
     );
 
-    const dupNum = invoice.invoiceNumber.endsWith('-COPY')
-      ? `${invoice.invoiceNumber.replace('-COPY', '')}-COPY-${Math.floor(Math.random() * 100)}`
-      : `${invoice.invoiceNumber}-COPY`;
+    const existingNumbers = new Set<string>(knownInvoiceNumbersRef.current);
+    if (invoice.invoiceNumber.trim()) {
+      existingNumbers.add(invoice.invoiceNumber.trim());
+    }
 
-    const dup: Invoice = {
+    if (mode === 'guest') {
+      try {
+        const localInvoices = await getAllInvoices();
+        for (const inv of localInvoices) {
+          if (inv.invoiceNumber) existingNumbers.add(inv.invoiceNumber);
+        }
+      } catch {
+        /* ignore IndexedDB lookup failure */
+      }
+    }
+
+    const buildDuplicate = (dupNum: string): Invoice => ({
       ...invoice,
       id: `inv-${Date.now()}`,
+      publicToken: undefined,
+      sentAt: null,
+      lastViewedAt: null,
       invoiceNumber: dupNum,
+      date: sanitizeISODate(invoice.date, localToday()) || localToday(),
+      dueDate: sanitizeISODate(invoice.dueDate, ''),
+      currencyCode,
+      currencySymbol,
       status: 'Draft',
       amountPaid: 0,
       subtotal: totals.subtotal,
@@ -743,11 +853,43 @@ export function InvoiceBuilder({
       balanceDue: totals.grandTotal,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    };
+    });
 
+    setIsSaving(true);
     setCapAlert(null);
+    setInvoiceNumberError(null);
     try {
-      const saved = await onSaveInvoice(dup);
+      let dupNum = generateSequentialCopyNumber(invoice.invoiceNumber, existingNumbers);
+      let saved: Invoice;
+      try {
+        saved = await onSaveInvoice(buildDuplicate(dupNum));
+      } catch (firstErr) {
+        if (firstErr instanceof RepoError && firstErr.code === 'CONFLICT' && mode === 'cloud') {
+          existingNumbers.add(dupNum);
+          try {
+            const res = await fetch('/api/v1/invoices', {
+              cache: 'no-store',
+              credentials: 'same-origin',
+            });
+            if (res.ok) {
+              const payload = (await res.json()) as { invoices?: Array<{ invoiceNumber?: string }> };
+              for (const row of payload.invoices ?? []) {
+                if (row.invoiceNumber) {
+                  existingNumbers.add(row.invoiceNumber);
+                  knownInvoiceNumbersRef.current.add(row.invoiceNumber);
+                }
+              }
+            }
+          } catch {
+            /* fall back to next sequential index */
+          }
+          dupNum = generateSequentialCopyNumber(invoice.invoiceNumber, existingNumbers);
+          saved = await onSaveInvoice(buildDuplicate(dupNum));
+        } else {
+          throw firstErr;
+        }
+      }
+      knownInvoiceNumbersRef.current.add(saved.invoiceNumber);
       setInvoice(saved);
       setNotification({ type: 'success', message: `Duplicated invoice draft #${saved.invoiceNumber}!` });
     } catch (err) {
@@ -763,6 +905,8 @@ export function InvoiceBuilder({
         console.error('Duplicate invoice error:', err);
         setNotification({ type: 'error', message: 'Failed to save duplicated invoice.' });
       }
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -888,8 +1032,9 @@ export function InvoiceBuilder({
 
               <button
                 type="button"
-                onClick={handleDuplicateInvoice}
-                className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                onClick={() => void handleDuplicateInvoice()}
+                disabled={isSaving}
+                className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
                 title="Duplicate invoice"
               >
                 <Copy className="w-3.5 h-3.5" />
@@ -901,8 +1046,9 @@ export function InvoiceBuilder({
               {invoice.status !== 'Paid' && (
                 <button
                   type="button"
-                  onClick={handleMarkAsPaid}
-                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
+                  onClick={() => void handleMarkAsPaid()}
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   <CheckCircle className="w-3.5 h-3.5 text-emerald-700" />
                   <span>{t('btnMarkPaid')}</span>
@@ -960,23 +1106,45 @@ export function InvoiceBuilder({
         </div>
       </div>
 
-      {/* Post-PDF Download Celebration & Next-Step Card (Guest & Free only) — replaces QuotaBanner while open */}
-      {showPostPdfCard && isGuestOrFree ? (
+      {/* Plan-aware PDF allowance & trial banner — always visible so remaining daily/monthly PDFs are never hidden */}
+      <QuotaBanner
+        quotaState={quotaState}
+        mode={mode}
+        orgId={planInfo.orgId}
+        hasLocalData={hasLocalData}
+        onOpenPrivacyModal={onOpenPrivacyModal}
+      />
+
+      {/* Desktop Post-PDF Download Celebration & Next-Step Card (Guest & Free only); mobile renders in-view toast above sticky action bar */}
+      {showPostPdfCard && isGuestOrFree && (
         <div
           role="status"
-          className="no-print relative rounded-xl border border-emerald-300 bg-gradient-to-r from-emerald-50/90 via-white to-emerald-50/50 px-4 py-3.5 shadow-[0_2px_8px_rgba(4,120,87,0.08)] flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+          className="no-print hidden lg:flex relative rounded-xl border border-emerald-300 bg-gradient-to-r from-emerald-50/90 via-white to-emerald-50/50 px-4 py-3.5 shadow-[0_2px_8px_rgba(4,120,87,0.08)] items-center justify-between gap-3"
         >
-          <div className="flex items-start gap-3 min-w-0 pr-7 lg:pr-0">
+          <div className="flex items-start gap-3 min-w-0">
             <span className="w-8 h-8 rounded-lg bg-emerald-100 border border-emerald-200 text-emerald-700 inline-flex items-center justify-center shrink-0 mt-0.5">
               <CheckCircle className="w-4 h-4" aria-hidden="true" />
             </span>
-            <div className="min-w-0 space-y-0.5">
+            <div className="min-w-0 space-y-1">
               {isGuestMode ? (
                 <>
-                  <p className="text-xs sm:text-[13px] text-slate-800 leading-snug">
-                    <strong className="font-bold text-emerald-950">Invoice downloaded!</strong> Ready to remove
-                    the watermark, add your logo &amp; send straight via Email or WhatsApp?
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[13px] text-slate-800 leading-snug">
+                      <strong className="font-bold text-emerald-950">Invoice downloaded!</strong> Ready to remove
+                      the watermark, add your logo &amp; send straight via Email or WhatsApp?
+                    </p>
+                    {quotaState?.quota && (
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums border whitespace-nowrap ${
+                          quotaState.quota.remaining <= 0
+                            ? 'bg-amber-100 text-amber-950 border-amber-300'
+                            : 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                        }`}
+                      >
+                        {quotaState.quota.remaining} of {quotaState.quota.limit} PDFs left today
+                      </span>
+                    )}
+                  </div>
                   {hasLocalData && (
                     <p className="text-[11px] font-medium text-emerald-800 inline-flex items-center gap-1">
                       <Sparkles className="w-3 h-3 shrink-0 text-emerald-700" aria-hidden="true" />
@@ -985,15 +1153,28 @@ export function InvoiceBuilder({
                   )}
                 </>
               ) : (
-                <p className="text-xs sm:text-[13px] text-slate-800 leading-snug">
-                  <strong className="font-bold text-emerald-950">Clean PDF downloaded!</strong> Add your custom
-                  logo on exports, send via Email &amp; WhatsApp, and track when clients view your invoice.
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[13px] text-slate-800 leading-snug">
+                    <strong className="font-bold text-emerald-950">Clean PDF downloaded!</strong> Add your custom
+                    logo on exports, send via Email &amp; WhatsApp, and track when clients view your invoice.
+                  </p>
+                  {quotaState?.quota && (
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums border whitespace-nowrap ${
+                        quotaState.quota.remaining <= 2
+                          ? 'bg-amber-100 text-amber-950 border-amber-300'
+                          : 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                      }`}
+                    >
+                      {quotaState.quota.remaining} of {quotaState.quota.limit} PDFs left this month
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0 pl-11 lg:pl-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {isGuestMode ? (
               <>
                 <Link
@@ -1008,7 +1189,7 @@ export function InvoiceBuilder({
                   onClick={() => flushDraftInvoice()}
                   className="inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors whitespace-nowrap"
                 >
-                  <span>See Pro ($8/mo)</span>
+                  <span>See Pro ($10/mo · $8/mo yearly)</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
               </>
@@ -1017,7 +1198,7 @@ export function InvoiceBuilder({
                 href="/pricing"
                 className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors whitespace-nowrap"
               >
-                <span>Upgrade to Pro ($8/mo)</span>
+                <span>Upgrade to Pro ($10/mo · $8/mo yearly)</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             )}
@@ -1025,20 +1206,12 @@ export function InvoiceBuilder({
               type="button"
               onClick={() => setShowPostPdfCard(false)}
               aria-label="Dismiss post-download notice"
-              className="absolute top-2.5 right-2.5 lg:static text-slate-500 hover:text-slate-900 hover:bg-emerald-100/70 min-w-[28px] min-h-[28px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer"
+              className="text-slate-500 hover:text-slate-900 hover:bg-emerald-100/70 min-w-[28px] min-h-[28px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
-      ) : (
-        /* Plan-aware PDF allowance & trial banner */
-        <QuotaBanner
-          quotaState={quotaState}
-          mode={mode}
-          hasLocalData={hasLocalData}
-          onOpenPrivacyModal={onOpenPrivacyModal}
-        />
       )}
 
       {/* Free cloud cap alert */}
@@ -1529,7 +1702,7 @@ export function InvoiceBuilder({
                   id="builder-invoice-date"
                   name="date"
                   type="date"
-                  value={invoice.date}
+                  value={isValidISODate(invoice.date) ? invoice.date : ''}
                   onChange={(e) => {
                     const date = e.target.value;
                     setInvoice((prev) => {
@@ -1538,7 +1711,9 @@ export function InvoiceBuilder({
                         ...prev,
                         date,
                         dueDate:
-                          term && term.days >= 0 && date ? computeDueDate(date, prev.paymentTerms) : prev.dueDate,
+                          term && term.days >= 0 && isValidISODate(date)
+                            ? computeDueDate(date, prev.paymentTerms)
+                            : prev.dueDate,
                       };
                     });
                   }}
@@ -1573,7 +1748,7 @@ export function InvoiceBuilder({
                   id="builder-due-date"
                   name="dueDate"
                   type="date"
-                  value={invoice.dueDate}
+                  value={isValidISODate(invoice.dueDate) ? invoice.dueDate : ''}
                   onChange={(e) => setInvoice({ ...invoice, dueDate: e.target.value })}
                   className={`${INPUT_CLS} tabular-nums`}
                 />
@@ -2265,6 +2440,86 @@ export function InvoiceBuilder({
           </div>
         </div>
       </div>
+
+      {/* Mobile In-View Post-PDF Conversion Toast (docked cleanly above sticky action bar) */}
+      {showPostPdfCard && isGuestOrFree && (
+        <div
+          role="status"
+          className="lg:hidden no-print fixed bottom-[68px] inset-x-3 z-40 max-w-lg mx-auto rounded-xl border-2 border-emerald-400 bg-white p-3.5 shadow-[0_14px_32px_-8px_rgba(4,120,87,0.32)] space-y-2.5"
+        >
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-emerald-100 border border-emerald-200 text-emerald-700 inline-flex items-center justify-center shrink-0 mt-0.5">
+                <CheckCircle className="w-4 h-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="text-xs font-bold text-emerald-950 leading-tight">
+                    {isGuestMode ? 'Invoice downloaded!' : 'Clean PDF downloaded!'}
+                  </p>
+                  {quotaState?.quota && (
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold tabular-nums border whitespace-nowrap ${
+                        quotaState.quota.remaining <= (isGuestMode ? 0 : 2)
+                          ? 'bg-amber-100 text-amber-950 border-amber-300'
+                          : 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                      }`}
+                    >
+                      {quotaState.quota.remaining} of {quotaState.quota.limit}{' '}
+                      {isGuestMode ? 'PDFs left today' : 'PDFs left this month'}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-600 leading-snug">
+                  {isGuestMode
+                    ? hasLocalData
+                      ? 'Remove the watermark, get 10 clean PDFs/mo & claim your 30-day Pro Trial.'
+                      : 'Remove the watermark, get 10 clean PDFs/mo & send via Email or WhatsApp.'
+                    : 'Add your logo on PDFs, send via Email & WhatsApp, and track client views.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPostPdfCard(false)}
+              aria-label="Dismiss post-download notice"
+              className="text-slate-500 hover:text-slate-900 hover:bg-slate-100 min-w-[30px] min-h-[30px] inline-flex items-center justify-center rounded-lg shrink-0 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isGuestMode ? (
+              <>
+                <Link
+                  href="/sign-up?reason=post_pdf"
+                  onClick={() => flushDraftInvoice()}
+                  className="flex-1 min-w-[180px] inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors text-center"
+                >
+                  <span>Create Free Account</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/pricing"
+                  onClick={() => flushDraftInvoice()}
+                  className="inline-flex items-center justify-center gap-1 px-3 py-2 min-h-[38px] text-[11px] font-semibold text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <span>Pro ($10/mo · $8/mo yearly)</span>
+                </Link>
+              </>
+            ) : (
+              <Link
+                href="/pricing"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors"
+              >
+                <span>Upgrade to Pro ($10/mo · $8/mo yearly)</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Sticky Mobile Bottom Action Bar (< lg) */}
       <div className="lg:hidden no-print fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5 shadow-lg">

@@ -15,6 +15,7 @@ import {
   Loader2,
   Mail,
   MessageCircle,
+  RefreshCw,
   Send,
   Share2,
   ShieldCheck,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 import { flushDraftInvoice } from '../lib/draft';
 import { getEntitlements } from '../lib/entitlements';
+import { formatSafeDateTime } from '../lib/invoiceDefaults';
 import type { BusinessProfile, Invoice } from '../lib/types';
 import type { WorkspaceMode, WorkspacePlanInfo } from '../lib/repo/types';
 import {
@@ -93,6 +95,7 @@ export function SendInvoiceModal({
   const [resolvedInvoice, setResolvedInvoice] = useState<Invoice>(invoice);
   const [meta, setMeta] = useState<DeliveriesResponse | null>(null);
   const [loadingMeta, setLoadingMeta] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [recipientEmail, setRecipientEmail] = useState<string>(invoice.clientEmail || '');
   const [personalNote, setPersonalNote] = useState<string>('');
@@ -113,6 +116,7 @@ export function SendInvoiceModal({
   if (currentKey !== prevKey) {
     setPrevKey(currentKey);
     setMeta(null);
+    setLoadError(null);
     if (open) {
       setResolvedInvoice(invoice);
       setRecipientEmail(invoice.clientEmail || '');
@@ -122,8 +126,9 @@ export function SendInvoiceModal({
     }
   }
 
-  const fetchDeliveries = useCallback(async (invoiceId: string) => {
+  const fetchDeliveries = useCallback(async (invoiceId: string): Promise<boolean> => {
     setLoadingMeta(true);
+    setLoadError(null);
     try {
       const res = await fetch(`/api/v1/invoices/${encodeURIComponent(invoiceId)}/deliveries`, {
         cache: 'no-store',
@@ -132,7 +137,16 @@ export function SendInvoiceModal({
       if (res.ok) {
         const data: DeliveriesResponse = await res.json();
         setMeta(data);
+        return true;
       }
+      const errData = (await res.json().catch(() => ({}))) as { message?: string };
+      setLoadError(
+        errData.message || `Could not load delivery details (HTTP ${res.status}). Please retry.`
+      );
+      return false;
+    } catch {
+      setLoadError('Network error while loading delivery details. Please check your connection and retry.');
+      return false;
     } finally {
       setLoadingMeta(false);
     }
@@ -216,6 +230,11 @@ export function SendInvoiceModal({
           `Verification link sent to ${data.email}. Click it in your inbox, then come back to send.`
         );
       }
+    } catch {
+      setFeedback({
+        kind: 'err',
+        text: 'Network error while requesting Reply-To verification. Please try again.',
+      });
     } finally {
       setVerifyingReplyTo(false);
     }
@@ -260,8 +279,17 @@ export function SendInvoiceModal({
     }
   };
 
-  const logShareEvent = async (channel: 'whatsapp' | 'link', recipient: string, note = '') => {
-    if (!UUID_RE.test(resolvedInvoice.id)) return;
+  const logShareEvent = async (
+    channel: 'whatsapp' | 'link',
+    recipient: string,
+    note = ''
+  ): Promise<{ ok: true } | { ok: false; error: string }> => {
+    if (!UUID_RE.test(resolvedInvoice.id)) {
+      return {
+        ok: false,
+        error: 'Save this invoice to your cloud workspace first to record delivery history.',
+      };
+    }
     try {
       const res = await fetch(
         `/api/v1/invoices/${encodeURIComponent(resolvedInvoice.id)}/share-event`,
@@ -272,13 +300,27 @@ export function SendInvoiceModal({
           body: JSON.stringify({ channel, recipient, note }),
         }
       );
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.newStatus === 'Sent' && resolvedInvoice.status === 'Draft') {
+      const data = (await res.json().catch(() => ({}))) as {
+        newStatus?: string;
+        message?: string;
+      };
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: data.message || `Server returned HTTP ${res.status} while recording share activity.`,
+        };
+      }
+      if (data.newStatus === 'Sent' && resolvedInvoice.status === 'Draft') {
+        setResolvedInvoice((prev) => ({ ...prev, status: 'Sent' }));
         onStatusUpdated?.(resolvedInvoice.id, 'Sent');
       }
       await fetchDeliveries(resolvedInvoice.id);
+      return { ok: true };
     } catch {
-      // Non-blocking log
+      return {
+        ok: false,
+        error: 'Network error while recording share activity.',
+      };
     }
   };
 
@@ -287,7 +329,13 @@ export function SendInvoiceModal({
     const url = buildWhatsAppUrl(whatsappPhone, whatsappPreview);
     window.open(url, '_blank', 'noopener,noreferrer');
     setFeedback({ kind: 'ok', text: 'Opened WhatsApp with your invoice summary and hosted link.' });
-    await logShareEvent('whatsapp', whatsappPhone || 'WhatsApp', whatsappNote);
+    const logged = await logShareEvent('whatsapp', whatsappPhone || 'WhatsApp', whatsappNote);
+    if (!logged.ok) {
+      setFeedback({
+        kind: 'err',
+        text: `Opened WhatsApp, but failed to record the share event: ${logged.error}`,
+      });
+    }
   };
 
   const handleMobileSharePdf = async () => {
@@ -307,7 +355,17 @@ export function SendInvoiceModal({
         files: [file],
       });
       setFeedback({ kind: 'ok', text: 'Shared PDF invoice via your device share sheet.' });
-      await logShareEvent('whatsapp', whatsappPhone || 'Mobile PDF Share', whatsappNote);
+      const logged = await logShareEvent(
+        'whatsapp',
+        whatsappPhone || 'Mobile PDF Share',
+        whatsappNote
+      );
+      if (!logged.ok) {
+        setFeedback({
+          kind: 'err',
+          text: `Shared PDF, but failed to record the share event: ${logged.error}`,
+        });
+      }
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
         setFeedback({
@@ -322,10 +380,30 @@ export function SendInvoiceModal({
 
   const handleCopyHostedLink = async () => {
     if (!hostedUrl) return;
-    await navigator.clipboard.writeText(hostedUrl);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
-    await logShareEvent('link', 'Copied hosted link');
+    setFeedback(null);
+    try {
+      await navigator.clipboard.writeText(hostedUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setFeedback({
+        kind: 'err',
+        text: 'Could not access clipboard automatically. Please select and copy the hosted link manually.',
+      });
+      return;
+    }
+    const logged = await logShareEvent('link', 'Copied hosted link');
+    if (!logged.ok) {
+      setFeedback({
+        kind: 'err',
+        text: `Hosted link copied, but failed to record the share event: ${logged.error}`,
+      });
+    } else {
+      setFeedback({
+        kind: 'ok',
+        text: 'Hosted link copied and recorded in the delivery timeline.',
+      });
+    }
   };
 
   return (
@@ -359,8 +437,35 @@ export function SendInvoiceModal({
           </button>
         </div>
 
-        {/* Non-Pro Gate */}
-        {!canSend ? (
+        {/* Read-only Viewer Notice OR Non-Pro Upgrade Gate */}
+        {isReadOnlyViewer ? (
+          <div className="p-6 space-y-4">
+            <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold bg-slate-200/80 text-slate-800 rounded-full">
+                <Eye className="w-3 h-3" />
+                <span>Read-Only Viewer Access</span>
+              </div>
+              <h3 className="text-base font-bold text-slate-900">
+                Sending invoices requires Member or Admin permission
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                You currently have read-only Viewer (Accountant) access in{' '}
+                <strong className="text-slate-900">{planInfo.orgName || 'this workspace'}</strong>.
+                You can browse invoices, inspect totals, and download PDFs, while emailing or
+                sharing client links requires an Owner, Admin, or Member role.
+              </p>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        ) : !canSend ? (
           <div className="p-6 space-y-5">
             <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -369,7 +474,7 @@ export function SendInvoiceModal({
                   <span>Pro &amp; Business Feature</span>
                 </div>
                 <span className="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-900 rounded-full tabular-nums">
-                  $8/mo yearly · Save 20%
+                  $8/mo billed yearly · Save 20%
                 </span>
               </div>
               <div className="space-y-1">
@@ -422,7 +527,7 @@ export function SendInvoiceModal({
                   }}
                   className="px-4 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors shadow-xs"
                 >
-                  <span>Upgrade to Pro — $8/mo</span>
+                  <span>Upgrade to Pro — $8/mo billed yearly</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -465,9 +570,31 @@ export function SendInvoiceModal({
                 </div>
               )}
 
+              {!loadingMeta && !meta && loadError && (
+                <div
+                  role="alert"
+                  className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{loadError}</span>
+                  </div>
+                  {UUID_RE.test(resolvedInvoice.id) && (
+                    <button
+                      type="button"
+                      onClick={() => void fetchDeliveries(resolvedInvoice.id)}
+                      className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Retry</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
               {feedback && (
                 <div
-                  role="status"
+                  role={feedback.kind === 'err' ? 'alert' : 'status'}
                   className={`p-3 rounded-xl border text-xs flex items-start gap-2 ${
                     feedback.kind === 'ok'
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
@@ -720,7 +847,7 @@ export function SendInvoiceModal({
                       <Eye className="w-4 h-4 text-sky-700 shrink-0" />
                       <span>
                         Last viewed by client on{' '}
-                        <strong>{new Date(meta.lastViewedAt).toLocaleString()}</strong>
+                        <strong>{formatSafeDateTime(meta.lastViewedAt, 'recently')}</strong>
                       </span>
                     </div>
                   )}
@@ -751,7 +878,7 @@ export function SendInvoiceModal({
                                       : 'Hosted link shared'}
                                 </p>
                                 <p className="text-[11px] text-slate-500">
-                                  {new Date(d.createdAt).toLocaleString()}
+                                  {formatSafeDateTime(d.createdAt, '—')}
                                 </p>
                               </div>
                             </div>

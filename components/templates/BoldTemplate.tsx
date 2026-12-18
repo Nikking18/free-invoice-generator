@@ -79,9 +79,9 @@ export const BoldTemplate = memo(function BoldTemplate({ invoice, businessProfil
           style={{ backgroundColor: bannerColor }}
         >
           <div className="space-y-2">
-            <h1 className="text-3xl font-extrabold uppercase tracking-widest text-white leading-none">
+            <p className="text-3xl font-extrabold uppercase tracking-widest text-white leading-none">
               {labels.title}
-            </h1>
+            </p>
             <p className="text-xs font-mono text-white/80 tabular-nums">
               #{invoice.invoiceNumber || 'INV-0000'}
             </p>

@@ -78,9 +78,9 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
                 className="max-h-12 object-contain mb-3"
               />
             ) : (
-              <h1 className="text-lg font-semibold text-slate-900 tracking-tight">
+              <p className="text-lg font-semibold text-slate-900 tracking-tight">
                 {businessProfile.name || 'Your Business Name'}
-              </h1>
+              </p>
             )}
             {logoSrc && businessProfile.name && (
               <p className="font-semibold text-slate-900">{businessProfile.name}</p>

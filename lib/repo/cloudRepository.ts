@@ -1,5 +1,6 @@
 import type { BusinessProfile, Client, Invoice, ReusableItem } from '../types';
 import { STARTER_PRESETS } from '../db';
+import { sanitizeBackupPayload } from '../invoiceDefaults';
 import {
   ImportBackupInput,
   ImportBackupOptions,
@@ -26,8 +27,18 @@ export const API_ROUTES = {
 
 const ALLOWED_LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
-const MIGRATION_CHUNK_SIZE = 100;
+const MIGRATION_INVOICE_CHUNK_SIZE = 100;
+const MIGRATION_CATALOG_CHUNK_SIZE = 200;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function chunkArray<T>(items: T[], size: number): T[][] {
+  if (items.length === 0) return [];
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
 
 interface ApiErrorPayload {
   error?: string;
@@ -370,22 +381,75 @@ export class CloudRepository implements InvoiceRepository {
   ): Promise<ImportSummary> {
     const source = options?.source ?? 'json_backup';
     const claimTrial = options?.claimTrial ?? true;
-    const invoices = Array.isArray(data.invoices) ? data.invoices : [];
-    const totalBatches = Math.max(1, Math.ceil(invoices.length / MIGRATION_CHUNK_SIZE));
-    const warnings: string[] = [];
+
+    const { sanitized, warnings: validationWarnings } = sanitizeBackupPayload(data);
+    const clients = sanitized.clients;
+    const items = sanitized.items;
+    const invoices = sanitized.invoices;
+    const warnings: string[] = [...validationWarnings];
+    const seenWarnings = new Set<string>(warnings);
+
+    const clientChunks = chunkArray(clients, MIGRATION_CATALOG_CHUNK_SIZE);
+    const itemChunks = chunkArray(items, MIGRATION_CATALOG_CHUNK_SIZE);
+    const invoiceChunks = chunkArray(invoices, MIGRATION_INVOICE_CHUNK_SIZE);
+
+    interface MigrationBatch {
+      clients: Client[];
+      items: ReusableItem[];
+      invoices: Invoice[];
+    }
+
+    const batches: MigrationBatch[] = [];
+    const hasMultiCatalogChunks = clientChunks.length > 1 || itemChunks.length > 1;
+
+    if (!hasMultiCatalogChunks) {
+      // Standard case (<=200 clients, <=200 items): keep chunk 0 unified with first 100 invoices
+      batches.push({
+        clients: clientChunks[0] ?? [],
+        items: itemChunks[0] ?? [],
+        invoices: invoiceChunks[0] ?? [],
+      });
+      for (let i = 1; i < invoiceChunks.length; i += 1) {
+        batches.push({
+          clients: [],
+          items: [],
+          invoices: invoiceChunks[i],
+        });
+      }
+    } else {
+      // Large catalog (>200 clients or >200 items): import ALL client & item batches (<=200 each)
+      // FIRST so every invoice batch can remap clientId -> cloud UUID cleanly.
+      const catalogBatchCount = Math.max(clientChunks.length, itemChunks.length);
+      for (let i = 0; i < catalogBatchCount; i += 1) {
+        batches.push({
+          clients: clientChunks[i] ?? [],
+          items: itemChunks[i] ?? [],
+          invoices: [],
+        });
+      }
+      for (const invChunk of invoiceChunks) {
+        batches.push({
+          clients: [],
+          items: [],
+          invoices: invChunk,
+        });
+      }
+    }
+
+    const totalBatches = Math.max(1, batches.length);
 
     // Decide whether to pass logoBase64 inline on chunk 0 (so migration.ts counts it for Pro Trial
     // and sanitizes it in one round-trip) or upload it separately via /api/v1/logo if payload is huge.
-    let profileForChunk0 = data.businessProfile ? { ...data.businessProfile } : undefined;
+    let profileForChunk0 = sanitized.businessProfile ? { ...sanitized.businessProfile } : undefined;
     const rawLogo = profileForChunk0?.logoBase64?.trim();
 
     if (rawLogo && rawLogo.startsWith('data:image/')) {
       const approxChunk0Bytes =
         rawLogo.length +
         JSON.stringify({
-          clients: data.clients ?? [],
-          items: data.items ?? [],
-          invoices: invoices.slice(0, MIGRATION_CHUNK_SIZE),
+          clients: batches[0].clients,
+          items: batches[0].items,
+          invoices: batches[0].invoices,
         }).length;
 
       if (rawLogo.length > 2_800_000) {
@@ -427,15 +491,19 @@ export class CloudRepository implements InvoiceRepository {
       effectivePlan: 'free',
     };
 
-    for (let chunkIndex = 0; chunkIndex < totalBatches; chunkIndex += 1) {
-      const start = chunkIndex * MIGRATION_CHUNK_SIZE;
-      const chunkInvoices = invoices.slice(start, start + MIGRATION_CHUNK_SIZE);
+    let processedInvoices = 0;
+
+    for (let chunkIndex = 0; chunkIndex < batches.length; chunkIndex += 1) {
+      const batch = batches[chunkIndex];
 
       options?.onProgress?.({
-        phase: chunkIndex === 0 ? 'profile_and_catalog' : 'invoices',
+        phase:
+          chunkIndex === 0 || batch.clients.length > 0 || batch.items.length > 0
+            ? 'profile_and_catalog'
+            : 'invoices',
         batchIndex: chunkIndex + 1,
         totalBatches,
-        processedInvoices: start,
+        processedInvoices,
         totalInvoices: invoices.length,
       });
 
@@ -444,19 +512,21 @@ export class CloudRepository implements InvoiceRepository {
         chunkIndex,
         claimTrial: chunkIndex === 0 && claimTrial,
         skipUnmodifiedStarterPresets: true,
-        invoices: chunkInvoices,
+        clients: batch.clients,
+        items: batch.items,
+        invoices: batch.invoices,
       };
 
-      if (chunkIndex === 0) {
-        if (profileForChunk0) body.businessProfile = profileForChunk0;
-        if (Array.isArray(data.clients)) body.clients = data.clients;
-        if (Array.isArray(data.items)) body.items = data.items;
+      if (chunkIndex === 0 && profileForChunk0) {
+        body.businessProfile = profileForChunk0;
       }
 
       const res = await requestJson<ImportSummary>(API_ROUTES.migrationImport, {
         method: 'POST',
         body: JSON.stringify(body),
       });
+
+      processedInvoices += batch.invoices.length;
 
       summary.imported.profile = summary.imported.profile || Boolean(res.imported?.profile);
       summary.imported.clients += res.imported?.clients ?? 0;
@@ -477,7 +547,12 @@ export class CloudRepository implements InvoiceRepository {
         summary.renamedInvoices.push(...res.renamedInvoices);
       }
       if (Array.isArray(res.warnings) && res.warnings.length > 0) {
-        summary.warnings.push(...res.warnings);
+        for (const w of res.warnings) {
+          if (!seenWarnings.has(w)) {
+            seenWarnings.add(w);
+            summary.warnings.push(w);
+          }
+        }
       }
 
       if (res.trial) {

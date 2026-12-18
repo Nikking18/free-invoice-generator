@@ -98,9 +98,9 @@ export const ModernTemplate = memo(function ModernTemplate({ invoice, businessPr
           <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pb-7 border-b border-slate-200">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: accent }}>
+                <p className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: accent }}>
                   {labels.title}
-                </h1>
+                </p>
                 <span
                   className={`inline-flex items-center px-2.5 py-0.5 text-[10px] font-semibold border rounded-full uppercase tracking-wider ${getStatusBadgeStyle(
                     invoice.status

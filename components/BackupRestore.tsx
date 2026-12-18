@@ -12,6 +12,11 @@ import {
   AutoBackupSnapshot,
 } from '../lib/types';
 import { ImportSummary, RepoError, type WorkspaceMode } from '../lib/repo/types';
+import {
+  formatSafeDateTime,
+  sanitizeBackupPayload,
+  type BackupSanitizationResult,
+} from '../lib/invoiceDefaults';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
 import {
@@ -95,6 +100,7 @@ export function BackupRestore({
     limit?: number;
   } | null>(null);
   const [importedJson, setImportedJson] = useState<BackupData | null>(null);
+  const [importAnalysis, setImportAnalysis] = useState<BackupSanitizationResult | null>(null);
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -111,6 +117,7 @@ export function BackupRestore({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setImportedJson(null);
+        setImportAnalysis(null);
         setShowClearConfirm(false);
       }
     };
@@ -321,6 +328,20 @@ export function BackupRestore({
     setNotification({ type: 'success', message: 'Backup JSON downloaded successfully!' });
   };
 
+  const openImportPreview = (rawBackup: unknown) => {
+    const analysis = sanitizeBackupPayload(rawBackup);
+    if (!analysis.hasValidData) {
+      const reason =
+        analysis.skippedCorrupt.total > 0
+          ? `Found ${analysis.skippedCorrupt.total} corrupt rows and no valid records to import.`
+          : 'Invalid or empty backup JSON file. Please ensure it was exported from this application.';
+      setNotification({ type: 'error', message: reason });
+      return;
+    }
+    setImportedJson(rawBackup as BackupData);
+    setImportAnalysis(analysis);
+  };
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -330,20 +351,21 @@ export function BackupRestore({
     reader.onload = (event) => {
       try {
         const raw = event.target?.result as string;
-        const parsed = JSON.parse(raw) as BackupData;
+        const parsed = JSON.parse(raw) as unknown;
 
         if (
           !parsed ||
           typeof parsed !== 'object' ||
-          (!Array.isArray(parsed.invoices) &&
-            !Array.isArray(parsed.clients) &&
-            !Array.isArray(parsed.items) &&
-            !parsed.businessProfile)
+          Array.isArray(parsed) ||
+          (!Array.isArray((parsed as BackupData).invoices) &&
+            !Array.isArray((parsed as BackupData).clients) &&
+            !Array.isArray((parsed as BackupData).items) &&
+            !(parsed as BackupData).businessProfile)
         ) {
           throw new Error('Invalid JSON format or missing invoice generator data arrays.');
         }
 
-        setImportedJson(parsed);
+        openImportPreview(parsed);
       } catch {
         setNotification({
           type: 'error',
@@ -362,6 +384,7 @@ export function BackupRestore({
     try {
       const effectiveMode = mode === 'cloud' ? 'merge' : importMode;
       const summary = await onImportBackup(importedJson, effectiveMode);
+      const skippedCorruptCount = importAnalysis?.skippedCorrupt.total ?? 0;
 
       if (mode === 'cloud' && summary) {
         const skippedDupes =
@@ -382,22 +405,36 @@ export function BackupRestore({
         if (skippedLimits > 0) {
           parts.push(`${skippedLimits} skipped due to Free cloud storage cap`);
         }
+        if (summary.warnings.length > 0) {
+          parts.push(...summary.warnings);
+        } else if (skippedCorruptCount > 0) {
+          parts.push(`Skipped ${skippedCorruptCount} corrupt rows`);
+        }
         if (summary.trial.activated) {
           parts.push('30-day free Pro Trial activated!');
         }
         setNotification({
-          type: skippedLimits > 0 ? 'warning' : 'success',
+          type: skippedLimits > 0 || skippedCorruptCount > 0 || summary.warnings.length > 0 ? 'warning' : 'success',
           message: parts.join(' · '),
         });
       } else {
+        const warnings = summary?.warnings?.length
+          ? summary.warnings
+          : (importAnalysis?.warnings ?? []);
+        const importedCounts = summary
+          ? `Imported ${summary.imported.invoices} invoices, ${summary.imported.clients} clients, ${summary.imported.items} items`
+          : 'Successfully imported backup data';
+        const parts = [
+          `${importedCounts} (${effectiveMode === 'merge' ? 'merged with existing' : 'replaced all data'})`,
+          ...warnings,
+        ];
         setNotification({
-          type: 'success',
-          message: `Successfully imported backup data (${
-            effectiveMode === 'merge' ? 'merged with existing' : 'replaced all data'
-          }).`,
+          type: warnings.length > 0 || skippedCorruptCount > 0 ? 'warning' : 'success',
+          message: parts.join(' · '),
         });
       }
       setImportedJson(null);
+      setImportAnalysis(null);
     } catch (err) {
       if (err instanceof RepoError && err.code === 'PLAN_LIMIT_REACHED') {
         setCapAlert({
@@ -406,6 +443,7 @@ export function BackupRestore({
           limit: err.meta?.limit,
         });
         setImportedJson(null);
+        setImportAnalysis(null);
       } else if (err instanceof RepoError) {
         setNotification({ type: 'error', message: err.userMessage });
       } else {
@@ -728,7 +766,7 @@ export function BackupRestore({
                 <span className="font-semibold text-slate-900">{t('lblLastAutoBackup')}:</span>
                 <span>
                   {autoConfig.lastBackupTime
-                    ? new Date(autoConfig.lastBackupTime).toLocaleString()
+                    ? formatSafeDateTime(autoConfig.lastBackupTime, 'None yet')
                     : 'None yet'}
                 </span>
               </div>
@@ -736,7 +774,7 @@ export function BackupRestore({
                 <span className="font-semibold text-slate-900">{t('lblNextAutoBackup')}:</span>
                 <span className={autoConfig.enabled ? 'text-emerald-700 font-semibold' : 'text-slate-500'}>
                   {autoConfig.enabled && autoConfig.nextBackupTime
-                    ? new Date(autoConfig.nextBackupTime).toLocaleString()
+                    ? formatSafeDateTime(autoConfig.nextBackupTime, 'Disabled')
                     : 'Disabled'}
                 </span>
               </div>
@@ -771,7 +809,7 @@ export function BackupRestore({
                 >
                   <div className="space-y-0.5 font-mono tabular-nums">
                     <p className="font-semibold text-slate-900">
-                      {new Date(snap.timestamp).toLocaleString()}
+                      {formatSafeDateTime(snap.timestamp, 'Unknown time')}
                     </p>
                     <p className="text-[11px] text-slate-500">
                       Invoices: {snap.invoiceCount} · Clients: {snap.clientCount} · Items: {snap.itemCount}
@@ -781,7 +819,7 @@ export function BackupRestore({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setImportedJson(snap.data)}
+                      onClick={() => openImportPreview(snap.data)}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
@@ -861,7 +899,10 @@ export function BackupRestore({
           aria-labelledby="import-backup-title"
           className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setImportedJson(null);
+            if (e.target === e.currentTarget) {
+              setImportedJson(null);
+              setImportAnalysis(null);
+            }
           }}
         >
           <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-md w-full space-y-4 shadow-xl">
@@ -871,7 +912,10 @@ export function BackupRestore({
               </h3>
               <button
                 type="button"
-                onClick={() => setImportedJson(null)}
+                onClick={() => {
+                  setImportedJson(null);
+                  setImportAnalysis(null);
+                }}
                 aria-label="Close dialog"
                 className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg cursor-pointer"
               >
@@ -883,16 +927,43 @@ export function BackupRestore({
               <div>
                 <p className="text-slate-600">Found backup file exported on:</p>
                 <p className="font-mono font-semibold text-slate-900 mt-0.5">
-                  {new Date(importedJson.exportedAt).toLocaleString()}
+                  {formatSafeDateTime(importedJson.exportedAt, 'Unknown export date')}
                 </p>
               </div>
 
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1 font-mono tabular-nums text-[11px]">
-                <p>• Invoices: {importedJson.invoices?.length || 0}</p>
-                <p>• Clients: {importedJson.clients?.length || 0}</p>
-                <p>• Items: {importedJson.items?.length || 0}</p>
-                <p>• Profile: {importedJson.businessProfile?.name || 'Default'}</p>
+                <p>• Invoices: {importAnalysis?.sanitized.invoices.length ?? importedJson.invoices?.length ?? 0}</p>
+                <p>• Clients: {importAnalysis?.sanitized.clients.length ?? importedJson.clients?.length ?? 0}</p>
+                <p>• Items: {importAnalysis?.sanitized.items.length ?? importedJson.items?.length ?? 0}</p>
+                <p>• Profile: {importAnalysis?.sanitized.businessProfile?.name || importedJson.businessProfile?.name || 'Default'}</p>
               </div>
+
+              {importAnalysis && importAnalysis.warnings.length > 0 && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-1 leading-relaxed"
+                >
+                  <p className="font-bold flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                    <span>Validation notes (valid rows will still import):</span>
+                  </p>
+                  <ul className="list-disc list-inside space-y-0.5 text-[11px] text-amber-900">
+                    {importAnalysis.warnings.map((w, idx) => (
+                      <li key={idx}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {mode === 'cloud' &&
+                importAnalysis &&
+                (importAnalysis.sanitized.clients.length > 200 ||
+                  importAnalysis.sanitized.items.length > 200 ||
+                  importAnalysis.sanitized.invoices.length > 100) && (
+                  <p className="text-[11px] text-slate-600 leading-relaxed">
+                    Large backup detected — records will be uploaded automatically in sequential batches.
+                  </p>
+                )}
 
               {mode === 'cloud' ? (
                 <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs leading-relaxed">
@@ -932,7 +1003,10 @@ export function BackupRestore({
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setImportedJson(null)}
+                onClick={() => {
+                  setImportedJson(null);
+                  setImportAnalysis(null);
+                }}
                 className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
               >
                 {t('btnCancel')}

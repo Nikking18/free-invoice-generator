@@ -7,7 +7,10 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Building2,
+  Check,
   CheckCircle2,
+  ChevronDown,
   CreditCard,
   ExternalLink,
   Loader2,
@@ -40,7 +43,28 @@ function BillingSettingsContent() {
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [wsMenuOpen, setWsMenuOpen] = useState<boolean>(false);
+  const [switchingOrgId, setSwitchingOrgId] = useState<string | null>(null);
+  const wsMenuRef = useRef<HTMLDivElement>(null);
   const syncedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!wsMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (wsMenuRef.current && !wsMenuRef.current.contains(e.target as Node)) {
+        setWsMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setWsMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [wsMenuOpen]);
 
   const loadWorkspace = useCallback(async () => {
     setLoadError(null);
@@ -97,6 +121,36 @@ function BillingSettingsContent() {
       alive = false;
     };
   }, [isSessionPending, session?.user, checkoutState, checkoutSessionId, loadWorkspace]);
+
+  const handleSwitchWorkspace = async (organizationId: string, name: string) => {
+    if (organizationId === workspace?.organization.id) {
+      setWsMenuOpen(false);
+      return;
+    }
+    setErrorMsg(null);
+    setSyncMessage(null);
+    setSwitchingOrgId(organizationId);
+    try {
+      const res = await fetch('/api/v1/workspace/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ organizationId }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        setErrorMsg(data.message || 'Could not switch active workspace.');
+        return;
+      }
+      setWsMenuOpen(false);
+      await loadWorkspace();
+      setSyncMessage(`Switched active workspace to ${name}.`);
+    } catch {
+      setErrorMsg('Network error switching workspace. Please try again.');
+    } finally {
+      setSwitchingOrgId(null);
+    }
+  };
 
   const handleOpenPortal = async () => {
     setErrorMsg(null);
@@ -261,14 +315,82 @@ function BillingSettingsContent() {
       </header>
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Billing &amp; Subscription
-          </h1>
-          <p className="text-xs text-slate-600">
-            Workspace: <strong className="text-slate-900">{org.name}</strong> · Signed in as{' '}
-            <span className="font-mono text-slate-800">{workspace.user.email}</span> ({workspace.role})
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                Billing &amp; Subscription
+              </h1>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">
+                <Building2 className="w-3 h-3 text-slate-500 shrink-0" />
+                <span>{org.name}</span>
+                <span className="text-slate-400">·</span>
+                <span className="capitalize text-slate-600">{workspace.role}</span>
+              </span>
+            </div>
+            <p className="text-xs text-slate-600">
+              Signed in as <span className="font-mono text-slate-800">{workspace.user.email}</span>
+            </p>
+          </div>
+
+          {(workspace.workspaces?.length ?? 0) > 1 && (
+            <div ref={wsMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                aria-label="Switch active workspace"
+                aria-haspopup="menu"
+                aria-expanded={wsMenuOpen}
+                disabled={switchingOrgId !== null}
+                onClick={() => setWsMenuOpen((prev) => !prev)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {switchingOrgId ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700 shrink-0" />
+                ) : (
+                  <Building2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                )}
+                <span className="max-w-[180px] truncate">{org.name}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              </button>
+
+              {wsMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Workspaces"
+                  className="absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-1 text-xs"
+                >
+                  <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    Switch Workspace ({workspace.workspaces!.length})
+                  </p>
+                  {workspace.workspaces!.map((wsItem) => {
+                    const isActive = wsItem.id === org.id;
+                    return (
+                      <button
+                        key={wsItem.id}
+                        type="button"
+                        role="menuitem"
+                        disabled={switchingOrgId !== null}
+                        onClick={() => void handleSwitchWorkspace(wsItem.id, wsItem.name)}
+                        className={`w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-emerald-50/80 border border-emerald-200 text-slate-900 font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-slate-900">{wsItem.name}</p>
+                          <p className="text-[10px] text-slate-500 capitalize">
+                            {wsItem.effectivePlan} · {wsItem.role}
+                          </p>
+                        </div>
+                        {isActive && <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {syncMessage && (
@@ -426,7 +548,7 @@ function BillingSettingsContent() {
                 <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 pt-1">
                   $10<span className="text-xs font-sans font-medium text-slate-500">/mo</span>{' '}
                   <span className="text-xs font-sans font-semibold text-emerald-700">
-                    or $96/yr (Save 20%)
+                    or $96/yr ($8/mo billed yearly · Save 20%)
                   </span>
                 </p>
               </div>
@@ -464,7 +586,7 @@ function BillingSettingsContent() {
                 <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 pt-1">
                   $19.99<span className="text-xs font-sans font-medium text-slate-500">/mo</span>{' '}
                   <span className="text-xs font-sans font-semibold text-emerald-700">
-                    or $192/yr
+                    or $192/yr ($16/mo billed yearly · Save 20%)
                   </span>
                 </p>
               </div>

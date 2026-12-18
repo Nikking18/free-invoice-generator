@@ -1,8 +1,9 @@
 'use client';
 
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import Link from 'next/link';
 import { Invoice, BusinessProfile, PdfTemplateStyle, getProfileLogoSrc } from '../lib/types';
+import { sanitizeISODate } from '../lib/invoiceDefaults';
 import { InvoiceTemplateRenderer } from './InvoiceTemplateRenderer';
 
 interface InvoicePreviewProps {
@@ -27,6 +28,16 @@ export const InvoicePreview = memo(function InvoicePreview({
   const hasLogo = Boolean(getProfileLogoSrc(businessProfile));
   const showFreeLogoPill = !watermark && !logoOnExport && hasLogo;
 
+  // Guard empty or malformed dates so templates never render "Invalid Date" or rolled-over calendar dates
+  const safeInvoice = useMemo<Invoice>(
+    () => ({
+      ...invoice,
+      date: sanitizeISODate(invoice.date, '—'),
+      dueDate: sanitizeISODate(invoice.dueDate, '—'),
+    }),
+    [invoice]
+  );
+
   return (
     <div
       className={`relative bg-white rounded-sm border border-slate-200/80 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.16)] ${
@@ -43,9 +54,9 @@ export const InvoicePreview = memo(function InvoicePreview({
       )}
 
       <InvoiceTemplateRenderer
-        invoice={invoice}
+        invoice={safeInvoice}
         businessProfile={businessProfile}
-        templateStyle={templateStyle || invoice.templateStyle}
+        templateStyle={templateStyle || safeInvoice.templateStyle}
         id={id}
       />
 

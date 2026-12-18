@@ -83,9 +83,9 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
               </div>
             )}
             <div className="min-w-0">
-              <h1 className="text-sm font-bold text-slate-900 tracking-tight truncate">
+              <p className="text-sm font-bold text-slate-900 tracking-tight truncate">
                 {businessProfile.name || 'Your Business Name'}
-              </h1>
+              </p>
               <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500 mt-0.5">
                 {businessProfile.email && <span>{businessProfile.email}</span>}
                 {businessProfile.website && <span>· {businessProfile.website}</span>}

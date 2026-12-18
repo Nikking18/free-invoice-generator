@@ -3,14 +3,15 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { Invoice, InvoiceStatus, BusinessProfile } from '../lib/types';
-import { formatCurrency, formatDate, getInvoiceCurrency, parseLocalDate } from '../lib/calculations';
+import { formatCurrency, getInvoiceCurrency, parseLocalDate } from '../lib/calculations';
+import { formatSafeDate, isValidISODate } from '../lib/invoiceDefaults';
 import { downloadInvoicePdf, PdfDownloadError, type PdfQuotaState, type QuotaInfo } from '../lib/pdfClient';
 import { flushDraftInvoice } from '../lib/draft';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { QuotaBanner } from './QuotaBanner';
-import { CloudCapAlert, CloudUsagePill } from './CloudCapBanner';
+import { CloudCapAlert, CloudUsagePill, NearFreeLimitBanner } from './CloudCapBanner';
 import { SendInvoiceModal } from './SendInvoiceModal';
 import { useTurnstile } from './TurnstileWidget';
 import {
@@ -202,7 +203,7 @@ export function SavedInvoices({
         b.totalOutstanding += balance;
       }
 
-      const invDate = parseLocalDate(inv.date);
+      const invDate = isValidISODate(inv.date) ? parseLocalDate(inv.date) : null;
       if (invDate && invDate.getMonth() === currentMonth && invDate.getFullYear() === currentYear) {
         b.thisMonthTotal += grandTotal;
       }
@@ -279,7 +280,17 @@ export function SavedInvoices({
 
   return (
     <div className="space-y-5 font-sans">
-      <QuotaBanner quotaState={quotaState} mode={mode} />
+      <QuotaBanner quotaState={quotaState} mode={mode} orgId={planInfo.orgId} />
+
+      {mode === 'cloud' && planInfo.effectivePlan === 'free' && (
+        <NearFreeLimitBanner
+          resource="invoices"
+          current={invoices.length}
+          limit={planInfo.cloudLimits?.maxInvoices ?? FREE_CLOUD_LIMITS.maxInvoices}
+          orgId={planInfo.orgId}
+          plan={planInfo.effectivePlan}
+        />
+      )}
 
       {capAlert && (
         <CloudCapAlert
@@ -300,7 +311,7 @@ export function SavedInvoices({
             <span>{exportError.message}</span>
             {exportError.showSignUp && (
               <Link
-                href="/login?reason=guest_limit"
+                href="/sign-up?reason=guest_limit"
                 onClick={() => flushDraftInvoice()}
                 className="ml-1 inline-flex items-center px-3 py-1 text-[11px] font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
               >
@@ -478,14 +489,16 @@ export function SavedInvoices({
                 ? 'Create your first invoice to save it to your cloud workspace.'
                 : 'Create your first invoice to store it privately in your browser.'}
           </p>
-          <button
-            type="button"
-            onClick={onCreateNewClick}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('btnNewInvoice')}</span>
-          </button>
+          {!isReadOnlyViewer && (
+            <button
+              type="button"
+              onClick={onCreateNewClick}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t('btnNewInvoice')}</span>
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -530,8 +543,12 @@ export function SavedInvoices({
                       </td>
 
                       <td className="py-3.5 px-4 space-y-0.5 tabular-nums whitespace-nowrap">
-                        <p className="text-slate-900 font-medium">{formatDate(inv.date)}</p>
-                        <p className="text-[11px] text-slate-500">Due {formatDate(inv.dueDate)}</p>
+                        <p className="text-slate-900 font-medium">{formatSafeDate(inv.date, '—')}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {formatSafeDate(inv.dueDate, '')
+                            ? `Due ${formatSafeDate(inv.dueDate, '')}`
+                            : 'No due date'}
+                        </p>
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -684,8 +701,12 @@ export function SavedInvoices({
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
-                  <span>Issued {formatDate(inv.date)}</span>
-                  <span>Due {formatDate(inv.dueDate)}</span>
+                  <span>Issued {formatSafeDate(inv.date, '—')}</span>
+                  <span>
+                    {formatSafeDate(inv.dueDate, '')
+                      ? `Due ${formatSafeDate(inv.dueDate, '')}`
+                      : 'No due date'}
+                  </span>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
