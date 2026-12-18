@@ -42,6 +42,7 @@ import {
   normalizePromoCode,
   subscribePromoChange,
 } from '../lib/billing/promo';
+import { trackPdfGenerated } from '../lib/analytics';
 import { getEntitlements, isProTemplate, isTemplateAllowed } from '../lib/entitlements';
 import {
   downloadInvoicePdf,
@@ -999,6 +1000,11 @@ export function InvoiceBuilder({
         profile: localProfile,
         turnstileToken: token,
         mode,
+      });
+      trackPdfGenerated({
+        plan: planInfo.effectivePlan,
+        mode,
+        currency: currencyCode,
       });
       onQuotaUpdated?.(result.quota);
       if (isGuestOrFree) {

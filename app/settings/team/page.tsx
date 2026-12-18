@@ -38,6 +38,7 @@ import {
   normalizePromoCode,
   subscribePromoChange,
 } from '../../../lib/billing/promo';
+import { trackBeginCheckout } from '../../../lib/analytics';
 import { formatSafeDate } from '../../../lib/invoiceDefaults';
 import type { WorkspaceApiResponse, WorkspaceSummary } from '../../../lib/repo/types';
 import { SiteFooter } from '../../../components/SiteFooter';
@@ -331,6 +332,15 @@ export default function TeamSettingsPage() {
         setUpgrading(false);
         return;
       }
+      const checkoutCents =
+        upgradeInterval === 'year' ? bizYearlyDiscounted : bizMonthlyDiscounted;
+      trackBeginCheckout({
+        plan: 'business',
+        interval: upgradeInterval,
+        seats: BUSINESS_INCLUDED_SEATS,
+        valueUsd: checkoutCents / 100,
+        coupon: activePromo?.code ?? null,
+      });
       window.location.assign(data.url);
     } catch {
       setFeedback({ kind: 'err', text: 'Network error starting checkout.' });

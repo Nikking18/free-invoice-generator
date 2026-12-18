@@ -10,8 +10,11 @@ import { SiteFooter } from '../../components/SiteFooter';
 export const metadata: Metadata = {
   title: 'Invoicing Buyer Answers & How-To Guides (2026) | Free Invoice',
   description:
-    'Plain-English answers to the 10 highest-intent invoicing questions: watermark-free PDFs, no-signup billing, 5 freelance visual templates & 30s guided tour, WhatsApp Viewed tracking & small-business GST/VAT billing, avoiding $30+/mo accounting bloat, read-only accountant access, 0%-fee multi-currency links, 1-click CSV export, and global VAT/GST tax invoices.',
+    'Plain-English answers to the 11 highest-intent invoicing questions: best free invoice generator for small businesses (vs Google Docs/Sheets/Excel), watermark-free PDFs, no-signup billing, 5 freelance visual templates & 30s guided tour, WhatsApp Viewed tracking & GST/VAT billing, avoiding $30+/mo accounting bloat, read-only accountant access, 0%-fee multi-currency links, 1-click CSV export, and global VAT/GST tax invoices.',
   keywords: [
+    'invoice for small business',
+    'free invoice generator for small business',
+    'small business invoice with payment link',
     'free invoice generator without watermark',
     'invoice generator no signup',
     'freelance invoice template pdf no signup',
@@ -329,6 +332,19 @@ export default function AnswersHubPage() {
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/multi-currency-invoice-zero-payment-fees"
+                      className="text-emerald-800 font-semibold hover:underline"
+                    >
+                      Read answer
+                    </Link>
+                  </td>
+                </tr>
+                <tr className="bg-emerald-50/40">
+                  <td className="py-3 px-4 font-semibold text-slate-900">Small business invoice (vs Docs / Excel)</td>
+                  <td className="py-3 px-4 text-slate-700">$0 Guest / Free Cloud</td>
+                  <td className="py-3 px-4 text-slate-700">60s PDF, GST/VAT math, 0%-fee PayPal/Wise/UPI link + 15-col CSV</td>
+                  <td className="py-3 px-4">
+                    <Link
+                      href="/answers/small-business-invoice-generator-free-guide"
                       className="text-emerald-800 font-semibold hover:underline"
                     >
                       Read answer

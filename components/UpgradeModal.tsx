@@ -26,6 +26,7 @@ import {
 } from '../lib/billing/promo';
 import { flushDraftInvoice } from '../lib/draft';
 import type { WorkspaceMode } from '../lib/repo/types';
+import { trackBeginCheckout } from '../lib/analytics';
 
 export type UpgradeReason =
   | 'quota'
@@ -179,6 +180,15 @@ export function UpgradeModal({
         setLoadingPlan(null);
         return;
       }
+      const checkoutCents =
+        plan === 'business' ? bizDiscountedTotalCents : proDiscountedTotalCents;
+      trackBeginCheckout({
+        plan,
+        interval,
+        seats: plan === 'business' ? 3 : 1,
+        valueUsd: checkoutCents / 100,
+        coupon: activePromo?.code ?? null,
+      });
       window.location.assign(data.url);
     } catch {
       setErrorMsg('Network error starting checkout. Please check your connection and try again.');

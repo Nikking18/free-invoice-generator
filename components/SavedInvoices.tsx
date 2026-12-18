@@ -13,6 +13,7 @@ import {
   type QuotaInfo,
 } from '../lib/pdfClient';
 import { downloadInvoicesCsv } from '../lib/csvExport';
+import { trackPdfGenerated } from '../lib/analytics';
 import { flushDraftInvoice } from '../lib/draft';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
@@ -141,6 +142,11 @@ export function SavedInvoices({
             turnstileToken: mode === 'guest' ? await turnstile.getToken() : undefined,
             mode,
           });
+      trackPdfGenerated({
+        plan: planInfo.effectivePlan,
+        mode,
+        currency: getInvoiceCurrency(inv, businessProfile).code,
+      });
       onQuotaUpdated?.(result.quota);
     } catch (err) {
       if (err instanceof PdfDownloadError) {

@@ -36,6 +36,11 @@ import {
 } from '../../../lib/billing/promo';
 import type { WorkspaceApiResponse } from '../../../lib/repo/types';
 import { SiteFooter } from '../../../components/SiteFooter';
+import {
+  trackBeginCheckout,
+  trackPurchaseOnce,
+  trackSignUpIfPending,
+} from '../../../lib/analytics';
 
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -230,6 +235,34 @@ function BillingSettingsContent() {
             (!isProcessingParam && Boolean(freshWorkspace?.organization.hasActiveSubscription)));
 
         if (isActivePaid) {
+          const paidOrg = freshWorkspace?.organization;
+          if (paidOrg?.id) {
+            trackSignUpIfPending(paidOrg.id);
+          }
+          const paidPlan =
+            paidOrg?.plan === 'business'
+              ? 'business'
+              : paidOrg?.plan === 'pro'
+                ? 'pro'
+                : null;
+          if (paidPlan) {
+            const paidInterval = paidOrg?.billingInterval === 'month' ? 'month' : 'year';
+            const paidSeats =
+              paidPlan === 'business' ? Math.max(3, paidOrg?.seatsPurchased ?? 3) : 1;
+            const listCents = computePlanCostCents(paidPlan, paidInterval, paidSeats).totalCents;
+            const finalCents = applyPromoDiscountCents(listCents, activePromo);
+            const txId =
+              candidateIds[0] ||
+              `${paidOrg?.id || 'org'}_${paidPlan}_${paidOrg?.currentPeriodEnd || 'active'}`;
+            trackPurchaseOnce({
+              transactionId: txId,
+              plan: paidPlan,
+              interval: paidInterval,
+              seats: paidSeats,
+              valueUsd: finalCents / 100,
+              coupon: activePromo?.code ?? null,
+            });
+          }
           setCheckoutBanner({
             kind: 'confirmed',
             title: 'Payment confirmed',
@@ -277,6 +310,7 @@ function BillingSettingsContent() {
     sessionIdParam,
     syncDodoCheckout,
     loadWorkspace,
+    activePromo,
   ]);
 
   const handleRefreshBillingStatus = async () => {
@@ -388,6 +422,16 @@ function BillingSettingsContent() {
         setActionLoading(null);
         return;
       }
+      const seats = plan === 'business' ? 3 : 1;
+      const listCents = computePlanCostCents(plan, interval, seats).totalCents;
+      const discountedCents = applyPromoDiscountCents(listCents, activePromo);
+      trackBeginCheckout({
+        plan,
+        interval,
+        seats,
+        valueUsd: discountedCents / 100,
+        coupon: activePromo?.code ?? null,
+      });
       window.location.assign(data.url);
     } catch {
       setErrorMsg('Network error starting checkout.');

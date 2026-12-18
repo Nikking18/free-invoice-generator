@@ -5,6 +5,7 @@ import './globals.css';
 import { LanguageProvider } from '../lib/i18n/LanguageContext';
 import { AuthBridgeProvider } from '../components/AuthBridgeProvider';
 import { PromoCapture } from '../components/PromoCapture';
+import { GoogleAnalytics } from '../components/GoogleAnalytics';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -26,26 +27,33 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const DESCRIPTION =
-  'Create and download professional PDF invoices in 60 seconds with zero signup. Private Guest Mode ($0, 2 PDFs/day), Free Cloud Account ($0, 10 watermark-free PDFs/mo), Pro ($10/mo unlimited + Email & WhatsApp), and Business ($19.99/mo for 3 seats).';
+  'Free invoice generator and online invoice maker for small businesses, freelancers, and contractors. Download PDF invoices in 60 seconds with zero signup ($0 Guest Mode) or remove watermarks free ($0 Cloud Account, 10 PDFs/mo). Add payment links, GST/VAT tax calculation, logos, Email & WhatsApp ($10/mo Pro), or 3 team seats ($19.99/mo Business).';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.freeinvoice.live'),
-  title: 'Free Invoice Generator — Private No-Signup PDF Invoices & Cloud Billing',
+  title: 'Free Invoice Generator for Small Business — No-Signup PDF Invoice Maker',
   description: DESCRIPTION,
   keywords: [
     'free invoice generator',
+    'invoice for small business',
+    'free invoice maker',
     'free invoice generator no signup',
     'free invoice generator without watermark',
+    'free invoice template pdf download',
+    'small business invoice with payment link',
+    'contractor invoice maker',
     'pdf invoice maker online',
     'whatsapp invoice generator',
     'freelancer invoice generator',
-    'small business invoice software',
+    'best free invoicing software for small business',
+    'invoice generator with tax calculation',
+    'google docs invoice template alternative',
     'wave invoicing alternative',
     'invoice simple alternative',
     'square invoices alternative',
     'xero invoicing alternative',
     'tax invoice generator free',
-    'gst invoice generator',
+    'gst vat invoice generator',
   ],
   authors: [{ name: 'Nikhil Khanpara', url: 'https://github.com/Nikking18' }],
   creator: 'Nikhil Khanpara',
@@ -60,9 +68,9 @@ export const metadata: Metadata = {
     apple: [{ url: '/favicon.png' }],
   },
   openGraph: {
-    title: 'Free Invoice Generator — Private No-Signup PDF Invoices',
+    title: 'Free Invoice Generator for Small Business — No-Signup PDF Invoice Maker',
     description:
-      'Create and download crisp PDF invoices in 60 seconds without signing up. Free Cloud Account removes watermarks (10 PDFs/mo); Pro ($10/mo) unlocks unlimited PDFs, logos, Email & WhatsApp.',
+      'Create and download crisp PDF invoices in 60 seconds with no login required. Free Cloud Account removes watermarks (10 PDFs/mo); Pro ($10/mo) unlocks unlimited PDFs, custom logos, payment links, Email & WhatsApp.',
     url: 'https://www.freeinvoice.live',
     siteName: 'Free Invoice',
     locale: 'en_US',
@@ -70,9 +78,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Invoice Generator — Private, No Signup PDF Invoices',
+    title: 'Free Invoice Generator for Small Business — No-Signup PDF Maker',
     description:
-      'Build and download PDF invoices instantly. $0 Guest Mode, $0 Free Account (10 clean PDFs/mo), $10/mo Pro unlimited + Email & WhatsApp.',
+      'Build and download small-business PDF invoices in 60s. $0 no-signup Guest Mode, $0 Free Account (10 watermark-free PDFs/mo), $10/mo Pro unlimited + Email & WhatsApp.',
     creator: '@nikhilkhanpara',
   },
   robots: {
@@ -212,6 +220,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         suppressHydrationWarning
         className="bg-[var(--bg-canvas)] text-[var(--ink-primary)] antialiased selection:bg-emerald-100 selection:text-emerald-950"
       >
+        <GoogleAnalytics />
         {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
           <ClerkProvider
             signInUrl="/login"

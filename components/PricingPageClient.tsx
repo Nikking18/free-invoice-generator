@@ -42,6 +42,7 @@ import {
   setActivePromo,
   subscribePromoChange,
 } from '../lib/billing/promo';
+import { trackBeginCheckout, trackSignUpIfPending } from '../lib/analytics';
 import { useSession } from '../lib/auth-client';
 import type { WorkspaceApiResponse } from '../lib/repo/types';
 import { SiteFooter } from './SiteFooter';
@@ -264,7 +265,12 @@ export function PricingPageClient() {
     fetch('/api/v1/workspace', { cache: 'no-store', credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: WorkspaceApiResponse | null) => {
-        if (alive && data) setWorkspace(data);
+        if (alive && data) {
+          setWorkspace(data);
+          if (data.organization?.id) {
+            trackSignUpIfPending(data.organization.id);
+          }
+        }
       })
       .catch(() => {});
     return () => {
@@ -331,6 +337,15 @@ export function PricingPageClient() {
         setLoadingAction(null);
         return;
       }
+      const checkoutCents =
+        plan === 'business' ? bizDiscountedTotalCents : proDiscountedTotalCents;
+      trackBeginCheckout({
+        plan,
+        interval,
+        seats: plan === 'business' ? businessSeats : 1,
+        valueUsd: checkoutCents / 100,
+        coupon: activePromo?.code ?? null,
+      });
       window.location.assign(data.url);
     } catch {
       setErrorMsg('Network error starting checkout. Please check your connection and try again.');

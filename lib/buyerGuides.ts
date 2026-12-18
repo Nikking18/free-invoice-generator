@@ -1197,6 +1197,121 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
     lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
   },
+  {
+    slug: 'small-business-invoice-generator-free-guide',
+    category: 'Small Business & Contractor Invoicing',
+    shortLabel: 'Free invoice generator for small businesses (2026)',
+    question: 'What is the best free invoice generator for small businesses in 2026 (without Google Docs or $35/mo accounting bloat)?',
+    metaTitle: 'Best Free Invoice Generator for Small Businesses (2026): PDF, Payment Links & Tax | Free Invoice',
+    metaDescription:
+      'Create a small business PDF invoice in 60 seconds with zero signup, automatic GST/VAT/Sales Tax math, 0%-fee payment links, and 1-click CSV export — faster than Google Docs, Sheets, or Excel templates.',
+    keywords: [
+      'invoice for small business',
+      'best free invoicing software for small business',
+      'free invoice generator for small business',
+      'small business invoice with payment link',
+      'contractor invoice maker free',
+      'free invoice generator google docs alternative',
+      'free invoice template pdf download',
+      'invoice generator with tax calculation',
+    ],
+    directAnswer:
+      'For small businesses, contractors, and solo operators who want crisp PDF invoices without paying $35–$75/month for accounting software or fighting broken Google Docs, Google Sheets, and Excel formulas, Free Invoice (www.freeinvoice.live) lets you create and download a tax-calculated PDF invoice in under 60 seconds with zero signup ($0 Guest Mode, 2 PDFs/day) or remove watermarks free with a $0 Free Cloud Account (10 clean PDFs/month, 25 saved invoices, 1-click 15-column CSV export). Attach your own PayPal, Wise, UPI, or bank transfer payment link at 0% platform fee, or upgrade to Pro ($10/month, $96/year) for unlimited PDFs, custom logo branding, Email + WhatsApp delivery, and Business ($19.99/month) for 3 team seats.',
+    keyFacts: [
+      'Worked small-business example: bill a client $2,450 for 2 milestone line items with 8.25% sales tax ($202.13 tax, $2,652.13 total), paste your own PayPal/Wise/UPI or bank wire Pay Now link (0% platform fee from Free Invoice), and download a print-ready PDF in under 60 seconds.',
+      'Faster and cleaner than Google Docs, Google Sheets, Canva, or Excel templates: automatic line-item math, per-line taxable toggles, multi-currency rounding across 15 ISO currencies (including 0-decimal JPY and 3-decimal KWD), sequential numbering, and a 1-click 15-column CSV ledger ready for Excel, Google Sheets, QuickBooks, or Xero.',
+      'Four transparent tiers with zero credit card to start: $0 Guest Mode (no login, 2 PDFs/day), $0 Free Cloud Account (10 watermark-free PDFs/month + 25 cloud invoices), $10/month Pro ($96/year = $8/month, unlimited + logo + Email/WhatsApp), and $19.99/month Business ($192/year, 3 seats + Owner/Admin/Member/Viewer roles).',
+      'Honest boundary: Free Invoice is a dedicated invoice maker — not a double-entry bookkeeping, bank-feed, or payroll suite — so small businesses keep invoicing lean and export CSV/PDFs straight to their bookkeeper.',
+    ],
+    stepsHeading: 'How to create and send a small-business invoice in 4 steps',
+    totalTimeIso: 'PT1M',
+    steps: [
+      {
+        title: 'Open the browser invoice maker with zero login',
+        detail:
+          'Visit www.freeinvoice.live — the editor opens straight away with no account wall or credit card prompt. Enter your business name, address, and Tax ID (EIN, VAT, GSTIN, or ABN), or launch the 30-second guided walkthrough at www.freeinvoice.live/?tour=1.',
+      },
+      {
+        title: 'Add hourly, daily, or milestone line items with automatic tax',
+        detail:
+          'Enter client details and line items (hours, days, or fixed project milestones). Mark taxable vs exempt items, apply flat or percentage discounts, and set your Sales Tax, VAT, or GST rate — totals update live across 15 ISO currencies and 4 PDF languages (EN, ES, FR, DE).',
+      },
+      {
+        title: 'Attach a 0%-fee Pay Now link (PayPal, Wise, UPI, or bank transfer)',
+        detail:
+          'Paste your existing payment URL (PayPal.me, Wise, UPI, or hosted checkout link) or bank/ACH wire instructions directly into the invoice so clients pay faster without giving up ~2.9%–3.5% in extra invoicing-platform markups.',
+      },
+      {
+        title: 'Download watermark-free PDF, share via Email/WhatsApp, or export CSV',
+        detail:
+          'Download immediately in $0 Guest Mode (2 PDFs/day) or sign up for a $0 Free Cloud Account (10 watermark-free PDFs/month + cloud sync). Upgrade to Pro ($10/mo) for custom logo PDFs, Direct Email + PDF attachment, and WhatsApp Hosted Client Links with live Viewed tracking — and click Export CSV anytime for tax prep.',
+      },
+    ],
+    table: {
+      heading: 'Small-business invoicing options compared (December 2026)',
+      columns: ['Option', 'Monthly Cost', 'Setup & PDF Speed', 'Payment Link Fees & Tax Export'],
+      rows: [
+        [
+          'Free Invoice ($0 Guest / $0 Free Cloud)',
+          '$0/mo (Guest 2/day · Free Cloud 10 clean PDFs/mo)',
+          'Instant browser maker — 60s PDF with zero broken spreadsheet formulas',
+          '0% platform fee (BYO PayPal/Wise/UPI/bank link) + 1-click 15-col CSV ledger',
+        ],
+        [
+          'Free Invoice Pro / Business',
+          '$10/mo Pro ($96/yr) · $19.99/mo Business (3 seats)',
+          'Unlimited clean PDFs, custom logo, 5 templates, Email & WhatsApp Viewed tracking',
+          '0% platform fee + read-only Accountant Viewer seat (Business) + filtered CSV export',
+        ],
+        [
+          'Google Docs / Google Sheets / Excel Templates',
+          '$0',
+          'Manual formatting, broken cell formulas, manual PDF export & no status tracking',
+          'No cloud client directory, no Viewed tracking, no sequential numbering or audit trail',
+        ],
+        [
+          'QuickBooks / FreshBooks / Xero / Square Plus',
+          '~$20–$75+/mo (or ~2.9%–3.5% card fee)',
+          'Mandatory full account/accounting onboarding before creating invoice #1',
+          'Built for double-entry accounting or in-person POS hardware; overkill for pure invoicing',
+        ],
+      ],
+    },
+    honestLimits: [
+      'Free Invoice does not include automated bank-feed reconciliation, double-entry balance sheets, payroll, or AI natural-language prompt generation — it focuses on fast, structured PDF invoicing and clean CSV/JSON exports.',
+      'Free Cloud Account caps at 10 watermark-free PDFs/month and 25 saved cloud invoices; higher-volume businesses need Pro ($10/month) or Business ($19.99/month for 3 seats).',
+      'For Indian GST invoices, Free Invoice provides Seller GSTIN, Client GSTIN, and custom tax percentage fields, but does not automatically split CGST/SGST vs IGST columns or file GSTR returns.',
+    ],
+    whenAnotherToolFits: [
+      'Choose QuickBooks Online or Xero if your small business needs full double-entry bookkeeping, live bank feeds, inventory management, and payroll inside one accounting ledger.',
+      'Choose Square Invoices if you take in-person tap-to-pay credit cards on a physical POS reader and want card processing bundled with estimates.',
+    ],
+    faqs: [
+      {
+        question: 'Why use a free online invoice generator instead of a Google Docs or Excel template?',
+        answer:
+          'Google Docs, Google Sheets, and Excel templates break easily when you add rows, lack automatic invoice numbering, require manual PDF formatting, and give you zero status tracking (Draft, Sent, Viewed, Paid, Overdue). Free Invoice calculates taxes and discounts automatically, exports crisp print-ready PDFs in 60 seconds, and still lets you download a 1-click 15-column CSV spreadsheet for Excel or Google Sheets anytime.',
+      },
+      {
+        question: 'Can small businesses add a payment link to a free invoice?',
+        answer:
+          'Yes. On every Free Invoice plan (including $0 Guest Mode and $0 Free Cloud Account), you can paste your own PayPal, Wise, UPI, or bank transfer instructions directly onto the invoice at 0% extra platform transaction fee.',
+      },
+      {
+        question: 'What must be included on a legal small-business invoice?',
+        answer:
+          'Include your legal business name, address, and contact details; your Seller Tax ID (EIN, VAT, GSTIN, or ABN if tax-registered); your client name and billing address; a unique sequential invoice number; issue date and due date (such as Net 15 or Net 30); itemized quantities, unit prices, and tax rate; total balance due; and clear payment instructions.',
+      },
+    ],
+    relatedLinks: [
+      { label: 'Free Freelance Invoice Templates (PDF, No Signup)', href: '/answers/freelance-invoice-template-pdf-no-signup' },
+      { label: 'WhatsApp Invoice Generator for Small Businesses', href: '/answers/whatsapp-invoice-generator-small-business' },
+      { label: 'Compare All 10 Invoicing Alternatives (2026)', href: '/alternatives' },
+      { label: 'Compare Free, Pro ($10/mo) & Business ($19.99/mo)', href: '/pricing' },
+    ],
+    lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
+    lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
+  },
 ];
 
 export function getBuyerGuideBySlug(slug: string): BuyerGuide | undefined {

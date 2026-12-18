@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.freeinvoice.live/privacy' },
 };
 
-const LAST_UPDATED = 'December 17, 2026';
+const LAST_UPDATED = 'December 18, 2026';
 const SUPPORT_EMAIL = 'support@freeinvoice.live';
 const FEEDBACK_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLScUP7c8Av1NXwCB5oKcO51P0cdisGfSnpc8kVa6osjpa37jZQ/viewform?usp=header';
@@ -155,6 +155,12 @@ export default function PrivacyPolicyPage() {
               <li>
                 <strong>Google Fonts:</strong> web fonts loaded with the website.
               </li>
+              <li>
+                <strong>Google Analytics 4 &amp; Google Ads (when enabled):</strong> privacy-respecting aggregate
+                website traffic measurement and paid-search conversion attribution (such as page views, account sign-ups,
+                and subscription upgrades). We <strong>never</strong> send invoice contents, client names, line items,
+                or client invoice totals to Google Analytics or Google Ads.
+              </li>
             </ul>
             <p>
               Optional external links on the site (Product Hunt, GitHub, LinkedIn, X/Twitter, and our optional Product
@@ -162,13 +168,23 @@ export default function PrivacyPolicyPage() {
             </p>
           </Section>
 
-          <Section title="6. Cookies">
+          <Section title="6. Cookies &amp; analytics">
             <p>
-              We do not use advertising, behavioral analytics, or third-party tracking cookies. In Guest Mode, your
-              invoice data stays in browser storage (IndexedDB and LocalStorage), and our authentication provider (Clerk)
-              sets only a single strictly necessary signed-out state marker (
+              In Guest Mode, your invoice data stays strictly in browser storage (IndexedDB and LocalStorage). Our
+              authentication provider (Clerk) sets a strictly necessary signed-out state marker (
               <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">__client_uat=0</code>) so the app
-              knows you are browsing as a guest.
+              knows you are browsing as a guest. If you arrive via a promotional link (such as{' '}
+              <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">?promo=EARLY25</code>), a
+              first-party cookie remembers your discount code for 30 days.
+            </p>
+            <p>
+              When Google Analytics 4 or Google Ads conversion tags are configured, Google may set first-party
+              measurement cookies (such as{' '}
+              <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">_ga</code>) to measure aggregate
+              site visits, AI/search referrals, and subscription conversion effectiveness. Your private invoice data,
+              client directory, and line items are never shared with analytics or advertising tags, and you can block
+              analytics cookies anytime using your browser privacy controls or ad blocker without affecting core
+              invoicing features.
             </p>
             <p>
               When you sign in to a cloud account, Clerk sets a strictly necessary authentication session cookie

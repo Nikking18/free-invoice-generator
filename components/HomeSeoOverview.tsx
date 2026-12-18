@@ -22,6 +22,10 @@ export const HOME_FAQS = [
     q: 'How much does team invoicing cost for agencies and accountants?',
     a: 'The Business plan costs $19.99/month (or $192/year) and includes 3 seats right away, with extra seats at $4.99/seat/month ($4/seat/month billed yearly). It includes Owner, Admin, Member, and read-only Viewer roles built for bookkeepers and accountants.',
   },
+  {
+    q: 'Why use Free Invoice instead of a Google Docs, Google Sheets, or Excel invoice template?',
+    a: 'Unlike manual Docs or spreadsheet templates where formulas and page breaks easily snap, Free Invoice automatically calculates line items, discounts, and GST/VAT/Sales Tax across 15 currencies, adds your 0%-fee PayPal/Wise/UPI payment link, outputs a print-ready PDF in 60 seconds, and still exports a 1-click 15-column CSV for Excel, Google Sheets, QuickBooks, or Xero.',
+  },
 ];
 
 export function HomeSeoOverview() {
@@ -38,15 +42,15 @@ export function HomeSeoOverview() {
               Free Invoice · www.freeinvoice.live
             </p>
             <h1 className="text-2xl font-bold text-slate-950 tracking-tight leading-snug">
-              Fast, Private PDF Invoicing — From Solo Freelancers to Multi-Seat Teams
+              Free Invoice Generator &amp; PDF Invoice Maker for Small Businesses and Freelancers
             </h1>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Free Invoice lets freelancers, contractors, and agencies generate crisp, multi-currency
-              PDF invoices in under 60 seconds. Start instantly in Private Guest Mode with zero
-              signup (or launch our 30-second interactive guided tour), export 1-click 15-column CSV
-              ledgers for Excel, QuickBooks, or Xero, and upgrade whenever you want watermark-free
-              exports, custom branding, direct Email &amp; WhatsApp delivery, and team seats — with
-              0% payment transaction fees.
+              Create and download a print-ready small-business or contractor PDF invoice in under 60
+              seconds — no signup, no broken Google Docs/Sheets formulas, and 0% payment link fees.
+              Start in Private Guest Mode ($0, 2 PDFs/day) or take the 30-second guided tour, remove
+              watermarks free ($0 Cloud Account, 10 clean PDFs/month + 1-click 15-column CSV
+              export), and upgrade anytime for custom logos, Email &amp; WhatsApp Viewed tracking,
+              and 3-seat agency teams.
             </p>
             <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold">
               <Link
@@ -269,6 +273,12 @@ export function HomeSeoOverview() {
             className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
           >
             WhatsApp Small-Business Invoicing
+          </Link>
+          <Link
+            href="/answers/small-business-invoice-generator-free-guide"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Small Business Free Invoice Guide
           </Link>
           <Link
             href="/blog"

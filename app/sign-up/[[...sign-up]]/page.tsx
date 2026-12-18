@@ -24,6 +24,7 @@ import {
 } from '../../../lib/billing/promo';
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
 import type { AppLanguage } from '../../../lib/i18n/translations';
+import { markPendingSignUpFlow } from '../../../lib/analytics';
 
 interface UpgradeContext {
   plan: PaidPlan;
@@ -238,6 +239,12 @@ function SignUpContent() {
     () => sanitizeNextPath(searchParams.get('next') ?? searchParams.get('redirect_url')),
     [searchParams]
   );
+
+  useEffect(() => {
+    if (!isSessionPending && !session?.user) {
+      markPendingSignUpFlow();
+    }
+  }, [isSessionPending, session?.user]);
   const upgradeContext = useMemo(
     () => parseUpgradeContext(safeNext, searchParams, activePromo),
     [safeNext, searchParams, activePromo]

@@ -34,6 +34,7 @@ import {
   subscribeTourSeen,
   type TourMobileView,
 } from '../lib/productTour';
+import { trackSignUpIfPending, trackTourStarted } from '../lib/analytics';
 
 const PRIVACY_ACK_KEY = 'fig_privacy_ack';
 const PRIVACY_ACK_EVENT = 'fig-privacy-ack-change';
@@ -111,6 +112,12 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
 
   const ws = useRepository();
 
+  useEffect(() => {
+    if (ws.mode === 'cloud' && ws.planInfo.orgId) {
+      trackSignUpIfPending(ws.planInfo.orgId);
+    }
+  }, [ws.mode, ws.planInfo.orgId]);
+
   const dispatchTourMobileView = useCallback((view: TourMobileView) => {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent<TourMobileView>('fig-tour-mobile-view', { detail: view }));
@@ -121,12 +128,14 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
     if (activeTourRef.current?.isActive()) {
       activeTourRef.current.destroy();
     }
+    const isViewer = ws.mode === 'cloud' && ws.planInfo.role === 'viewer';
+    trackTourStarted(ws.mode, isViewer);
     setActiveTab('builder');
     const launch = () => {
       void startProductTour({
         t,
         mode: ws.mode,
-        isReadOnlyViewer: ws.mode === 'cloud' && ws.planInfo.role === 'viewer',
+        isReadOnlyViewer: isViewer,
         onMobileViewChange: dispatchTourMobileView,
         onComplete: () => {
           activeTourRef.current = null;
