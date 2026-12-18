@@ -4,6 +4,7 @@ import { Plus_Jakarta_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/g
 import './globals.css';
 import { LanguageProvider } from '../lib/i18n/LanguageContext';
 import { AuthBridgeProvider } from '../components/AuthBridgeProvider';
+import { PromoCapture } from '../components/PromoCapture';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -215,12 +216,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             signUpFallbackRedirectUrl="/"
           >
             <AuthBridgeProvider useClerkAuth>
-              <LanguageProvider>{children}</LanguageProvider>
+              <LanguageProvider>
+                <PromoCapture />
+                {children}
+              </LanguageProvider>
             </AuthBridgeProvider>
           </ClerkProvider>
         ) : (
           <AuthBridgeProvider useClerkAuth={false}>
-            <LanguageProvider>{children}</LanguageProvider>
+            <LanguageProvider>
+              <PromoCapture />
+              {children}
+            </LanguageProvider>
           </AuthBridgeProvider>
         )}
       </body>

@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { clampBusinessSeats, MAX_BUSINESS_SEATS } from '../../../../lib/billing/plans';
+import {
+  normalizePromoCode,
+  parsePromoFromCookieHeader,
+  sanitizePromoSource,
+} from '../../../../lib/billing/promo';
 import { getBillingProvider } from '../../../../lib/billing/dodo';
 import {
   ApiError,
@@ -19,6 +24,8 @@ const CheckoutRequestSchema = z.object({
   plan: z.enum(['pro', 'business']),
   interval: z.enum(['month', 'year']).default('month'),
   seats: z.number().int().min(3).max(MAX_BUSINESS_SEATS).optional(),
+  promoCode: z.string().trim().max(32).optional(),
+  promoSource: z.string().trim().max(64).optional(),
 });
 
 export async function POST(req: Request) {
@@ -66,6 +73,10 @@ export async function POST(req: Request) {
       });
     }
 
+    const cookiePromo = parsePromoFromCookieHeader(req.headers.get('cookie'));
+    const resolvedPromo = normalizePromoCode(input.promoCode) ?? cookiePromo.promo;
+    const resolvedSource = sanitizePromoSource(input.promoSource) ?? cookiePromo.source;
+
     const seats = input.plan === 'business' ? clampBusinessSeats(input.seats) : 1;
     const checkout = await provider.createCheckoutSession({
       organizationId: ctx.organization.id,
@@ -74,6 +85,8 @@ export async function POST(req: Request) {
       seats,
       customerEmail: ctx.user.email,
       existingCustomerId: providerCustomerId,
+      discountCode: resolvedPromo?.code ?? null,
+      promoSource: resolvedSource,
       successUrl: `${origin}/settings/billing?checkout=success`,
       cancelUrl: `${origin}/pricing?checkout=canceled`,
     });
@@ -82,6 +95,7 @@ export async function POST(req: Request) {
       action: 'checkout',
       url: checkout.url,
       sessionId: checkout.sessionId,
+      appliedPromoCode: resolvedPromo?.code ?? null,
     });
   } catch (err) {
     return handleApiError(err);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo } from 'react';
+import React, { Suspense, useEffect, useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SignUp } from '@clerk/nextjs';
@@ -14,6 +14,12 @@ import {
   type BillingInterval,
   type PaidPlan,
 } from '../../../lib/billing/plans';
+import {
+  getActivePromoCodeSnapshot,
+  getActivePromoServerSnapshot,
+  normalizePromoCode,
+  subscribePromoChange,
+} from '../../../lib/billing/promo';
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
 import type { AppLanguage } from '../../../lib/i18n/translations';
 
@@ -213,6 +219,18 @@ function SignUpContent() {
     return qs ? `/login?${qs}` : '/login';
   }, [effectiveNext, reason]);
   const clerkActive = isClerkEnabled();
+  const storedPromoCode = useSyncExternalStore(
+    subscribePromoChange,
+    getActivePromoCodeSnapshot,
+    getActivePromoServerSnapshot
+  );
+  const activePromo = useMemo(
+    () =>
+      normalizePromoCode(
+        searchParams.get('promo') ?? searchParams.get('coupon') ?? storedPromoCode
+      ),
+    [searchParams, storedPromoCode]
+  );
 
   useEffect(() => {
     if (!isSessionPending && session?.user) {
@@ -264,6 +282,22 @@ function SignUpContent() {
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
         <div className="w-full max-w-5xl space-y-5">
+          {activePromo && (
+            <div
+              role="status"
+              className="w-full rounded-2xl bg-emerald-50 border border-emerald-300 px-4 sm:px-5 py-3 shadow-2xs flex items-center gap-2.5"
+            >
+              <span className="w-6 h-6 rounded-full bg-[#047857] text-white flex items-center justify-center shrink-0">
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+              <p className="text-xs sm:text-sm text-emerald-950 leading-snug">
+                <strong>{activePromo.headline}</strong> — Sign up free now and your{' '}
+                <strong>{activePromo.percentOff}% off</strong> ({activePromo.code}) stays locked in whenever you
+                upgrade.
+              </p>
+            </div>
+          )}
+
           {upgradeContext && (
             <div
               role="status"

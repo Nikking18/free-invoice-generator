@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { BillingInterval } from '../lib/billing/plans';
+import { getActivePromo, getActivePromoSource } from '../lib/billing/promo';
 import { flushDraftInvoice } from '../lib/draft';
 import type { WorkspaceMode } from '../lib/repo/types';
 
@@ -113,6 +114,8 @@ export function UpgradeModal({
 
     setErrorMsg(null);
     setLoadingPlan(plan);
+    const activePromo = getActivePromo();
+    const promoSource = getActivePromoSource();
     try {
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
@@ -122,6 +125,8 @@ export function UpgradeModal({
           plan,
           interval,
           ...(plan === 'business' ? { seats: 3 } : {}),
+          ...(activePromo ? { promoCode: activePromo.code } : {}),
+          ...(promoSource ? { promoSource } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));

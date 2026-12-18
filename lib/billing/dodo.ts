@@ -248,6 +248,7 @@ export class DodoBillingProvider implements BillingProvider {
       billing_currency: 'USD',
       return_url: input.successUrl,
       cancel_url: input.cancelUrl,
+      ...(input.discountCode ? { discount_codes: [input.discountCode] } : {}),
       feature_flags: {
         allow_discount_code: true,
         redirect_immediately: true,
@@ -257,6 +258,8 @@ export class DodoBillingProvider implements BillingProvider {
         plan: input.plan,
         interval: input.interval,
         seats: String(totalSeats),
+        ...(input.discountCode ? { promoCode: input.discountCode } : {}),
+        ...(input.promoSource ? { promoSource: input.promoSource } : {}),
       },
     });
 

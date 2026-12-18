@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -32,6 +32,16 @@ import {
   PLAN_PRICING,
   type BillingInterval,
 } from '../lib/billing/plans';
+import {
+  applyPromoDiscountCents,
+  clearActivePromo,
+  getActivePromoCodeSnapshot,
+  getActivePromoServerSnapshot,
+  getActivePromoSource,
+  normalizePromoCode,
+  setActivePromo,
+  subscribePromoChange,
+} from '../lib/billing/promo';
 import { useSession } from '../lib/auth-client';
 import type { WorkspaceApiResponse } from '../lib/repo/types';
 import { SiteFooter } from './SiteFooter';
@@ -216,6 +226,28 @@ export function PricingPageClient() {
   const [workspace, setWorkspace] = useState<WorkspaceApiResponse | null>(null);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showPromoInput, setShowPromoInput] = useState<boolean>(false);
+  const [promoDraft, setPromoDraft] = useState<string>('');
+  const [promoError, setPromoError] = useState<string | null>(null);
+
+  const activePromoCode = useSyncExternalStore(
+    subscribePromoChange,
+    getActivePromoCodeSnapshot,
+    getActivePromoServerSnapshot
+  );
+  const activePromo = normalizePromoCode(activePromoCode);
+
+  const handleApplyPromo = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPromoError(null);
+    const applied = setActivePromo(promoDraft, 'pricing_input');
+    if (!applied) {
+      setPromoError('That promo code is not recognized. Early-access code: EARLY25');
+      return;
+    }
+    setPromoDraft('');
+    setShowPromoInput(false);
+  };
 
   const handleSyncQuery = React.useCallback((params: PricingQueryParams) => {
     setInterval(params.interval);
@@ -245,8 +277,18 @@ export function PricingPageClient() {
   const isOwner = !workspace || workspace.role === 'owner';
 
   const proCost = computePlanCostCents('pro', interval, 1);
+  const proDiscountedMonthlyCents = applyPromoDiscountCents(
+    proCost.effectiveMonthlyCents,
+    activePromo
+  );
+  const proDiscountedTotalCents = applyPromoDiscountCents(proCost.totalCents, activePromo);
   const proAnnualSavingsCents = PLAN_PRICING.pro.monthlyCents * 12 - PLAN_PRICING.pro.yearlyCents;
   const bizCost = computePlanCostCents('business', interval, businessSeats);
+  const bizDiscountedMonthlyCents = applyPromoDiscountCents(
+    bizCost.effectiveMonthlyCents,
+    activePromo
+  );
+  const bizDiscountedTotalCents = applyPromoDiscountCents(bizCost.totalCents, activePromo);
   const bizMonthlyAnnualizedCents =
     computePlanCostCents('business', 'month', businessSeats).totalCents * 12;
   const bizYearlyTotalCents = computePlanCostCents('business', 'year', businessSeats).totalCents;
@@ -261,7 +303,7 @@ export function PricingPageClient() {
       const nextUrl = `/pricing?plan=${plan}&interval=${interval}${
         plan === 'business' ? `&seats=${businessSeats}` : ''
       }`;
-      window.location.href = `/sign-up?next=${encodeURIComponent(nextUrl)}`;
+      window.location.assign(`/sign-up?next=${encodeURIComponent(nextUrl)}`);
       return;
     }
     if (!isOwner) {
@@ -279,6 +321,8 @@ export function PricingPageClient() {
           plan,
           interval,
           ...(plan === 'business' ? { seats: businessSeats } : {}),
+          ...(activePromo ? { promoCode: activePromo.code } : {}),
+          ...(getActivePromoSource() ? { promoSource: getActivePromoSource() } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -287,7 +331,7 @@ export function PricingPageClient() {
         setLoadingAction(null);
         return;
       }
-      window.location.href = data.url;
+      window.location.assign(data.url);
     } catch {
       setErrorMsg('Network error starting checkout. Please check your connection and try again.');
       setLoadingAction(null);
@@ -308,7 +352,7 @@ export function PricingPageClient() {
         setLoadingAction(null);
         return;
       }
-      window.location.href = data.url;
+      window.location.assign(data.url);
     } catch {
       setErrorMsg('Network error opening billing portal.');
       setLoadingAction(null);
@@ -416,6 +460,79 @@ export function PricingPageClient() {
               </button>
             </div>
           </div>
+
+          {/* Early Adopter 25% Promo Banner or Subtle Promo Code Input */}
+          {activePromo ? (
+            <div
+              role="status"
+              className="max-w-xl mx-auto px-4 py-3 bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs rounded-xl flex items-center justify-between gap-3 text-left shadow-2xs"
+            >
+              <div className="flex items-start gap-2.5">
+                <span className="w-6 h-6 rounded-full bg-[#047857] text-white inline-flex items-center justify-center shrink-0 mt-0.5">
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="font-bold text-emerald-950">{activePromo.headline}</p>
+                  <p className="text-[11px] text-emerald-800 mt-0.5">{activePromo.description}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={clearActivePromo}
+                aria-label="Remove promo code"
+                className="p-1 rounded-lg text-emerald-700 hover:text-emerald-950 hover:bg-emerald-100 transition-colors shrink-0 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2">
+              {!showPromoInput ? (
+                <button
+                  type="button"
+                  onClick={() => setShowPromoInput(true)}
+                  className="text-xs font-medium text-slate-500 hover:text-emerald-800 underline underline-offset-2 transition-colors cursor-pointer"
+                >
+                  Have an early-adopter promo code?
+                </button>
+              ) : (
+                <form
+                  onSubmit={handleApplyPromo}
+                  className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-1.5 shadow-2xs"
+                >
+                  <label htmlFor="pricing-promo-input" className="sr-only">
+                    Promo code
+                  </label>
+                  <input
+                    id="pricing-promo-input"
+                    type="text"
+                    value={promoDraft}
+                    onChange={(e) => setPromoDraft(e.target.value)}
+                    placeholder="Enter code (e.g. EARLY25)"
+                    className="px-2.5 py-1.5 text-xs font-mono uppercase text-slate-900 placeholder:text-slate-400 focus:outline-none w-44"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Apply
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPromoInput(false);
+                      setPromoError(null);
+                    }}
+                    aria-label="Close promo code input"
+                    className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              )}
+              {promoError && <p className="text-[11px] text-rose-700 font-medium">{promoError}</p>}
+            </div>
+          )}
 
           {session?.user && requestedPlan && !hasActivePaidSub && !checkoutCanceled && (
             <div className="max-w-xl mx-auto px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-left">
@@ -581,12 +698,26 @@ export function PricingPageClient() {
                 </p>
               </div>
               <div className="pt-3 border-t border-slate-100">
-                <div className="text-3xl font-bold font-mono tabular-nums text-slate-900">
-                  {formatUsdCents(proCost.effectiveMonthlyCents)}
-                  <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
+                <div className="flex items-baseline gap-2">
+                  {activePromo && (
+                    <span className="text-lg font-mono tabular-nums text-slate-400 line-through">
+                      {formatUsdCents(proCost.effectiveMonthlyCents)}
+                    </span>
+                  )}
+                  <div className="text-3xl font-bold font-mono tabular-nums text-slate-900">
+                    {formatUsdCents(proDiscountedMonthlyCents)}
+                    <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
+                  </div>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  {interval === 'year' ? (
+                  {activePromo ? (
+                    <>
+                      <span className="font-semibold text-emerald-700">
+                        {activePromo.percentOff}% off with {activePromo.code}
+                      </span>{' '}
+                      · {formatUsdCents(proDiscountedTotalCents)}/{interval === 'year' ? 'year' : 'month'}
+                    </>
+                  ) : interval === 'year' ? (
                     <>
                       Billed {formatUsdCents(proCost.totalCents)}/year ·{' '}
                       <span className="font-semibold text-emerald-700">
@@ -666,12 +797,27 @@ export function PricingPageClient() {
               </div>
               <div className="pt-3 border-t border-slate-100 space-y-3">
                 <div>
-                  <div className="text-3xl font-bold font-mono tabular-nums text-slate-900">
-                    {formatUsdCents(bizCost.effectiveMonthlyCents)}
-                    <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
+                  <div className="flex items-baseline gap-2">
+                    {activePromo && (
+                      <span className="text-lg font-mono tabular-nums text-slate-400 line-through">
+                        {formatUsdCents(bizCost.effectiveMonthlyCents)}
+                      </span>
+                    )}
+                    <div className="text-3xl font-bold font-mono tabular-nums text-slate-900">
+                      {formatUsdCents(bizDiscountedMonthlyCents)}
+                      <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
+                    </div>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
-                    {interval === 'year' ? (
+                    {activePromo ? (
+                      <>
+                        <span className="font-semibold text-emerald-700">
+                          {activePromo.percentOff}% off with {activePromo.code}
+                        </span>{' '}
+                        · {formatUsdCents(bizDiscountedTotalCents)}/{interval === 'year' ? 'year' : 'month'} for{' '}
+                        {businessSeats} seats
+                      </>
+                    ) : interval === 'year' ? (
                       <>
                         Billed {formatUsdCents(bizCost.totalCents)}/year for {businessSeats} seats ·{' '}
                         <span className="font-semibold text-emerald-700">

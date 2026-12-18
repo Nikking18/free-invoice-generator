@@ -9,6 +9,8 @@ export interface CreateCheckoutInput {
   seats?: number;
   customerEmail: string;
   existingCustomerId?: string | null;
+  discountCode?: string | null;
+  promoSource?: string | null;
   successUrl: string;
   cancelUrl: string;
 }

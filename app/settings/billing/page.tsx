@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useSession } from '../../../lib/auth-client';
 import { FREE_CLOUD_LIMITS } from '../../../lib/entitlements';
+import { getActivePromo, getActivePromoSource } from '../../../lib/billing/promo';
 import type { WorkspaceApiResponse } from '../../../lib/repo/types';
 import { SiteFooter } from '../../../components/SiteFooter';
 
@@ -334,6 +335,8 @@ function BillingSettingsContent() {
   const handleQuickCheckout = async (plan: 'pro' | 'business', interval: 'month' | 'year') => {
     setErrorMsg(null);
     setActionLoading(`${plan}-${interval}`);
+    const activePromo = getActivePromo();
+    const promoSource = getActivePromoSource();
     try {
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
@@ -343,6 +346,8 @@ function BillingSettingsContent() {
           plan,
           interval,
           ...(plan === 'business' ? { seats: 3 } : {}),
+          ...(activePromo ? { promoCode: activePromo.code } : {}),
+          ...(promoSource ? { promoSource } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
