@@ -216,6 +216,69 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
           </p>
         </section>
 
+        {/* Calm Internal-Linking Callout: Compare Plans & Buyer Answers */}
+        <section
+          aria-labelledby="compare-plans-buyer-answers-heading"
+          className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-4"
+        >
+          <div className="space-y-1">
+            <h2
+              id="compare-plans-buyer-answers-heading"
+              className="text-base font-bold text-slate-900 tracking-tight"
+            >
+              Compare Plans &amp; Buyer Answers
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Evaluating Free Invoice for solo client billing or a small agency? Review verified
+              tier limits, honest competitor comparisons, and plain-English workflow answers.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Link
+              href="/pricing"
+              className="group bg-white border border-slate-200 hover:border-emerald-400 rounded-xl p-4 space-y-1.5 transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-800">
+                  Pricing &amp; Plan Limits
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 shrink-0" aria-hidden="true" />
+              </div>
+              <p className="text-[11px] text-slate-600 leading-relaxed">
+                $0 Guest Mode, $0 Free Account (10 clean PDFs/mo), $10/mo Pro, and $19.99/mo Business (3 seats).
+              </p>
+            </Link>
+            <Link
+              href="/alternatives"
+              className="group bg-white border border-slate-200 hover:border-emerald-400 rounded-xl p-4 space-y-1.5 transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-800">
+                  2026 Alternatives
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 shrink-0" aria-hidden="true" />
+              </div>
+              <p className="text-[11px] text-slate-600 leading-relaxed">
+                Fact-checked comparisons vs Wave, Invoice Simple, Zoho Invoice, FreshBooks, and Invoice-Generator.com.
+              </p>
+            </Link>
+            <Link
+              href="/answers"
+              className="group bg-white border border-slate-200 hover:border-emerald-400 rounded-xl p-4 space-y-1.5 transition-colors"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-800">
+                  Buyer Answers &amp; FAQs
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-700 shrink-0" aria-hidden="true" />
+              </div>
+              <p className="text-[11px] text-slate-600 leading-relaxed">
+                Direct answers on watermark-free PDFs, no-signup mode, WhatsApp Viewed links, accountant roles, and 0% fees.
+              </p>
+            </Link>
+          </div>
+        </section>
+
         {/* Related Articles Section */}
         {relatedPosts.length > 0 && (
           <section aria-labelledby="related-guides-heading" className="space-y-4 pt-2">

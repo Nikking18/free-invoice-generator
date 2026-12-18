@@ -19,12 +19,21 @@ export const metadata: Metadata = {
     url: 'https://www.freeinvoice.live/pricing',
     siteName: 'Free Invoice',
     type: 'website',
+    images: [
+      {
+        url: 'https://www.freeinvoice.live/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Free Invoice — Private No-Signup PDF Invoice Generator & Cloud Billing',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Invoice Pricing — $0 Free, $10/mo Pro, $19.99/mo Business',
     description:
       'Transparent invoicing plans with zero transaction fees, 14-day money-back guarantee, and full JSON portability.',
+    images: ['https://www.freeinvoice.live/twitter-image'],
   },
   alternates: {
     canonical: 'https://www.freeinvoice.live/pricing',

@@ -1,5 +1,6 @@
 import { BLOG_POSTS } from '../../lib/blogs';
 import { COMPARISON_GUIDES } from '../../lib/comparisons';
+import { BUYER_GUIDES } from '../../lib/buyerGuides';
 
 export const revalidate = 86400;
 
@@ -31,6 +32,7 @@ export function GET() {
     `- [Invoice Builder (Guest Mode & Cloud Workspace)](${baseUrl}/): Build and download PDF invoices in under 60 seconds.`,
     `- [Pricing & Plan Comparison](${baseUrl}/pricing): Exact USD pricing, billing toggle, seat calculator, and plan limits.`,
     `- [Best Free Invoice Generator Alternatives (2026)](${baseUrl}/alternatives): Honest 6-tool comparison against Wave, Invoice Simple, Zoho Invoice, FreshBooks, and Invoice-Generator.com.`,
+    `- [Buyer Answers & FAQs](${baseUrl}/answers): Direct answers on watermark-free PDFs, no-signup mode, WhatsApp Viewed tracking, avoiding $30+/mo accounting bloat, read-only accountant access, and 0%-fee multi-currency links.`,
     `- [Invoicing Guides & Blog](${baseUrl}/blog): ${BLOG_POSTS.length} practical guides on freelance invoicing, payment terms, late fees, VAT, and data privacy.`,
     `- [Privacy Policy](${baseUrl}/privacy): Local browser mode privacy and cloud data protection details.`,
     `- [Terms of Service](${baseUrl}/terms): Service terms and data ownership guarantees.`,
@@ -40,6 +42,11 @@ export function GET() {
     '## Head-to-Head Comparisons',
     ...COMPARISON_GUIDES.map(
       (g) => `- [Free Invoice vs ${g.competitorName} (2026)](${baseUrl}/compare/${g.slug}): ${g.metaDescription}`
+    ),
+    '',
+    '## Buyer-Question Answers',
+    ...BUYER_GUIDES.map(
+      (guide) => `- [${guide.question}](${baseUrl}/answers/${guide.slug}): ${guide.metaDescription}`
     ),
     '',
     '## Featured Guides',

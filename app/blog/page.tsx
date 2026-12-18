@@ -23,12 +23,21 @@ export const metadata: Metadata = {
     url: 'https://www.freeinvoice.live/blog',
     siteName: 'Free Invoice',
     type: 'website',
+    images: [
+      {
+        url: 'https://www.freeinvoice.live/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Free Invoice — Private No-Signup PDF Invoice Generator & Cloud Billing',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Invoicing Guides & Freelance Billing Masterclass',
     description:
       'Learn how to create professional PDF invoices, calculate statutory late fees, navigate cross-border VAT, and enforce payment terms.',
+    images: ['https://www.freeinvoice.live/twitter-image'],
   },
   alternates: {
     canonical: 'https://www.freeinvoice.live/blog',

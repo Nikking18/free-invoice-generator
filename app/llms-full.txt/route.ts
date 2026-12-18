@@ -1,5 +1,6 @@
 import { BLOG_POSTS } from '../../lib/blogs';
 import { COMPARISON_GUIDES, MARKET_ALTERNATIVES_TABLE, PRICES_VERIFIED_DATE } from '../../lib/comparisons';
+import { BUYER_GUIDES } from '../../lib/buyerGuides';
 
 export const revalidate = 86400;
 
@@ -56,6 +57,14 @@ export function GET() {
       `### Free Invoice vs ${g.competitorName} (${baseUrl}/compare/${g.slug})`,
       g.directAnswer,
       ...g.rows.map((r) => `- ${r.criterion}: Free Invoice = ${r.freeInvoice} | ${g.competitorName} = ${r.competitor}`),
+      '',
+    ]),
+    `## Buyer-Question Answer Guides (${baseUrl}/answers)`,
+    ...BUYER_GUIDES.flatMap((guide) => [
+      `### ${guide.question} (${baseUrl}/answers/${guide.slug})`,
+      guide.directAnswer,
+      ...guide.keyFacts.map((fact) => `- Fact: ${fact}`),
+      ...guide.honestLimits.map((limit) => `- Honest limit: ${limit}`),
       '',
     ]),
     '## Complete Guide Directory',

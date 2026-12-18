@@ -41,11 +41,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: 'article',
       publishedTime: `${guide.lastUpdatedIso}T00:00:00.000Z`,
       modifiedTime: `${guide.lastUpdatedIso}T00:00:00.000Z`,
+      images: [
+        {
+          url: 'https://www.freeinvoice.live/opengraph-image',
+          width: 1200,
+          height: 630,
+          alt: 'Free Invoice — Private No-Signup PDF Invoice Generator & Cloud Billing',
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title: guide.metaTitle,
       description: guide.metaDescription,
+      images: ['https://www.freeinvoice.live/twitter-image'],
     },
     alternates: {
       canonical: `https://www.freeinvoice.live/compare/${guide.slug}`,

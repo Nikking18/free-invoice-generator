@@ -53,12 +53,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       publishedTime: publishedDate,
       modifiedTime: publishedDate,
       authors: ['Nikhil Khanpara'],
+      images: [
+        {
+          url: 'https://www.freeinvoice.live/opengraph-image',
+          width: 1200,
+          height: 630,
+          alt: 'Free Invoice — Private No-Signup PDF Invoice Generator & Cloud Billing',
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${post.title} | Free Invoice`,
       description: post.summary,
       creator: '@nikhilkhanpara',
+      images: ['https://www.freeinvoice.live/twitter-image'],
     },
     alternates: {
       canonical: `https://www.freeinvoice.live/blog/${post.slug}`,
@@ -81,6 +90,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     '@type': 'BlogPosting',
     headline: post.title,
     description: post.summary,
+    image: 'https://www.freeinvoice.live/opengraph-image',
     datePublished: publishedDate,
     dateModified: publishedDate,
     inLanguage: 'en-US',

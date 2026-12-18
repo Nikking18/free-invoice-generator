@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '../lib/blogs';
 import { COMPARISON_GUIDES, COMPARISONS_LAST_MODIFIED_ISO } from '../lib/comparisons';
+import { BUYER_GUIDES, BUYER_GUIDES_LAST_MODIFIED_ISO } from '../lib/buyerGuides';
 
 export const revalidate = 86400;
 
@@ -26,6 +27,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
+  const answerRoutes: MetadataRoute.Sitemap = BUYER_GUIDES.map((guide) => ({
+    url: `${baseUrl}/answers/${guide.slug}`,
+    lastModified: new Date(`${guide.lastUpdatedIso}T00:00:00.000Z`),
+    changeFrequency: 'monthly',
+    priority: 0.85,
+  }));
+
   return [
     {
       url: baseUrl,
@@ -46,6 +54,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     ...comparisonRoutes,
+    {
+      url: `${baseUrl}/answers`,
+      lastModified: new Date(`${BUYER_GUIDES_LAST_MODIFIED_ISO}T00:00:00.000Z`),
+      changeFrequency: 'monthly',
+      priority: 0.9,
+    },
+    ...answerRoutes,
     {
       url: `${baseUrl}/blog`,
       lastModified: new Date('2026-12-15T00:00:00.000Z'),

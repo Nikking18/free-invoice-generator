@@ -98,6 +98,11 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/answers" className="hover:text-slate-900 transition-colors">
+                  Buyer Answers &amp; FAQs
+                </Link>
+              </li>
+              <li>
                 <Link href="/login" className="hover:text-slate-900 transition-colors">
                   Sign In
                 </Link>

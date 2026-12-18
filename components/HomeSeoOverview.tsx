@@ -37,9 +37,9 @@ export function HomeSeoOverview() {
             <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
               Free Invoice · www.freeinvoice.live
             </p>
-            <h2 className="text-2xl font-bold text-slate-950 tracking-tight leading-snug">
+            <h1 className="text-2xl font-bold text-slate-950 tracking-tight leading-snug">
               Fast, Private PDF Invoicing — From Solo Freelancers to Multi-Seat Teams
-            </h2>
+            </h1>
             <p className="text-sm text-slate-600 leading-relaxed">
               Free Invoice lets freelancers, contractors, and agencies generate crisp, multi-currency
               PDF invoices in under 60 seconds. Start instantly in Private Guest Mode with zero
@@ -60,6 +60,12 @@ export function HomeSeoOverview() {
                 className="inline-flex items-center gap-1.5 text-slate-700 hover:text-slate-950 underline underline-offset-4"
               >
                 <span>Compare vs Wave, Invoice Simple, Zoho &amp; FreshBooks</span>
+              </Link>
+              <Link
+                href="/answers"
+                className="inline-flex items-center gap-1.5 text-slate-700 hover:text-slate-950 underline underline-offset-4"
+              >
+                <span>Buyer Answers &amp; FAQs</span>
               </Link>
             </div>
           </div>
@@ -176,6 +182,12 @@ export function HomeSeoOverview() {
             className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
           >
             Best Invoice Alternatives (2026)
+          </Link>
+          <Link
+            href="/answers"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Buyer Answers &amp; FAQs
           </Link>
           <Link
             href="/compare/wave-alternative"

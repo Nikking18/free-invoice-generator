@@ -84,9 +84,10 @@ export function BlogHeader({
 
           <Link
             href="/"
+            aria-label={t('lblCreateInvoice')}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs"
           >
-            <FileText className="w-3.5 h-3.5 text-white shrink-0" />
+            <FileText className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">{t('lblCreateInvoice')}</span>
           </Link>
         </div>

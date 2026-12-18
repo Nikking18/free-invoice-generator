@@ -28,12 +28,21 @@ export const metadata: Metadata = {
     url: 'https://www.freeinvoice.live/alternatives',
     siteName: 'Free Invoice',
     type: 'website',
+    images: [
+      {
+        url: 'https://www.freeinvoice.live/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Free Invoice — Private No-Signup PDF Invoice Generator & Cloud Billing',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Best Free Invoice Generator Alternatives (2026) | Free Invoice',
     description:
       'Compare exact 2026 pricing, watermark rules, no-signup mode, and team seats across the 6 top invoicing tools.',
+    images: ['https://www.freeinvoice.live/twitter-image'],
   },
   alternates: {
     canonical: 'https://www.freeinvoice.live/alternatives',
