@@ -2,7 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { and, count, eq, gte, inArray } from 'drizzle-orm';
 import { getEffectivePlan, getEntitlements, type Plan } from '../entitlements';
 import type { BusinessProfile, Invoice } from '../types';
-import { ensureDbReady } from './db';
+import { ensureDbReady, type DbOrTx } from './db';
 import * as schema from './db/schema';
 import { serializeInvoice, serializeProfile } from './serializers';
 import { getObjectStorage } from './storage';
@@ -26,9 +26,10 @@ export function utcStartOfDay(now: Date = new Date()): Date {
 
 export async function countEmailsSentToday(
   organizationId: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  executor?: DbOrTx
 ): Promise<number> {
-  const db = await ensureDbReady();
+  const db = executor ?? (await ensureDbReady());
   const start = utcStartOfDay(now);
   const [row] = await db
     .select({ total: count() })
@@ -198,6 +199,11 @@ export async function loadPublicInvoiceByToken(
 
   profile.logoUrl = null; // Public page uses inline sanitized base64 only when entitled
   profile.logoBase64 = logoBase64;
+  // Never expose workspace-level defaults or internal email verification state in public client payloads
+  profile.defaultNotes = '';
+  profile.defaultTerms = '';
+  profile.defaultPaymentLink = '';
+  profile.emailVerified = undefined;
 
   return {
     invoice,

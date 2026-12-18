@@ -103,7 +103,31 @@ export async function DELETE(
     const { id } = await context.params;
     const db = getDb();
 
-    const deleted = await db
+    const [existing] = await db
+      .select({ id: schema.invitation.id, role: schema.invitation.role })
+      .from(schema.invitation)
+      .where(
+        and(
+          eq(schema.invitation.id, id),
+          eq(schema.invitation.organizationId, ctx.organization.id),
+          eq(schema.invitation.status, 'pending')
+        )
+      )
+      .limit(1);
+
+    if (!existing) {
+      throw new ApiError(404, 'not_found', 'Pending invitation not found.');
+    }
+
+    if (ctx.role === 'admin' && existing.role === 'admin') {
+      throw new ApiError(
+        403,
+        'forbidden',
+        'Only the workspace owner can revoke admin invitations.'
+      );
+    }
+
+    await db
       .update(schema.invitation)
       .set({ status: 'canceled' })
       .where(
@@ -112,12 +136,7 @@ export async function DELETE(
           eq(schema.invitation.organizationId, ctx.organization.id),
           eq(schema.invitation.status, 'pending')
         )
-      )
-      .returning({ id: schema.invitation.id });
-
-    if (deleted.length === 0) {
-      throw new ApiError(404, 'not_found', 'Pending invitation not found.');
-    }
+      );
 
     return jsonNoStore({ ok: true, id });
   } catch (err) {

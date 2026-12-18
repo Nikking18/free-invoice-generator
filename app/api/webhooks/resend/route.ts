@@ -6,9 +6,19 @@ import {
   verifyResendWebhookSignature,
 } from '../../../../lib/server/delivery';
 import { jsonNoStore } from '../../../../lib/server/http';
+import { claimOnce } from '../../../../lib/server/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const DELIVERY_STATUS_RANK: Record<string, number> = {
+  sent: 1,
+  delivered: 2,
+  opened: 3,
+  bounced: 4,
+  complained: 5,
+  failed: 4,
+};
 
 interface ResendWebhookPayload {
   type?: string;
@@ -43,11 +53,12 @@ export async function POST(req: Request) {
     return jsonNoStore({ error: 'invalid_body' }, 400);
   }
 
+  const svixId = req.headers.get('svix-id');
   const secret = process.env.RESEND_WEBHOOK_SECRET;
   if (secret) {
     const valid = verifyResendWebhookSignature({
       rawBody,
-      svixId: req.headers.get('svix-id'),
+      svixId,
       svixTimestamp: req.headers.get('svix-timestamp'),
       svixSignature: req.headers.get('svix-signature'),
       secret,
@@ -57,6 +68,14 @@ export async function POST(req: Request) {
     }
   } else if (process.env.NODE_ENV === 'production') {
     return jsonNoStore({ error: 'webhook_not_configured' }, 503);
+  }
+
+  // Deduplicate Svix retries/replays within 15 minutes (> 300s Svix signature window)
+  if (svixId) {
+    const firstSeen = await claimOnce(`resend-svix:${svixId}`, 900);
+    if (!firstSeen) {
+      return jsonNoStore({ received: true, duplicate: true });
+    }
   }
 
   let payload: ResendWebhookPayload;
@@ -75,34 +94,49 @@ export async function POST(req: Request) {
   const db = await ensureDbReady();
   const now = new Date();
 
-  const [updated] = await db
-    .update(schema.invoiceDeliveries)
-    .set({
-      status: nextStatus,
-      ...(payload.data?.bounce?.message
-        ? { errorMessage: payload.data.bounce.message.slice(0, 400) }
-        : {}),
-      updatedAt: now,
-    })
+  const [existing] = await db
+    .select()
+    .from(schema.invoiceDeliveries)
     .where(eq(schema.invoiceDeliveries.providerMessageId, emailId))
-    .returning();
+    .limit(1);
 
-  if (!updated) {
+  if (!existing) {
     return jsonNoStore({ received: true, matched: false });
   }
 
+  // Monotonic progression: never regress opened -> delivered or delivered -> sent on out-of-order webhooks
+  const currentRank = DELIVERY_STATUS_RANK[existing.status] ?? 0;
+  const nextRank = DELIVERY_STATUS_RANK[nextStatus] ?? 0;
+  const shouldUpdateStatus = nextRank > currentRank || (nextStatus === 'complained' && existing.status !== 'complained');
+
+  const updated = shouldUpdateStatus
+    ? (
+        await db
+          .update(schema.invoiceDeliveries)
+          .set({
+            status: nextStatus,
+            ...(payload.data?.bounce?.message
+              ? { errorMessage: payload.data.bounce.message.slice(0, 400) }
+              : {}),
+            updatedAt: now,
+          })
+          .where(eq(schema.invoiceDeliveries.id, existing.id))
+          .returning()
+      )[0] ?? existing
+    : existing;
+
   // Anti-abuse auto-pause: pause workspace email sending immediately on spam complaint or >= 3 bounces/24h
-  if (nextStatus === 'complained') {
+  if (nextStatus === 'complained' && existing.status !== 'complained') {
     await db
       .update(schema.organization)
       .set({
         emailSendingPaused: true,
         emailPauseReason:
-          'Email sending was paused automatically after a recipient reported spam. Contact support to review.',
+          'Email sending was paused automatically after a recipient reported spam. Contact support@freeinvoice.live to review.',
         updatedAt: now,
       })
       .where(eq(schema.organization.id, updated.organizationId));
-  } else if (nextStatus === 'bounced') {
+  } else if (nextStatus === 'bounced' && existing.status !== 'bounced') {
     const bounces24h = await countRecentBounces(updated.organizationId, now);
     if (bounces24h >= 3) {
       await db
@@ -110,12 +144,17 @@ export async function POST(req: Request) {
         .set({
           emailSendingPaused: true,
           emailPauseReason:
-            'Email sending was paused automatically after multiple bounced recipient emails in 24 hours.',
+            'Email sending was paused automatically after multiple bounced recipient emails in 24 hours. Contact support@freeinvoice.live to review.',
           updatedAt: now,
         })
         .where(eq(schema.organization.id, updated.organizationId));
     }
   }
 
-  return jsonNoStore({ received: true, matched: true, status: nextStatus });
+  return jsonNoStore({
+    received: true,
+    matched: true,
+    status: updated.status,
+    ignoredOutOfOrder: !shouldUpdateStatus,
+  });
 }

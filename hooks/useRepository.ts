@@ -280,7 +280,9 @@ export function useRepository() {
         if (loadIdRef.current !== loadId) return;
         setLocalDataStatus(detected);
 
+        const canImportLocalData = ws.role === 'owner' || ws.role === 'admin';
         if (
+          canImportLocalData &&
           !opts?.skipAutoMigrationOpen &&
           detected.hasRealData &&
           !isOrgMigrated(ws.organization.id) &&

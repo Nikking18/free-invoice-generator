@@ -118,6 +118,8 @@ export function BusinessSettings({
     }
   }
 
+  const canEditOrgSettings =
+    mode === 'guest' || planInfo.role === 'owner' || planInfo.role === 'admin';
   const logoSrc = getProfileLogoSrc(formData);
   const activeAccent =
     formData.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(formData.brandAccentColor)
@@ -125,6 +127,7 @@ export function BusinessSettings({
       : '#0F172A';
 
   const processLogoFile = async (file: File) => {
+    if (!canEditOrgSettings) return;
     setLogoError(null);
 
     if (!ALLOWED_LOGO_TYPES.has(file.type)) {
@@ -371,7 +374,21 @@ export function BusinessSettings({
         </div>
       )}
 
+      {!canEditOrgSettings && (
+        <div
+          role="status"
+          className="px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 text-xs flex items-center gap-2"
+        >
+          <ShieldCheck className="w-4 h-4 text-slate-600 shrink-0" />
+          <span>
+            <strong>View-only business settings:</strong> Only Workspace Owners and Admins can update
+            business details, company logos, and default branding.
+          </span>
+        </div>
+      )}
+
       <form onSubmit={handleSave} className="space-y-5">
+        <fieldset disabled={!canEditOrgSettings} className="space-y-5 disabled:opacity-90">
         {/* Section 1: Business Identity & Branding */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
@@ -415,38 +432,44 @@ export function BusinessSettings({
                       alt="Logo preview"
                       className="max-h-20 object-contain mx-auto"
                     />
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
-                      >
-                        <Upload className="w-3 h-3" />
-                        <span>Replace</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleRemoveLogoClick()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>Remove</span>
-                      </button>
-                    </div>
+                    {canEditOrgSettings && (
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                        >
+                          <Upload className="w-3 h-3" />
+                          <span>Replace</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleRemoveLogoClick()}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-2">
                     <Upload className="w-7 h-7 text-slate-400 mx-auto" />
                     <p className="text-[11px] text-slate-500 font-medium">
-                      Drop PNG, JPG, or WebP here (max 2 MB)
+                      {canEditOrgSettings
+                        ? 'Drop PNG, JPG, or WebP here (max 2 MB)'
+                        : 'No logo uploaded yet.'}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
-                    >
-                      Upload Logo Image
-                    </button>
+                    {canEditOrgSettings && (
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                      >
+                        Upload Logo Image
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -889,26 +912,30 @@ export function BusinessSettings({
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <button
-            type="button"
-            onClick={() => setShowClearConfirm(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Settings</span>
-          </button>
+        </fieldset>
 
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
-          >
-            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            <span>{isSaving ? t('btnSaving') : t('btnSaveSettings')}</span>
-          </button>
-        </div>
+        {/* Action Buttons */}
+        {canEditOrgSettings && (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowClearConfirm(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Settings</span>
+            </button>
+
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
+            >
+              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              <span>{isSaving ? t('btnSaving') : t('btnSaveSettings')}</span>
+            </button>
+          </div>
+        )}
       </form>
 
       {/* Clear Confirmation Modal */}

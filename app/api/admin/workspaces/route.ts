@@ -1,4 +1,4 @@
-import { count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, gt, ilike, inArray, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { getEffectivePlan, getTrialInfo } from '../../../../lib/entitlements';
 import { estimateOrgMrrCents, requireAdminContext } from '../../../../lib/server/admin';
 import { ensureDbReady } from '../../../../lib/server/db';
@@ -26,8 +26,67 @@ export async function GET(req: Request) {
     const now = new Date();
     const thisMonth = utcMonth(now);
 
+    // Push search & status filters directly into Postgres BEFORE applying LIMIT 250
+    // so older workspaces remain searchable once the platform exceeds 250 signups.
+    const whereClauses: SQL[] = [];
+    if (filter === 'paused') {
+      whereClauses.push(eq(schema.organization.emailSendingPaused, true));
+    } else if (filter === 'past_due') {
+      whereClauses.push(eq(schema.organization.subscriptionStatus, 'past_due'));
+    } else if (filter === 'trialing') {
+      whereClauses.push(
+        and(isNotNull(schema.organization.trialEndsAt), gt(schema.organization.trialEndsAt, now))!
+      );
+    } else if (filter === 'business') {
+      whereClauses.push(eq(schema.organization.plan, 'business'));
+    } else if (filter === 'pro') {
+      whereClauses.push(eq(schema.organization.plan, 'pro'));
+    } else if (filter === 'free') {
+      whereClauses.push(
+        and(
+          eq(schema.organization.plan, 'free'),
+          or(isNull(schema.organization.trialEndsAt), lte(schema.organization.trialEndsAt, now))!
+        )!
+      );
+    }
+
+    if (q) {
+      const escaped = q.replace(/[%_\\]/g, (m) => `\\${m}`);
+      const pattern = `%${escaped}%`;
+      whereClauses.push(
+        or(
+          ilike(schema.organization.name, pattern),
+          ilike(schema.organization.slug, pattern),
+          ilike(schema.organization.billingCustomerId, pattern),
+          sql`EXISTS (
+            SELECT 1 FROM "member" m
+            INNER JOIN "user" u ON u.id = m.user_id
+            WHERE m.organization_id = ${schema.organization.id}
+              AND m.role = 'owner'
+              AND (u.email ILIKE ${pattern} OR u.name ILIKE ${pattern})
+          )`
+        )!
+      );
+    }
+
+    const orgs = await db
+      .select()
+      .from(schema.organization)
+      .where(whereClauses.length > 0 ? and(...whereClauses) : undefined)
+      .orderBy(desc(schema.organization.createdAt))
+      .limit(250);
+
+    if (orgs.length === 0) {
+      return jsonNoStore({
+        month: thisMonth,
+        total: 0,
+        workspaces: [],
+      });
+    }
+
+    const orgIds = orgs.map((o) => o.id);
+
     const [
-      orgs,
       owners,
       memberCounts,
       invoiceCounts,
@@ -35,7 +94,6 @@ export async function GET(req: Request) {
       itemCounts,
       monthlyUsage,
     ] = await Promise.all([
-      db.select().from(schema.organization).orderBy(desc(schema.organization.createdAt)).limit(250),
       db
         .select({
           organizationId: schema.member.organizationId,
@@ -44,22 +102,31 @@ export async function GET(req: Request) {
         })
         .from(schema.member)
         .innerJoin(schema.user, eq(schema.member.userId, schema.user.id))
-        .where(eq(schema.member.role, 'owner')),
+        .where(
+          and(
+            eq(schema.member.role, 'owner'),
+            inArray(schema.member.organizationId, orgIds)
+          )
+        ),
       db
         .select({ organizationId: schema.member.organizationId, total: count() })
         .from(schema.member)
+        .where(inArray(schema.member.organizationId, orgIds))
         .groupBy(schema.member.organizationId),
       db
         .select({ organizationId: schema.invoices.organizationId, total: count() })
         .from(schema.invoices)
+        .where(inArray(schema.invoices.organizationId, orgIds))
         .groupBy(schema.invoices.organizationId),
       db
         .select({ organizationId: schema.clients.organizationId, total: count() })
         .from(schema.clients)
+        .where(inArray(schema.clients.organizationId, orgIds))
         .groupBy(schema.clients.organizationId),
       db
         .select({ organizationId: schema.reusableItems.organizationId, total: count() })
         .from(schema.reusableItems)
+        .where(inArray(schema.reusableItems.organizationId, orgIds))
         .groupBy(schema.reusableItems.organizationId),
       db
         .select({
@@ -68,7 +135,12 @@ export async function GET(req: Request) {
           emails: schema.usageMonthly.emailsSentCount,
         })
         .from(schema.usageMonthly)
-        .where(eq(schema.usageMonthly.month, thisMonth)),
+        .where(
+          and(
+            eq(schema.usageMonthly.month, thisMonth),
+            inArray(schema.usageMonthly.organizationId, orgIds)
+          )
+        ),
     ]);
 
     const ownerByOrg = new Map(owners.map((o) => [o.organizationId, o]));

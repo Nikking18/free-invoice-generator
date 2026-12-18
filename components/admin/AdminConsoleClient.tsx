@@ -203,6 +203,17 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
   const [editPlan, setEditPlan] = useState<'free' | 'pro' | 'business'>('pro');
   const [editSeats, setEditSeats] = useState<number>(3);
   const [editTrialDays, setEditTrialDays] = useState<number>(0);
+  const [clearStripeSub, setClearStripeSub] = useState<boolean>(false);
+  const [pauseReason, setPauseReason] = useState<string>('');
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string;
+    description: string;
+    warning?: string;
+    confirmLabel: string;
+    tone: 'emerald' | 'rose' | 'slate';
+    payload: Record<string, unknown>;
+    successMsg: string;
+  } | null>(null);
   const [savingAction, setSavingAction] = useState<boolean>(false);
   const [actionToast, setActionToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
     null
@@ -211,11 +222,17 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
   useEffect(() => {
     if (!managingOrg) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setManagingOrg(null);
+      if (e.key === 'Escape') {
+        if (pendingConfirm) {
+          setPendingConfirm(null);
+        } else {
+          setManagingOrg(null);
+        }
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [managingOrg]);
+  }, [managingOrg, pendingConfirm]);
 
   const fetchAll = useCallback(async (q = '', filter = 'all') => {
     setRefreshing(true);
@@ -336,7 +353,18 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
       if (res.ok) {
         const data = (await res.json()) as { workspaces: AdminWorkspaceRow[] };
         setWorkspaces(data.workspaces);
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setActionToast({
+          kind: 'err',
+          text: (errData as { message?: string }).message || 'Could not refresh workspaces.',
+        });
       }
+    } catch {
+      setActionToast({
+        kind: 'err',
+        text: 'Network error while refreshing workspaces. Please try again.',
+      });
     } finally {
       setRefreshing(false);
     }
@@ -345,8 +373,14 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
   const openManageModal = (org: AdminWorkspaceRow) => {
     setManagingOrg(org);
     setEditPlan(org.plan);
-    setEditSeats(Math.max(3, org.seatsPurchased || 3));
+    setEditSeats(Math.max(3, org.activeMembers || 3, org.seatsPurchased || 3));
     setEditTrialDays(0);
+    setClearStripeSub(false);
+    setPauseReason(
+      org.emailPauseReason ||
+        'Email sending has been temporarily paused by Free Invoice Support. Please contact support@freeinvoice.live.'
+    );
+    setPendingConfirm(null);
     setActionToast(null);
   };
 
@@ -366,12 +400,21 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setActionToast({ kind: 'err', text: data.message || 'Action failed.' });
+        setActionToast({
+          kind: 'err',
+          text: (data as { message?: string }).message || 'Action failed.',
+        });
       } else {
         setActionToast({ kind: 'ok', text: successMsg });
+        setPendingConfirm(null);
         setManagingOrg(null);
         await fetchAll(searchQuery, planFilter);
       }
+    } catch {
+      setActionToast({
+        kind: 'err',
+        text: 'Network error while applying admin action. Please check your connection and try again.',
+      });
     } finally {
       setSavingAction(false);
     }
@@ -1221,15 +1264,19 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                 {editPlan === 'business' && (
                   <div className="flex items-center justify-between gap-3">
                     <label htmlFor="admin-edit-seats" className="text-slate-700 font-semibold">
-                      Team Seats
+                      Team Seats (min {Math.max(3, managingOrg.activeMembers)})
                     </label>
                     <input
                       id="admin-edit-seats"
                       type="number"
-                      min={3}
+                      min={Math.max(3, managingOrg.activeMembers)}
                       max={100}
                       value={editSeats}
-                      onChange={(e) => setEditSeats(Math.max(3, Number(e.target.value) || 3))}
+                      onChange={(e) =>
+                        setEditSeats(
+                          Math.max(3, managingOrg.activeMembers, Number(e.target.value) || 3)
+                        )
+                      }
                       className="w-24 px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono tabular-nums text-right"
                     />
                   </div>
@@ -1252,22 +1299,57 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                   </div>
                 )}
 
+                {managingOrg.hasActiveSubscription && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+                    <p className="text-[11px] leading-relaxed">
+                      <strong>Active Stripe Subscription Detected:</strong> Changing the plan here
+                      does not automatically cancel billing in Stripe. Cancel or update their
+                      subscription in Stripe Dashboard too so future renewal webhooks do not
+                      overwrite this change.
+                    </p>
+                    {editPlan === 'free' && (
+                      <label className="flex items-center gap-2 text-[11px] font-semibold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={clearStripeSub}
+                          onChange={(e) => setClearStripeSub(e.target.checked)}
+                          className="rounded border-amber-400 text-amber-800"
+                        />
+                        <span>Detach stored Stripe subscription link from this workspace</span>
+                      </label>
+                    )}
+                  </div>
+                )}
+
                 <button
                   type="button"
                   disabled={savingAction}
                   onClick={() =>
-                    void runWorkspaceAction(
-                      managingOrg.id,
-                      {
+                    setPendingConfirm({
+                      title: `Change ${managingOrg.name} to ${editPlan.toUpperCase()}?`,
+                      description: `Workspace "${managingOrg.name}" (${managingOrg.ownerEmail}) will be updated from ${managingOrg.plan.toUpperCase()} to ${editPlan.toUpperCase()}${
+                        editPlan === 'business' ? ` (${editSeats} seats)` : ''
+                      }${editTrialDays > 0 && editPlan !== 'free' ? ` for ${editTrialDays} trial days` : ''}.`,
+                      warning: managingOrg.hasActiveSubscription
+                        ? 'This workspace has an active Stripe subscription. Remember to reconcile it in Stripe Dashboard.'
+                        : undefined,
+                      confirmLabel: 'Confirm Plan Change',
+                      tone: 'emerald',
+                      payload: {
                         action: 'set_plan',
                         plan: editPlan,
                         ...(editPlan === 'business' ? { seatsPurchased: editSeats } : {}),
-                        ...(editTrialDays > 0 ? { trialDays: editTrialDays } : {}),
+                        ...(editTrialDays > 0 && editPlan !== 'free'
+                          ? { trialDays: editTrialDays }
+                          : {}),
+                        ...(editPlan === 'free' && clearStripeSub
+                          ? { clearBillingSubscription: true }
+                          : {}),
                       },
-                      `Updated ${managingOrg.name} to ${editPlan.toUpperCase()}${
-                        editTrialDays > 0 ? ` (${editTrialDays}-day trial)` : ''
-                      }.`
-                    )
+                      successMsg: `Updated ${managingOrg.name} to ${editPlan.toUpperCase()}${
+                        editTrialDays > 0 && editPlan !== 'free' ? ` (${editTrialDays}-day trial)` : ''
+                      }.`,
+                    })
                   }
                   className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white font-semibold rounded-xl cursor-pointer disabled:opacity-50 transition-colors"
                 >
@@ -1280,22 +1362,52 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   2. Support &amp; Safety Controls
                 </p>
+
+                {!managingOrg.emailSendingPaused && (
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="admin-pause-reason"
+                      className="block text-[11px] font-semibold text-slate-600"
+                    >
+                      Customer-Visible Pause Message (if pausing email sending)
+                    </label>
+                    <input
+                      id="admin-pause-reason"
+                      type="text"
+                      maxLength={300}
+                      value={pauseReason}
+                      onChange={(e) => setPauseReason(e.target.value)}
+                      placeholder="Email sending has been temporarily paused by Free Invoice Support..."
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900"
+                    />
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     type="button"
                     disabled={savingAction}
-                    onClick={() =>
-                      void runWorkspaceAction(
-                        managingOrg.id,
-                        {
+                    onClick={() => {
+                      const nextPaused = !managingOrg.emailSendingPaused;
+                      setPendingConfirm({
+                        title: nextPaused
+                          ? `Pause email sending for ${managingOrg.name}?`
+                          : `Resume email sending for ${managingOrg.name}?`,
+                        description: nextPaused
+                          ? `Users in "${managingOrg.name}" (${managingOrg.ownerEmail}) will be blocked from emailing invoices and shown: "${pauseReason.trim() || 'Email sending has been temporarily paused by Free Invoice Support. Please contact support@freeinvoice.live.'}"`
+                          : `Users in "${managingOrg.name}" (${managingOrg.ownerEmail}) will be able to send invoice emails again immediately.`,
+                        confirmLabel: nextPaused ? 'Confirm Pause Emailing' : 'Confirm Resume Emailing',
+                        tone: nextPaused ? 'rose' : 'emerald',
+                        payload: {
                           action: 'set_email_pause',
-                          paused: !managingOrg.emailSendingPaused,
+                          paused: nextPaused,
+                          ...(nextPaused && pauseReason.trim() ? { reason: pauseReason.trim() } : {}),
                         },
-                        managingOrg.emailSendingPaused
-                          ? `Resumed email sending for ${managingOrg.name}.`
-                          : `Paused email sending for ${managingOrg.name}.`
-                      )
-                    }
+                        successMsg: nextPaused
+                          ? `Paused email sending for ${managingOrg.name}.`
+                          : `Resumed email sending for ${managingOrg.name}.`,
+                      });
+                    }}
                     className={`py-2 px-3 rounded-xl font-semibold border inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
                       managingOrg.emailSendingPaused
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
@@ -1319,11 +1431,14 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                     type="button"
                     disabled={savingAction}
                     onClick={() =>
-                      void runWorkspaceAction(
-                        managingOrg.id,
-                        { action: 'reset_monthly_quota' },
-                        `Reset monthly PDF counter for ${managingOrg.name} to 0.`
-                      )
+                      setPendingConfirm({
+                        title: `Reset monthly PDF counter for ${managingOrg.name}?`,
+                        description: `This will reset this month's PDF export count for "${managingOrg.name}" (${managingOrg.ownerEmail}) from ${managingOrg.counts.pdfsThisMonth} back to 0.`,
+                        confirmLabel: 'Confirm Quota Reset',
+                        tone: 'slate',
+                        payload: { action: 'reset_monthly_quota' },
+                        successMsg: `Reset monthly PDF counter for ${managingOrg.name} to 0.`,
+                      })
                     }
                     className="py-2 px-3 rounded-xl font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
@@ -1332,6 +1447,55 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                   </button>
                 </div>
               </div>
+
+              {/* Explicit Confirmation Step Before Sensitive Action Executes */}
+              {pendingConfirm && (
+                <div
+                  role="alertdialog"
+                  aria-label={pendingConfirm.title}
+                  className="p-4 rounded-xl border-2 border-slate-900 bg-slate-50 space-y-3"
+                >
+                  <p className="text-xs font-bold text-slate-900">{pendingConfirm.title}</p>
+                  <p className="text-[11px] text-slate-700 leading-relaxed">
+                    {pendingConfirm.description}
+                  </p>
+                  {pendingConfirm.warning && (
+                    <p className="text-[11px] font-semibold text-amber-900 bg-amber-100/80 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                      {pendingConfirm.warning}
+                    </p>
+                  )}
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={savingAction}
+                      onClick={() => setPendingConfirm(null)}
+                      className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingAction}
+                      onClick={() =>
+                        void runWorkspaceAction(
+                          managingOrg.id,
+                          pendingConfirm.payload,
+                          pendingConfirm.successMsg
+                        )
+                      }
+                      className={`px-3.5 py-1.5 text-xs font-semibold text-white rounded-lg cursor-pointer disabled:opacity-50 ${
+                        pendingConfirm.tone === 'rose'
+                          ? 'bg-rose-600 hover:bg-rose-700'
+                          : pendingConfirm.tone === 'emerald'
+                            ? 'bg-[#047857] hover:bg-[#065F46]'
+                            : 'bg-[#0F172A] hover:bg-slate-800'
+                      }`}
+                    >
+                      {savingAction ? 'Applying...' : pendingConfirm.confirmLabel}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

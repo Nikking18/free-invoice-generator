@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { BUSINESS_INCLUDED_SEATS, MAX_BUSINESS_SEATS } from '../../../../../lib/billing/plans';
 import { requireAdminContext } from '../../../../../lib/server/admin';
@@ -23,6 +23,7 @@ const AdminWorkspaceActionSchema = z.discriminatedUnion('action', [
     plan: z.enum(['free', 'pro', 'business']),
     seatsPurchased: z.number().int().min(1).max(MAX_BUSINESS_SEATS).optional(),
     trialDays: z.number().int().min(0).max(365).optional(),
+    clearBillingSubscription: z.boolean().optional(),
   }),
   z.object({
     action: z.literal('set_email_pause'),
@@ -63,23 +64,50 @@ export async function PATCH(
     }
 
     if (input.action === 'set_plan') {
+      const [memberCountRow] = await db
+        .select({ total: count() })
+        .from(schema.member)
+        .where(eq(schema.member.organizationId, id));
+      const activeMembers = Number(memberCountRow?.total ?? 1);
+
       const isTrialGrant = Boolean(input.trialDays && input.trialDays > 0 && input.plan !== 'free');
       const nextSeats =
         input.plan === 'business'
           ? Math.max(BUSINESS_INCLUDED_SEATS, input.seatsPurchased ?? existing.seatsPurchased ?? 3)
           : 1;
 
+      if (input.plan === 'business' && nextSeats < activeMembers) {
+        throw new ApiError(
+          400,
+          'seats_below_members',
+          `This workspace currently has ${activeMembers} active members. Set seats to at least ${activeMembers} or remove members first.`
+        );
+      }
+
+      const detachStripe = Boolean(input.clearBillingSubscription);
+      const nextStatus =
+        input.plan === 'free' ? 'canceled' : isTrialGrant ? 'trialing' : 'active';
+
       const [updated] = await db
         .update(schema.organization)
         .set({
           plan: input.plan,
           type: input.plan === 'business' ? 'team' : existing.type,
-          subscriptionStatus: isTrialGrant ? 'trialing' : 'active',
+          subscriptionStatus: nextStatus,
           trialEndsAt: isTrialGrant
             ? new Date(now.getTime() + input.trialDays! * 86_400_000)
             : null,
           gracePeriodEndsAt: null,
           seatsPurchased: nextSeats,
+          ...(detachStripe
+            ? {
+                billingSubscriptionId: null,
+                billingSeatItemId: null,
+                billingInterval: null,
+                cancelAtPeriodEnd: false,
+                currentPeriodEnd: null,
+              }
+            : {}),
           updatedAt: now,
         })
         .where(eq(schema.organization.id, id))
@@ -94,6 +122,7 @@ export async function PATCH(
           plan: input.plan,
           seatsPurchased: nextSeats,
           trialDays: input.trialDays ?? 0,
+          detachedStripe: detachStripe,
           timestamp: now.toISOString(),
         })
       );
@@ -105,6 +134,7 @@ export async function PATCH(
           plan: updated.plan,
           subscriptionStatus: updated.subscriptionStatus,
           seatsPurchased: updated.seatsPurchased,
+          billingSubscriptionId: updated.billingSubscriptionId,
           trialEndsAt: updated.trialEndsAt?.toISOString() ?? null,
         },
       });
@@ -116,7 +146,8 @@ export async function PATCH(
         .set({
           emailSendingPaused: input.paused,
           emailPauseReason: input.paused
-            ? input.reason?.trim() || 'Paused by workspace administrator.'
+            ? input.reason?.trim() ||
+              'Email sending has been temporarily paused by Free Invoice Support. Please contact support@freeinvoice.live.'
             : null,
           updatedAt: now,
         })

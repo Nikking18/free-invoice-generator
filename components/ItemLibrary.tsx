@@ -50,6 +50,7 @@ export function ItemLibrary({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
+  const isReadOnlyViewer = planInfo.role === 'viewer';
   const [listError, setListError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isRestoringPresets, setIsRestoringPresets] = useState(false);
@@ -149,8 +150,18 @@ export function ItemLibrary({
   };
 
   const handleDelete = async (id: string) => {
-    await onDeleteItem(id);
-    setDeleteConfirmId(null);
+    setListError(null);
+    try {
+      await onDeleteItem(id);
+    } catch (err) {
+      setListError(
+        err instanceof RepoError
+          ? err.userMessage
+          : 'Could not delete item. Please try again.'
+      );
+    } finally {
+      setDeleteConfirmId(null);
+    }
   };
 
   return (
@@ -202,14 +213,16 @@ export function ItemLibrary({
             />
           </div>
 
-          <button
-            type="button"
-            onClick={handleOpenAdd}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Saved Item</span>
-          </button>
+          {!isReadOnlyViewer && (
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Saved Item</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -243,27 +256,29 @@ export function ItemLibrary({
           <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
             Save standard rates and services here to pick them from dropdowns when building invoices.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={handleOpenAdd}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Saved Item</span>
-            </button>
-            {items.length === 0 && onRestorePresets && (
+          {!isReadOnlyViewer && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
                 type="button"
-                disabled={isRestoringPresets}
-                onClick={() => void handleLoadStarterPresets()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                onClick={handleOpenAdd}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
-                <span>{isRestoringPresets ? 'Loading...' : 'Load Starter Presets'}</span>
+                <Plus className="w-4 h-4" />
+                <span>Add Saved Item</span>
               </button>
-            )}
-          </div>
+              {items.length === 0 && onRestorePresets && (
+                <button
+                  type="button"
+                  disabled={isRestoringPresets}
+                  onClick={() => void handleLoadStarterPresets()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>{isRestoringPresets ? 'Loading...' : 'Load Starter Presets'}</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <>
@@ -309,36 +324,40 @@ export function ItemLibrary({
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {onAddItemToInvoice && (
+                        {isReadOnlyViewer ? (
+                          <span className="text-[11px] text-slate-400">Read-only</span>
+                        ) : (
+                          <div className="flex items-center justify-end gap-1">
+                            {onAddItemToInvoice && (
+                              <button
+                                type="button"
+                                onClick={() => onAddItemToInvoice(item)}
+                                className="px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors border border-emerald-200 mr-1.5 cursor-pointer"
+                                title="Add to active invoice draft"
+                              >
+                                + Add to Invoice
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() => onAddItemToInvoice(item)}
-                              className="px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors border border-emerald-200 mr-1.5 cursor-pointer"
-                              title="Add to active invoice draft"
+                              onClick={() => handleOpenEdit(item)}
+                              className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                              title={t('btnEdit')}
+                              aria-label={`Edit ${item.name}`}
                             >
-                              + Add to Invoice
+                              <Edit2 className="w-3.5 h-3.5" />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(item)}
-                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-                            title={t('btnEdit')}
-                            aria-label={`Edit ${item.name}`}
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteConfirmId(item.id)}
-                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                            title={t('btnDelete')}
-                            aria-label={`Delete ${item.name}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteConfirmId(item.id)}
+                              className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              title={t('btnDelete')}
+                              aria-label={`Delete ${item.name}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -380,33 +399,35 @@ export function ItemLibrary({
                     {item.taxable ? 'Taxable' : 'Non-Taxable'}
                   </span>
 
-                  <div className="flex items-center gap-1.5">
-                    {onAddItemToInvoice && (
+                  {!isReadOnlyViewer && (
+                    <div className="flex items-center gap-1.5">
+                      {onAddItemToInvoice && (
+                        <button
+                          type="button"
+                          onClick={() => onAddItemToInvoice(item)}
+                          className="px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer"
+                        >
+                          + Add
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => onAddItemToInvoice(item)}
-                        className="px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer"
+                        onClick={() => handleOpenEdit(item)}
+                        className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                        aria-label={`Edit ${item.name}`}
                       >
-                        + Add
+                        <Edit2 className="w-4 h-4" />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEdit(item)}
-                      className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
-                      aria-label={`Edit ${item.name}`}
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteConfirmId(item.id)}
-                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
-                      aria-label={`Delete ${item.name}`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmId(item.id)}
+                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                        aria-label={`Delete ${item.name}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

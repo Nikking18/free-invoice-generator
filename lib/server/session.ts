@@ -273,21 +273,21 @@ export async function getAuthenticatedIdentity(
   }
 
   // 1. Clerk authentication (primary in Production & Preview when Clerk is connected)
+  // Never fall back to legacy Better Auth cookies while Clerk is configured so Clerk Sign-Out
+  // always revokes access completely.
   if (isClerkServerConfigured()) {
     try {
       const { userId: clerkUserId } = await clerkAuth();
-      if (clerkUserId) {
-        const dbUser = await resolveOrProvisionClerkUser(clerkUserId);
-        if (dbUser) {
-          return {
-            user: dbUser,
-            sessionId: null,
-            provider: 'clerk',
-          };
-        }
-      }
+      if (!clerkUserId) return null;
+      const dbUser = await resolveOrProvisionClerkUser(clerkUserId);
+      if (!dbUser) return null;
+      return {
+        user: dbUser,
+        sessionId: null,
+        provider: 'clerk',
+      };
     } catch {
-      // Outside Clerk middleware context (e.g. unit test invoking route directly) -> fall through
+      return null;
     }
   }
 
@@ -348,7 +348,7 @@ export async function getOptionalOrgContext(req: Request): Promise<OrgContext | 
   }
 
   const identity = await getAuthenticatedIdentity(req);
-  if (!identity) return null;
+  if (!identity || !identity.user.emailVerified) return null;
 
   const db = await ensureDbReady();
   const userId = identity.user.id;

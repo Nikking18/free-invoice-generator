@@ -8,6 +8,7 @@ import { formatCurrency, formatDate, getInvoiceCurrency } from '../../../lib/cal
 import { ensureDbReady } from '../../../lib/server/db';
 import * as schema from '../../../lib/server/db/schema';
 import { loadPublicInvoiceByToken } from '../../../lib/server/delivery';
+import { claimOnce, ipRateLimitIdentifier } from '../../../lib/server/rateLimit';
 import { getAuthenticatedIdentity } from '../../../lib/server/session';
 import { InvoiceTemplateRenderer } from '../../../components/InvoiceTemplateRenderer';
 
@@ -107,62 +108,71 @@ export default async function PublicInvoicePage(context: {
     );
   }
 
-  // Record client view if this is a real human browser (not a prefetch or link-preview crawler)
-  // and the visitor is NOT a member of the owning organization.
-  try {
-    const hdrs = await headers();
-    if (!isBotOrPrefetchRequest(hdrs)) {
-      const syntheticReq = new Request(
-        'https://www.freeinvoice.live/i/' + encodeURIComponent(token),
-        { headers: hdrs }
-      );
-      const identity = await getAuthenticatedIdentity(syntheticReq);
+  // Record client view if this is a real human browser (not a prefetch or link-preview crawler),
+  // the invoice is still open (skip Paid / Cancelled / Draft), and the visitor is NOT a member
+  // of the owning organization. Debounced per IP+token (5 min) to prevent DB write flooding.
+  const trackableStatus =
+    bundle.invoice.status === 'Sent' ||
+    bundle.invoice.status === 'Viewed' ||
+    bundle.invoice.status === 'Overdue';
+  if (trackableStatus) {
+    try {
+      const hdrs = await headers();
+      if (!isBotOrPrefetchRequest(hdrs)) {
+        const syntheticReq = new Request(
+          'https://www.freeinvoice.live/i/' + encodeURIComponent(token),
+          { headers: hdrs }
+        );
+        const identity = await getAuthenticatedIdentity(syntheticReq);
 
-      let isOrgMember = false;
-      if (identity) {
-        const db = await ensureDbReady();
-        const [mem] = await db
-          .select({ id: schema.member.id })
-          .from(schema.member)
-          .where(
-            and(
-              eq(schema.member.organizationId, bundle.organizationId),
-              eq(schema.member.userId, identity.user.id)
+        let isOrgMember = false;
+        if (identity) {
+          const db = await ensureDbReady();
+          const [mem] = await db
+            .select({ id: schema.member.id })
+            .from(schema.member)
+            .where(
+              and(
+                eq(schema.member.organizationId, bundle.organizationId),
+                eq(schema.member.userId, identity.user.id)
+              )
             )
-          )
-          .limit(1);
-        isOrgMember = Boolean(mem);
-      }
+            .limit(1);
+          isOrgMember = Boolean(mem);
+        }
 
-      if (!isOrgMember) {
-        const db = await ensureDbReady();
-        const now = new Date();
-        await db
-          .update(schema.invoices)
-          .set({
-            lastViewedAt: now,
-            ...(bundle.invoice.status === 'Sent' ? { status: 'Viewed' as const } : {}),
-          })
-          .where(eq(schema.invoices.id, bundle.invoice.id));
+        if (!isOrgMember) {
+          const viewerIpHash = ipRateLimitIdentifier(syntheticReq);
+          const shouldRecordView = await claimOnce(`invoice-view:${bundle.invoice.id}:${viewerIpHash}`, 300);
+          if (shouldRecordView) {
+            const db = await ensureDbReady();
+            const now = new Date();
+            await db
+              .update(schema.invoices)
+              .set({
+                lastViewedAt: now,
+                ...(bundle.invoice.status === 'Sent' ? { status: 'Viewed' as const } : {}),
+              })
+              .where(eq(schema.invoices.id, bundle.invoice.id));
 
-        if (bundle.invoice.status === 'Sent') {
-          bundle.invoice.status = 'Viewed';
+            if (bundle.invoice.status === 'Sent') {
+              bundle.invoice.status = 'Viewed';
+            }
+          }
         }
       }
+    } catch (err) {
+      console.error('[public-invoice] view tracking error:', err);
     }
-  } catch (err) {
-    console.error('[public-invoice] view tracking error:', err);
   }
 
   const { invoice, profile } = bundle;
   const { code, symbol } = getInvoiceCurrency(invoice, profile);
-  const amountDue = invoice.status === 'Paid' ? 0 : invoice.balanceDue;
-  const amountFormatted = formatCurrency(
-    amountDue > 0 ? amountDue : invoice.grandTotal,
-    code,
-    symbol
-  );
-  const payUrl = invoice.status === 'Paid' ? null : getSafePayUrl(invoice.paymentLink);
+  const amountDue = invoice.status === 'Paid' ? 0 : Math.max(0, invoice.balanceDue);
+  const amountFormatted = formatCurrency(amountDue, code, symbol);
+  const totalFormatted = formatCurrency(invoice.grandTotal, code, symbol);
+  const payUrl =
+    invoice.status === 'Paid' || amountDue <= 0 ? null : getSafePayUrl(invoice.paymentLink);
   const pdfHref = `/i/${encodeURIComponent(token)}/pdf`;
   const senderName = profile.name || bundle.organizationName;
 
@@ -203,11 +213,16 @@ export default async function PublicInvoicePage(context: {
           <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
             <div className="text-left sm:text-right mr-1">
               <p className="text-[11px] font-semibold text-slate-500">
-                {invoice.status === 'Paid' ? 'Paid in Full' : 'Amount Due'}
+                {invoice.status === 'Paid' ? 'Amount Due · Paid in Full' : 'Amount Due'}
               </p>
               <p className="text-base sm:text-lg font-bold font-mono tabular-nums text-slate-900">
                 {amountFormatted}
               </p>
+              {amountDue === 0 && invoice.grandTotal > 0 && (
+                <p className="text-[10px] font-mono tabular-nums text-slate-500">
+                  Invoice total: {totalFormatted}
+                </p>
+              )}
             </div>
 
             {payUrl && (

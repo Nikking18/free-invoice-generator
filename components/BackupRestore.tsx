@@ -300,7 +300,7 @@ export function BackupRestore({
         if (res.ok) {
           const blob = await res.blob();
           const base64 = await blobToDataUrl(blob);
-          backup.businessProfile = { ...backup.businessProfile, logoBase64: base64 };
+          backup.businessProfile = { ...backup.businessProfile, logoBase64: base64, logoUrl: '' };
         }
       } catch {
         /* non-fatal */

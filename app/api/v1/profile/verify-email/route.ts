@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     const now = new Date();
 
     // Auto-verify immediately if it matches the authenticated user's verified login email
-    if (targetEmail === ctx.user.email.trim().toLowerCase()) {
+    if (ctx.user.emailVerified && targetEmail === ctx.user.email.trim().toLowerCase()) {
       await db
         .update(schema.businessProfiles)
         .set({

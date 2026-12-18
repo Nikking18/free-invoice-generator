@@ -131,7 +131,7 @@ export function withOrgScope(organizationId: string, executor: DbOrTx = getDb())
         .where(
           whereOrg(
             invoices,
-            eq(invoices.status, 'Sent'),
+            inArray(invoices.status, ['Sent', 'Viewed']),
             lt(invoices.dueDate, todayIso),
             gt(invoices.balanceDueMu, 0)
           )

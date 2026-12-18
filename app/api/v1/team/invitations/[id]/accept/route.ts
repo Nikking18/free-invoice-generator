@@ -35,6 +35,13 @@ export async function POST(
     if (!identity) {
       throw new ApiError(401, 'unauthorized', 'Please sign in first to accept this invitation.');
     }
+    if (!identity.user.emailVerified) {
+      throw new ApiError(
+        403,
+        'email_unverified',
+        'Please verify your email address before accepting a team invitation.'
+      );
+    }
 
     const now = new Date();
     const result = await db.transaction(async (tx) => {

@@ -4,6 +4,7 @@ import { formatCurrency, formatDate, getInvoiceCurrency } from '../../../../../.
 import { getEntitlements } from '../../../../../../lib/entitlements';
 import { policyFor, renderInvoicePdf } from '../../../../../../lib/pdf/render';
 import { getDb } from '../../../../../../lib/server/db';
+import { withOrgScope } from '../../../../../../lib/server/db/orgScope';
 import * as schema from '../../../../../../lib/server/db/schema';
 import {
   countEmailsSentToday,
@@ -21,6 +22,7 @@ import {
   resolveAppOrigin,
 } from '../../../../../../lib/server/http';
 import { utcMonth } from '../../../../../../lib/server/monthlyQuota';
+import { enforceRateLimit } from '../../../../../../lib/server/rateLimit';
 import { safeFileName } from '../../../../../../lib/server/renderRequest';
 import { sanitizeSafeUrl } from '../../../../../../lib/server/schemas';
 import { serializeInvoice, serializeProfile } from '../../../../../../lib/server/serializers';
@@ -43,6 +45,12 @@ export async function POST(
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    await enforceRateLimit({
+      key: `send-email-burst:${ctx.organization.id}`,
+      limit: 30,
+      windowSeconds: 60,
+      req,
+    });
 
     const entitlements = getEntitlements(ctx.effectivePlan);
     if (!entitlements.email) {
@@ -79,7 +87,7 @@ export async function POST(
     // Business email must either be explicitly verified OR match the signed-in user's verified login email.
     const businessEmail = (profileRow?.email || ctx.user.email).trim().toLowerCase();
     const replyToVerified =
-      businessEmail === ctx.user.email.trim().toLowerCase() ||
+      (ctx.user.emailVerified && businessEmail === ctx.user.email.trim().toLowerCase()) ||
       Boolean(profileRow?.emailVerified);
 
     if (!replyToVerified) {
@@ -91,18 +99,8 @@ export async function POST(
       );
     }
 
-    // Tiered daily anti-spam warm-up quota (20/day wk1 -> 100/day wk2-4 -> 250/day day 30+)
     const now = new Date();
     const dailyLimit = getDailyEmailLimit(ctx.organization.createdAt, now);
-    const sentToday = await countEmailsSentToday(ctx.organization.id, now);
-    if (sentToday >= dailyLimit) {
-      throw new ApiError(
-        429,
-        'daily_send_limit',
-        `You have reached today's email sending limit (${dailyLimit}/day). Limits expand automatically as your account ages.`,
-        { dailyLimit, sentToday }
-      );
-    }
 
     const invoice = serializeInvoice(record.invoice, record.lineItems);
     const profile = serializeProfile(profileRow);
@@ -123,49 +121,97 @@ export async function POST(
 
     const pdfBuffer = await renderInvoicePdf(invoice, profile, policyFor(ctx.effectivePlan));
     const { code, symbol } = getInvoiceCurrency(invoice, profile);
-    const amountFormatted = formatCurrency(
-      invoice.balanceDue > 0 ? invoice.balanceDue : invoice.grandTotal,
-      code,
-      symbol
-    );
+    const amountDue = invoice.status === 'Paid' ? 0 : Math.max(0, invoice.balanceDue);
+    const amountFormatted = formatCurrency(amountDue, code, symbol);
     const dueDateFormatted = invoice.dueDate ? formatDate(invoice.dueDate) : '';
     const hostedUrl = `${resolveAppOrigin(req)}/i/${record.invoice.publicToken}`;
     const cleanNote = sanitizePlainTextNote(input.note);
     const safePaymentLink =
       sanitizeSafeUrl(invoice.paymentLink, ['https:', 'http:', 'upi:']) || undefined;
 
-    const { id: providerMessageId } = await sendInvoiceEmail({
-      to: input.to,
-      replyTo: businessEmail,
-      businessName: profile.name || ctx.organization.name || 'FreeInvoice User',
-      invoiceNumber: invoice.invoiceNumber,
-      amountFormatted,
-      dueDateFormatted,
-      hostedUrl,
-      paymentLink: safePaymentLink,
-      personalNote: cleanNote || undefined,
-      pdfFilename: safeFileName(invoice.invoiceNumber),
-      pdfBuffer,
-    });
-
+    // Atomically lock the workspace and reserve a daily warm-up slot BEFORE sending via Resend
+    // so parallel bursts cannot exceed the tiered daily cap (20/day wk1 -> 100/day -> 250/day).
     const db = getDb();
-    const month = utcMonth(now);
+    const reservation = await db.transaction(async (tx) => {
+      const lockedOrg = await withOrgScope(ctx.organization.id, tx).lockOrgForUpdate();
+      if (!lockedOrg) {
+        throw new ApiError(404, 'not_found', 'Workspace not found.');
+      }
+      if (lockedOrg.emailSendingPaused) {
+        throw new ApiError(
+          403,
+          'sending_paused',
+          lockedOrg.emailPauseReason ||
+            'Email sending for this workspace is temporarily paused due to recent bounces or spam complaints.'
+        );
+      }
 
-    const [delivery] = await db.transaction(async (tx) => {
-      const inserted = await tx
+      const sentToday = await countEmailsSentToday(ctx.organization.id, now, tx);
+      if (sentToday >= dailyLimit) {
+        throw new ApiError(
+          429,
+          'daily_send_limit',
+          `You have reached today's email sending limit (${dailyLimit}/day). Limits expand automatically as your account ages.`,
+          { dailyLimit, sentToday }
+        );
+      }
+
+      const [inserted] = await tx
         .insert(schema.invoiceDeliveries)
         .values({
           organizationId: ctx.organization.id,
           invoiceId: record.invoice.id,
           channel: 'email',
           recipient: input.to,
-          providerMessageId,
+          providerMessageId: null,
           status: 'sent',
           note: cleanNote,
           createdByUserId: ctx.user.id,
           createdAt: now,
           updatedAt: now,
         })
+        .returning();
+
+      return { delivery: inserted, sentTodayAfterReserve: sentToday + 1 };
+    });
+
+    let providerMessageId: string | null;
+    try {
+      const sent = await sendInvoiceEmail({
+        to: input.to,
+        replyTo: businessEmail,
+        businessName: profile.name || ctx.organization.name || 'FreeInvoice User',
+        invoiceNumber: invoice.invoiceNumber,
+        amountFormatted,
+        dueDateFormatted,
+        hostedUrl,
+        paymentLink: safePaymentLink,
+        personalNote: cleanNote || undefined,
+        pdfFilename: safeFileName(invoice.invoiceNumber),
+        pdfBuffer,
+      });
+      providerMessageId = sent.id;
+    } catch (sendErr) {
+      // Refund the reserved daily slot cleanly if Resend fails
+      await db
+        .delete(schema.invoiceDeliveries)
+        .where(eq(schema.invoiceDeliveries.id, reservation.delivery.id))
+        .catch((cleanupErr) => {
+          console.error('[send-email] failed to refund reserved delivery row:', cleanupErr);
+        });
+      throw sendErr;
+    }
+
+    const month = utcMonth(now);
+
+    const [delivery] = await db.transaction(async (tx) => {
+      const updated = await tx
+        .update(schema.invoiceDeliveries)
+        .set({
+          providerMessageId,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.invoiceDeliveries.id, reservation.delivery.id))
         .returning();
 
       // Update invoice status Draft -> Sent and record sentAt
@@ -196,20 +242,22 @@ export async function POST(
           },
         });
 
-      return inserted;
+      return updated;
     });
+
+    const finalDelivery = delivery ?? reservation.delivery;
 
     return jsonNoStore({
       ok: true,
       hostedUrl,
-      dailyRemaining: Math.max(0, dailyLimit - (sentToday + 1)),
+      dailyRemaining: Math.max(0, dailyLimit - reservation.sentTodayAfterReserve),
       delivery: {
-        id: delivery.id,
-        channel: delivery.channel,
-        recipient: delivery.recipient,
-        status: delivery.status,
-        note: delivery.note,
-        createdAt: delivery.createdAt.toISOString(),
+        id: finalDelivery.id,
+        channel: finalDelivery.channel,
+        recipient: finalDelivery.recipient,
+        status: finalDelivery.status,
+        note: finalDelivery.note,
+        createdAt: finalDelivery.createdAt.toISOString(),
       },
       newStatus: record.invoice.status === 'Draft' ? 'Sent' : record.invoice.status,
     });

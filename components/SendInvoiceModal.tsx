@@ -85,7 +85,9 @@ export function SendInvoiceModal({
   onStatusUpdated,
 }: SendInvoiceModalProps) {
   const entitlements = getEntitlements(planInfo.effectivePlan);
-  const canSend = mode === 'cloud' && entitlements.email;
+  const isReadOnlyViewer = mode === 'cloud' && planInfo.role === 'viewer';
+  const canManageReplyTo = mode === 'guest' || planInfo.role === 'owner' || planInfo.role === 'admin';
+  const canSend = mode === 'cloud' && entitlements.email && !isReadOnlyViewer;
 
   const [activeTab, setActiveTab] = useState<'email' | 'whatsapp' | 'link'>('email');
   const [resolvedInvoice, setResolvedInvoice] = useState<Invoice>(invoice);
@@ -110,6 +112,7 @@ export function SendInvoiceModal({
   const currentKey = `${open}:${invoice.id}`;
   if (currentKey !== prevKey) {
     setPrevKey(currentKey);
+    setMeta(null);
     if (open) {
       setResolvedInvoice(invoice);
       setRecipientEmail(invoice.clientEmail || '');
@@ -498,7 +501,7 @@ export function SendInvoiceModal({
                       <span className="px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full shrink-0">
                         Verified
                       </span>
-                    ) : (
+                    ) : canManageReplyTo ? (
                       <button
                         type="button"
                         disabled={verifyingReplyTo}
@@ -507,6 +510,10 @@ export function SendInvoiceModal({
                       >
                         {verifyingReplyTo ? 'Sending...' : 'Verify Reply-To Email'}
                       </button>
+                    ) : (
+                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 rounded-full shrink-0">
+                        Owner/Admin must verify
+                      </span>
                     )}
                   </div>
 

@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq, gt } from 'drizzle-orm';
 import { z } from 'zod';
 import { BUSINESS_INCLUDED_SEATS, MAX_BUSINESS_SEATS } from '../../../../lib/billing/plans';
 import { getBillingProvider } from '../../../../lib/billing/stripe';
@@ -43,6 +43,7 @@ export async function POST(req: Request) {
 
     const input = await parseJsonBody(req, UpdateSeatsSchema, 8_000);
     const db = getDb();
+    const now = new Date();
 
     const [memberRow] = await db
       .select({ total: count() })
@@ -50,11 +51,32 @@ export async function POST(req: Request) {
       .where(eq(schema.member.organizationId, ctx.organization.id));
     const activeMembers = Number(memberRow?.total ?? 1);
 
+    const [inviteRow] = await db
+      .select({ total: count() })
+      .from(schema.invitation)
+      .where(
+        and(
+          eq(schema.invitation.organizationId, ctx.organization.id),
+          eq(schema.invitation.status, 'pending'),
+          gt(schema.invitation.expiresAt, now)
+        )
+      );
+    const pendingInvites = Number(inviteRow?.total ?? 0);
+    const allocatedSeats = activeMembers + pendingInvites;
+
     if (input.seats < activeMembers) {
       throw new ApiError(
         400,
         'seats_below_members',
         `You currently have ${activeMembers} active members. Remove members before lowering seats below ${activeMembers}.`
+      );
+    }
+
+    if (input.seats < allocatedSeats) {
+      throw new ApiError(
+        400,
+        'seats_below_allocated',
+        `You currently have ${activeMembers} active members and ${pendingInvites} pending invitations (${allocatedSeats} total). Revoke pending invitations before lowering seats below ${allocatedSeats}.`
       );
     }
 
@@ -82,7 +104,8 @@ export async function POST(req: Request) {
     return jsonNoStore({
       seatsPurchased: result.seatsPurchased,
       activeMembers,
-      availableSeats: Math.max(0, result.seatsPurchased - activeMembers),
+      pendingInvites,
+      availableSeats: Math.max(0, result.seatsPurchased - allocatedSeats),
     });
   } catch (err) {
     return handleApiError(err);

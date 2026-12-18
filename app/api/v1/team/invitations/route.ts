@@ -40,6 +40,13 @@ export async function POST(req: Request) {
     });
 
     const input = await parseJsonBody(req, CreateInviteSchema, 8_000);
+    if (ctx.role === 'admin' && input.role === 'admin') {
+      throw new ApiError(
+        403,
+        'forbidden',
+        'Only the workspace owner can invite new admins.'
+      );
+    }
     const db = getDb();
     const now = new Date();
 

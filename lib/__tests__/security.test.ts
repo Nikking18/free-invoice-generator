@@ -350,8 +350,7 @@ describe('Security Hardening & Acceptance Regression Suite (SPEC §6)', () => {
           headers: { cookie: cookieHeader },
         })
       );
-      expect(unverifiedWsRes.status).toBe(200);
-      expect((await unverifiedWsRes.json()).isAdmin).toBe(false);
+      expect(unverifiedWsRes.status).toBe(401);
 
       // Flip emailVerified = true -> isAdmin becomes true
       await dbHandle.db

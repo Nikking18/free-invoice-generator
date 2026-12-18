@@ -173,3 +173,18 @@ export async function enforceRateLimit(opts: {
     retryAfterSeconds,
   };
 }
+
+/**
+ * Atomically claims a single-use key within `windowSeconds` (returns true only on the first call).
+ * Used for webhook replay deduplication (e.g. Svix svix-id) and view-tracking write cooldowns.
+ * Fails open to `true` if the backing store errors so legitimate traffic is never dropped.
+ */
+export async function claimOnce(key: string, windowSeconds: number): Promise<boolean> {
+  try {
+    const res = await getRateLimitStore().increment(`once:${key}`, windowSeconds);
+    return res.count === 1;
+  } catch (err) {
+    console.error('[rateLimit] claimOnce error, failing open:', err);
+    return true;
+  }
+}

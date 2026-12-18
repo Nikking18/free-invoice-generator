@@ -20,18 +20,17 @@ export function buildWhatsAppInvoiceMessage(params: {
 }): string {
   const { invoice, profile, hostedUrl, customNote } = params;
   const { code, symbol } = getInvoiceCurrency(invoice, profile);
-  const amountText = formatCurrency(
-    invoice.balanceDue > 0 ? invoice.balanceDue : invoice.grandTotal,
-    code,
-    symbol
-  );
+  const amountDue = invoice.status === 'Paid' ? 0 : Math.max(0, invoice.balanceDue);
+  const amountText = formatCurrency(amountDue, code, symbol);
   const bizName = profile.name?.trim() || 'Our Business';
   const greetingName = invoice.clientName?.trim();
 
   const lines: string[] = [];
   lines.push(greetingName ? `Hi ${greetingName},` : 'Hello,');
   lines.push(
-    `Here is invoice *${invoice.invoiceNumber}* from *${bizName}* for *${amountText}*.`
+    invoice.status === 'Paid'
+      ? `Here is your paid invoice *${invoice.invoiceNumber}* from *${bizName}* (Amount due: *${amountText}*).`
+      : `Here is invoice *${invoice.invoiceNumber}* from *${bizName}* — amount due: *${amountText}*.`
   );
   if (invoice.dueDate) {
     lines.push(`Due date: ${formatDate(invoice.dueDate)}`);

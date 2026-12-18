@@ -162,8 +162,19 @@ export class LocalRepository implements InvoiceRepository {
 
     let profileImported = false;
     if (data.businessProfile) {
-      saveStoredBusinessProfile({ ...DEFAULT_BUSINESS_PROFILE, ...data.businessProfile });
+      const sanitizedProfile = {
+        ...DEFAULT_BUSINESS_PROFILE,
+        ...data.businessProfile,
+        // Strip private cloud-only logo URLs on Guest restore so embedded logoBase64 renders cleanly
+        logoUrl:
+          data.businessProfile.logoUrl?.trim().startsWith('/api/v1/logo')
+            ? ''
+            : data.businessProfile.logoUrl || '',
+      };
+      saveStoredBusinessProfile(sanitizedProfile);
       profileImported = true;
+    } else if (mode === 'replace') {
+      saveStoredBusinessProfile({ ...DEFAULT_BUSINESS_PROFILE });
     }
 
     let clientsImported = 0;

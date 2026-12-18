@@ -8,6 +8,7 @@ export type ApiErrorCode =
   | 'plan_required'
   | 'seat_limit_reached'
   | 'seats_below_members'
+  | 'seats_below_allocated'
   | 'billing_unavailable'
   | 'no_billing_account'
   | 'checkout_not_found'

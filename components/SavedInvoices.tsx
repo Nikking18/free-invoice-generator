@@ -66,10 +66,41 @@ export function SavedInvoices({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [sendTargetInvoice, setSendTargetInvoice] = useState<Invoice | null>(null);
 
+  const isReadOnlyViewer = mode === 'cloud' && planInfo.role === 'viewer';
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [exportError, setExportError] = useState<{ message: string; showSignUp?: boolean } | null>(null);
   const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
   const turnstile = useTurnstile();
+
+  const handleSafeMarkAsPaid = async (invoiceId: string) => {
+    setExportError(null);
+    try {
+      await onMarkAsPaid(invoiceId);
+    } catch (err) {
+      setExportError({
+        message:
+          err instanceof RepoError
+            ? err.userMessage
+            : 'Could not mark invoice as paid. Please try again.',
+      });
+    }
+  };
+
+  const handleSafeDelete = async (invoiceId: string) => {
+    setExportError(null);
+    try {
+      await onDeleteInvoice(invoiceId);
+    } catch (err) {
+      setExportError({
+        message:
+          err instanceof RepoError
+            ? err.userMessage
+            : 'Could not delete invoice. Please try again.',
+      });
+    } finally {
+      setDeleteConfirmId(null);
+    }
+  };
 
   useEffect(() => {
     if (!deleteConfirmId) return;
@@ -420,14 +451,16 @@ export function SavedInvoices({
             />
           </div>
 
-          <button
-            type="button"
-            onClick={onCreateNewClick}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors shrink-0 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('btnNewInvoice')}</span>
-          </button>
+          {!isReadOnlyViewer && (
+            <button
+              type="button"
+              onClick={onCreateNewClick}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t('btnNewInvoice')}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -529,21 +562,23 @@ export function SavedInvoices({
                             type="button"
                             onClick={() => onOpenInvoice(inv)}
                             className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-                            title="Open & Edit Invoice"
-                            aria-label={`Edit ${inv.invoiceNumber}`}
+                            title={isReadOnlyViewer ? 'View Invoice' : 'Open & Edit Invoice'}
+                            aria-label={`${isReadOnlyViewer ? 'View' : 'Edit'} ${inv.invoiceNumber}`}
                           >
                             <Edit className="w-3.5 h-3.5" />
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => setSendTargetInvoice(inv)}
-                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-emerald-700 hover:text-emerald-900 rounded-lg hover:bg-emerald-50 transition-colors cursor-pointer"
-                            title="Send via Email, WhatsApp or Link"
-                            aria-label={`Send ${inv.invoiceNumber}`}
-                          >
-                            <Send className="w-3.5 h-3.5" />
-                          </button>
+                          {!isReadOnlyViewer && (
+                            <button
+                              type="button"
+                              onClick={() => setSendTargetInvoice(inv)}
+                              className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-emerald-700 hover:text-emerald-900 rounded-lg hover:bg-emerald-50 transition-colors cursor-pointer"
+                              title="Send via Email, WhatsApp or Link"
+                              aria-label={`Send ${inv.invoiceNumber}`}
+                            >
+                              <Send className="w-3.5 h-3.5" />
+                            </button>
+                          )}
 
                           <button
                             type="button"
@@ -557,37 +592,41 @@ export function SavedInvoices({
                             <Download className="w-3.5 h-3.5" />
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => void handleDuplicate(inv)}
-                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
-                            title="Duplicate Invoice"
-                            aria-label={`Duplicate ${inv.invoiceNumber}`}
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
+                          {!isReadOnlyViewer && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void handleDuplicate(inv)}
+                                className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                                title="Duplicate Invoice"
+                                aria-label={`Duplicate ${inv.invoiceNumber}`}
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
 
-                          {inv.status !== 'Paid' && (
-                            <button
-                              type="button"
-                              onClick={() => onMarkAsPaid(inv.id)}
-                              className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
-                              title="Mark as Paid"
-                              aria-label={`Mark ${inv.invoiceNumber} as paid`}
-                            >
-                              <CheckCircle className="w-3.5 h-3.5" />
-                            </button>
+                              {inv.status !== 'Paid' && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleSafeMarkAsPaid(inv.id)}
+                                  className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                                  title="Mark as Paid"
+                                  aria-label={`Mark ${inv.invoiceNumber} as paid`}
+                                >
+                                  <CheckCircle className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => setDeleteConfirmId(inv.id)}
+                                className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                                title="Delete Invoice"
+                                aria-label={`Delete ${inv.invoiceNumber}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
                           )}
-
-                          <button
-                            type="button"
-                            onClick={() => setDeleteConfirmId(inv.id)}
-                            className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
-                            title="Delete Invoice"
-                            aria-label={`Delete ${inv.invoiceNumber}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
                         </div>
                       </td>
                     </tr>
@@ -657,7 +696,7 @@ export function SavedInvoices({
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
                     >
                       <Edit className="w-3.5 h-3.5" />
-                      <span>Edit</span>
+                      <span>{isReadOnlyViewer ? 'View' : 'Edit'}</span>
                     </button>
                     <button
                       type="button"
@@ -668,47 +707,51 @@ export function SavedInvoices({
                       <Download className="w-3.5 h-3.5" />
                       <span>PDF</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setSendTargetInvoice(inv)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Send</span>
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    {inv.status !== 'Paid' && (
+                    {!isReadOnlyViewer && (
                       <button
                         type="button"
-                        onClick={() => onMarkAsPaid(inv.id)}
-                        className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg cursor-pointer"
-                        title="Mark as Paid"
-                        aria-label={`Mark ${inv.invoiceNumber} as paid`}
+                        onClick={() => setSendTargetInvoice(inv)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer"
                       >
-                        <CheckCircle className="w-4 h-4" />
+                        <Send className="w-3.5 h-3.5" />
+                        <span>Send</span>
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => void handleDuplicate(inv)}
-                      className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
-                      title="Duplicate Invoice"
-                      aria-label={`Duplicate ${inv.invoiceNumber}`}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteConfirmId(inv.id)}
-                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
-                      title="Delete Invoice"
-                      aria-label={`Delete ${inv.invoiceNumber}`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
                   </div>
+
+                  {!isReadOnlyViewer && (
+                    <div className="flex items-center gap-1">
+                      {inv.status !== 'Paid' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleSafeMarkAsPaid(inv.id)}
+                          className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg cursor-pointer"
+                          title="Mark as Paid"
+                          aria-label={`Mark ${inv.invoiceNumber} as paid`}
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleDuplicate(inv)}
+                        className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer"
+                        title="Duplicate Invoice"
+                        aria-label={`Duplicate ${inv.invoiceNumber}`}
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmId(inv.id)}
+                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                        title="Delete Invoice"
+                        aria-label={`Delete ${inv.invoiceNumber}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -749,10 +792,7 @@ export function SavedInvoices({
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  await onDeleteInvoice(deleteConfirmId);
-                  setDeleteConfirmId(null);
-                }}
+                onClick={() => void handleSafeDelete(deleteConfirmId)}
                 className="px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
               >
                 {t('btnConfirm')}

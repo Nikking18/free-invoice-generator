@@ -392,6 +392,9 @@ export default function TeamSettingsPage() {
   }
 
   const isBusiness = team.effectivePlan === 'business';
+  const hasExistingTeamAccess = team.members.length > 1 || team.invitations.length > 0;
+  const allocatedSeats = team.seats.activeMembers + team.seats.pendingInvites;
+  const minAdjustableSeats = Math.max(BUSINESS_INCLUDED_SEATS, allocatedSeats);
   const extraSeatRate = team.organization.billingInterval === 'year' ? '$48/yr' : '$4.99/mo';
 
   return (
@@ -420,9 +423,15 @@ export default function TeamSettingsPage() {
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Team &amp; Seats
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                Team &amp; Seats
+              </h1>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">
+                <Building2 className="w-3 h-3 text-slate-500" />
+                <span>{team.organization.name}</span>
+              </span>
+            </div>
             <p className="text-xs text-slate-600">
               Collaborate on shared invoices, clients, and templates with role-based permissions.
             </p>
@@ -451,9 +460,19 @@ export default function TeamSettingsPage() {
           </div>
         )}
 
-        {/* Non-Business Gate */}
+        {/* Non-Business Gate (inviting & seat scaling require Business, while existing members remain manageable below) */}
         {!isBusiness ? (
           <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xs">
+            {hasExistingTeamAccess && (
+              <div
+                role="status"
+                className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs leading-relaxed"
+              >
+                <strong>Business plan is currently inactive.</strong> Existing teammates and pending
+                invitations remain visible below so you can review or remove access at any time. Upgrade
+                back to Business to invite new members or expand team seats.
+              </div>
+            )}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-2 max-w-xl">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
@@ -553,41 +572,51 @@ export default function TeamSettingsPage() {
                 </div>
 
                 {team.canManageBilling && team.organization.hasActiveSubscription ? (
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="inline-flex items-center gap-2">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          aria-label="Decrease paid seats"
+                          disabled={updatingSeats || targetSeats <= minAdjustableSeats}
+                          onClick={() => setTargetSeats((s) => Math.max(minAdjustableSeats, s - 1))}
+                          className="w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-10 text-center font-mono tabular-nums text-sm font-bold text-slate-900">
+                          {targetSeats}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Increase paid seats"
+                          disabled={updatingSeats || targetSeats >= MAX_BUSINESS_SEATS}
+                          onClick={() => setTargetSeats((s) => s + 1)}
+                          className="w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                       <button
                         type="button"
-                        aria-label="Decrease paid seats"
                         disabled={
                           updatingSeats ||
-                          targetSeats <= Math.max(BUSINESS_INCLUDED_SEATS, team.seats.activeMembers)
+                          targetSeats === team.seats.purchased ||
+                          targetSeats < minAdjustableSeats
                         }
-                        onClick={() => setTargetSeats((s) => s - 1)}
-                        className="w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                        onClick={() => void handleUpdateSeats(targetSeats)}
+                        className="px-4 py-2 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-50 transition-colors"
                       >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="w-10 text-center font-mono tabular-nums text-sm font-bold text-slate-900">
-                        {targetSeats}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label="Increase paid seats"
-                        disabled={updatingSeats || targetSeats >= MAX_BUSINESS_SEATS}
-                        onClick={() => setTargetSeats((s) => s + 1)}
-                        className="w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
+                        {updatingSeats ? 'Updating...' : 'Update Seats'}
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      disabled={updatingSeats || targetSeats === team.seats.purchased}
-                      onClick={() => void handleUpdateSeats(targetSeats)}
-                      className="px-4 py-2 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-50 transition-colors"
-                    >
-                      {updatingSeats ? 'Updating...' : 'Update Seats'}
-                    </button>
+                    {team.seats.pendingInvites > 0 && (
+                      <p className="text-[11px] text-slate-500">
+                        {team.seats.activeMembers} active + {team.seats.pendingInvites} pending{' '}
+                        {team.seats.pendingInvites === 1 ? 'invite' : 'invites'} ({allocatedSeats} allocated).
+                        Revoke pending invitations below to reduce seats further.
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <p className="text-xs text-slate-600 tabular-nums">
@@ -664,101 +693,110 @@ export default function TeamSettingsPage() {
                 )}
               </section>
             )}
+          </>
+        )}
 
-            {/* Members List */}
-            <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                <h2 className="text-sm font-bold text-slate-900">
-                  Team Members ({team.members.length})
-                </h2>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {team.members.map((m) => {
-                  const canEditRole =
-                    m.role !== 'owner' &&
-                    !m.isSelf &&
-                    (team.role === 'owner' || (team.role === 'admin' && m.role !== 'admin'));
-                  const canRemove =
-                    m.role !== 'owner' &&
-                    (m.isSelf ||
-                      team.role === 'owner' ||
-                      (team.role === 'admin' && m.role !== 'admin'));
+        {/* Members List — ALWAYS visible for Business OR any downgraded workspace with existing teammates */}
+        {(isBusiness || hasExistingTeamAccess) && (
+          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">
+                Team Members ({team.members.length})
+              </h2>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {team.members.map((m) => {
+                const canEditRole =
+                  isBusiness &&
+                  m.role !== 'owner' &&
+                  !m.isSelf &&
+                  (team.role === 'owner' || (team.role === 'admin' && m.role !== 'admin'));
+                const canRemove =
+                  m.role !== 'owner' &&
+                  (m.isSelf ||
+                    team.role === 'owner' ||
+                    (team.role === 'admin' && m.role !== 'admin'));
 
-                  return (
-                    <div
-                      key={m.id}
-                      className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-semibold text-slate-900 truncate">
-                          {m.name || m.email}{' '}
-                          {m.isSelf && <span className="text-slate-400 font-normal">(you)</span>}
-                        </p>
-                        <p className="text-slate-500 truncate">{m.email}</p>
-                      </div>
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        {canEditRole ? (
-                          <select
-                            value={m.role}
-                            aria-label={`Role for ${m.email}`}
-                            onChange={(e) =>
-                              void handleRoleChange(
-                                m.id,
-                                e.target.value as 'admin' | 'member' | 'viewer'
-                              )
-                            }
-                            className="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white text-slate-800"
-                          >
-                            <option value="member">Member</option>
-                            <option value="viewer">Viewer</option>
-                            {team.role === 'owner' && <option value="admin">Admin</option>}
-                          </select>
-                        ) : (
-                          <span className="px-2.5 py-1 text-[11px] font-semibold capitalize bg-slate-100 text-slate-700 border border-slate-200 rounded-full">
-                            {m.role}
-                          </span>
-                        )}
-
-                        {canRemove && (
-                          <button
-                            type="button"
-                            onClick={() => void handleRemoveMember(m.id, m.email)}
-                            className="p-2 text-slate-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                            aria-label={m.isSelf ? 'Leave workspace' : `Remove ${m.email}`}
-                            title={m.isSelf ? 'Leave workspace' : 'Remove member'}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
+                return (
+                  <div
+                    key={m.id}
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 truncate">
+                        {m.name || m.email}{' '}
+                        {m.isSelf && <span className="text-slate-400 font-normal">(you)</span>}
+                      </p>
+                      <p className="text-slate-500 truncate">{m.email}</p>
                     </div>
-                  );
-                })}
-              </div>
-            </section>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {canEditRole ? (
+                        <select
+                          value={m.role}
+                          aria-label={`Role for ${m.email}`}
+                          onChange={(e) =>
+                            void handleRoleChange(
+                              m.id,
+                              e.target.value as 'admin' | 'member' | 'viewer'
+                            )
+                          }
+                          className="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white text-slate-800"
+                        >
+                          <option value="member">Member</option>
+                          <option value="viewer">Viewer</option>
+                          {team.role === 'owner' && <option value="admin">Admin</option>}
+                        </select>
+                      ) : (
+                        <span className="px-2.5 py-1 text-[11px] font-semibold capitalize bg-slate-100 text-slate-700 border border-slate-200 rounded-full">
+                          {m.role}
+                        </span>
+                      )}
 
-            {/* Pending Invitations */}
-            {team.invitations.length > 0 && (
-              <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-                <div className="px-5 py-3.5 border-b border-slate-100">
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Pending Invitations ({team.invitations.length})
-                  </h2>
-                </div>
-                <div className="divide-y divide-slate-100">
-                  {team.invitations.map((inv) => (
-                    <div
-                      key={inv.id}
-                      className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-                    >
-                      <div>
-                        <p className="font-semibold text-slate-900">{inv.email}</p>
-                        <p className="text-slate-500">
-                          Role: <span className="capitalize font-semibold">{inv.role}</span> · Expires{' '}
-                          {new Date(inv.expiresAt).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
+                      {canRemove && (
+                        <button
+                          type="button"
+                          onClick={() => void handleRemoveMember(m.id, m.email)}
+                          className="p-2 text-slate-400 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          aria-label={m.isSelf ? 'Leave workspace' : `Remove ${m.email}`}
+                          title={m.isSelf ? 'Leave workspace' : 'Remove member'}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Pending Invitations — ALWAYS visible if any exist so Owners can revoke even after downgrade */}
+        {team.invitations.length > 0 && (
+          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+            <div className="px-5 py-3.5 border-b border-slate-100">
+              <h2 className="text-sm font-bold text-slate-900">
+                Pending Invitations ({team.invitations.length})
+              </h2>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {team.invitations.map((inv) => {
+                const canRevoke =
+                  team.canManageTeam && (team.role === 'owner' || inv.role !== 'admin');
+                return (
+                  <div
+                    key={inv.id}
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-900">{inv.email}</p>
+                      <p className="text-slate-500">
+                        Role: <span className="capitalize font-semibold">{inv.role}</span> · Expires{' '}
+                        {new Date(inv.expiresAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {isBusiness && (
                         <button
                           type="button"
                           onClick={() => void copyInviteLink(inv.id)}
@@ -776,41 +814,43 @@ export default function TeamSettingsPage() {
                             </>
                           )}
                         </button>
-                        {team.canManageTeam && (
-                          <button
-                            type="button"
-                            onClick={() => void handleRevokeInvite(inv.id)}
-                            className="px-3 py-1.5 border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold rounded-lg cursor-pointer"
-                          >
-                            Revoke
-                          </button>
-                        )}
-                      </div>
+                      )}
+                      {canRevoke && (
+                        <button
+                          type="button"
+                          onClick={() => void handleRevokeInvite(inv.id)}
+                          className="px-3 py-1.5 border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold rounded-lg cursor-pointer"
+                        >
+                          Revoke
+                        </button>
+                      )}
                     </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* Role Reference */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-2xs">
-              <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-slate-600" />
-                <h2 className="text-sm font-bold text-slate-900">Workspace Role Permissions</h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {ROLE_DESCRIPTIONS.map((item) => (
-                  <div
-                    key={item.role}
-                    className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1"
-                  >
-                    <p className="text-xs font-bold text-slate-900">{item.role}</p>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">{item.desc}</p>
                   </div>
-                ))}
-              </div>
-            </section>
-          </>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Role Reference (for Business workspaces; non-business card already shows it above) */}
+        {isBusiness && (
+          <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3 shadow-2xs">
+            <div className="flex items-center gap-2">
+              <Shield className="w-4 h-4 text-slate-600" />
+              <h2 className="text-sm font-bold text-slate-900">Workspace Role Permissions</h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {ROLE_DESCRIPTIONS.map((item) => (
+                <div
+                  key={item.role}
+                  className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1"
+                >
+                  <p className="text-xs font-bold text-slate-900">{item.role}</p>
+                  <p className="text-[11px] text-slate-600 leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
       </main>
 
