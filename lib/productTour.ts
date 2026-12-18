@@ -90,8 +90,9 @@ export function buildProductTourSteps({
       },
       {
         element: '[data-tour="templates-preview"]',
-        onHighlightStarted: (_el, _step, opts) => {
-          if (isMobile && onMobileViewChange) {
+        onHighlightStarted: (el, _step, opts) => {
+          const isHidden = !el || (typeof el.getBoundingClientRect === 'function' && el.getBoundingClientRect().height === 0);
+          if (isMobile && isHidden && onMobileViewChange) {
             onMobileViewChange('preview');
             scheduleAfterPaint(() => opts.driver.refresh());
           }
@@ -99,8 +100,8 @@ export function buildProductTourSteps({
         popover: {
           title: t('tourStep4Title'),
           description: t('tourStep4Desc'),
-          side: isMobile ? 'top' : 'left',
-          align: 'center',
+          side: 'bottom',
+          align: isMobile ? 'center' : 'end',
         },
       },
       {
@@ -136,8 +137,9 @@ export function buildProductTourSteps({
     },
     {
       element: '[data-tour="line-items"]',
-      onHighlightStarted: (_el, _step, opts) => {
-        if (isMobile && onMobileViewChange) {
+      onHighlightStarted: (el, _step, opts) => {
+        const isHidden = !el || (typeof el.getBoundingClientRect === 'function' && el.getBoundingClientRect().height === 0);
+        if (isMobile && isHidden && onMobileViewChange) {
           onMobileViewChange('edit');
           scheduleAfterPaint(() => opts.driver.refresh());
         }
@@ -145,7 +147,7 @@ export function buildProductTourSteps({
       popover: {
         title: t('tourStep3Title'),
         description: t('tourStep3Desc'),
-        side: isMobile ? 'top' : 'right',
+        side: isMobile ? 'bottom' : 'right',
         align: 'start',
         onNextClick: (_el, _step, opts) => {
           if (isMobile && onMobileViewChange) {
@@ -159,8 +161,9 @@ export function buildProductTourSteps({
     },
     {
       element: '[data-tour="templates-preview"]',
-      onHighlightStarted: (_el, _step, opts) => {
-        if (isMobile && onMobileViewChange) {
+      onHighlightStarted: (el, _step, opts) => {
+        const isHidden = !el || (typeof el.getBoundingClientRect === 'function' && el.getBoundingClientRect().height === 0);
+        if (isMobile && isHidden && onMobileViewChange) {
           onMobileViewChange('preview');
           scheduleAfterPaint(() => opts.driver.refresh());
         }
@@ -168,8 +171,8 @@ export function buildProductTourSteps({
       popover: {
         title: t('tourStep4Title'),
         description: t('tourStep4Desc'),
-        side: isMobile ? 'bottom' : 'left',
-        align: 'start',
+        side: 'bottom',
+        align: isMobile ? 'center' : 'end',
         onPrevClick: (_el, _step, opts) => {
           if (isMobile && onMobileViewChange) {
             onMobileViewChange('edit');
@@ -236,7 +239,8 @@ export async function startProductTour(options: ProductTourOptions): Promise<Dri
   const driverObj = driver({
     steps,
     animate: true,
-    smoothScroll: true,
+    smoothScroll: false,
+    scrollIntoView: { block: 'center', inline: 'nearest' },
     allowClose: true,
     allowKeyboardControl: true,
     skipMissingElement: true,
