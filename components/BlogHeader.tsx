@@ -63,8 +63,13 @@ export function BlogHeader({
           </Link>
 
           <div className="flex items-center gap-1 border border-slate-200 bg-slate-50 rounded-lg px-2 py-1.5 min-h-[36px]">
-            <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+            <label htmlFor="blog-interface-language" className="sr-only">
+              Interface Language
+            </label>
             <select
+              id="blog-interface-language"
+              name="language"
               value={appLanguage}
               onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
               className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"

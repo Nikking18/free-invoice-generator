@@ -160,7 +160,12 @@ export function Header({
 
             <div className="flex items-center gap-0.5 sm:gap-1 border border-slate-200 bg-slate-50/80 rounded-lg px-1 sm:px-2 py-1 sm:py-1.5 min-h-[34px] sm:min-h-[36px] shrink-0">
               <Globe className="hidden sm:inline w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+              <label htmlFor="header-interface-language" className="sr-only">
+                Interface Language
+              </label>
               <select
+                id="header-interface-language"
+                name="language"
                 value={appLanguage}
                 onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
                 className="bg-transparent text-[11px] sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
