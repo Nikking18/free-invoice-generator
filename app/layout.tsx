@@ -6,6 +6,7 @@ import { LanguageProvider } from '../lib/i18n/LanguageContext';
 import { AuthBridgeProvider } from '../components/AuthBridgeProvider';
 import { PromoCapture } from '../components/PromoCapture';
 import { GoogleAnalytics } from '../components/GoogleAnalytics';
+import { ConsentBanner } from '../components/ConsentBanner';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -221,6 +222,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
         <GoogleAnalytics />
+        <ConsentBanner />
         {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
           <ClerkProvider
             signInUrl="/login"

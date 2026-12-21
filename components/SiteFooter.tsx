@@ -206,7 +206,17 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
           <p>
             © {new Date().getFullYear()} {t('footerCopyrightNotice')}
           </p>
-          <p className="text-slate-500">No invoice data sent to analytics · TLS encrypted</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-slate-500">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('fi:open-cookie-consent'))}
+              className="underline underline-offset-2 hover:text-slate-900 transition-colors cursor-pointer min-h-[24px]"
+            >
+              Cookie preferences
+            </button>
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <span>No invoice data sent to analytics · TLS encrypted</span>
+          </div>
         </div>
       </div>
     </footer>

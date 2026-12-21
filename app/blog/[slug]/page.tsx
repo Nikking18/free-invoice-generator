@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       'tax invoice best practices',
       post.title.toLowerCase(),
     ],
-    authors: [{ name: 'Nikhil Khanpara', url: 'https://github.com/Nikking18' }],
+    authors: [{ name: 'Free Invoice Editorial Team', url: 'https://www.freeinvoice.live' }],
     openGraph: {
       title: `${post.title} | Free Invoice Guide`,
       description: post.summary,
@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: 'article',
       publishedTime: publishedDate,
       modifiedTime: publishedDate,
-      authors: ['Nikhil Khanpara'],
+      authors: ['Free Invoice Editorial Team'],
       images: [
         {
           url: 'https://www.freeinvoice.live/opengraph-image',
@@ -66,7 +66,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       card: 'summary_large_image',
       title: `${post.title} | Free Invoice`,
       description: post.summary,
-      creator: '@nikhilkhanpara',
       images: ['https://www.freeinvoice.live/twitter-image'],
     },
     alternates: {
@@ -96,9 +95,9 @@ export default async function BlogPostPage({ params }: PageProps) {
     inLanguage: 'en-US',
     articleSection: post.category,
     author: {
-      '@type': 'Person',
-      name: 'Nikhil Khanpara',
-      url: 'https://github.com/Nikking18',
+      '@type': 'Organization',
+      name: 'Free Invoice Editorial Team',
+      url: 'https://www.freeinvoice.live',
     },
     publisher: {
       '@type': 'Organization',

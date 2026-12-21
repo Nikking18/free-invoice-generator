@@ -31,6 +31,13 @@ function AnalyticsRouteObserver() {
   return null;
 }
 
+const EEA_UK_CH_REGIONS = [
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR',
+  'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL',
+  'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO',
+  'GB', 'CH',
+];
+
 export function GoogleAnalytics() {
   const cfg = getAnalyticsConfig();
   if (!cfg.enabled || !cfg.primaryScriptId) {
@@ -41,6 +48,10 @@ export function GoogleAnalytics() {
     'window.dataLayer = window.dataLayer || [];',
     'function gtag(){window.dataLayer.push(arguments);}',
     'window.gtag = gtag;',
+    // Google Consent Mode v2: deny analytics/ad cookies by default in EEA/UK/CH until opt-in.
+    `gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', wait_for_update: 500, region: ${JSON.stringify(EEA_UK_CH_REGIONS)} });`,
+    "gtag('consent', 'default', { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' });",
+    "try { var saved = window.localStorage.getItem('fi_cookie_consent'); if (saved === 'granted' || saved === 'denied') { gtag('consent', 'update', { ad_storage: saved, ad_user_data: saved, ad_personalization: saved, analytics_storage: saved }); } } catch (e) {}",
     "gtag('js', new Date());",
   ];
   if (cfg.ga4Id) {

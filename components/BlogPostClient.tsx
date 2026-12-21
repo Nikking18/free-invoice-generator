@@ -50,7 +50,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900 font-sans antialiased">
       <BlogHeader backLink="/blog" backTextKey="btnAllArticles" defaultBackText="All Articles" />
 
-      <main className="flex-1 py-10 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-7 w-full">
+      <main id="main-content" className="flex-1 py-10 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-7 w-full">
         {/* Breadcrumb Trail */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500 font-medium">
           <Link href="/" className="hover:text-slate-900 transition-colors">

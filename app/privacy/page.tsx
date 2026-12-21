@@ -185,7 +185,9 @@ export default function PrivacyPolicyPage() {
               site visits, AI/search referrals, and subscription conversion effectiveness. Your private invoice data,
               client directory, and line items are never shared with analytics or advertising tags, and you can block
               analytics cookies anytime using your browser privacy controls or ad blocker without affecting core
-              invoicing features.
+              invoicing features. For visitors in the EEA, United Kingdom, and Switzerland, Google Consent Mode v2 keeps
+              analytics and advertising cookies denied until you opt in via the Cookie Preferences banner; anyone can
+              change or withdraw consent anytime using the &quot;Cookie preferences&quot; link in the footer.
             </p>
             <p>
               When you sign in to a cloud account, Clerk sets a strictly necessary authentication session cookie
