@@ -10,6 +10,7 @@ import {
   planLimitError,
 } from '../../../../lib/server/http';
 import { ClientWriteSchema } from '../../../../lib/server/schemas';
+import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 import { normalizePhoneE164, serializeClient } from '../../../../lib/server/serializers';
 import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
 
@@ -31,6 +32,12 @@ export async function POST(req: Request) {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    await enforceRateLimit({
+      key: `crud-write:${ctx.organization.id}`,
+      limit: 120,
+      windowSeconds: 60,
+      req,
+    });
 
     const input = await parseJsonBody(req, ClientWriteSchema, 128_000);
     const db = getDb();

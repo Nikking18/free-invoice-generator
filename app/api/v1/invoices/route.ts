@@ -12,6 +12,7 @@ import {
   planLimitError,
 } from '../../../../lib/server/http';
 import { InvoiceWriteSchema } from '../../../../lib/server/schemas';
+import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 import {
   encodeInvoiceWrite,
   generatePublicToken,
@@ -59,6 +60,12 @@ export async function POST(req: Request) {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    await enforceRateLimit({
+      key: `crud-write:${ctx.organization.id}`,
+      limit: 120,
+      windowSeconds: 60,
+      req,
+    });
 
     const input = await parseJsonBody(req, InvoiceWriteSchema, 512_000);
     const db = getDb();

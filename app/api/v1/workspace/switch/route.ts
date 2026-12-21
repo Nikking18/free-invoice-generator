@@ -10,6 +10,7 @@ import {
   parseJsonBody,
 } from '../../../../../lib/server/http';
 import { requireOrgContext } from '../../../../../lib/server/session';
+import { enforceRateLimit } from '../../../../../lib/server/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,12 @@ export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
+    await enforceRateLimit({
+      key: `ws-switch:${ctx.user.id}`,
+      limit: 30,
+      windowSeconds: 60,
+      req,
+    });
     const { organizationId } = await parseJsonBody(req, SwitchWorkspaceSchema, 4_000);
 
     const db = getDb();

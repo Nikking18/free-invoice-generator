@@ -11,6 +11,7 @@ import {
 } from '../../../../lib/server/http';
 import { toMinorUnits } from '../../../../lib/server/money';
 import { ItemWriteSchema } from '../../../../lib/server/schemas';
+import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 import { serializeItem } from '../../../../lib/server/serializers';
 import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
 
@@ -32,6 +33,12 @@ export async function POST(req: Request) {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    await enforceRateLimit({
+      key: `crud-write:${ctx.organization.id}`,
+      limit: 120,
+      windowSeconds: 60,
+      req,
+    });
 
     const input = await parseJsonBody(req, ItemWriteSchema, 128_000);
     const db = getDb();
