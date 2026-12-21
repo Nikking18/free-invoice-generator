@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PricingPageClient } from '../../components/PricingPageClient';
 
 export const metadata: Metadata = {
-  title: 'Pricing & Plans — Free Invoice ($0 Guest, $0 Free Cloud, $10/mo Pro, $19.99/mo Business)',
+  title: 'Free Invoice Pricing — $0 Free, $10 Pro, $19.99 Business',
   description:
     'Transparent USD pricing for Free Invoice: $0 Private Guest Mode (no signup, 2 PDFs/day), $0 Free Cloud Account (10 watermark-free PDFs/mo), $10/mo Pro ($8/mo yearly, unlimited PDFs + Email & WhatsApp), and $19.99/mo Business (3 seats included, +$4.99/extra seat).',
   keywords: [
