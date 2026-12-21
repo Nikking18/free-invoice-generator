@@ -92,6 +92,12 @@ function BillingSettingsContent() {
   const [showPromoInput, setShowPromoInput] = useState<boolean>(false);
   const [promoDraft, setPromoDraft] = useState<string>('');
   const [promoError, setPromoError] = useState<string | null>(null);
+  const [cancelModalOpen, setCancelModalOpen] = useState<boolean>(false);
+  const [cancelStep, setCancelStep] = useState<'offer' | 'confirm'>('offer');
+  const [cancelReason, setCancelReason] = useState<string>('too_expensive');
+  const [cancelComment, setCancelComment] = useState<string>('');
+  const [cancelModalError, setCancelModalError] = useState<string | null>(null);
+  const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const wsMenuRef = useRef<HTMLDivElement>(null);
   const syncedRef = useRef<boolean>(false);
 
@@ -375,6 +381,94 @@ function BillingSettingsContent() {
       setErrorMsg('Network error switching workspace. Please try again.');
     } finally {
       setSwitchingOrgId(null);
+    }
+  };
+
+  const handleOpenCancelModal = () => {
+    setCancelModalError(null);
+    setCancelComment('');
+    const offerEligible = Boolean(workspace?.saveOffer?.eligible);
+    setCancelStep(offerEligible ? 'offer' : 'confirm');
+    setCancelModalOpen(true);
+  };
+
+  const handleClaimSaveOffer = async () => {
+    setCancelModalError(null);
+    setActionLoading('save-offer');
+    try {
+      const res = await fetch('/api/billing/save-offer', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        label?: string;
+        code?: string;
+      };
+      if (!res.ok) {
+        setCancelModalError(
+          data.message || 'This retention offer is no longer available. You can continue to cancel.'
+        );
+        return;
+      }
+      setCancelModalOpen(false);
+      await loadWorkspace();
+      setSaveSuccessMsg(
+        `Offer applied! You locked in ${data.label || 'your retention discount'} (${data.code || 'applied'}). Your plan stays active.`
+      );
+    } catch {
+      setCancelModalError('Network error applying offer. Please try again.');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleCancelOrResume = async (action: 'cancel' | 'resume') => {
+    setCancelModalError(null);
+    setErrorMsg(null);
+    setActionLoading(action);
+    try {
+      const res = await fetch('/api/billing/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action,
+          ...(action === 'cancel'
+            ? {
+                feedback: cancelReason,
+                ...(cancelComment.trim() ? { comment: cancelComment.trim() } : {}),
+              }
+            : {}),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        currentPeriodEnd?: string | null;
+      };
+      if (!res.ok) {
+        const msg = data.message || `Could not ${action} subscription right now.`;
+        if (cancelModalOpen) setCancelModalError(msg);
+        else setErrorMsg(msg);
+        return;
+      }
+      setCancelModalOpen(false);
+      await loadWorkspace();
+      if (action === 'cancel') {
+        setSyncMessage(
+          `Renewal stopped. Your plan stays active through ${formatDate(
+            data.currentPeriodEnd ?? workspace?.organization.currentPeriodEnd
+          )}, then returns to Free automatically with all saved invoices intact.`
+        );
+      } else {
+        setSyncMessage('Your subscription has been resumed and will renew automatically.');
+      }
+    } catch {
+      const msg = 'Network error updating subscription. Please try again.';
+      if (cancelModalOpen) setCancelModalError(msg);
+      else setErrorMsg(msg);
+    } finally {
+      setActionLoading(null);
     }
   };
 
@@ -690,6 +784,26 @@ function BillingSettingsContent() {
           </div>
         )}
 
+        {saveSuccessMsg && (
+          <div
+            role="status"
+            className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span className="font-semibold">{saveSuccessMsg}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSaveSuccessMsg(null)}
+              aria-label="Dismiss message"
+              className="p-1 text-emerald-700 hover:text-emerald-950 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {syncMessage && (
           <div
             role="status"
@@ -766,19 +880,46 @@ function BillingSettingsContent() {
             </div>
 
             {isOwner && org.hasBillingCustomer && (
-              <button
-                type="button"
-                disabled={actionLoading !== null}
-                onClick={() => void handleOpenPortal()}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors disabled:opacity-60 cursor-pointer shrink-0"
-              >
-                {actionLoading === 'portal' ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <ExternalLink className="w-3.5 h-3.5" />
-                )}
-                <span>Manage Subscription &amp; Invoices</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {org.hasActiveSubscription &&
+                  (org.cancelAtPeriodEnd ? (
+                    <button
+                      type="button"
+                      disabled={actionLoading !== null}
+                      onClick={() => void handleCancelOrResume('resume')}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      {actionLoading === 'resume' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>Resume Plan</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={actionLoading !== null}
+                      onClick={handleOpenCancelModal}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      <span>Cancel Plan</span>
+                    </button>
+                  ))}
+                <button
+                  type="button"
+                  disabled={actionLoading !== null}
+                  onClick={() => void handleOpenPortal()}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors disabled:opacity-60 cursor-pointer shrink-0"
+                >
+                  {actionLoading === 'portal' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  )}
+                  <span>Manage Subscription &amp; Invoices</span>
+                </button>
+              </div>
             )}
           </div>
 
@@ -871,7 +1012,9 @@ function BillingSettingsContent() {
             ) : (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-slate-600">
-                  Upgrade your workspace anytime — 14-day money-back guarantee.
+                  {workspace.trialEligible === false
+                    ? 'Upgrade your workspace anytime — cancel renewal in 1 click.'
+                    : 'Try Pro or Business free for 7 days — cancel before Day 7 to pay $0.'}
                 </p>
                 <div className="flex flex-col sm:items-end gap-1.5">
                   {!showPromoInput ? (
@@ -1082,7 +1225,7 @@ function BillingSettingsContent() {
               <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
               <span>Automatic VAT/GST receipts</span>
               <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
-              <span>0% platform fees · 14-day money-back guarantee</span>
+              <span>0% platform fees · 7-day free trial for eligible new users</span>
             </div>
           </section>
         )}
@@ -1106,6 +1249,170 @@ function BillingSettingsContent() {
           </section>
         )}
       </main>
+
+      {cancelModalOpen && org.hasActiveSubscription && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-plan-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                {cancelStep === 'offer' && workspace.saveOffer?.eligible ? (
+                  <>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px] font-bold uppercase tracking-wide">
+                      <Sparkles className="w-3 h-3" />
+                      <span>
+                        {workspace.saveOffer.spotsRemaining} of {workspace.saveOffer.totalCap} Spots Left
+                      </span>
+                    </span>
+                    <h2
+                      id="cancel-plan-modal-title"
+                      className="text-lg font-bold text-slate-900 pt-1"
+                    >
+                      Stay on {planLabel} for {workspace.saveOffer.discountPercent}% off
+                    </h2>
+                  </>
+                ) : (
+                  <h2 id="cancel-plan-modal-title" className="text-lg font-bold text-slate-900">
+                    Cancel renewal &amp; keep access
+                  </h2>
+                )}
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setCancelModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {cancelModalError && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs"
+              >
+                {cancelModalError}
+              </div>
+            )}
+
+            {cancelStep === 'offer' && workspace.saveOffer?.eligible ? (
+              <div className="space-y-4 text-xs text-slate-700 leading-relaxed">
+                <p>
+                  Before you go — we&apos;re offering our first {workspace.saveOffer.totalCap}{' '}
+                  subscribers <strong>{workspace.saveOffer.label}</strong> if you keep your{' '}
+                  {planLabel} plan.
+                </p>
+                <div className="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 space-y-1">
+                  <p className="font-bold text-emerald-950">
+                    Code {workspace.saveOffer.code} · {workspace.saveOffer.discountPercent}% Off
+                  </p>
+                  <p className="text-[11px] text-emerald-900">
+                    Replaces any existing promo code (discounts do not stack). Your saved invoices,
+                    custom logo, and unlimited PDFs continue uninterrupted.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={actionLoading !== null}
+                    onClick={() => void handleClaimSaveOffer()}
+                    className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    {actionLoading === 'save-offer' ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Applying discount...</span>
+                      </>
+                    ) : (
+                      <span>
+                        Claim {workspace.saveOffer.discountPercent}% Off &amp; Keep Plan
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={actionLoading !== null}
+                    onClick={() => {
+                      setCancelModalError(null);
+                      setCancelStep('confirm');
+                    }}
+                    className="w-full py-2 px-4 text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer transition-colors"
+                  >
+                    No thanks, continue to cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4 text-xs text-slate-700 leading-relaxed">
+                <p>
+                  Canceling stops all future renewals immediately. You will{' '}
+                  <strong>keep full {planLabel} access until {formatDate(org.currentPeriodEnd)}</strong>{' '}
+                  (paid periods are non-refundable).
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  After {formatDate(org.currentPeriodEnd)}, your workspace returns to Free
+                  automatically — zero saved invoices, clients, or items are deleted.
+                </p>
+                <div className="space-y-2">
+                  <label htmlFor="cancel-reason-select" className="block text-[11px] font-semibold text-slate-700">
+                    Why are you canceling? (optional)
+                  </label>
+                  <select
+                    id="cancel-reason-select"
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  >
+                    <option value="too_expensive">Too expensive</option>
+                    <option value="unused">Not using it enough right now</option>
+                    <option value="missing_features">Missing a feature I need</option>
+                    <option value="switching_to_alternative">Switching to another tool</option>
+                    <option value="other">Other</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={cancelComment}
+                    onChange={(e) => setCancelComment(e.target.value)}
+                    maxLength={500}
+                    placeholder="Optional note..."
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={actionLoading !== null}
+                    onClick={() => void handleCancelOrResume('cancel')}
+                    className="flex-1 py-2.5 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    {actionLoading === 'cancel' ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Canceling...</span>
+                      </>
+                    ) : (
+                      <span>Cancel Renewal &amp; Keep Access</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={actionLoading !== null}
+                    onClick={() => setCancelModalOpen(false)}
+                    className="py-2.5 px-4 border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+                  >
+                    Keep Plan
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <SiteFooter />
     </div>

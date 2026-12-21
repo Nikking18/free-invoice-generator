@@ -274,6 +274,20 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
         seatsPurchased: totalSeats,
         seatItemId: 'adn_seat_monthly',
       }),
+      cancelSubscriptionAtPeriodEnd: async () => ({
+        provider: 'dodo',
+        organizationId: orgId,
+        customerId: 'cus_wh_1',
+        subscriptionId: 'sub_wh_1',
+        plan: 'pro',
+        subscriptionStatus: 'active',
+        billingInterval: 'year',
+        seatsPurchased: 1,
+        seatItemId: null,
+        currentPeriodEnd: null,
+        cancelAtPeriodEnd: true,
+      }),
+      applySubscriptionDiscount: async () => {},
       retrieveCheckoutSession: async () => null,
       verifyAndParseWebhook: async (_rawBody, headers) => {
         const sig =
@@ -393,6 +407,8 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
       createCheckoutSession: async () => ({ url: '', sessionId: '' }),
       createPortalSession: async () => ({ url: '' }),
       updateSubscriptionSeats: async () => ({ seatsPurchased: 3, seatItemId: null }),
+      cancelSubscriptionAtPeriodEnd: async () => snapshotForA,
+      applySubscriptionDiscount: async () => {},
       retrieveCheckoutSession: async () => snapshotForA,
       verifyAndParseWebhook: async () => ({
         id: 'evt_noop',
@@ -571,6 +587,8 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
       createCheckoutSession: async () => ({ url: '', sessionId: '' }),
       createPortalSession: async () => ({ url: '' }),
       updateSubscriptionSeats: async () => ({ seatsPurchased: 3, seatItemId: null }),
+      cancelSubscriptionAtPeriodEnd: async () => pendingNormalized,
+      applySubscriptionDiscount: async () => {},
       retrieveCheckoutSession: async () => pendingNormalized,
       verifyAndParseWebhook: async () => ({
         id: 'evt_noop',
@@ -667,6 +685,10 @@ describe('Stage 3 Billing: pricing, webhooks, idempotency & sync', () => {
       createCheckoutSession: createCheckoutMock,
       createPortalSession: createPortalMock,
       updateSubscriptionSeats: updateSeatsMock,
+      cancelSubscriptionAtPeriodEnd: async () => {
+        throw new Error('not called');
+      },
+      applySubscriptionDiscount: async () => {},
       retrieveCheckoutSession: async () => null,
       verifyAndParseWebhook: async () => ({
         id: 'evt_noop',

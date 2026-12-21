@@ -6,6 +6,8 @@ import {
   sanitizePromoSource,
 } from '../../../../lib/billing/promo';
 import { getBillingProvider } from '../../../../lib/billing/dodo';
+import { getTrialEligibility } from '../../../../lib/billing/retention';
+import { getDb } from '../../../../lib/server/db';
 import {
   ApiError,
   assertSameOrigin,
@@ -14,6 +16,7 @@ import {
   parseJsonBody,
   resolveAppOrigin,
 } from '../../../../lib/server/http';
+import { clientIp, trialIpHash } from '../../../../lib/server/ip';
 import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
 
@@ -78,6 +81,10 @@ export async function POST(req: Request) {
     const resolvedSource = sanitizePromoSource(input.promoSource) ?? cookiePromo.source;
 
     const seats = input.plan === 'business' ? clampBusinessSeats(input.seats) : 1;
+    const ipHash = trialIpHash(clientIp(req.headers));
+    const db = getDb();
+    const trial = await getTrialEligibility(db, ctx.user.id, ipHash, ctx.user.trialClaimedAt);
+
     const checkout = await provider.createCheckoutSession({
       organizationId: ctx.organization.id,
       plan: input.plan,
@@ -87,6 +94,9 @@ export async function POST(req: Request) {
       existingCustomerId: providerCustomerId,
       discountCode: resolvedPromo?.code ?? null,
       promoSource: resolvedSource,
+      trialPeriodDays: trial.trialDays,
+      trialUserId: trial.eligible ? ctx.user.id : null,
+      trialIpHash: trial.eligible ? ipHash : null,
       successUrl: `${origin}/settings/billing?checkout=success`,
       cancelUrl: `${origin}/pricing?checkout=canceled`,
     });
@@ -96,6 +106,9 @@ export async function POST(req: Request) {
       url: checkout.url,
       sessionId: checkout.sessionId,
       appliedPromoCode: resolvedPromo?.code ?? null,
+      trialApplied: trial.eligible,
+      trialDays: trial.trialDays,
+      ...(trial.reason ? { trialIneligibleReason: trial.reason } : {}),
     });
   } catch (err) {
     return handleApiError(err);

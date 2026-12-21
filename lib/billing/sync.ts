@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { getDb, type DbOrTx } from '../server/db';
 import * as schema from '../server/db/schema';
 import { BILLING_GRACE_PERIOD_DAYS, BUSINESS_INCLUDED_SEATS } from './plans';
+import { recordTrialClaim } from './retention';
 import type {
   NormalizedBillingEvent,
   NormalizedSubscriptionSnapshot,
@@ -112,6 +113,22 @@ export async function applySubscriptionSnapshot(
     })
     .where(eq(schema.organization.id, org.id))
     .returning();
+
+  // Persist 7-day trial claim (user + privacy-safe IP hash) once checkout activates.
+  if (
+    !isCanceled &&
+    (nextStatus === 'active' || nextStatus === 'trialing') &&
+    snapshot.trialApplied &&
+    snapshot.trialUserId &&
+    snapshot.trialIpHash
+  ) {
+    await recordTrialClaim(executor, {
+      userId: snapshot.trialUserId,
+      ipHash: snapshot.trialIpHash,
+      organizationId: org.id,
+      now,
+    });
+  }
 
   return updated;
 }

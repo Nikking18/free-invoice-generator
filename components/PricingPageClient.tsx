@@ -156,15 +156,17 @@ const FAQS: FaqItem[] = [
     a: 'Business starts at $19.99/month (or $192/year) and includes 3 seats right away. Need more teammates? Add extra seats anytime for $4.99/seat/month (or $48/seat/year) — Dodo Payments automatically prorates mid-cycle changes.',
   },
   {
-    q: 'Do you offer refunds?',
+    q: 'Do you offer a free trial or refunds?',
     a: (
       <>
-        Yes — every first-time Pro or Business subscription is covered by our 14-day money-back
-        guarantee. See our{' '}
+        Eligible first-time Pro and Business subscribers get a{' '}
+        <strong>7-day free trial</strong> (card verified upfront, $0 charged today). Cancel anytime
+        before Day 7 in Billing Settings to pay nothing. Paid periods are non-refundable once billed
+        — access continues through the end of the cycle. See our{' '}
         <Link href="/refund-policy" className="text-emerald-700 underline font-medium">
-          Refund Policy
+          Trial &amp; Cancellation Policy
         </Link>{' '}
-        for full details.
+        for details.
       </>
     ),
   },
@@ -797,7 +799,9 @@ export function PricingPageClient() {
                   )}
                 </button>
                 <p className="text-[11px] text-slate-500 text-center leading-snug">
-                  14-day guarantee · Cancel in 1 click
+                  {session?.user && workspace && workspace.trialEligible === false
+                    ? 'Cancel anytime · Keep access to period end'
+                    : '7-day free trial · Cancel anytime before Day 7'}
                 </p>
               </div>
             )}
@@ -940,7 +944,9 @@ export function PricingPageClient() {
                   )}
                 </button>
                 <p className="text-[11px] text-slate-500 text-center leading-snug">
-                  14-day guarantee · Cancel in 1 click
+                  {session?.user && workspace && workspace.trialEligible === false
+                    ? 'Cancel anytime · Keep access to period end'
+                    : '7-day free trial · Cancel anytime before Day 7'}
                 </p>
               </div>
             )}
@@ -1021,10 +1027,10 @@ export function PricingPageClient() {
               <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1">
                 <p className="font-bold text-slate-900 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  <span>14-Day Money-Back</span>
+                  <span>7-Day Free Trial</span>
                 </p>
                 <p className="text-[11px] text-slate-600 leading-relaxed">
-                  No-hoops 14-day guarantee on first-time paid plans, 1-click cancel, zero data deletion.
+                  Try Pro or Business free for 7 days before your first charge. Cancel anytime before Day 7 to pay $0.
                 </p>
               </div>
             </div>
@@ -1134,7 +1140,7 @@ export function PricingPageClient() {
                 </p>
               </div>
               <p className="pt-3 border-t border-slate-100 text-[11px] text-slate-500">
-                14-day money-back guarantee · No retention hoops
+                7-day free trial for eligible new users · Cancel anytime
               </p>
             </div>
           </div>

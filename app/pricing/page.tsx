@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Free Invoice Pricing — $0 Free, $10/mo Pro, $19.99/mo Business',
     description:
-      'Transparent invoicing plans with zero transaction fees, 14-day money-back guarantee, and full JSON portability.',
+      'Transparent invoicing plans with zero transaction fees, 7-day free trial for eligible new users, and full JSON portability.',
     images: ['https://www.freeinvoice.live/twitter-image'],
   },
   alternates: {
@@ -71,10 +71,10 @@ export default function PricingPage() {
       },
       {
         '@type': 'Question',
-        name: 'Do you offer refunds?',
+        name: 'Do you offer a free trial or refunds?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes — every first-time Pro or Business subscription is covered by our 14-day money-back guarantee. See our Refund Policy for full details.',
+          text: 'Eligible first-time Pro and Business subscribers get a 7-day free trial (card verified upfront, $0 charged today). Cancel anytime before Day 7 to pay nothing. Paid periods are non-refundable once billed — access continues through the end of the cycle. See our Trial & Cancellation Policy for full details.',
         },
       },
     ],

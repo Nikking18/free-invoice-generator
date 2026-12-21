@@ -134,6 +134,8 @@ export const organization = pgTable('organization', {
   billingCustomerId: text('billing_customer_id').unique(),
   billingSubscriptionId: text('billing_subscription_id').unique(),
   billingSeatItemId: text('billing_seat_item_id'),
+  saveOfferClaimedAt: timestamp('save_offer_claimed_at', { withTimezone: true }),
+  saveOfferCode: text('save_offer_code'),
   emailSendingPaused: boolean('email_sending_paused').notNull().default(false),
   emailPauseReason: text('email_pause_reason'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -411,6 +413,33 @@ export const billingEvents = pgTable(
   },
   (t) => [index('billing_events_org_idx').on(t.organizationId)]
 );
+
+// ============================================================================
+// 4B. 7-DAY FREE TRIAL ANTI-ABUSE & RETENTION SAVE-OFFER LEDGER
+// ============================================================================
+export const trialClaims = pgTable('trial_claims', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').notNull().unique(),
+  ipHash: text('ip_hash').notNull().unique(),
+  organizationId: text('organization_id').references(() => organization.id, {
+    onDelete: 'set null',
+  }),
+  claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const billingSaveOffers = pgTable('billing_save_offers', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: text('organization_id')
+    .notNull()
+    .unique()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull(),
+  subscriptionId: text('subscription_id').notNull(),
+  code: text('code').notNull(),
+  discountPercent: integer('discount_percent').notNull(),
+  cycles: integer('cycles').notNull(),
+  claimedAt: timestamp('claimed_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // ============================================================================
 // 5. INVOICE DELIVERY TIMELINE (STAGE 4 EMAIL / WHATSAPP / LINK TRACKING)

@@ -11,6 +11,9 @@ export interface CreateCheckoutInput {
   existingCustomerId?: string | null;
   discountCode?: string | null;
   promoSource?: string | null;
+  trialPeriodDays?: number;
+  trialUserId?: string | null;
+  trialIpHash?: string | null;
   successUrl: string;
   cancelUrl: string;
 }
@@ -51,6 +54,10 @@ export interface NormalizedSubscriptionSnapshot {
   seatItemId: string | null;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
+  /** Preserved from checkout metadata when a 7-day card-upfront trial activates. */
+  trialApplied?: boolean;
+  trialUserId?: string | null;
+  trialIpHash?: string | null;
 }
 
 export type NormalizedBillingEvent =
@@ -91,12 +98,28 @@ export type NormalizedBillingEvent =
       rawSummary?: Record<string, unknown>;
     };
 
+export interface CancelSubscriptionInput {
+  subscriptionId: string;
+  cancelAtPeriodEnd: boolean;
+  feedback?: string;
+  comment?: string;
+}
+
+export interface ApplyDiscountInput {
+  subscriptionId: string;
+  discountCode: string;
+}
+
 export interface BillingProvider {
   readonly providerName: BillingProviderName;
   isConfigured(): boolean;
   createCheckoutSession(input: CreateCheckoutInput): Promise<CreateCheckoutOutput>;
   createPortalSession(input: CreatePortalInput): Promise<{ url: string }>;
   updateSubscriptionSeats(input: UpdateSeatsInput): Promise<UpdateSeatsOutput>;
+  cancelSubscriptionAtPeriodEnd(
+    input: CancelSubscriptionInput
+  ): Promise<NormalizedSubscriptionSnapshot>;
+  applySubscriptionDiscount(input: ApplyDiscountInput): Promise<void>;
   retrieveCheckoutSession(sessionId: string): Promise<NormalizedSubscriptionSnapshot | null>;
   verifyAndParseWebhook(
     rawBody: string,

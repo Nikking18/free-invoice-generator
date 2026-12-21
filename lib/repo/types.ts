@@ -93,6 +93,19 @@ export interface WorkspaceApiResponse {
     gracePeriodEndsAt?: string | null;
     hasBillingCustomer?: boolean;
     hasActiveSubscription?: boolean;
+    saveOfferCode?: string | null;
+  };
+  trialEligible?: boolean;
+  trialIneligibleReason?: 'already_used' | 'ip_used' | null;
+  saveOffer?: {
+    eligible: boolean;
+    claimed: boolean;
+    spotsRemaining: number;
+    totalCap: number;
+    code: string;
+    discountPercent: number;
+    cycles: number;
+    label: string;
   };
   workspaces?: WorkspaceSummary[];
   role: string;

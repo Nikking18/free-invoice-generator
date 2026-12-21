@@ -360,7 +360,7 @@ export function UpgradeModal({
                 )}
               </button>
               <p className="text-[11px] text-slate-500 text-center leading-snug">
-                14-day money-back guarantee · Cancel in 1 click
+                7-day free trial for eligible new users · Cancel anytime
               </p>
             </div>
           </div>
@@ -423,7 +423,7 @@ export function UpgradeModal({
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-2 border-t border-slate-100">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-              <span>14-day money-back guarantee · Dodo Payments checkout · Cancel in 1 click</span>
+              <span>7-day free trial · Dodo Payments checkout · Cancel anytime</span>
             </span>
             <Link
               href="/pricing"

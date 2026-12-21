@@ -12,7 +12,9 @@ import {
   type BillingInterval,
 } from './plans';
 import type {
+  ApplyDiscountInput,
   BillingProvider,
+  CancelSubscriptionInput,
   CreateCheckoutInput,
   CreateCheckoutOutput,
   CreatePortalInput,
@@ -197,6 +199,9 @@ export function normalizeDodoSubscription(
     seatItemId,
     currentPeriodEnd: parseIsoDate(sub.next_billing_date),
     cancelAtPeriodEnd: Boolean(sub.cancel_at_next_billing_date),
+    trialApplied: metaString(sub.metadata, 'trialApplied') === 'true' || (sub.trial_period_days ?? 0) > 0,
+    trialUserId: metaString(sub.metadata, 'trialUserId'),
+    trialIpHash: metaString(sub.metadata, 'trialIpHash'),
   };
 }
 
@@ -251,6 +256,9 @@ export class DodoBillingProvider implements BillingProvider {
       return_url: input.successUrl,
       cancel_url: input.cancelUrl,
       ...(input.discountCode ? { discount_codes: [input.discountCode] } : {}),
+      ...(input.trialPeriodDays && input.trialPeriodDays > 0
+        ? { subscription_data: { trial_period_days: Math.floor(input.trialPeriodDays) } }
+        : {}),
       feature_flags: {
         allow_discount_code: true,
         redirect_immediately: true,
@@ -262,6 +270,13 @@ export class DodoBillingProvider implements BillingProvider {
         seats: String(totalSeats),
         ...(input.discountCode ? { promoCode: input.discountCode } : {}),
         ...(input.promoSource ? { promoSource: input.promoSource } : {}),
+        ...(input.trialPeriodDays && input.trialPeriodDays > 0
+          ? {
+              trialApplied: 'true',
+              ...(input.trialUserId ? { trialUserId: input.trialUserId } : {}),
+              ...(input.trialIpHash ? { trialIpHash: input.trialIpHash } : {}),
+            }
+          : {}),
       },
     });
 
@@ -317,6 +332,40 @@ export class DodoBillingProvider implements BillingProvider {
       seatsPurchased: totalSeats,
       seatItemId: extraSeats > 0 ? seatAddonId : null,
     };
+  }
+
+  async cancelSubscriptionAtPeriodEnd(
+    input: CancelSubscriptionInput
+  ): Promise<NormalizedSubscriptionSnapshot> {
+    const dodo = getDodoClient();
+    const updated = await dodo.subscriptions.update(input.subscriptionId, {
+      cancel_at_next_billing_date: input.cancelAtPeriodEnd,
+      ...(input.cancelAtPeriodEnd
+        ? {
+            cancel_reason: 'cancelled_by_customer',
+            ...(input.feedback ? { cancellation_feedback: input.feedback as never } : {}),
+            ...(input.comment ? { cancellation_comment: input.comment.slice(0, 500) } : {}),
+          }
+        : {}),
+    });
+    return normalizeDodoSubscription(updated);
+  }
+
+  async applySubscriptionDiscount(input: ApplyDiscountInput): Promise<void> {
+    const dodo = getDodoClient();
+    const sub = await dodo.subscriptions.retrieve(input.subscriptionId);
+    const addons = (sub.addons || [])
+      .filter((a) => a.addon_id && (a.quantity ?? 0) > 0)
+      .map((a) => ({ addon_id: a.addon_id, quantity: a.quantity }));
+
+    // Passing discount_codes replaces any existing discount (e.g. EARLY25) so discounts never stack.
+    await dodo.subscriptions.changePlan(input.subscriptionId, {
+      product_id: sub.product_id,
+      quantity: 1,
+      addons,
+      proration_billing_mode: 'do_not_bill',
+      discount_codes: [input.discountCode],
+    });
   }
 
   async retrieveCheckoutSession(

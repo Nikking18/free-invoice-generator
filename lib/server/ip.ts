@@ -102,3 +102,11 @@ function pepper(): string {
 export function dailyIpHash(normalizedIp: string, day: string = utcDay()): string {
   return createHmac('sha256', `${pepper()}:${day}`).update(normalizedIp).digest('hex').slice(0, 32);
 }
+
+/**
+ * Privacy-preserving persistent fingerprint used strictly to enforce
+ * one 7-day free trial per network IP without storing raw IP addresses.
+ */
+export function trialIpHash(normalizedIp: string): string {
+  return createHmac('sha256', `${pepper()}:trial-v1`).update(normalizedIp).digest('hex').slice(0, 32);
+}

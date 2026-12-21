@@ -1,5 +1,6 @@
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { getSaveOfferStatus, getTrialEligibility } from '../../../../lib/billing/retention';
 import { getEffectivePlan, getEntitlements } from '../../../../lib/entitlements';
 import { isAdminEmail } from '../../../../lib/server/admin';
 import { getDb } from '../../../../lib/server/db';
@@ -10,6 +11,7 @@ import {
   jsonNoStore,
   parseJsonBody,
 } from '../../../../lib/server/http';
+import { clientIp, trialIpHash } from '../../../../lib/server/ip';
 import { nextUtcMonthIso, peekFreeMonthlyUsed } from '../../../../lib/server/monthlyQuota';
 import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
 
@@ -26,7 +28,13 @@ export async function GET(req: Request) {
     const entitlements = getEntitlements(ctx.effectivePlan);
     const db = getDb();
 
-    const [invoiceCount, clientCount, itemCount, monthlyUsed, memberships] =
+    const hasActiveSubscription = Boolean(
+      ctx.organization.billingSubscriptionId &&
+        ctx.organization.subscriptionStatus !== 'canceled'
+    );
+    const ipHash = trialIpHash(clientIp(req.headers));
+
+    const [invoiceCount, clientCount, itemCount, monthlyUsed, memberships, trialEligibility, saveOffer] =
       await Promise.all([
         ctx.scoped.countInvoices(),
         ctx.scoped.countClients(),
@@ -53,6 +61,13 @@ export async function GET(req: Request) {
           )
           .where(eq(schema.member.userId, ctx.user.id))
           .orderBy(asc(schema.member.createdAt)),
+        getTrialEligibility(db, ctx.user.id, ipHash, ctx.user.trialClaimedAt),
+        getSaveOfferStatus(
+          db,
+          ctx.organization.id,
+          ctx.organization.billingInterval,
+          hasActiveSubscription
+        ),
       ]);
 
     const pdfQuota =
@@ -87,11 +102,12 @@ export async function GET(req: Request) {
         cancelAtPeriodEnd: ctx.organization.cancelAtPeriodEnd,
         gracePeriodEndsAt: ctx.organization.gracePeriodEndsAt?.toISOString() ?? null,
         hasBillingCustomer: Boolean(ctx.organization.billingCustomerId),
-        hasActiveSubscription: Boolean(
-          ctx.organization.billingSubscriptionId &&
-            ctx.organization.subscriptionStatus !== 'canceled'
-        ),
+        hasActiveSubscription,
+        saveOfferCode: ctx.organization.saveOfferCode ?? null,
       },
+      trialEligible: trialEligibility.eligible,
+      trialIneligibleReason: trialEligibility.reason ?? null,
+      saveOffer,
       workspaces: memberships.map((m) => ({
         id: m.id,
         name: m.name,

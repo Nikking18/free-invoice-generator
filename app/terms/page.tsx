@@ -111,9 +111,9 @@ export default function TermsOfServicePage() {
               If a renewal payment fails, your workspace enters a 7-day grace period so you can update your payment method
               without losing access. See our{' '}
               <Link href="/refund-policy" className="text-emerald-700 underline font-medium">
-                Refund Policy
+                Trial, Cancellation &amp; Refund Policy
               </Link>{' '}
-              for our 14-day money-back guarantee and refund steps.
+              for details on our 7-day free trial and cancellation terms.
             </p>
           </Section>
 
