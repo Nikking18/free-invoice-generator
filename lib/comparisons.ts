@@ -169,7 +169,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     slug: 'wave-alternative',
     competitorName: 'Wave',
     title: 'Free Invoice vs Wave Invoicing (2026): Honest Price, Privacy & Feature Comparison',
-    metaTitle: 'Free Invoice vs Wave (2026) — Best Wave Alternative Without Accounting Bloat',
+    metaTitle: 'Free Invoice vs Wave (2026) — Lean 0%-Fee Alternative',
     metaDescription:
       'Compare Free Invoice (freeinvoice.live) and Wave in 2026: $0 no-signup Guest Mode, $10/mo Pro vs $19/mo Wave Pro, WhatsApp delivery, and 3-seat Business teams.',
     directAnswer:
@@ -254,7 +254,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     slug: 'invoice-simple-alternative',
     competitorName: 'Invoice Simple',
     title: 'Free Invoice vs Invoice Simple (2026): Pricing, Invoice Limits & Watermarks Compared',
-    metaTitle: 'Free Invoice vs Invoice Simple (2026) — Save 54% on Unlimited Invoices',
+    metaTitle: 'Free Invoice vs Invoice Simple (2026) — Save 54% Yearly',
     metaDescription:
       'Compare Free Invoice and Invoice Simple in 2026: $10/mo unlimited Pro vs $21.99/mo Invoice Simple Premium, $0 10-PDF Free Account vs 3-invoice Essentials cap.',
     directAnswer:
@@ -328,7 +328,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     slug: 'zoho-invoice-alternative',
     competitorName: 'Zoho Invoice',
     title: 'Free Invoice vs Zoho Invoice (2026): Privacy, Limits & Setup Speed Compared',
-    metaTitle: 'Free Invoice vs Zoho Invoice (2026) — No-Signup, Zero-Branding Alternative',
+    metaTitle: 'Free Invoice vs Zoho Invoice (2026) — No-Signup Option',
     metaDescription:
       'Compare Free Invoice and Zoho Invoice in 2026: instant no-signup Guest Mode, zero Zoho branding on Free Cloud accounts, WhatsApp sending, and clean JSON ownership.',
     directAnswer:
@@ -402,7 +402,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     slug: 'freshbooks-alternative',
     competitorName: 'FreshBooks',
     title: 'Free Invoice vs FreshBooks (2026): Lean Invoicing vs Full Accounting Suites',
-    metaTitle: 'Free Invoice vs FreshBooks (2026) — Save $150–$500/yr on Client Billing',
+    metaTitle: 'Free Invoice vs FreshBooks (2026) — Save $150–$500/Yr',
     metaDescription:
       'Compare Free Invoice and FreshBooks in 2026: unlimited clients for $10/mo vs FreshBooks Lite ($23/mo, 5-client cap) and $19.99/mo 3-seat Business vs +$11/mo per FreshBooks user.',
     directAnswer:
@@ -475,7 +475,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     slug: 'paypal-invoicing-alternative',
     competitorName: 'PayPal Invoicing',
     title: 'Free Invoice vs PayPal Invoicing (2026): 0% Platform Fees, Cleaner PDFs & WhatsApp Sending',
-    metaTitle: 'Free Invoice vs PayPal Invoicing (2026) — 0% Platform Fees & Cleaner PDFs',
+    metaTitle: 'Free Invoice vs PayPal Invoicing (2026) — 0% Fees',
     metaDescription:
       'Compare Free Invoice (freeinvoice.live) and PayPal Invoicing in 2026: 0% platform fees with your own bank, Wise, UPI, or PayPal link vs ~2.99%–3.49% + fixed PayPal merchant fees, cleaner templates, and WhatsApp delivery.',
     directAnswer:
@@ -570,7 +570,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     slug: 'quickbooks-invoicing-alternative',
     competitorName: 'QuickBooks Online',
     title: 'Free Invoice vs QuickBooks Online (2026): $10/mo Lean Invoicing vs $35+/mo Accounting Suites',
-    metaTitle: 'Free Invoice vs QuickBooks Online (2026) — $10/mo Invoicing Without Accounting Bloat',
+    metaTitle: 'Free Invoice vs QuickBooks (2026) — $10/Mo Alternative',
     metaDescription:
       'Compare Free Invoice and QuickBooks Online in 2026: $0 Free / $10/mo Pro / $19.99/mo 3-seat Business vs QuickBooks Simple Start (~$35–$38/mo), 1-click CSV export, and zero signup.',
     directAnswer:
@@ -663,7 +663,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     slug: 'square-invoices-alternative',
     competitorName: 'Square Invoices',
     title: 'Free Invoice vs Square Invoices (2026): 0% Platform Fees, Zero Signup & CSV Export Compared',
-    metaTitle: 'Free Invoice vs Square Invoices (2026) — 0% Platform Fees & No Signup Wall',
+    metaTitle: 'Free Invoice vs Square Invoices (2026) — 0% Fees',
     metaDescription:
       'Compare Free Invoice (freeinvoice.live) and Square Invoices in 2026: 0% platform fees with your own payment link vs Square ~2.9%–3.5% + fixed card processing fees and ~$20/mo Plus, zero signup wall, WhatsApp delivery, and 1-click 15-column CSV export.',
     directAnswer:
@@ -759,7 +759,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     slug: 'xero-invoicing-alternative',
     competitorName: 'Xero',
     title: 'Free Invoice vs Xero (2026): Unlimited $10/mo Invoicing vs 20-Invoice Caps & $47/mo Accounting',
-    metaTitle: 'Free Invoice vs Xero (2026) — Skip Xero 20-Invoice Caps & $47/mo Accounting',
+    metaTitle: 'Free Invoice vs Xero (2026) — Unlimited vs 20-Cap',
     metaDescription:
       'Compare Free Invoice (freeinvoice.live) and Xero in 2026: $0 Free Cloud (10 clean PDFs/mo), $10/mo unlimited Pro, and $19.99/mo 3-seat Business vs Xero Early (~$20–$25/mo capped at 20 invoices/mo) and Growing (~$47/mo), plus 1-click Xero-ready CSV export.',
     directAnswer:

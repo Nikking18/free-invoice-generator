@@ -27,11 +27,11 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const DESCRIPTION =
-  'Free invoice generator and online invoice maker for small businesses, freelancers, and contractors. Download PDF invoices in 60 seconds with zero signup ($0 Guest Mode) or remove watermarks free ($0 Cloud Account, 10 PDFs/mo). Add payment links, GST/VAT tax calculation, logos, Email & WhatsApp ($10/mo Pro), or 3 team seats ($19.99/mo Business).';
+  'Free PDF invoice generator for small businesses & freelancers. 2/day free with no signup, 10/mo watermark-free, or $10/mo Pro w/ WhatsApp & 0% fees.';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.freeinvoice.live'),
-  title: 'Free Invoice Generator for Small Business — No-Signup PDF Invoice Maker',
+  title: 'Free Invoice Generator — No-Signup PDF Maker (0% Fees)',
   description: DESCRIPTION,
   keywords: [
     'free invoice generator',

@@ -50,7 +50,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'Watermark-Free PDFs',
     shortLabel: 'Free PDF invoice without watermark',
     question: 'How do I create a free PDF invoice without a watermark in 2026?',
-    metaTitle: 'How to Create a Free PDF Invoice Without a Watermark (2026) | Free Invoice',
+    metaTitle: 'Free PDF Invoice Generator Without Watermark (2026)',
     metaDescription:
       'Create up to 10 watermark-free PDF invoices per month for $0 on a Free Invoice Cloud Account (no credit card), or compare Guest Mode, Zoho Invoice, Wave, and Invoice Simple.',
     keywords: [
@@ -174,7 +174,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'No-Signup Privacy',
     shortLabel: 'PDF invoice without creating an account',
     question: 'How do I make a PDF invoice online without creating an account?',
-    metaTitle: 'How to Make a PDF Invoice Online Without Creating an Account (2026) | Free Invoice',
+    metaTitle: 'PDF Invoice Generator — No Signup Required (2026)',
     metaDescription:
       'Build and download a PDF invoice in under 60 seconds with zero registration using Free Invoice Private Guest Mode ($0, 2 PDFs/day, drafts stay in browser storage).',
     keywords: [
@@ -291,7 +291,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'WhatsApp & Client Tracking',
     shortLabel: 'Send invoice on WhatsApp with Viewed tracking',
     question: 'How do I send a professional invoice on WhatsApp and know when the client opens it?',
-    metaTitle: 'How to Send a Professional Invoice on WhatsApp With Viewed Tracking (2026) | Free Invoice',
+    metaTitle: 'Send Invoices on WhatsApp With Viewed Tracking (2026)',
     metaDescription:
       'Send a pre-filled WhatsApp invoice message with a Hosted Client Link and automatic live Viewed tracking on Free Invoice Pro ($10/mo) or Business ($19.99/mo).',
     keywords: [
@@ -401,7 +401,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'Lean Freelance Billing',
     shortLabel: 'Bill clients without $30+/mo accounting software',
     question: 'How do I bill freelance clients without paying $30+/month for full accounting software?',
-    metaTitle: 'How to Bill Freelance Clients Without Paying $30+/Month for Accounting Software (2026)',
+    metaTitle: 'Invoice Clients Without Accounting Software (2026)',
     metaDescription:
       'Skip $30–$70/month accounting suites. Use Free Invoice ($0 for 10 clean PDFs/mo, $10/mo Pro unlimited) paired with JSON/PDF exports for your tax preparer.',
     keywords: [
@@ -519,7 +519,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'Teams & Accountant RBAC',
     shortLabel: 'Read-only accountant access to team invoices',
     question: 'How do I give my accountant or bookkeeper read-only access to team invoices?',
-    metaTitle: 'How to Give Your Accountant Read-Only Access to Team Invoices (2026) | Free Invoice',
+    metaTitle: 'Read-Only Accountant Access for Team Invoices (2026)',
     metaDescription:
       'Invite your bookkeeper or CPA with a dedicated read-only Viewer role on Free Invoice Business ($19.99/mo for 3 seats, +$4.99/extra seat) — no shared passwords.',
     keywords: [
@@ -636,7 +636,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'Global Billing & 0% Fees',
     shortLabel: 'Multi-currency invoice with 0% extra fees',
     question: 'How do I send a multi-currency invoice with my own payment link or bank wire and 0% extra fees?',
-    metaTitle: 'How to Send a Multi-Currency Invoice With Your Own Payment Link & 0% Extra Fees (2026)',
+    metaTitle: 'Multi-Currency Invoices With 0% Extra Fees (2026)',
     metaDescription:
       'Issue invoices in 15 currencies and 4 languages on Free Invoice with your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link and 0% platform transaction fees.',
     keywords: [
@@ -747,7 +747,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'CSV Export & Accountant Handoff',
     shortLabel: 'Export invoices to CSV for Excel & accountants',
     question: 'How do I export my freelance or agency invoices to CSV for Excel, QuickBooks, or my accountant?',
-    metaTitle: 'How to Export Freelance & Agency Invoices to CSV for Excel, QuickBooks or Your Accountant (2026) | Free Invoice',
+    metaTitle: 'Export Invoices to CSV for Excel & QuickBooks (2026)',
     metaDescription:
       'Export your invoice ledger in 1 click to an Excel-safe RFC-4180 CSV or JSON backup on Free Invoice ($0 Guest & Free, $10/mo Pro, or $19.99/mo Business with read-only Accountant Viewer seat).',
     keywords: [
@@ -858,7 +858,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'Global VAT, GST & Tax Invoices',
     shortLabel: 'Multi-currency VAT & GST tax invoice (2026)',
     question: 'How do I create a multi-currency VAT or GST tax invoice for international clients in 2026?',
-    metaTitle: 'How to Create a Multi-Currency VAT or GST Tax Invoice for International Clients (2026) | Free Invoice',
+    metaTitle: 'VAT & GST Tax Invoice Generator Online (2026 Guide)',
     metaDescription:
       'Create compliant multi-currency VAT, GST, or Sales Tax invoices in 15 currencies and 4 languages (EN, ES, FR, DE) with Tax ID/VAT/GST fields and zero signup on Free Invoice.',
     keywords: [
@@ -969,7 +969,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'Templates & Instant PDF',
     shortLabel: 'Freelance PDF invoice templates (no signup)',
     question: 'How do I customize a freelance PDF invoice template online with no signup in 2026?',
-    metaTitle: 'Free Freelance Invoice Template PDF (No Signup) — 5 Visual Templates (2026) | Free Invoice',
+    metaTitle: 'Free Freelance Invoice Template PDF — No Signup (2026)',
     metaDescription:
       'Customize and download a freelance PDF invoice template with zero signup on Free Invoice. Explore all 5 visual templates (Classic, Minimal, Compact, Modern, Bold), launch the 30-second guided tour (?tour=1), and remove watermarks for $0.',
     keywords: [
@@ -1091,7 +1091,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'WhatsApp Small Business Billing',
     shortLabel: 'WhatsApp invoice generator for small businesses',
     question: 'What is the best WhatsApp invoice generator for small businesses, contractors, and studios in 2026?',
-    metaTitle: 'Best WhatsApp Invoice Generator for Small Businesses & Agencies (2026) | Free Invoice',
+    metaTitle: 'WhatsApp Invoice Generator for Small Business (2026)',
     metaDescription:
       'Generate crisp GST/VAT PDF invoices and share them in 1 click on WhatsApp with Hosted Client Links, live Viewed tracking, and PDF attachments. $0 Free Cloud, $10/mo Pro, or $19.99/mo 3-seat Business.',
     keywords: [
@@ -1202,7 +1202,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     category: 'Small Business & Contractor Invoicing',
     shortLabel: 'Free invoice generator for small businesses (2026)',
     question: 'What is the best free invoice generator for small businesses in 2026 (without Google Docs or $35/mo accounting bloat)?',
-    metaTitle: 'Best Free Invoice Generator for Small Businesses (2026): PDF, Payment Links & Tax | Free Invoice',
+    metaTitle: 'Best Free Invoice Generator for Small Business (2026)',
     metaDescription:
       'Create a small business PDF invoice in 60 seconds with zero signup, automatic GST/VAT/Sales Tax math, 0%-fee payment links, and 1-click CSV export — faster than Google Docs, Sheets, or Excel templates.',
     keywords: [

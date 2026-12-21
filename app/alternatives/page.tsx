@@ -9,9 +9,9 @@ import {
 import { SiteFooter } from '../../components/SiteFooter';
 
 export const metadata: Metadata = {
-  title: 'Best Free Invoice Generator Alternatives (2026) — Price, Watermark & Privacy Compared',
+  title: 'Best Free Invoice Generator Alternatives (2026 Compared)',
   description:
-    'Honest 2026 comparison of 10 top invoicing tools: Free Invoice vs Wave, Invoice Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, Square Invoices, Xero, and Invoice-Generator.com. Compare exact prices, no-signup mode, watermarks, transaction fees, and team seats.',
+    'Compare 2026 prices, watermarks, fees & privacy across Free Invoice, Wave, QuickBooks, FreshBooks, PayPal, Square, Xero & Zoho — zero bloat.',
   keywords: [
     'best free invoice generator 2026',
     'free invoice generator without watermark',
