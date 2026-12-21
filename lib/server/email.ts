@@ -45,6 +45,137 @@ function escapeHtmlAttr(value: string): string {
     .replaceAll('>', '&gt;');
 }
 
+export interface ForwardInboundResult {
+  forwarded: boolean;
+  reason?: string;
+  id?: string;
+}
+
+const INBOUND_ALLOWED_DOMAINS = ['freeinvoice.live', 'mail.freeinvoice.live'];
+
+function extractBareEmail(address: string): string {
+  const match = address.match(/<([^>]+)>/);
+  return (match ? match[1] : address).trim().toLowerCase();
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function isAllowedInboundRecipient(address: string): boolean {
+  const bare = extractBareEmail(address);
+  const atIdx = bare.lastIndexOf('@');
+  if (atIdx <= 0) return false;
+  const domain = bare.slice(atIdx + 1);
+  return INBOUND_ALLOWED_DOMAINS.includes(domain);
+}
+
+/**
+ * Fetches an inbound email received by Resend and forwards a DMARC-safe copy
+ * to SUPPORT_FORWARD_TO with Reply-To set to the original sender.
+ */
+export async function forwardInboundSupportEmail(params: {
+  emailId: string;
+  from: string;
+  to: string[];
+  subject?: string;
+  resendClient?: Pick<Resend, 'emails'>;
+}): Promise<ForwardInboundResult> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey && !params.resendClient) {
+    throw new Error('RESEND_API_KEY is required to forward inbound support emails.');
+  }
+
+  const fromDomain = process.env.RESEND_EMAIL_DOMAIN?.trim() || 'mail.freeinvoice.live';
+  const forwardFrom =
+    process.env.SUPPORT_FORWARD_FROM?.trim() || `Free Invoice Support <support@${fromDomain}>`;
+  const forwardTo = process.env.SUPPORT_FORWARD_TO?.trim() || 'nikhilkhanpara@gmail.com';
+  const forwardFromBare = extractBareEmail(forwardFrom);
+  const senderBare = extractBareEmail(params.from || '');
+
+  // Loop protection: ignore messages sent by the forwarder address itself.
+  if (!senderBare || senderBare === forwardFromBare) {
+    return { forwarded: false, reason: 'ignored_sender_loop' };
+  }
+
+  const recipients = Array.isArray(params.to) ? params.to : [];
+  if (!recipients.some(isAllowedInboundRecipient)) {
+    return { forwarded: false, reason: 'ignored_unmatched_recipient' };
+  }
+
+  const resend = params.resendClient ?? new Resend(apiKey);
+  const inbound = await resend.emails.receiving.get(params.emailId);
+  if (inbound.error || !inbound.data) {
+    throw new Error(
+      `Failed to fetch inbound email ${params.emailId}: ${inbound.error?.message ?? 'empty response'}`
+    );
+  }
+
+  const email = inbound.data;
+  const originalFrom = email.from || params.from;
+  const replyToEmail = extractBareEmail(email.reply_to?.[0] || originalFrom);
+  const originalTo = (email.to?.length ? email.to : recipients).join(', ');
+  const originalSubject = (email.subject || params.subject || '(no subject)').slice(0, 200);
+  const attachments = Array.isArray(email.attachments) ? email.attachments : [];
+
+  const attachmentNoteText =
+    attachments.length > 0
+      ? `\n\n---\nAttachments (${attachments.length}): ${attachments
+          .map((a) => `${a.filename || 'unnamed'} (${a.size} bytes)`)
+          .join(', ')}\nView full attachments in Resend Dashboard -> Emails -> Receiving.`
+      : '';
+
+  const attachmentNoteHtml =
+    attachments.length > 0
+      ? `<hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0;" /><p style="font-size:12px;color:#6b7280;margin:0;">Attachments (${attachments.length}): ${attachments
+          .map((a) => `${escapeHtml(a.filename || 'unnamed')} (${a.size} bytes)`)
+          .join(', ')}. View full attachments in Resend Dashboard &rarr; Emails &rarr; Receiving.</p>`
+      : '';
+
+  const textBody = [
+    `Forwarded from ${originalTo}`,
+    `Original sender: ${originalFrom}`,
+    `Subject: ${originalSubject}`,
+    '---',
+    email.text || '(No plain-text body)',
+  ].join('\n') + attachmentNoteText;
+
+  const headerHtml = `<div style="font-family:Arial,sans-serif;font-size:12px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:10px 12px;margin-bottom:16px;">
+    <strong>Forwarded from:</strong> ${escapeHtml(originalTo)}<br />
+    <strong>Original sender:</strong> ${escapeHtml(originalFrom)}<br />
+    <strong>Subject:</strong> ${escapeHtml(originalSubject)}
+  </div>`;
+
+  const bodyHtml = email.html
+    ? email.html
+    : `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap;margin:0;">${escapeHtml(email.text || '(No message body)')}</pre>`;
+
+  const sent = await resend.emails.send(
+    {
+      from: forwardFrom,
+      to: forwardTo,
+      replyTo: replyToEmail.includes('@') ? replyToEmail : undefined,
+      subject: `[Support] ${originalSubject}`,
+      text: textBody,
+      html: `${headerHtml}${bodyHtml}${attachmentNoteHtml}`,
+    },
+    { idempotencyKey: `inbound-fwd:${params.emailId}` }
+  );
+
+  if (sent.error || !sent.data) {
+    throw new Error(
+      `Failed to forward inbound email ${params.emailId}: ${sent.error?.message ?? 'empty response'}`
+    );
+  }
+
+  return { forwarded: true, id: sent.data.id };
+}
+
 export async function sendMagicLinkEmail({
   email,
   url,

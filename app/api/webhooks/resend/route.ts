@@ -5,6 +5,7 @@ import {
   countRecentBounces,
   verifyResendWebhookSignature,
 } from '../../../../lib/server/delivery';
+import { forwardInboundSupportEmail } from '../../../../lib/server/email';
 import { jsonNoStore } from '../../../../lib/server/http';
 import { claimOnce } from '../../../../lib/server/rateLimit';
 
@@ -24,6 +25,9 @@ interface ResendWebhookPayload {
   type?: string;
   data?: {
     email_id?: string;
+    from?: string;
+    to?: string[];
+    subject?: string;
     bounce?: { message?: string };
   };
 }
@@ -85,8 +89,26 @@ export async function POST(req: Request) {
     return jsonNoStore({ error: 'invalid_json' }, 400);
   }
 
-  const nextStatus = payload.type ? mapResendEventToStatus(payload.type) : null;
   const emailId = payload.data?.email_id;
+
+  // Forward inbound emails received at @freeinvoice.live to the founder's Gmail
+  if (payload.type === 'email.received' && emailId) {
+    try {
+      const result = await forwardInboundSupportEmail({
+        emailId,
+        from: payload.data?.from || '',
+        to: Array.isArray(payload.data?.to) ? payload.data.to : [],
+        subject: payload.data?.subject,
+      });
+      return jsonNoStore({ received: true, ...result });
+    } catch (err) {
+      console.error('[resend-inbound] forward failed:', err instanceof Error ? err.message : err);
+      // Return 500 so Resend/Svix retries delivery instead of dropping support mail.
+      return jsonNoStore({ error: 'forward_failed' }, 500);
+    }
+  }
+
+  const nextStatus = payload.type ? mapResendEventToStatus(payload.type) : null;
   if (!nextStatus || !emailId) {
     return jsonNoStore({ received: true, ignored: true });
   }
