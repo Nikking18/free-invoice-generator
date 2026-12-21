@@ -81,9 +81,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/refund-policy`,
-      lastModified: new Date('2026-12-18T00:00:00.000Z'),
+      lastModified: new Date('2026-12-21T00:00:00.000Z'),
       changeFrequency: 'yearly',
       priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/accessibility`,
+      lastModified: new Date('2026-12-21T00:00:00.000Z'),
+      changeFrequency: 'yearly',
+      priority: 0.4,
     },
     ...blogRoutes,
   ];

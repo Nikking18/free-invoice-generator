@@ -277,7 +277,7 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 min-h-[820px]">
+      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 min-h-[820px]">
         {/* Fallback privacy strip only when Guest QuotaBanner is unavailable (prevents 5-bar chrome stacking) */}
         {ws.mode === 'guest' &&
           activeTab === 'builder' &&

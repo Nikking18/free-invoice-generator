@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.freeinvoice.live/terms' },
 };
 
-const LAST_UPDATED = 'December 17, 2026';
+const LAST_UPDATED = 'December 21, 2026';
 const SUPPORT_EMAIL = 'support@freeinvoice.live';
 const FEEDBACK_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLScUP7c8Av1NXwCB5oKcO51P0cdisGfSnpc8kVa6osjpa37jZQ/viewform?usp=header';
@@ -47,7 +47,7 @@ export default function TermsOfServicePage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-10">
+      <main id="main-content" className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-10">
         <article className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-8 shadow-2xs">
           <header className="space-y-3 border-b border-slate-100 pb-6">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
@@ -117,20 +117,34 @@ export default function TermsOfServicePage() {
             </p>
           </Section>
 
-          <Section title="3. Your content &amp; legal responsibility">
+          <Section title="3. Your content, eligibility &amp; not tax/legal advice">
             <p>
-              You retain full ownership of all business details, client records, logos, and invoices you create using
-              freeinvoice.live. You are solely responsible for the accuracy of your tax rates, currency figures, legal
-              disclosures, and compliance with accounting or tax laws in your jurisdiction.
+              You must be at least <strong>18 years old</strong> (or the age of majority in your jurisdiction) and
+              using the Service for lawful personal, freelance, or business invoicing purposes. You retain full
+              ownership of all business details, client records, logos, and invoices you create using freeinvoice.live.
+            </p>
+            <p>
+              <strong>Not Tax, Legal, or Accounting Advice:</strong> Free Invoice provides invoicing software and
+              formatting tools only. Nothing in the Service constitutes tax, legal, financial, or CPA advice. You are
+              solely responsible for verifying your tax rates, GST/VAT/sales-tax IDs, invoice numbering rules, and
+              record-keeping compliance in your jurisdiction.
             </p>
           </Section>
 
-          <Section title="4. Acceptable use">
+          <Section title="4. Acceptable use &amp; abuse / phishing reporting">
             <p>
-              You agree not to use the Service to generate fraudulent or deceptive invoices, conduct phishing, send
-              unsolicited bulk email, upload malicious files, impersonate another business without authorization, or
-              disrupt the platform&apos;s infrastructure. We reserve the right to suspend or terminate accounts that
-              violate these rules.
+              You agree not to use the Service to generate fraudulent or deceptive invoices, conduct phishing,
+              impersonate PayPal, QuickBooks, banks, or any third-party brand, send unsolicited bulk email, upload
+              malicious files, or disrupt the platform&apos;s infrastructure. We reserve the right to immediately suspend
+              or terminate offending accounts. To report suspected phishing, trademark misuse, or copyright/DMCA
+              issues, email{' '}
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=Abuse%20or%20DMCA%20Report`}
+                className="text-emerald-700 underline font-semibold"
+              >
+                {SUPPORT_EMAIL}
+              </a>{' '}
+              for priority review within 24 hours.
             </p>
           </Section>
 
@@ -153,7 +167,10 @@ export default function TermsOfServicePage() {
 
           <Section title="7. Operator, governing law &amp; contact">
             <p>
-              <strong>Operator:</strong> The Service is operated by <strong>Free Invoice (freeinvoice.live)</strong>.
+              <strong>Operator:</strong> The Service is operated by <strong>Free Invoice (freeinvoice.live)</strong>,
+              an independent web software service based in <strong>India</strong>. We are an independent SaaS tool and
+              are not affiliated with, endorsed by, or collecting credentials for PayPal, QuickBooks, FreshBooks, Xero,
+              Wave, Square, Zoho, or WhatsApp.
             </p>
             <p>
               <strong>Informal Resolution &amp; Governing Law:</strong> Before pursuing any formal legal claim, please
@@ -165,10 +182,10 @@ export default function TermsOfServicePage() {
                 {SUPPORT_EMAIL}
               </a>{' '}
               so we can work together in good faith to resolve the matter within 30 days. These Terms and any dispute
-              arising out of or relating to the Service are governed by applicable United States federal law and the laws
-              of the State of Delaware, excluding conflict-of-law rules, except where mandatory consumer or business
-              protection laws in your jurisdiction apply. Nothing in these Terms waives non-waivable statutory rights you
-              hold under local law.
+              arising out of or relating to the Service are governed by the laws of <strong>India</strong>, excluding
+              conflict-of-law rules, except where mandatory consumer, data-protection, or business protection laws in
+              your jurisdiction apply (including EU/UK GDPR, CCPA/CPRA, and the India Digital Personal Data Protection
+              Act, 2023). Nothing in these Terms waives non-waivable statutory rights you hold under local law.
             </p>
             <p>
               <strong>Updates to Terms:</strong> We may update these Terms from time to time. Material changes will be

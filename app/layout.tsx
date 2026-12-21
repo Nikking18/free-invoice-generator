@@ -55,8 +55,8 @@ export const metadata: Metadata = {
     'tax invoice generator free',
     'gst vat invoice generator',
   ],
-  authors: [{ name: 'Nikhil Khanpara', url: 'https://github.com/Nikking18' }],
-  creator: 'Nikhil Khanpara',
+  authors: [{ name: 'Free Invoice', url: 'https://www.freeinvoice.live' }],
+  creator: 'Free Invoice',
   publisher: 'Free Invoice',
   icons: {
     icon: [
@@ -81,7 +81,6 @@ export const metadata: Metadata = {
     title: 'Free Invoice Generator for Small Business — No-Signup PDF Maker',
     description:
       'Build and download small-business PDF invoices in 60s. $0 no-signup Guest Mode, $0 Free Account (10 watermark-free PDFs/mo), $10/mo Pro unlimited + Email & WhatsApp.',
-    creator: '@nikhilkhanpara',
   },
   robots: {
     index: true,
@@ -123,13 +122,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           email: 'support@freeinvoice.live',
           url: 'https://www.freeinvoice.live/refund-policy',
         },
-        founder: {
-          '@type': 'Person',
-          name: 'Nikhil Khanpara',
-          url: 'https://github.com/Nikking18',
-        },
         sameAs: [
-          'https://github.com/Nikking18',
+          'https://www.linkedin.com/company/freeinvoice-live/',
           'https://www.producthunt.com/products/free-invoice-generator-23',
         ],
       },
@@ -220,6 +214,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         suppressHydrationWarning
         className="bg-[var(--bg-canvas)] text-[var(--ink-primary)] antialiased selection:bg-emerald-100 selection:text-emerald-950"
       >
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0F172A] focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <GoogleAnalytics />
         {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? (
           <ClerkProvider

@@ -127,7 +127,7 @@ export default function AlternativesPage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+      <main id="main-content" className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
         {/* Direct Answer Hero */}
         <section className="space-y-4 max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">

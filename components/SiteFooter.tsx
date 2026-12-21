@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, Github, Linkedin, Twitter, Lock, Mail } from 'lucide-react';
+import { ShieldCheck, Linkedin, Lock, Mail } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 
 const SUPPORT_EMAIL = 'support@freeinvoice.live';
@@ -147,11 +147,16 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/accessibility" className="hover:text-slate-900 transition-colors">
+                  Accessibility Statement
+                </Link>
+              </li>
+              <li>
                 <a
                   href={`mailto:${SUPPORT_EMAIL}`}
                   className="inline-flex items-center gap-1.5 font-medium text-emerald-700 hover:text-emerald-900 transition-colors"
                 >
-                  <Mail className="w-3.5 h-3.5 shrink-0" />
+                  <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{SUPPORT_EMAIL}</span>
                 </a>
               </li>
@@ -159,35 +164,17 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
 
             <div className="pt-2 space-y-2">
               <p className="text-xs text-slate-600">
-                Built by <strong className="font-semibold text-slate-900">Nikhil Khanpara</strong>
+                Independent web SaaS · Operated from India
               </p>
               <div className="flex items-center gap-2">
                 <a
-                  href="https://github.com/Nikking18"
+                  href="https://www.linkedin.com/company/freeinvoice-live/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Nikhil Khanpara on GitHub"
+                  aria-label="Free Invoice on LinkedIn"
                   className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors border border-slate-200"
                 >
-                  <Github className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href="https://www.linkedin.com/in/nikhilkhanpara/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Nikhil Khanpara on LinkedIn"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors border border-slate-200"
-                >
-                  <Linkedin className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href="https://x.com/nikhilkhanpara"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Nikhil Khanpara on X (Twitter)"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors border border-slate-200"
-                >
-                  <Twitter className="w-3.5 h-3.5" />
+                  <Linkedin className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>
               </div>
             </div>
@@ -197,7 +184,7 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
         {/* Understated Trust & Support Bar */}
         <div className="py-4 border-b border-slate-100 flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-2 text-xs text-slate-600">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
-            <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+            <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
             <span>Dodo Payments-secured billing</span>
             <span aria-hidden="true" className="text-slate-300">·</span>
             <span>Clerk authentication</span>
@@ -219,7 +206,7 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
           <p>
             © {new Date().getFullYear()} {t('footerCopyrightNotice')}
           </p>
-          <p className="text-slate-500">Zero tracking cookies · TLS encrypted</p>
+          <p className="text-slate-500">No invoice data sent to analytics · TLS encrypted</p>
         </div>
       </div>
     </footer>

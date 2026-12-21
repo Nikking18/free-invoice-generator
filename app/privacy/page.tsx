@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.freeinvoice.live/privacy' },
 };
 
-const LAST_UPDATED = 'December 18, 2026';
+const LAST_UPDATED = 'December 21, 2026';
 const SUPPORT_EMAIL = 'support@freeinvoice.live';
 const FEEDBACK_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLScUP7c8Av1NXwCB5oKcO51P0cdisGfSnpc8kVa6osjpa37jZQ/viewform?usp=header';
@@ -47,7 +47,7 @@ export default function PrivacyPolicyPage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-10">
+      <main id="main-content" className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-10">
         <article className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-8 shadow-2xs">
           <header className="space-y-3 border-b border-slate-100 pb-6">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
@@ -163,8 +163,9 @@ export default function PrivacyPolicyPage() {
               </li>
             </ul>
             <p>
-              Optional external links on the site (Product Hunt, GitHub, LinkedIn, X/Twitter, and our optional Product
-              Feedback Form on Google Forms) are operated by those third parties under their own privacy policies.
+              Optional external links on the site (Product Hunt, the Free Invoice LinkedIn Company Page, and our
+              optional Product Feedback Form on Google Forms) are operated by those third parties under their own
+              privacy policies.
             </p>
           </Section>
 
@@ -224,8 +225,9 @@ export default function PrivacyPolicyPage() {
               items, or logos directly in the app.
             </p>
             <p>
-              To request a complete GDPR/CCPA data export, permanent deletion of your cloud account and all associated
-              database and logo records, or answers to any privacy or security question, email us directly at{' '}
+              To request a complete GDPR, UK GDPR, CCPA/CPRA, or India DPDP Act 2023 data export, correction,
+              withdrawal of consent, or permanent deletion of your cloud account and all associated database and logo
+              records — or to contact our Grievance &amp; Privacy Desk — email us directly at{' '}
               <a
                 className="text-emerald-700 font-semibold underline underline-offset-2"
                 href={`mailto:${SUPPORT_EMAIL}?subject=Privacy%20%2F%20GDPR%20Request`}
@@ -276,10 +278,24 @@ export default function PrivacyPolicyPage() {
             </p>
           </Section>
 
-          <Section title="9. Changes to this policy">
+          <Section title="9. Retention, children&apos;s privacy &amp; policy updates">
             <p>
-              If we change this policy, we will update the &quot;Last updated&quot; date at the top of this page.
-              Significant changes will be highlighted in the app.
+              <strong>Data Retention:</strong> Daily guest fair-use HMAC counters expire automatically within 24 hours.
+              Cloud workspace records remain stored until you delete them or request account erasure; billing/tax
+              receipts processed by Dodo Payments are retained per statutory tax-law requirements.
+            </p>
+            <p>
+              <strong>Children&apos;s Privacy:</strong> Free Invoice is intended for adults (18+) and business users.
+              We do not knowingly collect personal information from anyone under 18. If you believe a minor has created
+              an account, email{' '}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-emerald-700 underline font-medium">
+                {SUPPORT_EMAIL}
+              </a>{' '}
+              and we will remove it promptly.
+            </p>
+            <p>
+              <strong>Changes to this policy:</strong> If we change this policy, we will update the &quot;Last
+              updated&quot; date at the top of this page. Significant changes will be highlighted in the app.
             </p>
           </Section>
         </article>

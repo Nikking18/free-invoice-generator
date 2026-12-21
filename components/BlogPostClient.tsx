@@ -161,11 +161,11 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
                 aria-hidden="true"
                 className="w-10 h-10 rounded-full bg-[#0F172A] text-white font-bold flex items-center justify-center text-sm shrink-0"
               >
-                NK
+                FI
               </div>
               <div>
-                <p className="text-sm font-bold text-slate-900">Nikhil Khanpara</p>
-                <p className="text-xs text-slate-500">Creator of Free Invoice Generator</p>
+                <p className="text-sm font-bold text-slate-900">Free Invoice Editorial Team</p>
+                <p className="text-xs text-slate-500">support@freeinvoice.live</p>
               </div>
             </div>
             <span className="hidden sm:inline-flex text-[11px] font-mono text-slate-500">
