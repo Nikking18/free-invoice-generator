@@ -157,7 +157,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'What happens if I hit the 10-PDF monthly limit on the Free Account?',
         answer:
-          'Your existing 25 saved invoices stay readable and exportable as JSON. You can wait for the next monthly reset or upgrade to Pro ($10/month, covered by a 14-day money-back guarantee) for unlimited PDF downloads.',
+          'Your existing 25 saved invoices stay readable and exportable as JSON. You can wait for the next monthly reset or upgrade to Pro ($10/month, with a 7-day free trial for eligible new subscribers) for unlimited PDF downloads.',
       },
     ],
     relatedLinks: [
@@ -542,7 +542,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Switch your workspace to the Business plan',
         detail:
-          'Upgrade to Business ($19.99/month or $192/year) in Billing settings. Your base subscription immediately includes 3 seats (for example: Founder as Owner, Project Manager as Member, and Accountant as Viewer) with a 14-day money-back guarantee on first-time subscriptions.',
+          'Upgrade to Business ($19.99/month or $192/year) in Billing settings. Your base subscription immediately includes 3 seats (for example: Founder as Owner, Project Manager as Member, and Accountant as Viewer) with a 7-day free trial for eligible first-time subscribers (cancel before Day 7 to pay $0).',
       },
       {
         title: 'Open Team & Seats settings',

@@ -460,4 +460,32 @@ describe('7-day trial IP guard & retention save offer', () => {
     );
     expect(res11.status).toBe(409);
   });
+
+  it('blocks save-offer claim during unpaid 7-day free trial so spots stay reserved for paid subscribers', async () => {
+    await db
+      .update(schema.organization)
+      .set({
+        plan: 'pro',
+        subscriptionStatus: 'trialing',
+        trialEndsAt: new Date(Date.now() + 5 * 86_400_000),
+        billingProvider: 'dodo',
+        billingInterval: 'month',
+        billingSubscriptionId: 'sub_trial_1',
+      })
+      .where(eq(schema.organization.id, 'org_1'));
+
+    const status = await getSaveOfferStatus(db, 'org_1', 'month', true, true);
+    expect(status.eligible).toBe(false);
+
+    const res = await saveOfferPost(
+      new Request('http://localhost:3000/api/billing/save-offer', {
+        method: 'POST',
+        headers: makeFakeSessionHeaders(),
+      })
+    );
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toBe('save_offer_trial_only');
+    expect(appliedDiscounts).toEqual([]);
+  });
 });

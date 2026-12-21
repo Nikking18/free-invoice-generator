@@ -212,7 +212,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
           </div>
 
           <p className="text-xs text-slate-500">
-            No credit card required to start · 14-day money-back guarantee on paid plans · 1-click JSON export anytime
+            No credit card required for Free · 7-day free trial on paid plans · 1-click JSON export anytime
           </p>
         </section>
 

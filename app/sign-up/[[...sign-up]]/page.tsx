@@ -66,7 +66,7 @@ function getSignUpReasonBanner(
         tone: 'emerald',
         headline: 'Invoice downloaded — now make your next 10 PDFs watermark-free',
         subtext:
-          'Create your free account in seconds to remove the FreeInvoice watermark, sync across devices, and import existing browser drafts in 1 click (includes a free 30-day Pro trial).',
+          'Create your free account in seconds to remove the FreeInvoice watermark, sync across devices, and import existing browser drafts in 1 click.',
       };
     case 'watermark_preview':
       return {
@@ -85,9 +85,9 @@ function getSignUpReasonBanner(
     case 'guest_trial':
       return {
         tone: 'emerald',
-        headline: 'Import your browser drafts & unlock a free 30-day Pro Trial',
+        headline: 'Import your browser drafts & sync across devices',
         subtext:
-          'Create your free account (no credit card required) to import your saved local invoices in 1 click and try Pro features free for 30 days.',
+          'Create your free account (no credit card required) to import your saved local invoices in 1 click and get 10 watermark-free PDFs every month.',
       };
     case 'guest_limit': {
       const proYearlyMo = formatUsdCents(
@@ -168,7 +168,7 @@ function parseUpgradeContext(
       seats,
       headline: `Step 1 of 2: Create your account to activate FreeInvoice Pro (${priceDetail})`,
       subtext:
-        'Step 2 is Dodo Payments-secured checkout with our 14-day money-back guarantee. Your selected plan stays ready right after sign-up.',
+        'Step 2 is Dodo Payments-secured checkout with a 7-day free trial for eligible new users. Your selected plan stays ready right after sign-up.',
       panelBadge: 'Pro Upgrade',
       panelTitle: 'Complete your Pro upgrade',
       panelSubtitle:
@@ -194,7 +194,7 @@ function parseUpgradeContext(
     seats,
     headline: `Step 1 of 2: Create your account to activate FreeInvoice Business (${priceDetail})`,
     subtext:
-      'Step 2 is Dodo Payments-secured checkout with our 14-day money-back guarantee. Your selected team seats stay ready right after sign-up.',
+      'Step 2 is Dodo Payments-secured checkout with a 7-day free trial for eligible new users. Your selected team seats stay ready right after sign-up.',
     panelBadge: 'Business Team Upgrade',
     panelTitle: 'Complete your Business upgrade',
     panelSubtitle: `Create your account once to continue straight to Dodo Payments checkout with ${seatLabel} ready for your team workspace.`,
@@ -202,7 +202,7 @@ function parseUpgradeContext(
       `${seatLabel} ready (3 included · add or adjust seats anytime)`,
       'Team roles: Owner, Admin, Member & read-only Accountant Viewer',
       'Unlimited watermark-free PDFs, custom logo & all 5 templates',
-      'Direct Email + PDF, 1-click WhatsApp & 14-day money-back guarantee',
+      'Direct Email + PDF, 1-click WhatsApp & 7-day free trial',
     ],
   };
 }
@@ -456,8 +456,8 @@ function SignUpContent() {
                   upgradeContext?.panelBenefits ?? [
                     '10 watermark-free PDFs every month ($0 forever)',
                     'Sync up to 25 invoices, 5 clients & 10 reusable items',
-                    'Import existing browser drafts in 1 click + free 30-day Pro trial',
-                    'Upgrade to Pro or Business anytime with 14-day guarantee',
+                    'Import existing browser drafts in 1 click across devices',
+                    'Try Pro or Business free for 7 days · cancel anytime',
                   ]
                 ).map((benefit) => (
                   <li key={benefit} className="flex items-start gap-2.5">

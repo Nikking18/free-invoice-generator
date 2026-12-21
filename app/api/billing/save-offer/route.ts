@@ -40,6 +40,18 @@ export async function POST(req: Request) {
       throw new ApiError(400, 'no_active_subscription', 'No active paid subscription found.');
     }
 
+    const isInFreeTrial =
+      ctx.organization.subscriptionStatus === 'trialing' ||
+      (ctx.organization.trialEndsAt !== null &&
+        ctx.organization.trialEndsAt.getTime() > Date.now());
+    if (isInFreeTrial) {
+      throw new ApiError(
+        409,
+        'save_offer_trial_only',
+        'This retention offer is reserved for paid subscriptions after your free trial ends. Cancel anytime before Day 7 to pay $0.'
+      );
+    }
+
     const provider = getBillingProvider();
     if (!provider.isConfigured()) {
       throw new ApiError(503, 'billing_unavailable', 'Billing service is currently unavailable.');

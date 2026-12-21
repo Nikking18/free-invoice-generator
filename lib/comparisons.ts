@@ -655,7 +655,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
       {
         question: 'What happens to my invoice history if I cancel Free Invoice Pro or Business?',
         answer:
-          'Your workspace simply returns to the $0 Free plan — Free Invoice never deletes or paywalls historical invoices, and 1-click CSV, JSON, and PDF exports remain permanently accessible. Paid subscriptions are billed via Dodo Payments (Merchant of Record) with a 14-day money-back guarantee on first-time upgrades.',
+          'Your workspace simply returns to the $0 Free plan — Free Invoice never deletes or paywalls historical invoices, and 1-click CSV, JSON, and PDF exports remain permanently accessible. Paid subscriptions are billed via Dodo Payments (Merchant of Record) with a 7-day free trial for eligible first-time upgrades (cancel before Day 7 to pay $0).',
       },
     ],
   },

@@ -317,7 +317,7 @@ export const BLOG_POSTS: BlogPost[] = [
             'Pro ($10/mo or $96/yr): Unlimited clean PDFs, custom logo & brand-color PDF exports, all 5 templates, 1-Click Duplicate Invoice, Hosted Client Links with automatic Viewed tracking, and Direct Email & WhatsApp Delivery',
             'Business ($19.99/mo or $192/yr incl. 3 seats): Workspace-isolated team collaboration with Owner, Admin, Member, and read-only Accountant Viewer roles',
           ],
-          proTip: 'Returning browser users who import existing local drafts into a new account automatically unlock a free 30-day Pro Trial with no credit card required.',
+          proTip: 'Eligible first-time Pro and Business subscribers get a 7-day free trial (cancel anytime before Day 7 to pay $0).',
         },
         {
           heading: '5. GDPR, CCPA & Transparent Infrastructure Disclosures',
@@ -334,7 +334,7 @@ export const BLOG_POSTS: BlogPost[] = [
           bullets: [
             'Export your entire workspace—invoices, clients, items, and profile—as portable JSON anytime',
             'Downgrading from Pro or Business returns your workspace to Free without ever deleting your saved invoices, clients, or items',
-            'Self-serve Dodo Payments Billing Portal (Merchant of Record handling global VAT/GST/sales tax automatically) with 1-click cancellation and a 14-day no-hoops money-back guarantee',
+            'Self-serve Dodo Payments Billing Portal (Merchant of Record handling global VAT/GST/sales tax automatically) with 1-click cancellation and a 7-day free trial (cancel anytime before Day 7 to pay $0)',
           ],
         },
         {
@@ -824,7 +824,7 @@ export const BLOG_POSTS: BlogPost[] = [
             'Optional Paid Plans: Pro ($10/mo or $96/yr) unlocks unlimited clean PDFs, custom logo & brand-color PDF exports, all 5 templates (adding Modern & Bold), 1-Click Duplicate Invoice, Hosted Client Links with automatic Viewed tracking, and Direct Email & WhatsApp Delivery; Business ($19.99/mo or $192/yr incl. 3 seats + $4.99/mo or $48/yr per extra seat) adds Team Seats and a read-only Accountant Viewer role',
             'Trade-Off: Built for fast invoicing and wire/link payment instructions rather than double-entry bookkeeping or W-2 payroll',
           ],
-          proTip: 'Start right away in Private Guest Mode, then create a Free Account (no credit card) whenever you want 10 clean watermark-free PDFs/month—returning browser users migrating drafts also unlock a free 30-day Pro Trial.',
+          proTip: 'Start right away in Private Guest Mode, then create a Free Account (no credit card) whenever you want 10 clean watermark-free PDFs/month—eligible new Pro and Business subscribers also get a 7-day free trial.',
         },
         {
           heading: '2. Invoice Generator by Invoiced – Simple One-Off Web PDFs',
@@ -1006,7 +1006,7 @@ export const BLOG_POSTS: BlogPost[] = [
             'Browser-Saved Drafts: Business details, clients, and drafts stay in your browser\'s local storage',
             'Transparent Free Limits: Guests get 2 watermarked PDFs/day across 3 free templates (Classic, Minimal, Compact)—or create a Free Account (no credit card) anytime for 10 clean watermark-free PDFs/month',
           ],
-          proTip: 'If you already saved browser drafts and later decide to sign up for cloud sync, importing your local drafts unlocks a free 30-day Pro Trial with no credit card required.',
+          proTip: 'If you already saved browser drafts and later decide to sign up for cloud sync, you can try Pro or Business free for 7 days (cancel anytime before Day 7 to pay $0).',
         },
         {
           heading: '2. Step 1 (0–15s): Enter Your Business Details (From)',
@@ -1681,7 +1681,7 @@ export const BLOG_POSTS: BlogPost[] = [
           bullets: [
             'Instant Live Logo Preview (Guest & Free): Upload your PNG or JPEG logo in Settings to see it live across 3 free editorial templates (Classic, Minimal, Compact)—and preview Modern and Bold Pro layouts in real time',
             'Crisp Custom Logo & Brand-Color PDF Exports (Pro — $10/mo or $96/yr): Upgrade to Pro to embed your sanitized, EXIF-stripped logo and custom brand accent color into every exported vector PDF across all 5 templates, plus unlock 1-Click Duplicate Invoice, Hosted Client Links with Viewed tracking, and Direct Email & WhatsApp Delivery',
-            '30-Day Free Pro Trial for Migrating Users: Returning browser users who import saved local drafts into a new account unlock a free 30-day Pro Trial with no credit card required',
+            '7-Day Free Trial on Pro & Business: Eligible first-time paid subscribers can try unlimited PDFs, logos, Email & WhatsApp free for 7 days (cancel before Day 7 to pay $0)',
           ],
         },
       ],

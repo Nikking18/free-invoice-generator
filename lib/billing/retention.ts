@@ -114,7 +114,8 @@ export async function getSaveOfferStatus(
   db: DbOrTx,
   organizationId: string,
   interval: BillingInterval | null | undefined,
-  hasActivePaidSubscription: boolean
+  hasActivePaidSubscription: boolean,
+  isInFreeTrial = false
 ): Promise<SaveOfferStatus> {
   const spec = getSaveOfferSpec(interval);
   const [countRes] = await db
@@ -130,7 +131,7 @@ export async function getSaveOfferStatus(
     .limit(1);
 
   const claimed = Boolean(existingClaim);
-  const eligible = hasActivePaidSubscription && !claimed && spotsRemaining > 0;
+  const eligible = hasActivePaidSubscription && !isInFreeTrial && !claimed && spotsRemaining > 0;
 
   return {
     eligible,

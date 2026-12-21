@@ -828,7 +828,7 @@ export default function TeamSettingsPage() {
               <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
               <span>Cards, Apple Pay, Google Pay, PayPal &amp; UPI</span>
               <span className="hidden sm:inline text-slate-300" aria-hidden="true">·</span>
-              <span>Automatic VAT/GST receipts · 14-day money-back guarantee</span>
+              <span>Automatic VAT/GST receipts · 7-day free trial for eligible new users</span>
             </div>
           </section>
         ) : (

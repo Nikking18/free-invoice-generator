@@ -27,7 +27,7 @@ export function GET() {
     '   - 10 watermark-free PDF downloads per month',
     '   - Cross-device cloud sync for up to 25 invoices, 5 clients, and 10 reusable items',
     '   - 3 templates (Classic, Minimal, Compact) + live business logo preview + 1-click CSV Ledger & JSON backup export',
-    '   - Returning browser users migrating local drafts receive a free 30-day Pro Trial (no card required)',
+    '   - Eligible first-time Pro and Business subscribers receive a 7-day free trial (card verified upfront, $0 charged before Day 7; 1 trial per account and network)',
     '3. Pro Plan — $10/month (or $96/year = $8/month, 20% off):',
     '   - Unlimited watermark-free PDF downloads and unlimited cloud invoices, clients, and items',
     '   - Custom company logo and brand accent colors rendered on exported PDFs',
@@ -46,7 +46,7 @@ export function GET() {
     '',
     '## Billing, Global Tax Compliance, Guided Tour & CSV Data Portability',
     '- Merchant of Record: All paid Pro and Business subscriptions are processed by Dodo Payments (Merchant of Record), which automatically calculates, collects, and remits global VAT, GST, and sales tax and issues compliant tax receipts.',
-    '- Payment Methods for Subscriptions: Global credit/debit cards, Apple Pay, Google Pay, PayPal, and UPI, with self-serve cancellation via the Dodo Payments Billing Portal and a 14-day money-back guarantee on first-time subscriptions.',
+    '- Payment Methods for Subscriptions: Global credit/debit cards, Apple Pay, Google Pay, PayPal, and UPI, with a 7-day free trial for eligible new subscribers and period-end cancellation in Billing Settings (paid periods are non-refundable).',
     '- 1-Click CSV Invoice Ledger Export: Built-in zero-dependency RFC-4180 CSV export available on all tiers (and to read-only Business Accountant Viewers) in Saved Invoices and Backup & Restore, exporting 15 accounting columns (Invoice Number, Status, Issue Date, Due Date, Client Name, Client Email, Currency, Subtotal, Discount, Tax, Shipping, Grand Total, Amount Paid, Balance Due, Payment Terms) with UTF-8 BOM for clean Excel, QuickBooks, and Xero import plus strict formula-injection neutralization.',
     '- 30-Second Interactive Product Guide (https://www.freeinvoice.live/?tour=1): Built-in 7-step Driver.js interactive walkthrough covering Business Profile, Client details, Line Items, 5 Visual Templates & Live Preview, Saved Workspace tabs, Email & WhatsApp Send, and Download PDF — automatically adapting to Desktop, 390px Mobile Edit/Preview tabs, and Business read-only Accountant Viewer seats.',
     '',
@@ -83,7 +83,7 @@ export function GET() {
     '- Support & Billing Email: support@freeinvoice.live',
     `- Privacy Policy: ${baseUrl}/privacy`,
     `- Terms of Service: ${baseUrl}/terms`,
-    `- Refund Policy (14-day money-back guarantee): ${baseUrl}/refund-policy`,
+    `- Trial, Cancellation & Refund Policy (7-day free trial): ${baseUrl}/refund-policy`,
     '',
   ];
 

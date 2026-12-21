@@ -61,7 +61,7 @@ const HUB_FAQS = [
   },
   {
     q: 'Does Free Invoice charge transaction fees or lock my invoices if I cancel?',
-    a: 'No. Free Invoice charges 0% transaction fees on every plan — you paste your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link. Paid subscriptions are processed by Dodo Payments (Merchant of Record, handling global VAT/GST/sales tax automatically). If you cancel, your workspace returns to Free, historical invoices stay readable, and 1-click CSV/JSON/PDF export remains available. First-time Pro and Business subscriptions also carry a 14-day money-back guarantee.',
+    a: 'No. Free Invoice charges 0% transaction fees on every plan — you paste your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link. Paid subscriptions are processed by Dodo Payments (Merchant of Record, handling global VAT/GST/sales tax automatically). If you cancel, your workspace returns to Free, historical invoices stay readable, and 1-click CSV/JSON/PDF export remains available. Eligible first-time Pro and Business subscriptions include a 7-day free trial (cancel anytime before Day 7 to pay $0; paid periods are non-refundable).',
   },
   {
     q: 'When should I choose accounting software instead of Free Invoice?',

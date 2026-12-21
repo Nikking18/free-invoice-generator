@@ -160,7 +160,7 @@ export function HomeSeoOverview() {
               <h3 className="font-bold text-slate-900">Built for Global Freelancers &amp; Teams</h3>
               <p className="text-slate-600 mt-0.5 leading-relaxed">
                 Multi-currency formatting, tax/VAT/GST line items, 4 invoice languages, Dodo
-                Payments tax-compliant billing, and a 14-day money-back guarantee.
+                Payments tax-compliant billing, and a 7-day free trial for eligible new subscribers.
               </p>
             </div>
           </div>

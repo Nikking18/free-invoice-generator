@@ -54,6 +54,8 @@ export interface NormalizedSubscriptionSnapshot {
   seatItemId: string | null;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
+  /** Non-null while a card-upfront Dodo free trial is still in its unpaid window. */
+  trialEndsAt?: Date | null;
   /** Preserved from checkout metadata when a 7-day card-upfront trial activates. */
   trialApplied?: boolean;
   trialUserId?: string | null;

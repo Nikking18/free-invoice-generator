@@ -953,32 +953,8 @@ export function PricingPageClient() {
           </div>
         </section>
 
-        {/* 30-Day Pro Trial Callout Banner & Enhanced Trust Strip */}
+        {/* Enhanced Trust Strip (single clear 7-day free trial offer for new subscribers) */}
         <section className="space-y-4">
-          <div className="bg-emerald-50/75 border border-emerald-200 rounded-2xl px-5 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0 mt-0.5">
-                <Sparkles className="w-4 h-4 text-emerald-800" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                  Returning Guest Bonus · Free 30-Day Pro Trial
-                </p>
-                <p className="text-xs sm:text-sm text-slate-800 leading-relaxed">
-                  Already have drafts saved in this browser? Create a Free Account to import them in
-                  1 click and unlock a free 30-day Pro Trial (no credit card required).
-                </p>
-              </div>
-            </div>
-            <Link
-              href={session?.user ? '/' : '/sign-up?reason=guest_trial'}
-              className="shrink-0 px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors shadow-xs min-h-[40px]"
-            >
-              <span>{session?.user ? 'Open Workspace' : 'Create Free Account'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
           <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">

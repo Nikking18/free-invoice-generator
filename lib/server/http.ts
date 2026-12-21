@@ -14,6 +14,7 @@ export type ApiErrorCode =
   | 'no_active_subscription'
   | 'save_offer_already_claimed'
   | 'save_offer_exhausted'
+  | 'save_offer_trial_only'
   | 'checkout_not_found'
   | 'already_member'
   | 'already_invited'

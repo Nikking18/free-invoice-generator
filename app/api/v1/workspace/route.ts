@@ -34,6 +34,11 @@ export async function GET(req: Request) {
     );
     const ipHash = trialIpHash(clientIp(req.headers));
 
+    const isInFreeTrial = Boolean(
+      ctx.organization.subscriptionStatus === 'trialing' ||
+        (ctx.organization.trialEndsAt && ctx.organization.trialEndsAt.getTime() > Date.now())
+    );
+
     const [invoiceCount, clientCount, itemCount, monthlyUsed, memberships, trialEligibility, saveOffer] =
       await Promise.all([
         ctx.scoped.countInvoices(),
@@ -66,7 +71,8 @@ export async function GET(req: Request) {
           db,
           ctx.organization.id,
           ctx.organization.billingInterval,
-          hasActiveSubscription
+          hasActiveSubscription,
+          isInFreeTrial
         ),
       ]);
 

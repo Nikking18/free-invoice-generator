@@ -555,7 +555,7 @@ export function SendInvoiceModal({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-600">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                <span>14-day money-back guarantee · Cancel in 1 click</span>
+                <span>7-day free trial · Cancel anytime before Day 7</span>
               </span>
               <div className="flex items-center justify-end gap-2">
                 <button

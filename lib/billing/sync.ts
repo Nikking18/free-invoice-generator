@@ -107,8 +107,12 @@ export async function applySubscriptionSnapshot(
       currentPeriodEnd: isCanceled ? null : snapshot.currentPeriodEnd,
       cancelAtPeriodEnd: isCanceled ? false : snapshot.cancelAtPeriodEnd,
       gracePeriodEndsAt: nextGraceEnd,
-      // When a paid subscription becomes active, clear any prior local-migration Pro trial expiry
-      ...(nextStatus === 'active' && !isCanceled ? { trialEndsAt: null } : {}),
+      // Persist unpaid Dodo trial window when trialing; clear once a paid cycle becomes active.
+      ...(nextStatus === 'trialing' && snapshot.trialEndsAt
+        ? { trialEndsAt: snapshot.trialEndsAt }
+        : nextStatus === 'active' && !isCanceled
+          ? { trialEndsAt: null }
+          : {}),
       updatedAt: now,
     })
     .where(eq(schema.organization.id, org.id))

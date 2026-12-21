@@ -305,7 +305,7 @@ export default async function BuyerGuideDetailPage({ params }: PageProps) {
             <h2 className="text-lg font-bold">Try Free Invoice directly in your browser</h2>
             <p className="text-xs sm:text-sm text-slate-300">
               $0 Private Guest Mode (no signup) · $0 Free Cloud Account (10 watermark-free PDFs/mo) ·
-              14-day refund guarantee on Pro &amp; Business.
+              7-day free trial on Pro &amp; Business (cancel before Day 7 to pay $0).
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">

@@ -109,7 +109,7 @@ function parseUpgradeContext(
       seats,
       headline: `Step 1 of 2: Sign in to activate FreeInvoice Pro (${priceDetail})`,
       subtext:
-        'Step 2 is Dodo Payments-secured checkout with our 14-day money-back guarantee. Your selected plan stays ready right after sign-in.',
+        'Step 2 is Dodo Payments-secured checkout with a 7-day free trial for eligible new users. Your selected plan stays ready right after sign-in.',
       panelBadge: 'Pro Upgrade',
       panelTitle: 'Complete your Pro upgrade',
       panelSubtitle:
@@ -135,7 +135,7 @@ function parseUpgradeContext(
     seats,
     headline: `Step 1 of 2: Sign in to activate FreeInvoice Business (${priceDetail})`,
     subtext:
-      'Step 2 is Dodo Payments-secured checkout with our 14-day money-back guarantee. Your selected team seats stay ready right after sign-in.',
+      'Step 2 is Dodo Payments-secured checkout with a 7-day free trial for eligible new users. Your selected team seats stay ready right after sign-in.',
     panelBadge: 'Business Team Upgrade',
     panelTitle: 'Complete your Business upgrade',
     panelSubtitle: `Sign in once to continue straight to Dodo Payments checkout with ${seatLabel} ready for your team workspace.`,
@@ -143,7 +143,7 @@ function parseUpgradeContext(
       `${seatLabel} ready (3 included · add or adjust seats anytime)`,
       'Team roles: Owner, Admin, Member & read-only Accountant Viewer',
       'Unlimited watermark-free PDFs, custom logo & all 5 templates',
-      'Direct Email + PDF, 1-click WhatsApp & 14-day money-back guarantee',
+      'Direct Email + PDF, 1-click WhatsApp & 7-day free trial',
     ],
   };
 }
@@ -187,7 +187,7 @@ function getLoginReasonBanner(
     case 'guest_trial':
       return {
         tone: 'emerald',
-        headline: 'Sign in to import your browser drafts & claim your 30-day Pro Trial',
+        headline: 'Sign in to import your browser drafts & sync across devices',
         subtext:
           'Returning guests can import saved local invoices in 1 click after signing in — no credit card required.',
       };
@@ -581,7 +581,7 @@ function LoginPageContent() {
                   upgradeContext?.panelBenefits ?? [
                     '10 watermark-free PDFs / month on Free ($0 forever)',
                     'Cloud sync for invoices, clients & item library',
-                    '1-click browser import + 30-day Pro trial for returning guests',
+                    '1-click browser import + 7-day free trial on Pro & Business',
                     'Upgrade anytime for custom logo, email & WhatsApp send',
                   ]
                 ).map((benefit) => (

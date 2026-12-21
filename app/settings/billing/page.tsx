@@ -607,7 +607,7 @@ function BillingSettingsContent() {
 
   const planLabel =
     workspace.trial.active
-      ? 'Pro (30-Day Trial)'
+      ? `${workspace.effectivePlan === 'business' ? 'Business' : 'Pro'} (Free Trial)`
       : workspace.effectivePlan === 'business'
         ? 'Business'
         : workspace.effectivePlan === 'pro'
@@ -862,10 +862,18 @@ function BillingSettingsContent() {
                 >
                   {planLabel}
                 </span>
+                {org.saveOfferCode && org.hasActiveSubscription && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+                    <Sparkles className="w-3 h-3" />
+                    <span>Active Discount: {org.saveOfferCode}</span>
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
                 {workspace.trial.active && workspace.trial.endsAt
-                  ? `Your complimentary 30-day Pro trial ends on ${formatDate(workspace.trial.endsAt)} (${workspace.trial.daysRemaining} days left).`
+                  ? org.hasActiveSubscription
+                    ? `Free trial ends ${formatDate(workspace.trial.endsAt)} (${workspace.trial.daysRemaining} days left) — $0 charged today.${org.cancelAtPeriodEnd ? ' Renewal canceled; you will not be charged.' : ' Cancel anytime before Day 7 to pay $0.'}`
+                    : `Your complimentary Pro trial ends on ${formatDate(workspace.trial.endsAt)} (${workspace.trial.daysRemaining} days left).`
                   : org.hasActiveSubscription
                     ? org.cancelAtPeriodEnd
                       ? `Scheduled to cancel at period end on ${formatDate(org.currentPeriodEnd)}. Your data remains safe.`

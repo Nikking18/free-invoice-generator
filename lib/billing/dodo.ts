@@ -186,6 +186,17 @@ export function normalizeDodoSubscription(
   const seatsPurchased =
     detectedPlan === 'business' ? BUSINESS_INCLUDED_SEATS + extraSeats : 1;
 
+  const createdAt = parseIsoDate(sub.created_at);
+  const trialDays = Math.max(0, sub.trial_period_days ?? 0);
+  const computedTrialEnd =
+    trialDays > 0 && createdAt
+      ? new Date(createdAt.getTime() + trialDays * 86_400_000)
+      : null;
+  const inUnpaidTrial =
+    status === 'active' &&
+    computedTrialEnd !== null &&
+    computedTrialEnd.getTime() > Date.now();
+
   return {
     provider: 'dodo',
     organizationId,
@@ -193,13 +204,14 @@ export function normalizeDodoSubscription(
     subscriptionId: sub.subscription_id,
     sourceSubscriptionId: sub.subscription_id || null,
     plan: detectedPlan,
-    subscriptionStatus: status,
+    subscriptionStatus: inUnpaidTrial ? 'trialing' : status,
     billingInterval: detectedInterval,
     seatsPurchased,
     seatItemId,
     currentPeriodEnd: parseIsoDate(sub.next_billing_date),
     cancelAtPeriodEnd: Boolean(sub.cancel_at_next_billing_date),
-    trialApplied: metaString(sub.metadata, 'trialApplied') === 'true' || (sub.trial_period_days ?? 0) > 0,
+    trialEndsAt: inUnpaidTrial ? (parseIsoDate(sub.next_billing_date) ?? computedTrialEnd) : null,
+    trialApplied: metaString(sub.metadata, 'trialApplied') === 'true' || trialDays > 0,
     trialUserId: metaString(sub.metadata, 'trialUserId'),
     trialIpHash: metaString(sub.metadata, 'trialIpHash'),
   };
