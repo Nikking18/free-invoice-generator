@@ -17,7 +17,8 @@ export interface CloudLimits {
   maxItems: number;
 }
 
-export const PRO_TRIAL_DAYS = 30;
+// Matches Dodo's IP-gated 7-day Pro trial (PAID_TRIAL_DAYS in lib/billing/retention.ts).
+export const PRO_TRIAL_DAYS = 7;
 
 export const FREE_CLOUD_LIMITS: Readonly<CloudLimits> = Object.freeze({
   maxInvoices: 25,

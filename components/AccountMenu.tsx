@@ -100,9 +100,9 @@ export function AccountMenu({
       <Link
         href="/login"
         onClick={() => flushDraftInvoice()}
-        className="bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold px-2.5 sm:px-3.5 py-2 min-h-[36px] rounded-lg inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors shadow-xs shrink-0"
+        className="bg-[#0F172A] hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold px-2 sm:px-3.5 py-1.5 sm:py-2 min-h-[34px] sm:min-h-[36px] rounded-lg inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors shadow-xs shrink-0"
       >
-        <LogIn className="w-3.5 h-3.5 shrink-0" />
+        <LogIn className="hidden sm:inline w-3.5 h-3.5 shrink-0" />
         <span className="sm:hidden">{t('btnSignIn')}</span>
         <span className="hidden sm:inline">{t('btnSignInFree')}</span>
       </Link>

@@ -10,7 +10,7 @@ export function GET() {
   const sections: string[] = [
     '# Free Invoice (www.freeinvoice.live) — Full Product & Comparison Reference',
     '',
-    `Last updated: December 18, 2026 (Competitor prices verified ${PRICES_VERIFIED_DATE})`,
+    `Last updated: December 22, 2026 (Competitor prices verified ${PRICES_VERIFIED_DATE})`,
     '',
     '## What Free Invoice Is',
     'Free Invoice (https://www.freeinvoice.live) is an online PDF invoice generator and lightweight cloud invoicing platform built for freelancers, independent consultants, contractors, and small agencies.',
@@ -84,6 +84,7 @@ export function GET() {
     `- Privacy Policy: ${baseUrl}/privacy`,
     `- Terms of Service: ${baseUrl}/terms`,
     `- Trial, Cancellation & Refund Policy (7-day free trial): ${baseUrl}/refund-policy`,
+    `- Accessibility Statement (WCAG 2.2 Level AA): ${baseUrl}/accessibility`,
     '',
   ];
 

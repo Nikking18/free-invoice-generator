@@ -10,14 +10,14 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.freeinvoice.live/privacy' },
 };
 
-const LAST_UPDATED = 'December 21, 2026';
+const LAST_UPDATED = 'December 22, 2026';
 const SUPPORT_EMAIL = 'support@freeinvoice.live';
 const FEEDBACK_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLScUP7c8Av1NXwCB5oKcO51P0cdisGfSnpc8kVa6osjpa37jZQ/viewform?usp=header';
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-2.5">
+    <section id={id} className="space-y-2.5 scroll-mt-24">
       <h2 className="text-base sm:text-lg font-bold text-slate-900">{title}</h2>
       <div className="space-y-2.5 text-sm text-slate-700 leading-relaxed">{children}</div>
     </section>
@@ -153,7 +153,8 @@ export default function PrivacyPolicyPage() {
                 <strong>Cloudflare Turnstile:</strong> bot protection for guest PDF exports and sign-in requests.
               </li>
               <li>
-                <strong>Google Fonts:</strong> web fonts loaded with the website.
+                <strong>Self-hosted fonts:</strong> Fonts are self-hosted at build time — zero runtime requests to
+                Google Fonts.
               </li>
               <li>
                 <strong>Google Analytics 4 &amp; Google Ads (when enabled):</strong> privacy-respecting aggregate
@@ -280,7 +281,35 @@ export default function PrivacyPolicyPage() {
             </p>
           </Section>
 
-          <Section title="9. Retention, children&apos;s privacy &amp; policy updates">
+          <Section id="data-processing" title="9. Data processing &amp; international transfers (GDPR / UK GDPR)">
+            <p>
+              When you use optional Cloud Accounts or paid subscriptions, Free Invoice acts as a data processor for
+              your client and invoice records and relies on vetted sub-processors including{' '}
+              <strong>Clerk</strong> (authentication), <strong>Dodo Payments</strong> (Merchant of Record billing and
+              global tax compliance), <strong>Neon</strong> (cloud Postgres), <strong>Vercel</strong> (hosting and
+              ephemeral PDF rendering), <strong>Vercel Blob / Cloudflare R2</strong> (sanitized logo storage),{' '}
+              <strong>Resend</strong> (transactional email), <strong>Upstash</strong> (short-lived HMAC counters), and{' '}
+              <strong>Cloudflare Turnstile</strong> (bot protection). Private Guest Mode invoices remain in your
+              browser, and ephemeral PDF rendering discards invoice payloads immediately after returning your file.
+            </p>
+            <p>
+              For visitors in the EEA, United Kingdom, and Switzerland, Google Consent Mode v2 keeps optional analytics
+              and advertising storage denied until you opt in via the Cookie Preferences banner. Because our cloud
+              infrastructure providers operate across multiple regions (including the United States and EU), any
+              international transfers rely on those providers&apos; applicable safeguards (such as EU Standard
+              Contractual Clauses (SCCs) or equivalent frameworks). Businesses requiring a Data Processing Addendum
+              (DPA) or SCC summary can email{' '}
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=DPA%20%2F%20SCC%20Request`}
+                className="text-emerald-700 font-semibold underline underline-offset-2"
+              >
+                {SUPPORT_EMAIL}
+              </a>
+              .
+            </p>
+          </Section>
+
+          <Section title="10. Retention, children&apos;s privacy &amp; policy updates">
             <p>
               <strong>Data Retention:</strong> Daily guest fair-use HMAC counters expire automatically within 24 hours.
               Cloud workspace records remain stored until you delete them or request account erasure; billing/tax

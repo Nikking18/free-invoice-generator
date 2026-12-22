@@ -10,7 +10,7 @@ import {
   calculateInvoiceTotals,
   getInvoiceCurrency,
 } from '../../lib/calculations';
-import { getSanitizedClientName } from '../../lib/utils';
+import { getSanitizedClientName, formatUnitLabel } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
 
 interface TemplateProps {
@@ -248,7 +248,7 @@ export const ModernTemplate = memo(function ModernTemplate({ invoice, businessPr
                         </td>
                         <td className="py-2.5 sm:py-3 px-1.5 sm:px-2 text-center text-slate-600 font-mono tabular-nums text-[10px] sm:text-[11px] whitespace-nowrap">
                           {item.quantity}{' '}
-                          <span className="text-[9px] sm:text-[10px] text-slate-500 font-sans uppercase">{item.unitType}</span>
+                          <span className="text-[9px] sm:text-[10px] text-slate-500 font-sans uppercase">{formatUnitLabel(item.quantity, item.unitType)}</span>
                         </td>
                         <td className="py-2.5 sm:py-3 px-1.5 sm:px-2 text-right text-slate-600 font-mono tabular-nums whitespace-nowrap">
                           {formatCurrency(item.unitPrice, currencyCode, currencySymbol)}

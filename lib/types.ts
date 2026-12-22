@@ -206,6 +206,9 @@ export const CURRENCIES: CurrencyOption[] = [
   { code: 'ZAR', symbol: 'R', name: 'South African Rand (R)', locale: 'en-ZA' },
   { code: 'NZD', symbol: 'NZ$', name: 'New Zealand Dollar (NZ$)', locale: 'en-NZ' },
   { code: 'AED', symbol: 'AED', name: 'UAE Dirham (AED)', locale: 'en-AE' },
+  { code: 'SEK', symbol: 'kr', name: 'Swedish Krona (SEK)', locale: 'sv-SE' },
+  { code: 'DKK', symbol: 'kr', name: 'Danish Krone (DKK)', locale: 'da-DK' },
+  { code: 'NOK', symbol: 'kr', name: 'Norwegian Krone (NOK)', locale: 'nb-NO' },
 ];
 
 export const UNIT_TYPES: { label: string; value: UnitType }[] = [

@@ -863,7 +863,7 @@ export function PricingPageClient() {
                       {activePromo
                         ? interval === 'year'
                           ? `3 incl. · +${formatUsdCents(applyPromoDiscountCents(Math.round(PLAN_PRICING.business.extraSeatYearlyCents! / 12), activePromo))}/mo (${formatUsdCents(applyPromoDiscountCents(PLAN_PRICING.business.extraSeatYearlyCents!, activePromo))}/yr) · ${activePromo.percentOff}% off`
-                          : `3 incl. · +$4.99/mo extra (${activePromo.percentOff}% off total)`
+                          : `3 incl. · +${formatUsdCents(applyPromoDiscountCents(PLAN_PRICING.business.extraSeatMonthlyCents!, activePromo))}/mo extra · ${activePromo.percentOff}% off`
                         : `3 incl. · +${interval === 'year' ? '$4/mo ($48/yr)' : '$4.99/mo'} extra`}
                     </span>
                   </div>

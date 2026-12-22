@@ -3,6 +3,11 @@ import type { WorkspaceMode } from './repo/types';
 
 export const TOUR_SEEN_KEY = 'fig_tour_seen_v1';
 const TOUR_SEEN_EVENT = 'fig-tour-seen-change';
+export const TOUR_AUTO_LAUNCH_MIN_WIDTH = 1024;
+
+export function shouldAutoLaunchTour(viewportWidth: number): boolean {
+  return viewportWidth >= TOUR_AUTO_LAUNCH_MIN_WIDTH;
+}
 
 export type TourMobileView = 'edit' | 'preview';
 

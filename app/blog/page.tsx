@@ -4,9 +4,9 @@ import { BLOG_POSTS } from '../../lib/blogs';
 import { BlogPageClient } from '../../components/BlogPageClient';
 
 export const metadata: Metadata = {
-  title: 'Invoicing Guides, Tax Rules & Freelance Billing Articles | Free Invoice Generator',
+  title: 'Invoicing Guides & Tax Rules (2026) | Free Invoice',
   description:
-    'Comprehensive guides on freelance invoicing, payment terms (Net 15 vs Net 30), statutory late fees, international VAT, client privacy, and 5-year tax record compliance.',
+    'Practical guides on freelance invoicing, Net 15 vs Net 30 terms, late fees, VAT/GST rules, client privacy, and 5-year tax record retention.',
   keywords: [
     'freelance invoicing guide',
     'invoice payment terms',

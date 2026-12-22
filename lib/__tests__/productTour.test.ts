@@ -4,8 +4,10 @@ import {
   computeSafeMobilePopoverTop,
   hasSeenProductTour,
   markProductTourSeen,
+  shouldAutoLaunchTour,
   TOUR_SEEN_KEY,
 } from '../productTour';
+import { formatUnitLabel } from '../utils';
 import { APP_TRANSLATIONS } from '../i18n/translations';
 
 const tEn = (key: string) => APP_TRANSLATIONS.en[key] ?? key;
@@ -195,5 +197,25 @@ describe('productTour (Driver.js guided tour)', () => {
         bottomBarTop: 771,
       })
     ).toBe(172);
+  });
+
+  it('auto-launches /?tour=1 only on desktop viewports (>= 1024px)', () => {
+    expect(shouldAutoLaunchTour(390)).toBe(false);
+    expect(shouldAutoLaunchTour(768)).toBe(false);
+    expect(shouldAutoLaunchTour(1023)).toBe(false);
+    expect(shouldAutoLaunchTour(1024)).toBe(true);
+    expect(shouldAutoLaunchTour(1440)).toBe(true);
+  });
+
+  it('pluralizes invoice line item unit labels accurately in preview and PDF', () => {
+    expect(formatUnitLabel(1, 'hour')).toBe('hour');
+    expect(formatUnitLabel(4, 'hour')).toBe('hours');
+    expect(formatUnitLabel(0, 'hour')).toBe('hours');
+    expect(formatUnitLabel(1.5, 'hour')).toBe('hours');
+    expect(formatUnitLabel(2, 'day')).toBe('days');
+    expect(formatUnitLabel(1, 'day')).toBe('day');
+    expect(formatUnitLabel(3, 'item')).toBe('items');
+    expect(formatUnitLabel(2, 'flat')).toBe('flat');
+    expect(formatUnitLabel(2, 'sq ft')).toBe('sq ft');
   });
 });

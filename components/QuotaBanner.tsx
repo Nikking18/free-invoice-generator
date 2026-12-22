@@ -87,7 +87,7 @@ export function QuotaBanner({
   );
   const promoBadge = activePromo ? (
     <Link
-      href="/pricing"
+      href={`/pricing?promo=${encodeURIComponent(activePromo.code)}`}
       onClick={mode === 'guest' ? () => flushDraftInvoice() : undefined}
       className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 hover:bg-emerald-200/80 rounded-full whitespace-nowrap transition-colors"
     >

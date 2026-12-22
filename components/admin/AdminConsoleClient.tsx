@@ -977,7 +977,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
                 {[
                   { label: 'Free Accounts', value: kpis.planBreakdown.free, tone: 'text-slate-900' },
-                  { label: '30-Day Pro Trial', value: kpis.planBreakdown.trialing, tone: 'text-emerald-700' },
+                  { label: 'Pro Trial', value: kpis.planBreakdown.trialing, tone: 'text-emerald-700' },
                   { label: 'Paid Pro', value: kpis.planBreakdown.pro, tone: 'text-slate-900' },
                   { label: 'Paid Business', value: kpis.planBreakdown.business, tone: 'text-slate-900' },
                   {

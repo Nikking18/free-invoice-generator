@@ -30,6 +30,7 @@ import {
   getTourSeenServerSnapshot,
   hasSeenProductTour,
   markProductTourSeen,
+  shouldAutoLaunchTour,
   startProductTour,
   subscribeTourSeen,
   type TourMobileView,
@@ -180,6 +181,7 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
     const nextSearch = params.toString();
     const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
     window.history.replaceState(null, '', nextUrl);
+    if (!shouldAutoLaunchTour(window.innerWidth)) return;
     autoLaunchTimerRef.current = window.setTimeout(() => {
       autoLaunchTimerRef.current = null;
       handleStartTourRef.current();

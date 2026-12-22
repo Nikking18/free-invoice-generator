@@ -427,7 +427,7 @@ export function BackupRestore({
           parts.push(`Skipped ${skippedCorruptCount} corrupt rows`);
         }
         if (summary.trial.activated) {
-          parts.push('30-day free Pro Trial activated!');
+          parts.push('7-day free Pro trial activated!');
         }
         setNotification({
           type: skippedLimits > 0 || skippedCorruptCount > 0 || summary.warnings.length > 0 ? 'warning' : 'success',

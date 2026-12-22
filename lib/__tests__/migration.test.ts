@@ -1,10 +1,12 @@
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { POST as MIGRATION_IMPORT_POST } from '../../app/api/v1/migration/import/route';
 import { STARTER_PRESETS } from '../db';
 import * as schema from '../server/db/schema';
 import { hasSubstantiveLocalData, runMigrationImport } from '../server/migration';
 import { MigrationImportSchema } from '../server/schemas';
+import * as sessionMod from '../server/session';
 import {
   setObjectStorageForTests,
   type ObjectStorage,
@@ -30,7 +32,7 @@ class MemoryObjectStorage implements ObjectStorage {
   }
 }
 
-describe('migration (substantive data guard, 30-day Pro trial, idempotency, rollback)', () => {
+describe('migration (substantive data guard, retired trial bypass, idempotency, rollback)', () => {
   let handle: TestDbHandle;
   let memStorage: MemoryObjectStorage;
 
@@ -41,6 +43,7 @@ describe('migration (substantive data guard, 30-day Pro trial, idempotency, roll
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     setObjectStorageForTests(null);
     await handle.close();
   });
@@ -105,11 +108,11 @@ describe('migration (substantive data guard, 30-day Pro trial, idempotency, roll
     ).toBe(true);
   });
 
-  it('activates one-time 30-day Pro trial on first migration, imports 35 invoices (>25 Free cap), and blocks re-granting', async () => {
+  it('ignores claimTrial: true on import without activating Pro or setting trialClaimedAt, keeps drafts & Free caps intact', async () => {
     const ws = await seedWorkspace(handle.db, { plan: 'free' });
     const now = new Date('2026-07-01T12:00:00.000Z');
 
-    const invoices = Array.from({ length: 35 }, (_, idx) => ({
+    const invoices = Array.from({ length: 30 }, (_, idx) => ({
       id: `local-inv-${idx + 1}`,
       invoiceNumber: `INV-${String(idx + 1).padStart(4, '0')}`,
       date: '2026-06-15',
@@ -142,49 +145,110 @@ describe('migration (substantive data guard, 30-day Pro trial, idempotency, roll
     });
 
     const firstRes = await runMigrationImport(ws, payload, { now });
-    expect(firstRes.trial.activated).toBe(true);
-    expect(firstRes.trial.active).toBe(true);
-    expect(firstRes.trial.daysRemaining).toBe(30);
-    expect(firstRes.effectivePlan).toBe('pro');
+    expect(firstRes.trial).toEqual({
+      activated: false,
+      active: false,
+      endsAt: null,
+      daysRemaining: 0,
+    });
+    expect(firstRes.effectivePlan).toBe('free');
     expect(firstRes.imported.profile).toBe(true);
-    expect(firstRes.imported.invoices).toBe(35);
+    expect(firstRes.imported.invoices).toBe(25);
     expect(firstRes.skippedStarterPresets).toBe(5);
-    expect(firstRes.skippedDueToLimit.invoices).toBe(0);
+    expect(firstRes.skippedDueToLimit.invoices).toBe(5);
+    expect(firstRes.warnings.some((w) => w.includes('/pricing'))).toBe(true);
 
-    // Retry exact same chunk: 100% idempotent, zero duplicates, trial NOT re-activated
+    const [dbUser] = await handle.db
+      .select({ trialClaimedAt: schema.user.trialClaimedAt })
+      .from(schema.user)
+      .where(eq(schema.user.id, ws.user.id));
+    expect(dbUser.trialClaimedAt).toBeNull();
+
+    const [dbOrg] = await handle.db
+      .select({
+        plan: schema.organization.plan,
+        subscriptionStatus: schema.organization.subscriptionStatus,
+        trialEndsAt: schema.organization.trialEndsAt,
+      })
+      .from(schema.organization)
+      .where(eq(schema.organization.id, ws.organization.id));
+    expect(dbOrg).toEqual({
+      plan: 'free',
+      subscriptionStatus: 'active',
+      trialEndsAt: null,
+    });
+
+    // Retry exact same chunk: 100% idempotent, zero duplicates, trial still inactive
     const retryRes = await runMigrationImport(ws, payload, {
       now: new Date(now.getTime() + 5 * 86_400_000),
     });
     expect(retryRes.imported.invoices).toBe(0);
-    expect(retryRes.skippedDuplicates.invoices).toBe(35);
+    expect(retryRes.skippedDuplicates.invoices).toBe(25);
     expect(retryRes.trial.activated).toBe(false);
+    expect(retryRes.effectivePlan).toBe('free');
+  });
 
-    // Even if org is downgraded back to Free later, user.trialClaimedAt prevents a second trial
-    await handle.db
-      .update(schema.organization)
-      .set({ plan: 'free', subscriptionStatus: 'active', trialEndsAt: null })
-      .where(eq(schema.organization.id, ws.organization.id));
+  it('POST /api/v1/migration/import with claimTrial: true imports drafts without granting Pro or trialClaimedAt', async () => {
+    const ws = await seedWorkspace(handle.db, { plan: 'free' });
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValue(ws);
 
-    const secondClaim = await runMigrationImport(
-      ws,
-      MigrationImportSchema.parse({
-        source: 'browser_migration',
-        chunkIndex: 0,
-        claimTrial: true,
-        invoices: [
-          {
-            id: 'local-inv-99',
-            invoiceNumber: 'INV-0099',
-            date: '2026-07-10',
-            clientName: 'Late Client',
-            lineItems: [],
+    const res = await MIGRATION_IMPORT_POST(
+      new Request('http://localhost:3000/api/v1/migration/import', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'http://localhost:3000',
+        },
+        body: JSON.stringify({
+          source: 'browser_migration',
+          chunkIndex: 0,
+          claimTrial: true,
+          businessProfile: {
+            ...DEFAULT_BUSINESS_PROFILE,
+            name: 'Nordic Studio AB',
+            defaultCurrency: 'SEK',
+            defaultCurrencySymbol: 'kr',
           },
-        ],
-      }),
-      { now: new Date(now.getTime() + 40 * 86_400_000) }
+          invoices: [
+            {
+              id: 'draft-sek-1',
+              invoiceNumber: 'INV-0001',
+              date: '2026-07-01',
+              clientName: 'Svenska AB',
+              currencyCode: 'SEK',
+              currencySymbol: 'kr',
+              lineItems: [
+                { description: 'Design', quantity: 2, unitType: 'hour', unitPrice: 1200 },
+              ],
+            },
+          ],
+        }),
+      })
     );
-    expect(secondClaim.trial.activated).toBe(false);
-    expect(secondClaim.effectivePlan).toBe('free');
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      imported: { profile: boolean; invoices: number };
+      trial: { activated: boolean; active: boolean; endsAt: string | null; daysRemaining: number };
+      effectivePlan: string;
+      warnings: string[];
+    };
+    expect(body.imported.profile).toBe(true);
+    expect(body.imported.invoices).toBe(1);
+    expect(body.trial).toEqual({
+      activated: false,
+      active: false,
+      endsAt: null,
+      daysRemaining: 0,
+    });
+    expect(body.effectivePlan).toBe('free');
+    expect(body.warnings.some((w) => w.includes('7-day free Pro trial') && w.includes('/pricing'))).toBe(true);
+
+    const [dbUser] = await handle.db
+      .select({ trialClaimedAt: schema.user.trialClaimedAt })
+      .from(schema.user)
+      .where(eq(schema.user.id, ws.user.id));
+    expect(dbUser.trialClaimedAt).toBeNull();
   });
 
   it('remaps local clientId across chunks, renames colliding invoiceNumber, and backfills v1.0.0 currency', async () => {

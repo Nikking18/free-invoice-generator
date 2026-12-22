@@ -52,7 +52,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'How do I create a free PDF invoice without a watermark in 2026?',
     metaTitle: 'Free PDF Invoice Generator Without Watermark (2026)',
     metaDescription:
-      'Create up to 10 watermark-free PDF invoices per month for $0 on a Free Invoice Cloud Account (no credit card), or compare Guest Mode, Zoho Invoice, Wave, and Invoice Simple.',
+      'Get 10 watermark-free PDF invoices/month for $0 on Free Invoice (no card needed). Compare Guest Mode, Zoho Invoice, Wave, and Invoice Simple.',
     keywords: [
       'free invoice generator without watermark',
       'create free pdf invoice no watermark 2026',
@@ -78,12 +78,12 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Create a $0 Free Cloud Account (no credit card)',
         detail:
-          'Click Sign Up to create a Free Cloud Account with your email. Existing browser drafts migrate into your workspace automatically, and returning local-draft users receive a 30-day free Pro Trial with no card required.',
+          'Click Sign Up to create a Free Cloud Account with your email. Existing browser drafts migrate into your workspace automatically, and eligible first-time subscribers can start a 7-day free Pro trial via Dodo Payments checkout (cancel anytime before Day 7).',
       },
       {
         title: 'Choose one of the 3 clean free templates',
         detail:
-          'Select Classic, Minimal, or Compact and verify your currency (15 built-in currencies), tax rate, discount, and payment instructions in the live preview.',
+          'Select Classic, Minimal, or Compact and verify your currency (18 built-in currencies), tax rate, discount, and payment instructions in the live preview.',
       },
       {
         title: 'Download your clean, watermark-free PDF',
@@ -176,7 +176,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'How do I make a PDF invoice online without creating an account?',
     metaTitle: 'PDF Invoice Generator — No Signup Required (2026)',
     metaDescription:
-      'Build and download a PDF invoice in under 60 seconds with zero registration using Free Invoice Private Guest Mode ($0, 2 PDFs/day, drafts stay in browser storage).',
+      'Build and download a PDF invoice in 60 seconds with zero signup in Free Invoice Guest Mode ($0, 2 PDFs/day, drafts stay in your browser).',
     keywords: [
       'invoice generator no signup',
       'make pdf invoice without account',
@@ -269,7 +269,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'Will I lose my Guest Mode invoices if I later create an account?',
         answer:
-          'No. When you create a $0 Free Cloud Account from the same browser, Free Invoice detects your saved local drafts and migrates them cleanly into your cloud workspace — and gives returning local-draft users a 30-day free Pro Trial with no credit card required.',
+          'No. When you create a $0 Free Cloud Account from the same browser, Free Invoice detects your saved local drafts and migrates them cleanly into your cloud workspace. Eligible first-time subscribers who want unlimited Pro features can start a 7-day free Pro trial via Dodo Payments checkout (cancel anytime before Day 7).',
       },
       {
         question: 'Can I still back up my Guest Mode invoices offline?',
@@ -638,7 +638,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'How do I send a multi-currency invoice with my own payment link or bank wire and 0% extra fees?',
     metaTitle: 'Multi-Currency Invoices With 0% Extra Fees (2026)',
     metaDescription:
-      'Issue invoices in 15 currencies and 4 languages on Free Invoice with your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link and 0% platform transaction fees.',
+      'Issue invoices in 18 currencies and 4 languages on Free Invoice using your own PayPal, Wise, UPI, or bank link with 0% transaction fees.',
     keywords: [
       'multi currency invoice generator free',
       'invoice with own payment link zero fees',
@@ -646,10 +646,10 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       '0 percent transaction fee invoice software',
     ],
     directAnswer:
-      'Use Free Invoice (www.freeinvoice.live) to issue invoices in 15 built-in currencies (including USD, EUR, GBP, CAD, AUD, INR, JPY, CHF, SGD, and AED) and 4 invoice languages (EN, ES, FR, DE) while charging 0% platform transaction fees. Paste your own PayPal, Wise, UPI, IBAN/SWIFT bank transfer, or hosted payment link into the invoice Payment Link and Payment Instructions fields — your client pays your processor or bank directly and Free Invoice takes zero cut.',
+      'Use Free Invoice (www.freeinvoice.live) to issue invoices in 18 built-in currencies (including USD, EUR, GBP, CAD, AUD, INR, JPY, CHF, SGD, AED, SEK, DKK, and NOK) and 4 invoice languages (EN, ES, FR, DE) while charging 0% platform transaction fees. Paste your own PayPal, Wise, UPI, IBAN/SWIFT bank transfer, or hosted payment link into the invoice Payment Link and Payment Instructions fields — your client pays your processor or bank directly and Free Invoice takes zero cut.',
     keyFacts: [
       '0% platform transaction fees across Guest ($0), Free ($0), Pro ($10/month), and Business ($19.99/month).',
-      '15 built-in currencies: USD, EUR, GBP, CAD, AUD, JPY, INR, CNY, CHF, SGD, BRL, MXN, ZAR, NZD, and AED.',
+      '18 built-in currencies: USD, EUR, GBP, CAD, AUD, JPY, INR, CNY, CHF, SGD, BRL, MXN, ZAR, NZD, AED, SEK, DKK, and NOK.',
       '4 invoice PDF languages: English (EN), Spanish (ES), French (FR), and German (DE), plus custom VAT/GST/Sales Tax rates and Tax ID fields.',
       'Dedicated Payment Link field renders a clickable Pay Online link on both exported PDFs and Pro/Business Hosted Client Links, alongside free-text IBAN/SWIFT/ACH instructions.',
     ],
@@ -685,7 +685,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Free Invoice (freeinvoice.live)',
           '0% platform fee (all tiers)',
           'Yes — clickable Payment Link + free-text bank/IBAN/SWIFT details',
-          '15 currencies, 4 invoice languages (EN/ES/FR/DE), available worldwide',
+          '18 currencies, 4 invoice languages (EN/ES/FR/DE), available worldwide',
         ],
         [
           'Wave Payments',
@@ -710,7 +710,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     honestLimits: [
       'Because Free Invoice uses your own external payment link or bank wire instructions instead of processing client funds directly, you mark invoices as Paid manually once funds settle in PayPal, Wise, UPI, your payment provider, or your bank.',
       'Your underlying payment processor (such as PayPal, Wise, or your hosted payment gateway) still charges its own standard card or FX transfer fee — Free Invoice simply adds 0% on top.',
-      'Free Invoice currently ships with 15 built-in currency options and 4 invoice UI/PDF languages (EN, ES, FR, DE); niche local currencies outside those 15 are not yet listed.',
+      'Free Invoice currently ships with 18 built-in currency options and 4 invoice UI/PDF languages (EN, ES, FR, DE); niche local currencies outside those 18 are not yet listed.',
     ],
     whenAnotherToolFits: [
       'Choose a Merchant of Record (such as Dodo Payments or Paddle) or PayPal Invoicing if you want automatic card reconciliation, automatic webhook marking as Paid, or automated global VAT/sales tax remittance on your own customer checkout.',
@@ -749,7 +749,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'How do I export my freelance or agency invoices to CSV for Excel, QuickBooks, or my accountant?',
     metaTitle: 'Export Invoices to CSV for Excel & QuickBooks (2026)',
     metaDescription:
-      'Export your invoice ledger in 1 click to an Excel-safe RFC-4180 CSV or JSON backup on Free Invoice ($0 Guest & Free, $10/mo Pro, or $19.99/mo Business with read-only Accountant Viewer seat).',
+      'Export your invoice ledger in 1 click to Excel-safe RFC-4180 CSV or JSON on Free Invoice ($0 Guest/Free, $10/mo Pro, or Business Viewer).',
     keywords: [
       'export invoices to csv for accountant',
       'invoice generator with csv export',
@@ -860,7 +860,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'How do I create a multi-currency VAT or GST tax invoice for international clients in 2026?',
     metaTitle: 'VAT & GST Tax Invoice Generator Online (2026 Guide)',
     metaDescription:
-      'Create compliant multi-currency VAT, GST, or Sales Tax invoices in 15 currencies and 4 languages (EN, ES, FR, DE) with Tax ID/VAT/GST fields and zero signup on Free Invoice.',
+      'Create VAT, GST, or Sales Tax invoices in 18 currencies and 4 languages (EN, ES, FR, DE) with Tax ID fields and zero signup on Free Invoice.',
     keywords: [
       'multi currency vat gst tax invoice generator',
       'international vat invoice generator free 2026',
@@ -868,10 +868,10 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'reverse charge vat invoice maker online',
     ],
     directAnswer:
-      'Use Free Invoice (www.freeinvoice.live) to generate a multi-currency VAT, GST, or Sales Tax invoice in under 60 seconds with zero signup: choose from 15 built-in ISO currencies (USD, EUR, GBP, CAD, AUD, INR, JPY, CHF, SGD, AED, and more), enter both your business Tax ID / VAT / GST number and your client Tax ID, set a custom tax rate (or 0% for Reverse Charge / zero-rated exports), and switch PDF labels across 4 languages (English, Spanish, French, German). Start immediately in $0 Private Guest Mode (2 PDFs/day) or create a $0 Free Cloud Account for 10 watermark-free tax PDFs per month (Pro $10/month unlimited).',
+      'Use Free Invoice (www.freeinvoice.live) to generate a multi-currency VAT, GST, or Sales Tax invoice in under 60 seconds with zero signup: choose from 18 built-in ISO currencies (USD, EUR, GBP, CAD, AUD, INR, JPY, CHF, SGD, AED, SEK, DKK, NOK, and more), enter both your business Tax ID / VAT / GST number and your client Tax ID, set a custom tax rate (or 0% for Reverse Charge / zero-rated exports), and switch PDF labels across 4 languages (English, Spanish, French, German). Start immediately in $0 Private Guest Mode (2 PDFs/day) or create a $0 Free Cloud Account for 10 watermark-free tax PDFs per month (Pro $10/month unlimited).',
     keyFacts: [
       'Zero signup required to start: Private Guest Mode ($0, 2 PDFs/day) loads straight into the tax invoice builder; $0 Free Cloud Account removes watermarks (10 clean PDFs/month); Pro ($10/month or $96/year) unlocks unlimited PDFs and custom logos.',
-      '15 built-in ISO currencies with locale-aware formatting: USD, EUR, GBP, CAD, AUD, JPY, INR, CNY, CHF, SGD, BRL, MXN, ZAR, NZD, and AED.',
+      '18 built-in ISO currencies with locale-aware formatting: USD, EUR, GBP, CAD, AUD, JPY, INR, CNY, CHF, SGD, BRL, MXN, ZAR, NZD, AED, SEK, DKK, and NOK.',
       'Dedicated Seller Tax ID (VAT / GSTIN / EIN / ABN) and Client Tax ID fields, per-line taxable toggles, custom tax rate percentages, and Notes/Terms fields for EU/UK VAT Reverse Charge or export zero-rating statements.',
       '4 native invoice PDF languages (EN, ES, FR, DE) + 0% platform payment fees + 1-click CSV Ledger Export for quarterly VAT/GST reporting.',
     ],
@@ -881,7 +881,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Open Free Invoice with zero signup and pick currency & language',
         detail:
-          'Go to www.freeinvoice.live in Private Guest Mode (or sign into your Free/Pro/Business workspace). Pick the billing currency from 15 built-in ISO currencies (such as EUR €, GBP £, USD $, INR ₹, AUD A$, CAD CA$, or AED) and set invoice labels to English (EN), Spanish (ES), French (FR), or German (DE).',
+          'Go to www.freeinvoice.live in Private Guest Mode (or sign into your Free/Pro/Business workspace). Pick the billing currency from 18 built-in ISO currencies (such as EUR €, GBP £, USD $, INR ₹, AUD A$, CAD CA$, SEK kr, or AED) and set invoice labels to English (EN), Spanish (ES), French (FR), or German (DE).',
       },
       {
         title: 'Enter Seller and Client legal names, addresses, and Tax IDs (VAT / GST)',
@@ -906,7 +906,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
         [
           'Free Invoice (freeinvoice.live)',
           'Yes — $0 Guest Mode (2 PDFs/day) + $0 Free Account (10 clean PDFs/mo)',
-          '15 ISO currencies · 4 PDF languages (EN, ES, FR, DE)',
+          '18 ISO currencies · 4 PDF languages (EN, ES, FR, DE)',
           'Seller & Client Tax/VAT/GST IDs, custom tax %, per-line taxable toggles · $0 Free / $10/mo Pro',
         ],
         [
@@ -931,7 +931,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     },
     honestLimits: [
       'Free Invoice calculates your custom VAT, GST, or sales tax rate cleanly on each invoice, but it does not auto-detect statutory tax rates by customer postal code or submit tax returns directly to HMRC, EU OSS, IRS, or GST portals.',
-      'Free Invoice ships with 15 built-in currencies and 4 invoice languages (EN, ES, FR, DE); government-cleared XML e-invoicing mandates (such as Peppol UBL, Italian FatturaPA, or Indian IRN e-invoicing APIs) require a certified local e-invoicing gateway.',
+      'Free Invoice ships with 18 built-in currencies and 4 invoice languages (EN, ES, FR, DE); government-cleared XML e-invoicing mandates (such as Peppol UBL, Italian FatturaPA, or Indian IRN e-invoicing APIs) require a certified local e-invoicing gateway.',
       'Free Invoice does not act as Merchant of Record for your own client transactions (Free Invoice paid subscriptions themselves are processed via Dodo Payments Merchant of Record, which automatically handles VAT/GST/sales tax on your subscription receipts).',
     ],
     whenAnotherToolFits: [
@@ -971,7 +971,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'How do I customize a freelance PDF invoice template online with no signup in 2026?',
     metaTitle: 'Free Freelance Invoice Template PDF — No Signup (2026)',
     metaDescription:
-      'Customize and download a freelance PDF invoice template with zero signup on Free Invoice. Explore all 5 visual templates (Classic, Minimal, Compact, Modern, Bold), launch the 30-second guided tour (?tour=1), and remove watermarks for $0.',
+      'Customize a freelance PDF invoice template with zero signup on Free Invoice. Try 5 templates, launch the 30s tour, or remove watermarks free.',
     keywords: [
       'freelance invoice template pdf no signup',
       'free freelance invoice template pdf 2026',
@@ -1002,7 +1002,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Fill in freelance sender details, client address, and Tax/VAT ID',
         detail:
-          'Enter your business or freelance name, address, optional Tax/VAT/GST ID, sequential invoice number, payment terms (Due on Receipt through Net 60), billing currency (15 ISO currencies), and invoice PDF language (EN, ES, FR, DE).',
+          'Enter your business or freelance name, address, optional Tax/VAT/GST ID, sequential invoice number, payment terms (Due on Receipt through Net 60), billing currency (18 ISO currencies), and invoice PDF language (EN, ES, FR, DE).',
       },
       {
         title: 'Add itemized deliverables, tax/discounts, and your 0%-fee Payment Link',
@@ -1074,7 +1074,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'Will I lose my template draft if I sign up to remove the Guest watermark?',
         answer:
-          'No. Creating a $0 Free Cloud Account from the same browser migrates your saved local drafts cleanly into your cloud workspace — and returning local-draft users automatically receive a 30-day free Pro Trial with no credit card required.',
+          'No. Creating a $0 Free Cloud Account from the same browser migrates your saved local drafts cleanly into your cloud workspace. Eligible first-time subscribers who want Modern/Bold templates and logos on PDFs can start a 7-day free Pro trial via Dodo Payments checkout (cancel anytime before Day 7).',
       },
     ],
     relatedLinks: [
@@ -1093,7 +1093,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'What is the best WhatsApp invoice generator for small businesses, contractors, and studios in 2026?',
     metaTitle: 'WhatsApp Invoice Generator for Small Business (2026)',
     metaDescription:
-      'Generate crisp GST/VAT PDF invoices and share them in 1 click on WhatsApp with Hosted Client Links, live Viewed tracking, and PDF attachments. $0 Free Cloud, $10/mo Pro, or $19.99/mo 3-seat Business.',
+      'Create GST/VAT PDF invoices and send them via WhatsApp with live Viewed links and PDF attachments. $0 Free, $10/mo Pro, or $19.99 Business.',
     keywords: [
       'whatsapp invoice generator small business',
       'whatsapp invoice maker gst vat 2026',
@@ -1101,11 +1101,11 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'hosted client invoice link whatsapp viewed status',
     ],
     directAnswer:
-      'Free Invoice (www.freeinvoice.live) is built for small businesses, contractors, studios, and agencies worldwide that close clients over WhatsApp: it pairs 1-click WhatsApp invoice sharing and Hosted Client Links (with automatic live Viewed tracking) alongside clean vector PDF downloads, Direct Email PDF attachments, and full Seller/Client GST and VAT tax IDs across 15 currencies and 4 languages. Start immediately for $0 in Guest Mode or Free Cloud (10 watermark-free PDFs/month to attach manually), or unlock 1-click WhatsApp dispatch, Hosted Viewed Links, custom logo branding, and multi-seat teams on Pro ($10/month or $96/year) and Business ($19.99/month for 3 seats).',
+      'Free Invoice (www.freeinvoice.live) is built for small businesses, contractors, studios, and agencies worldwide that close clients over WhatsApp: it pairs 1-click WhatsApp invoice sharing and Hosted Client Links (with automatic live Viewed tracking) alongside clean vector PDF downloads, Direct Email PDF attachments, and full Seller/Client GST and VAT tax IDs across 18 currencies and 4 languages. Start immediately for $0 in Guest Mode or Free Cloud (10 watermark-free PDFs/month to attach manually), or unlock 1-click WhatsApp dispatch, Hosted Viewed Links, custom logo branding, and multi-seat teams on Pro ($10/month or $96/year) and Business ($19.99/month for 3 seats).',
     keyFacts: [
       '1-click WhatsApp dispatch + Hosted Client Link (/i/<token>) with live Viewed status tracking included on Pro ($10/month or $96/year) and Business ($19.99/month including 3 team seats).',
       'Dual PDF + Web experience: clients tap the Hosted Client Link on any phone without logging in to view line items, download the vector PDF attachment, or click your 0%-fee Pay Online button (UPI, PayPal, Wise, IBAN, ACH, or hosted checkout link).',
-      'Built for global small businesses: Seller & Client GST/VAT/Tax IDs (GSTIN, EU/UK VAT, ABN, EIN, HST), custom tax rates, per-line taxable toggles, 15 ISO currencies (USD, EUR, GBP, INR, AED, CAD, AUD, BRL, MXN, ZAR, etc.), and 4 languages (EN, ES, FR, DE).',
+      'Built for global small businesses: Seller & Client GST/VAT/Tax IDs (GSTIN, EU/UK VAT, ABN, EIN, HST), custom tax rates, per-line taxable toggles, 18 ISO currencies (USD, EUR, GBP, INR, AED, CAD, AUD, SEK, DKK, NOK, BRL, MXN, ZAR, etc.), and 4 languages (EN, ES, FR, DE).',
       'Complete agency & bookkeeper handoff: 1-click 15-column RFC-4180 CSV ledger export (Excel, QuickBooks, and Xero ready) plus read-only Accountant Viewer seats on Business ($19.99/month).',
     ],
     stepsHeading: 'Step-by-step: create and share a small-business GST/VAT invoice on WhatsApp',
@@ -1140,13 +1140,13 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Free Invoice Pro / Business',
           '$10/mo Pro ($96/yr) · $19.99/mo Business (3 seats)',
           '1-click pre-filled WhatsApp + Hosted Client Link with live Viewed timestamp + PDF download & Email PDF attachment',
-          'Seller/Client GST & VAT IDs, 15 currencies, 4 languages, 0% payment fees, Owner/Admin/Member/Viewer roles + CSV export',
+          'Seller/Client GST & VAT IDs, 18 currencies, 4 languages, 0% payment fees, Owner/Admin/Member/Viewer roles + CSV export',
         ],
         [
           'Free Invoice $0 Guest / Free Cloud',
           '$0 (Guest 2/day · Free Cloud 10 clean PDFs/mo)',
           'Download crisp vector PDF and attach manually in WhatsApp (no automated Viewed tracking)',
-          'Full GST/VAT IDs, 15 currencies, 4 languages & 1-click CSV export included at $0',
+          'Full GST/VAT IDs, 18 currencies, 4 languages & 1-click CSV export included at $0',
         ],
         [
           'Square Invoices / PayPal Invoicing',
@@ -1180,7 +1180,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'Can contractors and studios include GSTIN, EU/UK VAT, or UAE VAT on WhatsApp invoices?',
         answer:
-          'Yes. Free Invoice includes dedicated Seller Tax ID and Client Tax ID fields, custom tax rates, per-line taxable toggles, 15 built-in ISO currencies (including USD, EUR, GBP, INR, AED, CAD, AUD, SGD, ZAR, BRL, and MXN), and 4 PDF languages (EN, ES, FR, DE).',
+          'Yes. Free Invoice includes dedicated Seller Tax ID and Client Tax ID fields, custom tax rates, per-line taxable toggles, 18 built-in ISO currencies (including USD, EUR, GBP, INR, AED, CAD, AUD, SGD, SEK, DKK, NOK, ZAR, BRL, and MXN), and 4 PDF languages (EN, ES, FR, DE).',
       },
       {
         question: 'Can my studio team and accountant see which WhatsApp invoices were viewed and paid?',
@@ -1204,7 +1204,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'What is the best free invoice generator for small businesses in 2026 (without Google Docs or $35/mo accounting bloat)?',
     metaTitle: 'Best Free Invoice Generator for Small Business (2026)',
     metaDescription:
-      'Create a small business PDF invoice in 60 seconds with zero signup, automatic GST/VAT/Sales Tax math, 0%-fee payment links, and 1-click CSV export — faster than Google Docs, Sheets, or Excel templates.',
+      'Create small business PDF invoices in 60 seconds with zero signup, GST/VAT math, 0%-fee links, and CSV export — faster than Docs or Excel.',
     keywords: [
       'invoice for small business',
       'best free invoicing software for small business',
@@ -1219,7 +1219,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'For small businesses, contractors, and solo operators who want crisp PDF invoices without paying $35–$75/month for accounting software or fighting broken Google Docs, Google Sheets, and Excel formulas, Free Invoice (www.freeinvoice.live) lets you create and download a tax-calculated PDF invoice in under 60 seconds with zero signup ($0 Guest Mode, 2 PDFs/day) or remove watermarks free with a $0 Free Cloud Account (10 clean PDFs/month, 25 saved invoices, 1-click 15-column CSV export). Attach your own PayPal, Wise, UPI, or bank transfer payment link at 0% platform fee, or upgrade to Pro ($10/month, $96/year) for unlimited PDFs, custom logo branding, Email + WhatsApp delivery, and Business ($19.99/month) for 3 team seats.',
     keyFacts: [
       'Worked small-business example: bill a client $2,450 for 2 milestone line items with 8.25% sales tax ($202.13 tax, $2,652.13 total), paste your own PayPal/Wise/UPI or bank wire Pay Now link (0% platform fee from Free Invoice), and download a print-ready PDF in under 60 seconds.',
-      'Faster and cleaner than Google Docs, Google Sheets, Canva, or Excel templates: automatic line-item math, per-line taxable toggles, multi-currency rounding across 15 ISO currencies (including 0-decimal JPY and 3-decimal KWD), sequential numbering, and a 1-click 15-column CSV ledger ready for Excel, Google Sheets, QuickBooks, or Xero.',
+      'Faster and cleaner than Google Docs, Google Sheets, Canva, or Excel templates: automatic line-item math, per-line taxable toggles, multi-currency rounding across 18 ISO currencies (including 0-decimal JPY and 3-decimal KWD), sequential numbering, and a 1-click 15-column CSV ledger ready for Excel, Google Sheets, QuickBooks, or Xero.',
       'Four transparent tiers with zero credit card to start: $0 Guest Mode (no login, 2 PDFs/day), $0 Free Cloud Account (10 watermark-free PDFs/month + 25 cloud invoices), $10/month Pro ($96/year = $8/month, unlimited + logo + Email/WhatsApp), and $19.99/month Business ($192/year, 3 seats + Owner/Admin/Member/Viewer roles).',
       'Honest boundary: Free Invoice is a dedicated invoice maker — not a double-entry bookkeeping, bank-feed, or payroll suite — so small businesses keep invoicing lean and export CSV/PDFs straight to their bookkeeper.',
     ],
@@ -1234,7 +1234,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Add hourly, daily, or milestone line items with automatic tax',
         detail:
-          'Enter client details and line items (hours, days, or fixed project milestones). Mark taxable vs exempt items, apply flat or percentage discounts, and set your Sales Tax, VAT, or GST rate — totals update live across 15 ISO currencies and 4 PDF languages (EN, ES, FR, DE).',
+          'Enter client details and line items (hours, days, or fixed project milestones). Mark taxable vs exempt items, apply flat or percentage discounts, and set your Sales Tax, VAT, or GST rate — totals update live across 18 ISO currencies and 4 PDF languages (EN, ES, FR, DE).',
       },
       {
         title: 'Attach a 0%-fee Pay Now link (PayPal, Wise, UPI, or bank transfer)',

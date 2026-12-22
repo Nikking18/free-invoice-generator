@@ -80,6 +80,17 @@ describe('server PDF rendering', () => {
     const pdf = await renderInvoicePdf(sampleInvoice(), DEFAULT_BUSINESS_PROFILE, policyFor('guest'));
     expect(pdf.toString('latin1')).toMatch(/NotoSans/);
   });
+
+  it.each(['SEK', 'DKK', 'NOK'] as const)('renders a valid PDF in %s using kr', async (currencyCode) => {
+    const pdf = await renderInvoicePdf(
+      sampleInvoice({ currencyCode, currencySymbol: 'kr' }),
+      { ...DEFAULT_BUSINESS_PROFILE, defaultCurrency: currencyCode, defaultCurrencySymbol: 'kr' },
+      policyFor('free')
+    );
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.length).toBeGreaterThan(2_000);
+    expect(pdf.toString('latin1')).toMatch(/NotoSans/);
+  });
 });
 
 describe('render request validation', () => {

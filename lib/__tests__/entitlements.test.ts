@@ -63,7 +63,7 @@ describe('entitlements', () => {
 
   it('resolves effective plan for guest, free, and active pro trial', () => {
     const now = new Date('2026-06-01T12:00:00.000Z');
-    expect(PRO_TRIAL_DAYS).toBe(30);
+    expect(PRO_TRIAL_DAYS).toBe(7);
     expect(getEffectivePlan(null, now)).toBe('guest');
     expect(getEffectivePlan(undefined, now)).toBe('guest');
     expect(getEffectivePlan({ plan: 'free', subscriptionStatus: 'active' }, now)).toBe('free');

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.freeinvoice.live/terms' },
 };
 
-const LAST_UPDATED = 'December 21, 2026';
+const LAST_UPDATED = 'December 22, 2026';
 const SUPPORT_EMAIL = 'support@freeinvoice.live';
 const FEEDBACK_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLScUP7c8Av1NXwCB5oKcO51P0cdisGfSnpc8kVa6osjpa37jZQ/viewform?usp=header';
@@ -185,7 +185,13 @@ export default function TermsOfServicePage() {
               arising out of or relating to the Service are governed by the laws of <strong>India</strong>, excluding
               conflict-of-law rules, except where mandatory consumer, data-protection, or business protection laws in
               your jurisdiction apply (including EU/UK GDPR, CCPA/CPRA, and the India Digital Personal Data Protection
-              Act, 2023). Nothing in these Terms waives non-waivable statutory rights you hold under local law.
+              Act, 2023). Nothing in these Terms waives non-waivable statutory rights you hold under local law. For
+              details on our sub-processors, EU/UK Consent Mode v2 opt-in, international data transfers, and Data
+              Processing Addendum (DPA) / Standard Contractual Clauses (SCCs) requests, see Section 9 of our{' '}
+              <Link href="/privacy#data-processing" className="text-emerald-700 underline font-medium">
+                Privacy Policy
+              </Link>
+              .
             </p>
             <p>
               <strong>Updates to Terms:</strong> We may update these Terms from time to time. Material changes will be

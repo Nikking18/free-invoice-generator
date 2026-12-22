@@ -4,7 +4,7 @@ import type { BusinessProfile, Invoice, PdfTemplateStyle } from '../types';
 import type { InvoiceCalculations } from '../calculations';
 import { calculateLineItemTotal, formatCurrency, formatDate } from '../calculations';
 import { INVOICE_LABELS } from '../i18n/translations';
-import { getSanitizedClientName } from '../utils';
+import { getSanitizedClientName, formatUnitLabel } from '../utils';
 import { Watermark } from './Watermark';
 
 interface Theme {
@@ -342,7 +342,7 @@ export function InvoiceDocument({
         {profile.email ? <Text style={s.small}>{profile.email}</Text> : null}
         {profile.phone ? <Text style={s.small}>{profile.phone}</Text> : null}
         {profile.website ? <Text style={s.small}>{profile.website}</Text> : null}
-        {profile.taxId ? <Text style={s.small}>Tax ID / GST: {profile.taxId}</Text> : null}
+        {profile.taxId ? <Text style={s.small}>Tax ID / VAT / GST/HST: {profile.taxId}</Text> : null}
       </View>
     </View>
   );
@@ -441,7 +441,7 @@ export function InvoiceDocument({
                       ) : null}
                     </View>
                     <Text style={[s.td, s.colQty]}>
-                      {item.quantity} {item.unitType}
+                      {item.quantity} {formatUnitLabel(item.quantity, item.unitType)}
                     </Text>
                     <Text style={[s.td, s.colPrice]}>{money(item.unitPrice)}</Text>
                     <Text style={[s.td, s.colAmt, { fontWeight: 700 }]}>

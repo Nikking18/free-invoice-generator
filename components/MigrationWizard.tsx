@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   AlertCircle,
   CheckCircle2,
@@ -35,13 +36,6 @@ interface MigrationWizardProps {
   onImport: (data: ImportBackupInput, options?: ImportBackupOptions) => Promise<ImportSummary>;
   onDismiss: () => void;
   onComplete: (summary: ImportSummary) => Promise<void>;
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function computeProgressPercent(progress: ImportProgress | null): number {
@@ -83,8 +77,6 @@ export function MigrationWizard({
   }, [isOpen, step, onDismiss]);
 
   if (!isOpen || !localData || !localData.hasRealData) return null;
-
-  const eligibleForTrial = !planInfo.hasUsedTrial;
 
   const buildPayload = (): ImportBackupInput => ({
     version: BACKUP_SCHEMA_VERSION,
@@ -132,7 +124,7 @@ export function MigrationWizard({
     try {
       const result = await onImport(buildPayload(), {
         source: 'browser_migration',
-        claimTrial: eligibleForTrial,
+        claimTrial: false,
         onProgress: (p) => setProgress(p),
       });
       setSummary(result);
@@ -231,14 +223,18 @@ export function MigrationWizard({
               </div>
             </div>
 
-            {eligibleForTrial && (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
-                  <Sparkles className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <span>{t('migrationTrialHeading')}</span>
-                </div>
-                <p className="text-xs text-emerald-800 leading-relaxed">
-                  {t('migrationTrialDesc')}
+            {!planInfo.hasUsedTrial && (
+              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2 text-xs text-emerald-900">
+                <Sparkles className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
+                  Need unlimited watermark-free PDFs or your logo on exports?{' '}
+                  <Link
+                    href="/pricing"
+                    className="font-semibold underline underline-offset-2 hover:text-emerald-950"
+                  >
+                    Start a 7-day free Pro trial on Pricing
+                  </Link>
+                  .
                 </p>
               </div>
             )}
@@ -292,9 +288,7 @@ export function MigrationWizard({
                 className="w-full min-h-[44px] px-4 py-2.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <UploadCloud className="w-4 h-4" />
-                <span>
-                  {eligibleForTrial ? t('migrationBtnImportTrial') : t('migrationBtnImport')}
-                </span>
+                <span>{t('migrationBtnImport')}</span>
               </button>
 
               <button
@@ -370,20 +364,6 @@ export function MigrationWizard({
                 </p>
               </div>
             </div>
-
-            {summary.trial.activated && (
-              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-bold">30-Day Pro Trial Active!</p>
-                  <p className="text-emerald-800 mt-0.5">
-                    Unlimited watermark-free PDFs, your custom logo on exports, and Modern &amp; Bold
-                    templates are enabled
-                    {summary.trial.endsAt ? ` through ${formatDate(summary.trial.endsAt)}` : ''}.
-                  </p>
-                </div>
-              </div>
-            )}
 
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs">
               <p className="font-bold text-slate-900">

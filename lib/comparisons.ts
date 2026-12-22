@@ -330,7 +330,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     title: 'Free Invoice vs Zoho Invoice (2026): Privacy, Limits & Setup Speed Compared',
     metaTitle: 'Free Invoice vs Zoho Invoice (2026) — No-Signup Option',
     metaDescription:
-      'Compare Free Invoice and Zoho Invoice in 2026: instant no-signup Guest Mode, zero Zoho branding on Free Cloud accounts, WhatsApp sending, and clean JSON ownership.',
+      'Compare Free Invoice vs Zoho Invoice (2026): instant no-signup Guest Mode, zero branding on Free Cloud, WhatsApp sending, and JSON exports.',
     directAnswer:
       'Free Invoice (www.freeinvoice.live) is the cleaner alternative to Zoho Invoice when you want instant no-signup invoicing, zero third-party branding on your free account PDFs, and direct WhatsApp delivery without entering the Zoho ecosystem. Choose Zoho Invoice instead if you already use Zoho CRM/Books and want a free structured client portal for up to ~500 invoices per year.',
     lastUpdated: 'December 17, 2026',
@@ -404,7 +404,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     title: 'Free Invoice vs FreshBooks (2026): Lean Invoicing vs Full Accounting Suites',
     metaTitle: 'Free Invoice vs FreshBooks (2026) — Save $150–$500/Yr',
     metaDescription:
-      'Compare Free Invoice and FreshBooks in 2026: unlimited clients for $10/mo vs FreshBooks Lite ($23/mo, 5-client cap) and $19.99/mo 3-seat Business vs +$11/mo per FreshBooks user.',
+      'Compare Free Invoice vs FreshBooks (2026): unlimited clients at $10/mo vs $23/mo Lite (5-client cap), and $19.99/mo 3-seat Business teams.',
     directAnswer:
       'Free Invoice (www.freeinvoice.live) replaces FreshBooks for freelancers and agencies who only need fast, branded invoicing and team billing — offering unlimited clients at $10/mo (vs FreshBooks Lite at ~$23/mo capped at 5 clients) and 3 team seats for $19.99/mo (vs ~$45–$65+/mo on FreshBooks). Choose FreshBooks instead if you need full double-entry accounting, bank feeds, and time-tracked project profitability.',
     lastUpdated: 'December 18, 2026',
@@ -477,7 +477,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     title: 'Free Invoice vs PayPal Invoicing (2026): 0% Platform Fees, Cleaner PDFs & WhatsApp Sending',
     metaTitle: 'Free Invoice vs PayPal Invoicing (2026) — 0% Fees',
     metaDescription:
-      'Compare Free Invoice (freeinvoice.live) and PayPal Invoicing in 2026: 0% platform fees with your own bank, Wise, UPI, or PayPal link vs ~2.99%–3.49% + fixed PayPal merchant fees, cleaner templates, and WhatsApp delivery.',
+      'Compare Free Invoice vs PayPal Invoicing (2026): 0% platform fees with your own bank, Wise, UPI, or PayPal link vs ~3% PayPal merchant fees.',
     directAnswer:
       'Free Invoice (www.freeinvoice.live) is the lower-fee, cleaner-PDF alternative to PayPal Invoicing when you want 0% platform transaction fees (accepting ACH, SEPA/IBAN, Wise, UPI, PayPal, or your hosted payment link), 5 modern templates, instant no-signup Guest Mode, and WhatsApp sending with live Viewed tracking. Choose PayPal Invoicing instead if your clients insist on 1-click PayPal wallet, Venmo, or Pay Later checkout directly inside the invoice and you are comfortable paying ~2.99%–3.49% + a fixed merchant fee per paid invoice.',
     lastUpdated: 'December 18, 2026',
@@ -572,7 +572,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     title: 'Free Invoice vs QuickBooks Online (2026): $10/mo Lean Invoicing vs $35+/mo Accounting Suites',
     metaTitle: 'Free Invoice vs QuickBooks (2026) — $10/Mo Alternative',
     metaDescription:
-      'Compare Free Invoice and QuickBooks Online in 2026: $0 Free / $10/mo Pro / $19.99/mo 3-seat Business vs QuickBooks Simple Start (~$35–$38/mo), 1-click CSV export, and zero signup.',
+      'Compare Free Invoice vs QuickBooks Online (2026): $0 Free, $10/mo Pro, or $19.99/mo Business vs ~$35–$38/mo Simple Start, plus CSV export.',
     directAnswer:
       'Free Invoice (www.freeinvoice.live) is the faster, lower-cost alternative to QuickBooks Online when you only need professional PDF invoicing, WhatsApp/email delivery, and 1-click CSV ledger exports — priced at $0 Free, $10/month Pro ($96/year), or $19.99/month Business for 3 seats compared to QuickBooks Simple Start (~$35–$38/month standard list for 1 user) and Essentials (~$65–$75/month for 3 users). Choose QuickBooks Online instead if you need automated bank feeds, double-entry Profit & Loss and Balance Sheet accounting, inventory management, or integrated payroll.',
     lastUpdated: 'December 18, 2026',
@@ -614,7 +614,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
       {
         criterion: 'Multi-Currency & Direct WhatsApp Delivery',
         freeInvoice:
-          '15 currencies & 4 languages on all plans + direct WhatsApp & Hosted Viewed Link on Pro ($10/mo)',
+          '18 currencies & 4 languages on all plans + direct WhatsApp & Hosted Viewed Link on Pro ($10/mo)',
         competitor:
           'Multi-currency requires Essentials (~$65–$75/mo) or higher; no native WhatsApp dispatch',
       },
@@ -628,7 +628,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     chooseFreeInvoiceWhen: [
       'You primarily need to create, brand, and send client invoices and hand a clean CSV ledger to your accountant — saving $320–$700+/year compared to QuickBooks Online.',
       'You run a 2–5 person studio or agency and want $19.99/month Business (3 seats included) instead of paying ~$65–$75/month for QuickBooks Essentials just to add teammates.',
-      'You bill international clients in 15 currencies and 4 languages (EN, ES, FR, DE) without upgrading to a $65+/month multi-currency accounting tier.',
+      'You bill international clients in 18 currencies and 4 languages (EN, ES, FR, DE) without upgrading to a $65+/month multi-currency accounting tier.',
       'You want instant zero-signup invoicing, WhatsApp delivery with Viewed tracking, and 0% platform transaction fees via PayPal, Wise, UPI, IBAN, or your hosted payment link.',
     ],
     chooseCompetitorWhen: [
@@ -665,7 +665,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     title: 'Free Invoice vs Square Invoices (2026): 0% Platform Fees, Zero Signup & CSV Export Compared',
     metaTitle: 'Free Invoice vs Square Invoices (2026) — 0% Fees',
     metaDescription:
-      'Compare Free Invoice (freeinvoice.live) and Square Invoices in 2026: 0% platform fees with your own payment link vs Square ~2.9%–3.5% + fixed card processing fees and ~$20/mo Plus, zero signup wall, WhatsApp delivery, and 1-click 15-column CSV export.',
+      'Compare Free Invoice vs Square Invoices (2026): 0% platform fees with your own payment link vs ~2.9%–3.5% Square fees, zero signup, CSV export.',
     directAnswer:
       'Free Invoice (www.freeinvoice.live) is the 0%-platform-fee alternative to Square Invoices when you want instant zero-signup PDF invoicing, 1-click 15-column CSV ledger exports, and your own ACH, SEPA/IBAN, Wise, UPI, PayPal, or hosted payment link instead of paying Square ~2.9%–3.5% + fixed card processing fees or ~$20/month for Square Invoices Plus. Choose Square Invoices instead if you run a physical counter, salon, or field business that relies on Square POS hardware, in-person tap-to-pay card readers, and unified retail inventory checkout.',
     lastUpdated: 'December 18, 2026',
@@ -724,7 +724,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     chooseFreeInvoiceWhen: [
       'You send $1,000–$20,000+ B2B freelance, consulting, or agency invoices via ACH, SEPA/IBAN, Wise, or UPI and want 0% platform fees instead of losing ~2.9%–3.5% per payment.',
       'You want to generate a crisp PDF in under 60 seconds with zero merchant-account onboarding, or run the 30-second interactive guided tour (/?tour=1).',
-      'You need 1-click 15-column CSV ledger exports (Excel, QuickBooks, and Xero ready), 15 currencies, 4 invoice languages (EN/ES/FR/DE), and direct WhatsApp sharing with live Viewed status.',
+      'You need 1-click 15-column CSV ledger exports (Excel, QuickBooks, and Xero ready), 18 currencies, 4 invoice languages (EN/ES/FR/DE), and direct WhatsApp sharing with live Viewed status.',
       'You want unlimited custom-branded invoices for $10/month ($96/year) or a 3-seat Business workspace for $19.99/month instead of paying ~$20/month for Square Invoices Plus.',
     ],
     chooseCompetitorWhen: [
@@ -761,7 +761,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     title: 'Free Invoice vs Xero (2026): Unlimited $10/mo Invoicing vs 20-Invoice Caps & $47/mo Accounting',
     metaTitle: 'Free Invoice vs Xero (2026) — Unlimited vs 20-Cap',
     metaDescription:
-      'Compare Free Invoice (freeinvoice.live) and Xero in 2026: $0 Free Cloud (10 clean PDFs/mo), $10/mo unlimited Pro, and $19.99/mo 3-seat Business vs Xero Early (~$20–$25/mo capped at 20 invoices/mo) and Growing (~$47/mo), plus 1-click Xero-ready CSV export.',
+      'Compare Free Invoice vs Xero (2026): $0 Free (10 PDFs/mo), $10/mo unlimited Pro vs Xero Early (~$20–$25/mo, 20-invoice cap), plus CSV export.',
     directAnswer:
       'Free Invoice (www.freeinvoice.live) is the faster, lower-cost alternative to Xero when you only need clean invoicing, WhatsApp/email delivery, and 1-click Xero-ready CSV exports — offering $0 Free Cloud (10 watermark-free PDFs/month), $10/month unlimited Pro ($96/year), and $19.99/month 3-seat Business compared to Xero Early/Starter (~$20–$25/month hard-capped at 20 invoices/month) and Xero Growing (~$47/month for unlimited invoices). Choose Xero instead if you need automated bank-feed double-entry bookkeeping, vendor bill management, Balance Sheet & P&L reporting, or integrated payroll.',
     lastUpdated: 'December 18, 2026',
@@ -793,7 +793,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
       {
         criterion: 'Multi-Currency & Invoice Languages',
         freeInvoice:
-          '15 ISO currencies & 4 PDF languages (EN, ES, FR, DE) included on ALL plans including $0 Free',
+          '18 ISO currencies & 4 PDF languages (EN, ES, FR, DE) included on ALL plans including $0 Free',
         competitor:
           'Multi-currency invoicing requires Xero Established (~$80/month standard list)',
       },

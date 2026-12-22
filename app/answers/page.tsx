@@ -8,9 +8,9 @@ import {
 import { SiteFooter } from '../../components/SiteFooter';
 
 export const metadata: Metadata = {
-  title: 'Invoicing Buyer Answers & How-To Guides (2026) | Free Invoice',
+  title: 'Invoicing Buyer Answers & Guides (2026) | Free Invoice',
   description:
-    'Plain-English answers to the 11 highest-intent invoicing questions: best free invoice generator for small businesses (vs Google Docs/Sheets/Excel), watermark-free PDFs, no-signup billing, 5 freelance visual templates & 30s guided tour, WhatsApp Viewed tracking & GST/VAT billing, avoiding $30+/mo accounting bloat, read-only accountant access, 0%-fee multi-currency links, 1-click CSV export, and global VAT/GST tax invoices.',
+    'Plain-English answers on no-signup PDF invoicing, watermark-free plans, WhatsApp sending, VAT/GST, CSV exports, and 0%-fee payment links.',
   keywords: [
     'invoice for small business',
     'free invoice generator for small business',
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     'multi currency vat gst tax invoice generator',
   ],
   openGraph: {
-    title: 'Invoicing Buyer Answers & How-To Guides (2026) | Free Invoice',
+    title: 'Invoicing Buyer Answers & Guides (2026) | Free Invoice',
     description:
       'Direct, fact-checked answers with exact prices, limits, comparison tables, and honest boundaries for freelancers, consultants, and small agencies.',
     url: 'https://www.freeinvoice.live/answers',
@@ -44,9 +44,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Invoicing Buyer Answers & How-To Guides (2026) | Free Invoice',
+    title: 'Invoicing Buyer Answers & Guides (2026) | Free Invoice',
     description:
-      'Direct answers on watermark-free PDFs, no-signup invoicing, 5 visual freelance templates, WhatsApp small-business billing, accountant Viewer access, 1-click CSV ledger exports, global VAT/GST invoices, and 0%-fee payment links.',
+      'Direct answers on watermark-free PDFs, no-signup billing, 5 templates, WhatsApp invoices, CSV exports, VAT/GST, and 0%-fee payment links.',
     images: ['https://www.freeinvoice.live/twitter-image'],
   },
   alternates: {
@@ -328,7 +328,7 @@ export default function AnswersHubPage() {
                 <tr>
                   <td className="py-3 px-4 font-semibold text-slate-900">Multi-currency + own payment link</td>
                   <td className="py-3 px-4 text-slate-700">All Plans (0% fee)</td>
-                  <td className="py-3 px-4 text-slate-700">15 currencies, 4 languages, 0% platform transaction fees</td>
+                  <td className="py-3 px-4 text-slate-700">18 currencies, 4 languages, 0% platform transaction fees</td>
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/multi-currency-invoice-zero-payment-fees"
@@ -367,7 +367,7 @@ export default function AnswersHubPage() {
                 <tr>
                   <td className="py-3 px-4 font-semibold text-slate-900">Multi-currency VAT / GST tax invoice</td>
                   <td className="py-3 px-4 text-slate-700">All Plans (No Signup)</td>
-                  <td className="py-3 px-4 text-slate-700">15 currencies, 4 languages (EN/ES/FR/DE), Tax/VAT/GST IDs</td>
+                  <td className="py-3 px-4 text-slate-700">18 currencies, 4 languages (EN/ES/FR/DE), Tax/VAT/GST IDs</td>
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/invoice-generator-global-tax-vat-gst"

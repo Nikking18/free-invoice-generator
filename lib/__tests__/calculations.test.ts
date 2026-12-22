@@ -98,4 +98,10 @@ describe('currency', () => {
     expect(formatCurrency(1234.5, 'INR', '₹')).toContain('₹');
     expect(formatCurrency(10, 'AED', 'AED')).toMatch(/AED/);
   });
+  it('supports Nordic currencies SEK, DKK, and NOK with kr symbol', () => {
+    for (const code of ['SEK', 'DKK', 'NOK'] as const) {
+      expect(getInvoiceCurrency({ currencyCode: code }, profile)).toEqual({ code, symbol: 'kr' });
+      expect(formatCurrency(1234.5, code, 'kr')).toMatch(/kr/);
+    }
+  });
 });

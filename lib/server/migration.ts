@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
-import { and, eq, isNull } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { calculateInvoiceTotals } from '../calculations';
 import { STARTER_PRESETS } from '../db';
 import {
   FREE_CLOUD_LIMITS,
   getEffectivePlan,
   getTrialInfo,
-  PRO_TRIAL_DAYS,
 } from '../entitlements';
 import { DEFAULT_BUSINESS_PROFILE } from '../storage';
 import type { InvoiceLanguage, LineItem, PdfTemplateStyle } from '../types';
@@ -200,8 +199,7 @@ export function isProfileCustomized(
 }
 
 /**
- * Server-side substantive local data guard.
- * Prevents brand-new users from forging an empty/Acme-only import payload to claim a 30-day Pro trial.
+ * Server-side substantive local data guard (checks whether a local workspace holds real user data).
  */
 export function hasSubstantiveLocalData(
   payload: Pick<
@@ -292,7 +290,6 @@ export async function runMigrationImport(
     }
   }
 
-  let trialActivated = false;
   let finalOrgState: typeof schema.organization.$inferSelect = ctx.organization;
 
   try {
@@ -304,47 +301,18 @@ export async function runMigrationImport(
       }
       finalOrgState = lockedOrg;
 
-      let effectivePlan = getEffectivePlan(lockedOrg, now);
+      const effectivePlan = getEffectivePlan(lockedOrg, now);
 
-      // Step A: One-trial-per-account activation (chunk 0 only)
+      // Legacy cardless migration trial retired; Pro trials require Dodo's IP-gated 7-day checkout.
       if (
         payload.chunkIndex === 0 &&
         payload.claimTrial &&
-        lockedOrg.plan === 'free' &&
-        hasSubstantiveLocalData(payload)
+        effectivePlan === 'free' &&
+        !getTrialInfo(lockedOrg, now).active
       ) {
-        const claimed = await tx
-          .update(schema.user)
-          .set({ trialClaimedAt: now, updatedAt: now })
-          .where(
-            and(
-              eq(schema.user.id, ctx.user.id),
-              isNull(schema.user.trialClaimedAt)
-            )
-          )
-          .returning({ trialClaimedAt: schema.user.trialClaimedAt });
-
-        if (claimed.length === 1) {
-          const trialEndsAt = new Date(
-            now.getTime() + PRO_TRIAL_DAYS * 86_400_000
-          );
-          const [updatedOrg] = await tx
-            .update(schema.organization)
-            .set({
-              plan: 'pro',
-              subscriptionStatus: 'trialing',
-              trialEndsAt,
-              updatedAt: now,
-            })
-            .where(eq(schema.organization.id, ctx.organization.id))
-            .returning();
-
-          if (updatedOrg) {
-            finalOrgState = updatedOrg;
-            effectivePlan = getEffectivePlan(updatedOrg, now);
-            trialActivated = true;
-          }
-        }
+        warnings.push(
+          'Your data was imported cleanly. The legacy migration trial has been retired — start a 7-day free Pro trial anytime from /pricing.'
+        );
       }
 
       // Step B: Business Profile (chunk 0 only)
@@ -891,7 +859,7 @@ export async function runMigrationImport(
     renamedInvoices,
     warnings,
     trial: {
-      activated: trialActivated,
+      activated: false,
       active: trialInfo.active,
       endsAt: trialInfo.endsAt,
       daysRemaining: trialInfo.daysRemaining,

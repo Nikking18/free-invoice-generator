@@ -10,7 +10,7 @@ import {
   calculateInvoiceTotals,
   getInvoiceCurrency,
 } from '../../lib/calculations';
-import { getSanitizedClientName } from '../../lib/utils';
+import { getSanitizedClientName, formatUnitLabel } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
 
 interface TemplateProps {
@@ -225,7 +225,7 @@ export const MinimalTemplate = memo(function MinimalTemplate({ invoice, business
                         )}
                       </td>
                       <td className="py-3 sm:py-3.5 px-1.5 sm:px-3 text-center text-slate-500 font-mono tabular-nums text-[10px] sm:text-[11px] whitespace-nowrap">
-                        {item.quantity} {item.unitType}
+                        {item.quantity} {formatUnitLabel(item.quantity, item.unitType)}
                       </td>
                       <td className="py-3 sm:py-3.5 px-1.5 sm:px-3 text-right text-slate-500 font-mono tabular-nums whitespace-nowrap">
                         {formatCurrency(item.unitPrice, currencyCode, currencySymbol)}

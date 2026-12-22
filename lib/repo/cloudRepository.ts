@@ -380,7 +380,7 @@ export class CloudRepository implements InvoiceRepository {
     options?: ImportBackupOptions
   ): Promise<ImportSummary> {
     const source = options?.source ?? 'json_backup';
-    const claimTrial = options?.claimTrial ?? true;
+    const claimTrial = options?.claimTrial ?? false;
 
     const { sanitized, warnings: validationWarnings } = sanitizeBackupPayload(data);
     const clients = sanitized.clients;
