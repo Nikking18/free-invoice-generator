@@ -66,12 +66,17 @@ export default function PrivacyPolicyPage() {
             </p>
           </header>
 
-          <Section title="1. Guest mode: data saved in your browser">
+          <Section title="1. Local-only / zero-server mode &amp; Guest Mode">
             <p>
               Without an account, your business profile, logo, clients, reusable items, and invoices are saved only in
               your browser&apos;s local storage (IndexedDB and LocalStorage) on your device. We do not receive or keep a
-              copy of this data. Clearing your browser&apos;s site data deletes it, so use the Backup tab to export a JSON
-              backup regularly.
+              copy of this data. You can erase all local browser data in 1 click via{' '}
+              <strong>Backup &amp; Restore → Clear Local Data</strong>, or export a portable JSON backup anytime.
+            </p>
+            <p>
+              <strong>Print / Local PDF</strong> (<code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">window.print()</code>)
+              and draft <strong>XRechnung 3.0 / EN 16931 XML export</strong> run strictly in your browser with zero
+              bytes sent to our servers.
             </p>
           </Section>
 
@@ -186,9 +191,18 @@ export default function PrivacyPolicyPage() {
               site visits, AI/search referrals, and subscription conversion effectiveness. Your private invoice data,
               client directory, and line items are never shared with analytics or advertising tags, and you can block
               analytics cookies anytime using your browser privacy controls or ad blocker without affecting core
-              invoicing features. For visitors in the EEA, United Kingdom, and Switzerland, Google Consent Mode v2 keeps
-              analytics and advertising cookies denied until you opt in via the Cookie Preferences banner; anyone can
-              change or withdraw consent anytime using the &quot;Cookie preferences&quot; link in the footer.
+              invoicing features. For visitors in the 30 EEA countries, United Kingdom, and Switzerland, Google Consent
+              Mode v2 (Advanced mode) keeps{' '}
+              <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">analytics_storage</code>,{' '}
+              <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">ad_storage</code>,{' '}
+              <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">ad_user_data</code>, and{' '}
+              <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">ad_personalization</code>{' '}
+              denied until you opt in via our equal-weight <strong>Decline optional / Accept analytics</strong> banner
+              (press <kbd className="font-mono text-xs font-semibold text-slate-900">Esc</kbd> to decline). While denied,
+              no measurement cookies (such as <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">_ga</code>)
+              are set, though <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">gtag.js</code>{' '}
+              may send cookieless, non-identifying consent-state pings to Google. Anyone can change or withdraw consent
+              anytime using the &quot;Cookie preferences&quot; link in the footer.
             </p>
             <p>
               When you sign in to a cloud account, Clerk sets a strictly necessary authentication session cookie
@@ -221,24 +235,65 @@ export default function PrivacyPolicyPage() {
             </p>
           </Section>
 
-          <Section title="8. Your rights &amp; privacy contact">
+          <Section title="8. Your GDPR rights &amp; privacy contact">
             <p>
               In both Guest Mode and Cloud Mode, you can export all of your invoices, clients, items, business profile,
-              and logo as a portable JSON file at any time from the Backup tab, and delete individual invoices, clients,
-              items, or logos directly in the app.
+              and logo as JSON or CSV at any time from Backup &amp; Restore, and erase local browser drafts in 1 click
+              using <strong>Clear Local Data</strong>.
             </p>
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                  <tr>
+                    <th className="py-2 px-3 font-semibold whitespace-nowrap">Right</th>
+                    <th className="py-2 px-3 font-semibold">Action / SLA</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700 align-top">
+                  <tr>
+                    <td className="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">Art. 15 Access</td>
+                    <td className="py-2 px-3">View in-app or email {SUPPORT_EMAIL} (7 business days; max 30 days).</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">Art. 16 Rectification</td>
+                    <td className="py-2 px-3">Edit profiles, clients, items &amp; invoices directly in-app or email {SUPPORT_EMAIL}.</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">Art. 17 Erasure</td>
+                    <td className="py-2 px-3">1-click Clear Local Data (Guest) or request full cloud/logo deletion via {SUPPORT_EMAIL}.</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">Art. 18 Restriction</td>
+                    <td className="py-2 px-3">Use Local-Only mode or email {SUPPORT_EMAIL} to restrict cloud processing.</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">Art. 20 Portability</td>
+                    <td className="py-2 px-3">Self-serve Export JSON, Export CSV, and draft XRechnung 3.0 XML download.</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">Art. 21 Objection</td>
+                    <td className="py-2 px-3">Decline optional cookies in banner/footer or email {SUPPORT_EMAIL}.</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">Art. 77 Complaint</td>
+                    <td className="py-2 px-3">Lodge a complaint with your EU/EEA supervisory authority, UK ICO, or Swiss FDPIC.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <p>
-              To request a complete GDPR, UK GDPR, CCPA/CPRA, or India DPDP Act 2023 data export, correction,
-              withdrawal of consent, or permanent deletion of your cloud account and all associated database and logo
-              records — or to contact our Grievance &amp; Privacy Desk — email us directly at{' '}
+              To request a GDPR, UK GDPR, CCPA/CPRA, or India DPDP Act 2023 data export, correction, withdrawal of
+              consent, or permanent deletion of your cloud account and all associated database and logo records — or to
+              contact our Grievance &amp; Privacy Desk — email us directly at{' '}
               <a
                 className="text-emerald-700 font-semibold underline underline-offset-2"
                 href={`mailto:${SUPPORT_EMAIL}?subject=Privacy%20%2F%20GDPR%20Request`}
               >
                 {SUPPORT_EMAIL}
               </a>
-              . We acknowledge all privacy and support requests within <strong>1–2 business days</strong> and complete
-              verified GDPR/CCPA data export and account deletion requests <strong>within 7 business days</strong>.
+              . We acknowledge all privacy and support requests within <strong>24–48 hours</strong> and complete
+              verified GDPR/CCPA data export and account deletion requests <strong>within 7 business days</strong>{' '}
+              (statutory max 30 days).
             </p>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
@@ -314,9 +369,16 @@ export default function PrivacyPolicyPage() {
 
           <Section title="10. Retention, children&apos;s privacy &amp; policy updates">
             <p>
-              <strong>Data Retention:</strong> Daily guest fair-use HMAC counters expire automatically within 24 hours.
-              Cloud workspace records remain stored until you delete them or request account erasure; billing/tax
-              receipts processed by Dodo Payments are retained per statutory tax-law requirements.
+              <strong>Data Retention:</strong> Guest Mode localStorage/IndexedDB persists until you clear your browser
+              or click <strong>Clear Local Data</strong>. Daily guest fair-use HMAC IP hashes expire automatically via
+              24-hour TTL. Cloud workspace records remain stored until you delete them or request account erasure
+              (completed within 7 business days; statutory max 30 days). Abuse, security, and rate-limit logs are kept
+              for &lt;= 30–90 days. Billing/tax receipts processed by Dodo Payments (Merchant of Record) are retained
+              per statutory tax-law requirements (typically 7–10 years). See{' '}
+              <a href="/.well-known/security.txt" className="font-mono text-xs text-emerald-700 underline font-medium">
+                /.well-known/security.txt
+              </a>{' '}
+              for security reporting.
             </p>
             <p>
               <strong>Children&apos;s Privacy:</strong> Free Invoice is intended for adults (18+) and business users.

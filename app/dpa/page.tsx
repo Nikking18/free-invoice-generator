@@ -65,6 +65,60 @@ const SUB_PROCESSORS = [
   },
 ] as const;
 
+const GDPR_RIGHTS = [
+  {
+    right: 'Art. 15 — Access',
+    action: 'View workspace records directly in-app or request a full account summary via support@freeinvoice.live (completed within 7 business days; statutory max 30 days).',
+  },
+  {
+    right: 'Art. 16 — Rectification',
+    action: 'Edit business profile, clients, line items, and draft/saved invoices anytime directly in the builder, or email support@freeinvoice.live for account metadata updates.',
+  },
+  {
+    right: 'Art. 17 — Erasure',
+    action: 'Guest Mode: click Clear Local Data in Backup & Restore (or clear browser storage). Cloud Mode: delete individual records in-app or email support@freeinvoice.live for full account & logo deletion (within 7 business days; statutory max 30 days).',
+  },
+  {
+    right: 'Art. 18 — Restriction',
+    action: 'Switch to Local-Only mode (no cloud sync) or email support@freeinvoice.live to request temporary processing restriction while a request is reviewed.',
+  },
+  {
+    right: 'Art. 20 — Portability',
+    action: 'Self-serve 1-click Backup & Restore -> Export JSON (full workspace) or Export CSV (RFC-4180 ledger) plus client-side XRechnung 3.0 XML draft export on all tiers.',
+  },
+  {
+    right: 'Art. 21 — Objection',
+    action: 'Click Decline optional (or press Escape) in the Cookie Preferences banner, reopen preferences via footer anytime, or email support@freeinvoice.live to object to legitimate-interest processing.',
+  },
+  {
+    right: 'Art. 77 — Complaint',
+    action: 'You have the right to lodge a complaint with your local EU/EEA supervisory authority (e.g., BfDI or state Datenschutzbehörde in Germany), the UK ICO, or the Swiss FDPIC.',
+  },
+] as const;
+
+const RETENTION_SCHEDULE = [
+  {
+    category: 'Guest Mode browser storage (localStorage / IndexedDB)',
+    period: 'Until you clear browser site data or click Clear Local Data.',
+  },
+  {
+    category: 'Guest quota HMAC-SHA256 IP hash (Upstash Redis)',
+    period: '24-hour TTL (daily-rotating secret key; auto-expires automatically).',
+  },
+  {
+    category: 'Optional Cloud Account & workspace records',
+    period: 'Retained until you delete records or request account deletion (7 business days SLA; max 30 days).',
+  },
+  {
+    category: 'Billing & tax receipts (Dodo Payments MoR)',
+    period: 'Statutory tax-law retention required for Merchant of Record accounting (typically 7–10 years).',
+  },
+  {
+    category: 'Abuse, security & rate-limit logs',
+    period: '<= 30–90 days (operational security and anti-abuse diagnostics only).',
+  },
+] as const;
+
 function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} className="space-y-3 scroll-mt-24">
@@ -125,18 +179,32 @@ export default function DpaSecurityPage() {
             </div>
           </header>
 
-          <Section id="guest-mode" title="1. Guest Mode: zero cloud database storage">
+          <Section id="guest-mode" title="1. Local-Only / Zero-Server Mode &amp; Guest PDF rendering">
             <p>
-              When you use Free Invoice without signing in, your business profile, clients, line items, and invoice
-              drafts remain strictly inside your browser&apos;s local storage (<code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">localStorage</code>{' '}
-              and IndexedDB). They are never written to our Postgres database.
+              Without signing in, your business profile, clients, line items, and drafts remain strictly in your
+              browser&apos;s local storage (<code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">localStorage</code>{' '}
+              and IndexedDB) — zero bytes are persisted in our Postgres database.
             </p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>
+                <strong>Print / Local PDF (<code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">window.print()</code>):</strong>{' '}
+                Generates a PDF straight inside your browser with <strong>zero server request</strong> and zero Turnstile
+                check — invoice data never leaves your device.
+              </li>
+              <li>
+                <strong>XRechnung 3.0 / EN 16931 XML export (beta draft):</strong> Generated purely client-side in
+                TypeScript via browser Blob download — zero network upload. Validate exported XML before statutory filing.
+              </li>
+              <li>
+                <strong>Optional server PDF Download:</strong> If a guest clicks the server <strong>Download PDF</strong>{' '}
+                button, the payload is validated, rendered transiently into PDF bytes in memory, and streamed back with{' '}
+                <strong>zero Postgres persistence</strong> (only a daily-rotating HMAC-SHA256 IP hash and short-lived
+                content hash enforce the 2 PDFs/day fair-use quota).
+              </li>
+            </ul>
             <p>
-              When a guest clicks <strong>Download PDF</strong>, the server PDF endpoint validates the payload, renders
-              PDF bytes transiently in memory, and streams the file straight back to your browser with{' '}
-              <strong>zero Postgres persistence</strong>. To enforce the 2 PDFs/day guest fair-use limit without
-              storing raw IP addresses or drafts, only a daily-rotating keyed HMAC-SHA256 IP fingerprint and a short-lived
-              invoice content hash are checked in Redis and expire automatically.
+              Zero bytes of your invoice content touch our servers unless you explicitly click server PDF download,
+              send via email/WhatsApp, or sign in to an optional Cloud Workspace.
             </p>
           </Section>
 
@@ -247,32 +315,65 @@ export default function DpaSecurityPage() {
                 strip EXIF and location metadata and stored privately; free/guest plans do not embed logos on exported
                 PDFs.
               </li>
+              <li>
+                <strong>Analytics &amp; consent truthfulness (Google Consent Mode v2):</strong> In the 30 EEA countries,
+                the United Kingdom, and Switzerland, <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">analytics_storage</code>,{' '}
+                <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">ad_storage</code>,{' '}
+                <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">ad_user_data</code>, and{' '}
+                <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">ad_personalization</code>{' '}
+                default to <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">&apos;denied&apos;</code>{' '}
+                until you opt in via our equal-weight Accept / Decline banner (Escape declines). When denied, no
+                measurement cookies (such as <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">_ga</code>)
+                are set, though Advanced Consent Mode <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">gtag.js</code>{' '}
+                may send cookieless, non-identifying consent-state pings; zero invoice contents are ever sent.
+              </li>
             </ul>
           </Section>
 
-          <Section id="transfers-rights" title="6. International transfers, data-subject rights &amp; breaches">
+          <Section id="rights-retention" title="6. GDPR rights matrix, retention &amp; international transfers">
             <p>
-              <strong>EU / UK international transfers &amp; SCCs:</strong> Free Invoice is an independent web SaaS
+              <strong>EU / UK international transfers &amp; SCCs:</strong> Free Invoice is an independent solo web SaaS
               operated from <strong>India</strong>, and our sub-processors operate cloud infrastructure across regions
               including the United States and European Union. Cross-border transfers outside the EEA, UK, or Switzerland
               rely on applicable transfer mechanisms provided by our sub-processors, including EU Standard Contractual
               Clauses (SCCs) and the UK International Data Transfer Addendum where applicable.
             </p>
-            <p>
-              <strong>Data-subject rights (Access, Portability &amp; Erasure):</strong> You can self-serve export all
-              workspace data at any time via <strong>Backup &amp; Restore → Export JSON</strong> and{' '}
-              <strong>Export CSV</strong> (RFC-4180 ledger format). You may delete individual invoices, clients, items,
-              or logos directly in the app. To request full account/workspace deletion, rectification, or a formal
-              GDPR/UK GDPR export across database and private logo storage, email{' '}
-              <a
-                href={`mailto:${SUPPORT_EMAIL}?subject=Data%20Deletion%20%2F%20GDPR%20Request`}
-                className="text-emerald-700 font-semibold underline underline-offset-2"
-              >
-                {SUPPORT_EMAIL}
-              </a>
-              . Verified requests are acknowledged in <strong>1–2 business days</strong> and completed within{' '}
-              <strong>7 business days</strong>.
-            </p>
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                  <tr>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">GDPR Right</th>
+                    <th className="py-2.5 px-3 font-semibold">How to exercise (self-serve &amp; support SLA)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700 align-top">
+                  {GDPR_RIGHTS.map((item) => (
+                    <tr key={item.right}>
+                      <td className="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">{item.right}</td>
+                      <td className="py-2 px-3">{item.action}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                  <tr>
+                    <th className="py-2.5 px-3 font-semibold">Data category</th>
+                    <th className="py-2.5 px-3 font-semibold">Retention period</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700 align-top">
+                  {RETENTION_SCHEDULE.map((row) => (
+                    <tr key={row.category}>
+                      <td className="py-2 px-3 font-semibold text-slate-900">{row.category}</td>
+                      <td className="py-2 px-3">{row.period}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p>
               <strong>Personal data breach notification:</strong> In the event of a confirmed personal data breach
               affecting your Cloud Workspace records, Free Invoice will notify affected Workspace Owners without undue
@@ -280,18 +381,30 @@ export default function DpaSecurityPage() {
               mitigation, and next steps.
             </p>
             <p>
-              <strong>Retention &amp; deletion on exit:</strong> Canceling a paid subscription returns your workspace to
-              Free without deleting records. Upon verified workspace deletion, operational records and stored logos are
-              purged from active systems; statutory tax/billing receipts processed by Dodo Payments are retained solely
-              as required by law.
+              <strong>Vulnerability disclosure:</strong> See{' '}
+              <a
+                href="/.well-known/security.txt"
+                className="font-mono text-xs text-emerald-700 font-semibold underline underline-offset-2"
+              >
+                /.well-known/security.txt
+              </a>{' '}
+              (RFC 9116) for security contact details (<code className="font-mono text-xs">en, de</code>).
             </p>
           </Section>
 
-          <Section id="signed-dpa" title="7. Operator &amp; countersigned DPA requests">
+          <Section id="signed-dpa" title="7. Operator &amp; statutory / DPA inquiries">
             <p>
-              <strong>Operator:</strong> Free Invoice (<strong>freeinvoice.live</strong>) is an independent web software
-              service operated from <strong>India</strong>. We do not publish a virtual or placeholder street address;
-              all legal, security, privacy, and DPA correspondence is handled directly via our verified support desk.
+              <strong>Operator:</strong> Free Invoice (<strong>freeinvoice.live</strong>) is an independent solo web
+              software service operated from <strong>India</strong>. We do not list a fake entity or placeholder street
+              address. Formal legal, operator, statutory/Impressum, security, privacy, and countersigned DPA inquiries
+              are answered directly via{' '}
+              <a
+                href={SIGNED_DPA_MAILTO}
+                className="text-emerald-700 font-semibold underline underline-offset-2"
+              >
+                {SUPPORT_EMAIL}
+              </a>{' '}
+              within <strong>24–48 hours</strong>.
             </p>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">

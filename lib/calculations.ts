@@ -12,6 +12,28 @@ import { currencyFactor } from './server/money';
 export const REVERSE_CHARGE_NOTICE =
   'Reverse charge — VAT payable by recipient (Art. 196 EU VAT Directive)';
 
+const REVERSE_CHARGE_NOTICES: Record<InvoiceLanguage, string> = {
+  en: REVERSE_CHARGE_NOTICE,
+  de: 'Steuerschuldnerschaft des Leistungsempfängers (§13b UStG / Art. 196 MwStSystRL)',
+  fr: 'Autoliquidation — TVA due par le preneur (art. 196 directive TVA)',
+  es: 'Inversión del sujeto pasivo — IVA a cargo del destinatario (art. 196 Directiva IVA)',
+};
+
+const SMALL_BUSINESS_NOTICES: Record<InvoiceLanguage, string> = {
+  en: 'VAT exempt — Small business scheme (e.g. German §19 UStG).',
+  de: 'Gemäß §19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).',
+  fr: 'TVA non applicable — régime de la petite entreprise (ex. §19 UStG).',
+  es: 'Exento de IVA — régimen de pequeña empresa (p. ej. §19 UStG).',
+};
+
+export function getReverseChargeNotice(lang?: InvoiceLanguage): string {
+  return (lang && REVERSE_CHARGE_NOTICES[lang]) || REVERSE_CHARGE_NOTICES.en;
+}
+
+export function getSmallBusinessNotice(lang?: InvoiceLanguage): string {
+  return (lang && SMALL_BUSINESS_NOTICES[lang]) || SMALL_BUSINESS_NOTICES.en;
+}
+
 export interface InvoiceCalculations {
   subtotal: number;
   discountTotal: number;
@@ -24,6 +46,7 @@ export interface InvoiceCalculations {
 
 export interface InvoiceCalculationOptions {
   reverseCharge?: boolean;
+  smallBusinessExempt?: boolean;
   secondaryTaxRate?: number;
 }
 
@@ -158,10 +181,11 @@ export function calculateInvoiceTotals(
   }
   taxableSubtotal = Math.max(0, r(taxableSubtotal));
 
-  // 4. Tax Total (additive non-compound dual tax; reverse charge forces both taxes to 0)
-  const isReverseCharge = options?.reverseCharge === true;
-  const safeTaxRate = isReverseCharge ? 0 : Math.max(0, taxRate || 0);
-  const safeSecondaryTaxRate = isReverseCharge ? 0 : Math.max(0, options?.secondaryTaxRate || 0);
+  // 4. Tax Total (additive non-compound dual tax; reverse charge / §19 UStG force both taxes to 0)
+  const isTaxExempt =
+    options?.reverseCharge === true || options?.smallBusinessExempt === true;
+  const safeTaxRate = isTaxExempt ? 0 : Math.max(0, taxRate || 0);
+  const safeSecondaryTaxRate = isTaxExempt ? 0 : Math.max(0, options?.secondaryTaxRate || 0);
   const taxTotal = r((taxableSubtotal * safeTaxRate) / 100);
   const secondaryTaxTotal = r((taxableSubtotal * safeSecondaryTaxRate) / 100);
 

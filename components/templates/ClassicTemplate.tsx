@@ -10,8 +10,9 @@ import {
   calculateInvoiceTotals,
   getInvoiceCurrency,
   getDocumentLabels,
+  getReverseChargeNotice,
   getSecondaryTaxLabel,
-  REVERSE_CHARGE_NOTICE,
+  getSmallBusinessNotice,
 } from '../../lib/calculations';
 import { getSanitizedClientName, formatUnitLabel } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
@@ -55,6 +56,7 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
       currencyCode,
       {
         reverseCharge: invoice.reverseCharge,
+        smallBusinessExempt: invoice.smallBusinessExempt,
         secondaryTaxRate: invoice.secondaryTaxRate,
       }
     );
@@ -68,6 +70,7 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
     invoice.status,
     currencyCode,
     invoice.reverseCharge,
+    invoice.smallBusinessExempt,
     invoice.secondaryTaxRate,
   ]);
   const secondaryTaxTotal = totals.secondaryTaxTotal ?? 0;
@@ -268,16 +271,25 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
       <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 pt-5 border-t border-slate-200 text-xs">
           <div className="sm:col-span-7 space-y-3">
-            {invoice.reverseCharge && (
+            {invoice.reverseCharge ? (
               <div className="border-l-2 border-slate-900 pl-3 py-0.5">
                 <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-700 mb-1">
                   VAT / Tax Notice
                 </p>
                 <p className="text-slate-900 font-semibold leading-relaxed text-[11px]">
-                  {REVERSE_CHARGE_NOTICE}
+                  {getReverseChargeNotice(lang)}
                 </p>
               </div>
-            )}
+            ) : invoice.smallBusinessExempt ? (
+              <div className="border-l-2 border-slate-900 pl-3 py-0.5">
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-700 mb-1">
+                  VAT / Tax Notice
+                </p>
+                <p className="text-slate-900 font-semibold leading-relaxed text-[11px]">
+                  {getSmallBusinessNotice(lang)}
+                </p>
+              </div>
+            ) : null}
             {invoice.notes && (
               <div className="border-l-2 border-slate-300 pl-3 py-0.5">
                 <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 mb-1">
@@ -348,6 +360,11 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
             {invoice.reverseCharge ? (
               <div className="flex justify-between text-slate-600">
                 <span>Reverse charge</span>
+                <span className="font-mono tabular-nums text-slate-900">0%</span>
+              </div>
+            ) : invoice.smallBusinessExempt ? (
+              <div className="flex justify-between text-slate-600">
+                <span>{lang === 'de' ? '§19 UStG' : 'VAT exempt'}</span>
                 <span className="font-mono tabular-nums text-slate-900">0%</span>
               </div>
             ) : (

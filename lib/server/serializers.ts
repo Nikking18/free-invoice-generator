@@ -137,6 +137,7 @@ export interface InvoiceV17Meta {
   documentType?: DocumentType;
   serviceDate?: string;
   reverseCharge?: boolean;
+  smallBusinessExempt?: boolean;
   secondaryTaxLabel?: string;
   secondaryTaxRate?: number;
 }
@@ -155,6 +156,7 @@ function normalizeV17Meta(meta?: InvoiceV17Meta): InvoiceV17Meta {
   const serviceDate = meta.serviceDate?.trim();
   if (serviceDate) out.serviceDate = serviceDate;
   if (meta.reverseCharge === true) out.reverseCharge = true;
+  if (meta.smallBusinessExempt === true) out.smallBusinessExempt = true;
   const secondaryTaxLabel = meta.secondaryTaxLabel?.trim();
   if (secondaryTaxLabel) out.secondaryTaxLabel = secondaryTaxLabel;
   if (
@@ -192,7 +194,7 @@ export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invo
 
   const taxableSubtotal = fromMinorUnits(row.taxableSubtotalMu, currencyCode);
   const secondaryTaxTotal =
-    v17.reverseCharge || !v17.secondaryTaxRate
+    v17.reverseCharge || v17.smallBusinessExempt || !v17.secondaryTaxRate
       ? 0
       : fromMinorUnits(
           toMinorUnits((taxableSubtotal * v17.secondaryTaxRate) / 100, currencyCode),
@@ -219,6 +221,7 @@ export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invo
     ...(v17.documentType ? { documentType: v17.documentType } : {}),
     ...(v17.serviceDate ? { serviceDate: v17.serviceDate } : {}),
     ...(v17.reverseCharge ? { reverseCharge: true } : {}),
+    ...(v17.smallBusinessExempt ? { smallBusinessExempt: true } : {}),
     ...(v17.secondaryTaxLabel ? { secondaryTaxLabel: v17.secondaryTaxLabel } : {}),
     ...(v17.secondaryTaxRate !== undefined ? { secondaryTaxRate: v17.secondaryTaxRate } : {}),
     templateStyle: row.templateStyle as PdfTemplateStyle,
@@ -343,6 +346,7 @@ export function encodeInvoiceWrite(
     currencyCode,
     {
       reverseCharge: input.reverseCharge,
+      smallBusinessExempt: input.smallBusinessExempt,
       secondaryTaxRate: input.secondaryTaxRate,
     }
   );
@@ -392,6 +396,7 @@ export function encodeInvoiceWrite(
         documentType: input.documentType,
         serviceDate: input.serviceDate,
         reverseCharge: input.reverseCharge,
+        smallBusinessExempt: input.smallBusinessExempt,
         secondaryTaxLabel: input.secondaryTaxLabel,
         secondaryTaxRate: input.secondaryTaxRate,
       }),

@@ -39,6 +39,7 @@ export interface IssuerSnapshot {
   documentType?: 'invoice' | 'quote' | 'estimate' | 'receipt';
   serviceDate?: string;
   reverseCharge?: boolean;
+  smallBusinessExempt?: boolean;
   secondaryTaxLabel?: string;
   secondaryTaxRate?: number;
 }

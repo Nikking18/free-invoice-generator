@@ -536,6 +536,8 @@ export function sanitizeBackupPayload(raw: unknown): BackupSanitizationResult {
           ? docTypeCandidate
           : undefined;
         const reverseCharge = entry.reverseCharge === true ? true : undefined;
+        const smallBusinessExempt =
+          entry.smallBusinessExempt === true ? true : undefined;
         const secondaryTaxLabel = safeStr(entry.secondaryTaxLabel, 40).trim() || undefined;
         const secondaryTaxRate =
           typeof entry.secondaryTaxRate === 'number' &&
@@ -576,7 +578,7 @@ export function sanitizeBackupPayload(raw: unknown): BackupSanitizationResult {
           amountPaid,
           status,
           currencyCode,
-          { reverseCharge, secondaryTaxRate }
+          { reverseCharge, smallBusinessExempt, secondaryTaxRate }
         );
 
         cleanInvoices.push({
@@ -598,6 +600,7 @@ export function sanitizeBackupPayload(raw: unknown): BackupSanitizationResult {
           ...(documentType ? { documentType } : {}),
           ...(cleanServiceDate ? { serviceDate: cleanServiceDate } : {}),
           ...(reverseCharge ? { reverseCharge: true } : {}),
+          ...(smallBusinessExempt ? { smallBusinessExempt: true } : {}),
           ...(secondaryTaxLabel ? { secondaryTaxLabel } : {}),
           ...(secondaryTaxRate !== undefined ? { secondaryTaxRate } : {}),
           templateStyle: VALID_TEMPLATES.has(templateCandidate) ? templateCandidate : undefined,

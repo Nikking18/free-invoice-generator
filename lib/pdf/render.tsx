@@ -40,6 +40,7 @@ export async function renderInvoicePdf(invoice: Invoice, profile: BusinessProfil
     currency.code,
     {
       reverseCharge: invoice.reverseCharge,
+      smallBusinessExempt: invoice.smallBusinessExempt,
       secondaryTaxRate: invoice.secondaryTaxRate,
     }
   );

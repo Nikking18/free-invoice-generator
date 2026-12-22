@@ -708,6 +708,7 @@ export async function runMigrationImport(
           documentType: inv.documentType,
           serviceDate,
           reverseCharge: inv.reverseCharge,
+          smallBusinessExempt: inv.smallBusinessExempt,
           secondaryTaxLabel: inv.secondaryTaxLabel,
           secondaryTaxRate: inv.secondaryTaxRate,
         });
@@ -739,6 +740,7 @@ export async function runMigrationImport(
           currencyCode,
           {
             reverseCharge: inv.reverseCharge,
+            smallBusinessExempt: inv.smallBusinessExempt,
             secondaryTaxRate: inv.secondaryTaxRate,
           }
         );

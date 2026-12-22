@@ -75,6 +75,7 @@ export function ConsentBanner() {
   return (
     <aside
       role="dialog"
+      aria-modal="false"
       aria-live="polite"
       aria-label="Cookie preferences"
       className="no-print fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-50 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl text-slate-800"
@@ -87,25 +88,29 @@ export function ConsentBanner() {
           <p className="text-slate-700">
             <strong className="font-semibold text-slate-900">Cookie Preferences:</strong> Core invoicing works
             with essential storage only. Optional aggregate analytics cookies help us improve Free Invoice — we{' '}
-            <strong>never</strong> send invoice contents or client data.{' '}
-            <Link href="/privacy" className="text-emerald-700 underline underline-offset-2 hover:text-emerald-900">
+            <strong>never</strong> send invoice contents or client data. Press{' '}
+            <kbd className="font-mono text-[11px] font-semibold text-slate-900">Esc</kbd> to decline.{' '}
+            <Link
+              href="/privacy"
+              className="text-emerald-700 underline underline-offset-2 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 rounded-xs"
+            >
               Privacy Policy
             </Link>
           </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleChoice('granted')}
-              className="min-h-[36px] rounded-lg border border-emerald-700 bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors cursor-pointer"
-            >
-              Accept analytics
-            </button>
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => handleChoice('denied')}
-              className="min-h-[36px] rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="min-h-[38px] rounded-lg border border-slate-800 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 transition-colors cursor-pointer"
             >
-              Essential only
+              Decline optional
+            </button>
+            <button
+              type="button"
+              onClick={() => handleChoice('granted')}
+              className="min-h-[38px] rounded-lg border border-slate-800 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 transition-colors cursor-pointer"
+            >
+              Accept analytics
             </button>
           </div>
         </div>

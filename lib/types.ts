@@ -127,6 +127,8 @@ export interface Invoice {
   serviceDate?: string;
   /** EU/UK reverse charge: forces taxTotal and secondaryTaxTotal to 0. */
   reverseCharge?: boolean;
+  /** Small business VAT exemption (e.g. German §19 UStG): forces both taxes to 0. */
+  smallBusinessExempt?: boolean;
   /** Optional additive second tax (e.g. PST/QST) applied on taxableSubtotal. */
   secondaryTaxLabel?: string;
   secondaryTaxRate?: number;

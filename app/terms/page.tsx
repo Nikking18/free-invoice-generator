@@ -115,6 +115,14 @@ export default function TermsOfServicePage() {
               </Link>{' '}
               for details on our 7-day free trial and cancellation terms.
             </p>
+            <p>
+              <strong>EU / German Digital Services (§356(5) BGB notice):</strong> Where you purchase a paid subscription
+              as an EU/EEA or German consumer via Dodo Payments (Merchant of Record), digital service access begins
+              immediately after checkout consent. Under applicable statutory rules (including §356(5) BGB where
+              applicable), the statutory right of withdrawal may expire once full performance starts after your express
+              acknowledgment; eligible first-time subscribers may still test paid plans for $0 during the 7-day free
+              trial and cancel anytime before Day 7. <em>(Informational summary only, not legal advice.)</em>
+            </p>
           </Section>
 
           <Section title="3. Your content, eligibility &amp; not tax/legal advice">
@@ -168,7 +176,15 @@ export default function TermsOfServicePage() {
           <Section title="7. Operator, governing law &amp; contact">
             <p>
               <strong>Operator:</strong> The Service is operated by <strong>Free Invoice (freeinvoice.live)</strong>,
-              an independent web software service based in <strong>India</strong>. We are an independent SaaS tool and
+              an independent solo web software service based in <strong>India</strong> (no placeholder entity or virtual
+              street address). Formal legal, operator, DPA, or Impressum-equivalent inquiries are answered at{' '}
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=Operator%20%2F%20Legal%20Inquiry`}
+                className="text-emerald-700 underline font-semibold"
+              >
+                {SUPPORT_EMAIL}
+              </a>{' '}
+              within <strong>24–48 hours</strong>. We are an independent SaaS tool and
               are not affiliated with, endorsed by, or collecting credentials for PayPal, QuickBooks, FreshBooks, Xero,
               Wave, Square, Zoho, or WhatsApp.
             </p>

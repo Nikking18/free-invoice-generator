@@ -227,6 +227,7 @@ export const InvoiceWriteSchema = z
       ])
       .optional(),
     reverseCharge: z.boolean().optional(),
+    smallBusinessExempt: z.boolean().optional(),
     secondaryTaxLabel: z.string().trim().max(40).optional(),
     secondaryTaxRate: z.number().finite().min(0).max(100).optional(),
     templateStyle: TemplateStyleSchema.optional(),
@@ -356,6 +357,7 @@ const MigrationInvoiceSchema = z
     documentType: DocumentTypeSchema.optional(),
     serviceDate: z.string().max(40).optional(),
     reverseCharge: z.boolean().optional(),
+    smallBusinessExempt: z.boolean().optional(),
     secondaryTaxLabel: z.string().max(40).optional(),
     secondaryTaxRate: z.number().finite().min(0).max(100).optional(),
     templateStyle: TemplateStyleSchema.optional(),

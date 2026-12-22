@@ -74,6 +74,7 @@ export const InvoiceSchema = z.object({
   documentType: z.enum(['invoice', 'quote', 'estimate', 'receipt']).optional(),
   serviceDate: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).optional(),
   reverseCharge: z.boolean().optional(),
+  smallBusinessExempt: z.boolean().optional(),
   secondaryTaxLabel: optStr(40),
   secondaryTaxRate: z.number().finite().min(0).max(100).optional(),
   templateStyle: z.enum(ALL_TEMPLATE_STYLES as [string, ...string[]]).optional(),

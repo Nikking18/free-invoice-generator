@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, HardDrive, Cloud, Download, X } from 'lucide-react';
+import { ShieldCheck, HardDrive, Cloud, Download, Trash2, X } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import type { WorkspaceMode } from '../lib/repo/types';
 
@@ -69,6 +69,43 @@ export function PrivacyModal({ isOpen, onClose, mode = 'guest' }: PrivacyModalPr
   if (!isOpen) return null;
 
   const isCloud = mode === 'cloud';
+
+  const handleClearLocalData = async () => {
+    if (typeof window === 'undefined') return;
+    if (!window.confirm(t('confirmClearLocalData'))) return;
+    try {
+      const toRemove: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const key = window.localStorage.key(i);
+        if (key && (key.startsWith('fig_') || key === 'fi_cookie_consent')) {
+          toRemove.push(key);
+        }
+      }
+      for (const key of toRemove) {
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      /* ignore storage errors */
+    }
+    try {
+      if ('indexedDB' in window && window.indexedDB) {
+        await Promise.all(
+          ['FreeInvoiceGeneratorDB', 'fig_autobackup_db'].map(
+            (dbName) =>
+              new Promise<void>((resolve) => {
+                const req = window.indexedDB.deleteDatabase(dbName);
+                req.onsuccess = () => resolve();
+                req.onerror = () => resolve();
+                req.onblocked = () => resolve();
+              })
+          )
+        );
+      }
+    } catch {
+      /* ignore IndexedDB errors */
+    }
+    window.location.reload();
+  };
 
   return (
     <div
@@ -145,13 +182,23 @@ export function PrivacyModal({ isOpen, onClose, mode = 'guest' }: PrivacyModalPr
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
-          <Link
-            href="/privacy"
-            onClick={onClose}
-            className="text-xs font-semibold text-slate-700 hover:text-slate-900 underline underline-offset-2"
-          >
-            Read the full privacy policy
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/privacy"
+              onClick={onClose}
+              className="text-xs font-semibold text-slate-700 hover:text-slate-900 underline underline-offset-2"
+            >
+              Read the full privacy policy
+            </Link>
+            <button
+              type="button"
+              onClick={() => void handleClearLocalData()}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:text-rose-900 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('btnClearLocalData')}</span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={onClose}

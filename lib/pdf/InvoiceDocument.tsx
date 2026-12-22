@@ -7,8 +7,9 @@ import {
   formatCurrency,
   formatDate,
   getDocumentLabels,
+  getReverseChargeNotice,
   getSecondaryTaxLabel,
-  REVERSE_CHARGE_NOTICE,
+  getSmallBusinessNotice,
 } from '../calculations';
 import { INVOICE_LABELS } from '../i18n/translations';
 import { getSanitizedClientName, formatUnitLabel } from '../utils';
@@ -468,7 +469,14 @@ export function InvoiceDocument({
                   <View style={s.noteBlock}>
                     <Text style={s.boxLabel}>VAT / TAX NOTICE</Text>
                     <Text style={[s.noteText, { fontWeight: 700, color: '#0F172A' }]}>
-                      {REVERSE_CHARGE_NOTICE}
+                      {getReverseChargeNotice(invoiceLang)}
+                    </Text>
+                  </View>
+                ) : invoice.smallBusinessExempt ? (
+                  <View style={s.noteBlock}>
+                    <Text style={s.boxLabel}>VAT / TAX NOTICE</Text>
+                    <Text style={[s.noteText, { fontWeight: 700, color: '#0F172A' }]}>
+                      {getSmallBusinessNotice(invoiceLang)}
                     </Text>
                   </View>
                 ) : null}
@@ -525,6 +533,11 @@ export function InvoiceDocument({
                 {invoice.reverseCharge ? (
                   <View style={s.totRow}>
                     <Text style={s.totLabel}>Reverse charge</Text>
+                    <Text style={s.totValue}>0%</Text>
+                  </View>
+                ) : invoice.smallBusinessExempt ? (
+                  <View style={s.totRow}>
+                    <Text style={s.totLabel}>{invoiceLang === 'de' ? '§19 UStG' : 'VAT exempt'}</Text>
                     <Text style={s.totValue}>0%</Text>
                   </View>
                 ) : (

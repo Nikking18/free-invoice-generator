@@ -54,6 +54,7 @@ import {
   type QuotaInfo,
 } from '../lib/pdfClient';
 import { flushDraftInvoice } from '../lib/draft';
+import { canExportXRechnung, downloadXRechnungXml } from '../lib/xrechnung';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { getSanitizedClientName } from '../lib/utils';
 import { useTranslation } from '../lib/i18n/LanguageContext';
@@ -84,6 +85,8 @@ import {
   Sparkles,
   ImagePlus,
   Compass,
+  Printer,
+  FileCode2,
 } from 'lucide-react';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -387,6 +390,7 @@ export function InvoiceBuilder({
       activeCurrencyCode,
       {
         reverseCharge: Boolean(invoice.reverseCharge),
+        smallBusinessExempt: Boolean(invoice.smallBusinessExempt),
         secondaryTaxRate: invoice.secondaryTaxRate ?? 0,
       }
     );
@@ -399,6 +403,7 @@ export function InvoiceBuilder({
     invoice.amountPaid,
     invoice.status,
     invoice.reverseCharge,
+    invoice.smallBusinessExempt,
     invoice.secondaryTaxRate,
     activeCurrencyCode,
   ]);
@@ -837,6 +842,7 @@ export function InvoiceBuilder({
         currencyCode,
         {
           reverseCharge: Boolean(invoice.reverseCharge),
+          smallBusinessExempt: Boolean(invoice.smallBusinessExempt),
           secondaryTaxRate: invoice.secondaryTaxRate ?? 0,
         }
       );
@@ -908,6 +914,7 @@ export function InvoiceBuilder({
       currencyCode,
       {
         reverseCharge: Boolean(invoice.reverseCharge),
+        smallBusinessExempt: Boolean(invoice.smallBusinessExempt),
         secondaryTaxRate: invoice.secondaryTaxRate ?? 0,
       }
     );
@@ -1126,7 +1133,9 @@ export function InvoiceBuilder({
     showSecondaryTax ||
     Boolean(invoice.secondaryTaxLabel?.trim()) ||
     (invoice.secondaryTaxRate ?? 0) > 0;
-  const secondaryTaxActive = !invoice.reverseCharge && (invoice.secondaryTaxRate ?? 0) > 0;
+  const isTaxExempt = Boolean(invoice.reverseCharge || invoice.smallBusinessExempt);
+  const secondaryTaxActive = !isTaxExempt && (invoice.secondaryTaxRate ?? 0) > 0;
+  const xRechnungAllowed = canExportXRechnung(invoice);
 
   return (
     <div className="space-y-2.5 sm:space-y-3.5 pb-6 lg:pb-0 font-sans">
@@ -2363,7 +2372,7 @@ export function InvoiceBuilder({
                 />
               </div>
 
-              <div className={invoice.reverseCharge ? 'opacity-60' : ''}>
+              <div className={isTaxExempt ? 'opacity-60' : ''}>
                 <label htmlFor="builder-tax-rate" className={LABEL_CLS}>
                   {t('lblTaxRate')}
                 </label>
@@ -2374,7 +2383,7 @@ export function InvoiceBuilder({
                   step="any"
                   min="0"
                   max="100"
-                  disabled={Boolean(invoice.reverseCharge)}
+                  disabled={isTaxExempt}
                   value={invoice.taxRate === 0 ? '' : invoice.taxRate}
                   onChange={(e) =>
                     setInvoice({
@@ -2389,27 +2398,54 @@ export function InvoiceBuilder({
               </div>
             </div>
 
-            {/* EU/UK Reverse Charge + Optional Collapsible 2nd Tax (PST/QST) */}
+            {/* EU/UK Reverse Charge, German §19 UStG & Optional Collapsible 2nd Tax (PST/QST) */}
             <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <label
-                  htmlFor="builder-reverse-charge"
-                  className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer min-h-[32px]"
-                >
-                  <input
-                    id="builder-reverse-charge"
-                    name="reverseCharge"
-                    type="checkbox"
-                    checked={Boolean(invoice.reverseCharge)}
-                    onChange={(e) =>
-                      setInvoice({ ...invoice, reverseCharge: e.target.checked })
-                    }
-                    className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                  />
-                  <span>{t('lblReverseCharge')}</span>
-                </label>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <label
+                    htmlFor="builder-reverse-charge"
+                    className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer min-h-[32px]"
+                  >
+                    <input
+                      id="builder-reverse-charge"
+                      name="reverseCharge"
+                      type="checkbox"
+                      checked={Boolean(invoice.reverseCharge)}
+                      onChange={(e) =>
+                        setInvoice({
+                          ...invoice,
+                          reverseCharge: e.target.checked,
+                          ...(e.target.checked ? { smallBusinessExempt: false } : {}),
+                        })
+                      }
+                      className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                    />
+                    <span>{t('lblReverseCharge')}</span>
+                  </label>
 
-                {!isSecondaryTaxOpen && !invoice.reverseCharge && (
+                  <label
+                    htmlFor="builder-small-business-exempt"
+                    className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer min-h-[32px]"
+                  >
+                    <input
+                      id="builder-small-business-exempt"
+                      name="smallBusinessExempt"
+                      type="checkbox"
+                      checked={Boolean(invoice.smallBusinessExempt)}
+                      onChange={(e) =>
+                        setInvoice({
+                          ...invoice,
+                          smallBusinessExempt: e.target.checked,
+                          ...(e.target.checked ? { reverseCharge: false } : {}),
+                        })
+                      }
+                      className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                    />
+                    <span>{t('lblSmallBusinessExempt')}</span>
+                  </label>
+                </div>
+
+                {!isSecondaryTaxOpen && !isTaxExempt && (
                   <button
                     type="button"
                     onClick={() => setShowSecondaryTax(true)}
@@ -2426,9 +2462,15 @@ export function InvoiceBuilder({
                 </p>
               )}
 
+              {!invoice.reverseCharge && invoice.smallBusinessExempt && (
+                <p className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug">
+                  {t('lblSmallBusinessExemptHint')}
+                </p>
+              )}
+
               {isSecondaryTaxOpen && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs items-end pt-0.5">
-                  <div className={invoice.reverseCharge ? 'opacity-60' : ''}>
+                  <div className={isTaxExempt ? 'opacity-60' : ''}>
                     <label htmlFor="builder-secondary-tax-label" className={LABEL_CLS}>
                       {t('lblSecondaryTaxLabel')}
                     </label>
@@ -2437,7 +2479,7 @@ export function InvoiceBuilder({
                       name="secondaryTaxLabel"
                       type="text"
                       autoComplete="off"
-                      disabled={Boolean(invoice.reverseCharge)}
+                      disabled={isTaxExempt}
                       value={invoice.secondaryTaxLabel || ''}
                       onChange={(e) =>
                         setInvoice({ ...invoice, secondaryTaxLabel: e.target.value })
@@ -2447,7 +2489,7 @@ export function InvoiceBuilder({
                     />
                   </div>
 
-                  <div className={invoice.reverseCharge ? 'opacity-60' : ''}>
+                  <div className={isTaxExempt ? 'opacity-60' : ''}>
                     <div className="flex items-center justify-between mb-1.5">
                       <label
                         htmlFor="builder-secondary-tax-rate"
@@ -2477,7 +2519,7 @@ export function InvoiceBuilder({
                       step="any"
                       min="0"
                       max="100"
-                      disabled={Boolean(invoice.reverseCharge)}
+                      disabled={isTaxExempt}
                       value={(invoice.secondaryTaxRate ?? 0) === 0 ? '' : invoice.secondaryTaxRate}
                       onChange={(e) =>
                         setInvoice({
@@ -2566,6 +2608,13 @@ export function InvoiceBuilder({
                     {formatCurrency(0, currencyCode, currencySymbol)}
                   </span>
                 </div>
+              ) : invoice.smallBusinessExempt ? (
+                <div className="flex justify-between text-amber-800">
+                  <span>Tax (§19 UStG)</span>
+                  <span className="font-mono tabular-nums font-medium">
+                    {formatCurrency(0, currencyCode, currencySymbol)}
+                  </span>
+                </div>
               ) : (
                 <>
                   {invoice.taxRate > 0 && (
@@ -2606,6 +2655,53 @@ export function InvoiceBuilder({
                   </span>
                 </div>
               )}
+            </div>
+
+            {/* Browser-Local Exports (zero server upload) */}
+            <div className="pt-2 border-t border-slate-100 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  title={t('titlePrintLocalPdf')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 text-slate-600 shrink-0" aria-hidden="true" />
+                  <span>{t('btnPrintLocalPdf')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!xRechnungAllowed}
+                  onClick={() => {
+                    if (!xRechnungAllowed) return;
+                    try {
+                      const { filename } = downloadXRechnungXml(
+                        { ...invoice, ...computedTotals, currencyCode, currencySymbol },
+                        localProfile
+                      );
+                      setNotification({
+                        type: 'success',
+                        message: `Downloaded ${filename} (local EN 16931 / XRechnung 3.0 XML).`,
+                      });
+                    } catch (err) {
+                      setNotification({
+                        type: 'error',
+                        message:
+                          err instanceof Error ? err.message : 'Failed to generate XRechnung XML.',
+                      });
+                    }
+                  }}
+                  title={xRechnungAllowed ? t('titleXRechnungXml') : t('titleXRechnungInvoiceOnly')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <FileCode2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                  <span>{t('btnXRechnungXml')}</span>
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500 leading-snug">
+                {t('hintXRechnungDraft')}
+              </p>
             </div>
           </section>
 
