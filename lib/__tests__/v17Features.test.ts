@@ -7,8 +7,9 @@ import {
   getSecondaryTaxLabel,
   REVERSE_CHARGE_NOTICE,
 } from '../calculations';
-import { createBlankInvoice } from '../invoiceDefaults';
+import { createBlankInvoice, sanitizeBackupPayload } from '../invoiceDefaults';
 import { renderInvoicePdf, policyFor } from '../pdf/render';
+import { runMigrationImport } from '../server/migration';
 import { RenderRequestSchema } from '../server/renderRequest';
 import { InvoiceWriteSchema, MigrationImportSchema } from '../server/schemas';
 import {
@@ -18,6 +19,7 @@ import {
   type LineItemRow,
   type ProfileRow,
 } from '../server/serializers';
+import { createTestDb, seedWorkspace } from './helpers/testDb';
 import { DEFAULT_BUSINESS_PROFILE } from '../storage';
 import { ALL_TEMPLATE_STYLES, type Invoice, type LineItem } from '../types';
 import { BoldTemplate } from '../../components/templates/BoldTemplate';
@@ -425,6 +427,142 @@ describe('v17 zero-migration serializers round-trip & Zod validation', () => {
         secondaryTaxLabel: 'QST',
         secondaryTaxRate: 9.975,
       });
+    }
+  });
+});
+
+describe('v18 backup restore & cloud migration round-trip', () => {
+  it('sanitizeBackupPayload preserves all 5 v17 fields and recomputes dual tax & reverseCharge', () => {
+    const dualTaxInv = sampleInvoice({
+      id: 'bkp-dual-1',
+      invoiceNumber: 'QTE-0001',
+      documentType: 'quote',
+      serviceDate: '2026-12-30',
+      reverseCharge: false,
+      secondaryTaxLabel: 'QST',
+      secondaryTaxRate: 9.975,
+      currencyCode: 'CAD',
+      currencySymbol: 'CA$',
+      taxRate: 5,
+      lineItems: [item({ unitPrice: 1000, taxable: true })],
+    });
+    const rcInv = sampleInvoice({
+      id: 'bkp-rc-1',
+      invoiceNumber: 'INV-0099',
+      documentType: 'receipt',
+      serviceDate: '2026-02-31', // impossible date should be repaired & omitted
+      reverseCharge: true,
+      taxRate: 19,
+      secondaryTaxLabel: 'PST',
+      secondaryTaxRate: 7,
+      currencyCode: 'EUR',
+      currencySymbol: '€',
+      lineItems: [item({ unitPrice: 500, taxable: true })],
+    });
+
+    const res = sanitizeBackupPayload({
+      version: '1.0',
+      exportedAt: '2026-12-22T12:00:00.000Z',
+      invoices: [dualTaxInv, rcInv],
+    });
+    expect(res.skippedCorrupt.total).toBe(0);
+    expect(res.sanitized.invoices).toHaveLength(2);
+
+    const outDual = res.sanitized.invoices[0];
+    expect(outDual.documentType).toBe('quote');
+    expect(outDual.serviceDate).toBe('2026-12-30');
+    expect(outDual.reverseCharge).toBeUndefined();
+    expect(outDual.secondaryTaxLabel).toBe('QST');
+    expect(outDual.secondaryTaxRate).toBe(9.975);
+    expect(outDual.taxTotal).toBe(50);
+    expect(outDual.secondaryTaxTotal).toBe(99.75);
+    expect(outDual.grandTotal).toBe(1149.75);
+
+    const outRc = res.sanitized.invoices[1];
+    expect(outRc.documentType).toBe('receipt');
+    expect(outRc.serviceDate).toBeUndefined();
+    expect(outRc.reverseCharge).toBe(true);
+    expect(outRc.taxRate).toBe(19);
+    expect(outRc.taxTotal).toBe(0);
+    expect(outRc.secondaryTaxTotal).toBe(0);
+    expect(outRc.grandTotal).toBe(500);
+    expect(res.warnings.some((w) => w.includes('date'))).toBe(true);
+  });
+
+  it('runMigrationImport persists quote, serviceDate, GST 5% + QST 9.975%, and reverseCharge cleanly', async () => {
+    const handle = await createTestDb();
+    try {
+      const ws = await seedWorkspace(handle.db, { plan: 'free' });
+      const payload = MigrationImportSchema.parse({
+        source: 'json_backup',
+        chunkIndex: 0,
+        claimTrial: false,
+        invoices: [
+          {
+            id: 'mig-dual-1',
+            invoiceNumber: 'QTE-2026-1',
+            date: '2026-12-22',
+            dueDate: '2027-01-21',
+            clientName: 'Montreal Inc',
+            documentType: 'quote',
+            serviceDate: '2026-12-30',
+            currencyCode: 'CAD',
+            currencySymbol: 'CA$',
+            taxRate: 5,
+            secondaryTaxLabel: 'QST',
+            secondaryTaxRate: 9.975,
+            lineItems: [{ description: 'Build', quantity: 1, unitPrice: 1000, taxable: true }],
+          },
+          {
+            id: 'mig-rc-1',
+            invoiceNumber: 'INV-2026-2',
+            date: '2026-12-22',
+            clientName: 'Berlin GmbH',
+            documentType: 'invoice',
+            serviceDate: '2026-12-18',
+            reverseCharge: true,
+            currencyCode: 'EUR',
+            currencySymbol: '€',
+            taxRate: 19,
+            secondaryTaxLabel: 'PST',
+            secondaryTaxRate: 7,
+            lineItems: [{ description: 'Advisory', quantity: 1, unitPrice: 500, taxable: true }],
+          },
+        ],
+      });
+
+      const imported = await runMigrationImport(ws, payload);
+      expect(imported.imported.invoices).toBe(2);
+      expect(imported.trial.activated).toBe(false);
+      expect(imported.effectivePlan).toBe('free');
+
+      const records = await ws.scoped.listInvoicesWithItems();
+      const serialized = records.map((r) => serializeInvoice(r.invoice, r.lineItems));
+      const dual = serialized.find((i) => i.invoiceNumber === 'QTE-2026-1')!;
+      const rc = serialized.find((i) => i.invoiceNumber === 'INV-2026-2')!;
+
+      expect(dual).toMatchObject({
+        documentType: 'quote',
+        serviceDate: '2026-12-30',
+        secondaryTaxLabel: 'QST',
+        secondaryTaxRate: 9.975,
+        taxTotal: 50,
+        secondaryTaxTotal: 99.75,
+        grandTotal: 1149.75,
+      });
+      expect(dual.reverseCharge).toBeUndefined();
+
+      expect(rc).toMatchObject({
+        documentType: 'invoice',
+        serviceDate: '2026-12-18',
+        reverseCharge: true,
+        taxRate: 19,
+        taxTotal: 0,
+        secondaryTaxTotal: 0,
+        grandTotal: 500,
+      });
+    } finally {
+      await handle.close();
     }
   });
 });

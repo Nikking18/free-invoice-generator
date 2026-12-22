@@ -1,8 +1,10 @@
 import {
+  ALL_DOCUMENT_TYPES,
   ALL_TEMPLATE_STYLES,
   BusinessProfile,
   Client,
   CURRENCIES,
+  DocumentType,
   Invoice,
   InvoiceLanguage,
   InvoiceStatus,
@@ -15,6 +17,7 @@ import { calculateInvoiceTotals, localToday, parseLocalDate, toLocalISODate } fr
 import type { ImportBackupInput } from './repo/types';
 
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const VALID_DOCUMENT_TYPES = new Set<DocumentType>(ALL_DOCUMENT_TYPES);
 const VALID_STATUSES = new Set<InvoiceStatus>([
   'Draft',
   'Sent',
@@ -522,6 +525,24 @@ export function sanitizeBackupPayload(raw: unknown): BackupSanitizationResult {
         if (rawDueDate && !cleanDueDate) {
           repairedDateCount += 1;
         }
+        const rawServiceDate = typeof entry.serviceDate === 'string' ? entry.serviceDate.trim() : '';
+        const cleanServiceDate = sanitizeISODate(rawServiceDate, '');
+        if (rawServiceDate && !cleanServiceDate) {
+          repairedDateCount += 1;
+        }
+
+        const docTypeCandidate = safeStr(entry.documentType, 20) as DocumentType;
+        const documentType = VALID_DOCUMENT_TYPES.has(docTypeCandidate)
+          ? docTypeCandidate
+          : undefined;
+        const reverseCharge = entry.reverseCharge === true ? true : undefined;
+        const secondaryTaxLabel = safeStr(entry.secondaryTaxLabel, 40).trim() || undefined;
+        const secondaryTaxRate =
+          typeof entry.secondaryTaxRate === 'number' &&
+          Number.isFinite(entry.secondaryTaxRate) &&
+          entry.secondaryTaxRate > 0
+            ? Math.min(100, entry.secondaryTaxRate)
+            : undefined;
 
         const statusCandidate = safeStr(entry.status, 20) as InvoiceStatus;
         const status: InvoiceStatus = VALID_STATUSES.has(statusCandidate)
@@ -553,7 +574,9 @@ export function sanitizeBackupPayload(raw: unknown): BackupSanitizationResult {
           taxRate,
           shippingFee,
           amountPaid,
-          status
+          status,
+          currencyCode,
+          { reverseCharge, secondaryTaxRate }
         );
 
         cleanInvoices.push({
@@ -572,6 +595,11 @@ export function sanitizeBackupPayload(raw: unknown): BackupSanitizationResult {
           clientAddress: safeStr(entry.clientAddress, 1000),
           projectTitle: safeStr(entry.projectTitle, 200),
           poNumber: safeStr(entry.poNumber, 80),
+          ...(documentType ? { documentType } : {}),
+          ...(cleanServiceDate ? { serviceDate: cleanServiceDate } : {}),
+          ...(reverseCharge ? { reverseCharge: true } : {}),
+          ...(secondaryTaxLabel ? { secondaryTaxLabel } : {}),
+          ...(secondaryTaxRate !== undefined ? { secondaryTaxRate } : {}),
           templateStyle: VALID_TEMPLATES.has(templateCandidate) ? templateCandidate : undefined,
           invoiceLanguage: VALID_LANGUAGES.has(langCandidate) ? langCandidate : undefined,
           currencyCode,

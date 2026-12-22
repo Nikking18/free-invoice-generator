@@ -2,11 +2,8 @@ import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { calculateInvoiceTotals } from '../calculations';
 import { STARTER_PRESETS } from '../db';
-import {
-  FREE_CLOUD_LIMITS,
-  getEffectivePlan,
-  getTrialInfo,
-} from '../entitlements';
+import { FREE_CLOUD_LIMITS, getEffectivePlan, getTrialInfo } from '../entitlements';
+import { sanitizeISODate } from '../invoiceDefaults';
 import { DEFAULT_BUSINESS_PROFILE } from '../storage';
 import type { InvoiceLanguage, LineItem, PdfTemplateStyle } from '../types';
 import { getDb } from './db';
@@ -646,7 +643,6 @@ export async function runMigrationImport(
         payload.businessProfile?.defaultCurrencySymbol,
         defaultProfile?.defaultCurrencySymbol || '$'
       );
-      const issuerSnapshot = buildIssuerSnapshot(defaultProfile);
 
       for (const inv of payload.invoices as MigrationInvoiceInput[]) {
         const rawNumber = (inv.invoiceNumber ?? '').trim() || 'INV-0001';
@@ -707,6 +703,14 @@ export async function runMigrationImport(
 
         const issueDate = resolveIssueDate(inv, now);
         const dueDate = resolveDueDate(inv);
+        const serviceDate = sanitizeISODate(inv.serviceDate, '') || undefined;
+        const issuerSnapshot = buildIssuerSnapshot(defaultProfile, {
+          documentType: inv.documentType,
+          serviceDate,
+          reverseCharge: inv.reverseCharge,
+          secondaryTaxLabel: inv.secondaryTaxLabel,
+          secondaryTaxRate: inv.secondaryTaxRate,
+        });
 
         const normalizedLines: LineItem[] = (inv.lineItems ?? []).map((li, idx) => ({
           id: li.id || `line-${idx}`,
@@ -732,7 +736,11 @@ export async function runMigrationImport(
           inv.shippingFee ?? 0,
           inv.amountPaid ?? 0,
           inv.status ?? 'Draft',
-          currencyCode
+          currencyCode,
+          {
+            reverseCharge: inv.reverseCharge,
+            secondaryTaxRate: inv.secondaryTaxRate,
+          }
         );
 
         const grandTotalMu = toMinorUnits(totals.grandTotal, currencyCode);

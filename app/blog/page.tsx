@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import React from 'react';
 import { BLOG_POSTS } from '../../lib/blogs';
 import { BlogPageClient } from '../../components/BlogPageClient';
+import { safeJsonLd } from '../../lib/safeJsonLd';
 
 export const metadata: Metadata = {
   title: 'Invoicing Guides & Tax Rules (2026) | Free Invoice',
@@ -94,11 +95,11 @@ export default function BlogPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(collectionJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <BlogPageClient />
     </>

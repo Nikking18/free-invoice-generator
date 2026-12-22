@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { PricingPageClient } from '../../components/PricingPageClient';
+import { safeJsonLd } from '../../lib/safeJsonLd';
 
 export const metadata: Metadata = {
   title: 'Free Invoice Pricing — $0 Free, $10 Pro, $19.99 Business',
@@ -98,11 +99,11 @@ export default function PricingPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(pricingFaqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(pricingFaqJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <PricingPageClient />
     </>

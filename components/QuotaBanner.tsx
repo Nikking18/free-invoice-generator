@@ -206,7 +206,7 @@ export function QuotaBanner({
           ) : (
             <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0 text-emerald-700" aria-hidden="true" />
           )}
-          <span className="leading-tight sm:leading-snug">
+          <span className="leading-[1.35] sm:leading-snug">
             <strong className="text-slate-900 font-semibold tabular-nums">
               {quota.remaining} of {quota.limit}
             </strong>{' '}
@@ -216,7 +216,7 @@ export function QuotaBanner({
                 {' '}· {t('quotaGuestTrialNote')}
               </span>
             ) : (
-              <span className="text-slate-500">
+              <span className="text-slate-500 whitespace-nowrap">
                 {' '}· {t('quotaGuestPrivacyChip')}
               </span>
             )}

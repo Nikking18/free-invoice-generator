@@ -1,5 +1,6 @@
 import { HomeWorkspaceClient } from '../components/HomeWorkspaceClient';
 import { HOME_FAQS, HomeSeoOverview } from '../components/HomeSeoOverview';
+import { safeJsonLd } from '../lib/safeJsonLd';
 
 export default function HomePage() {
   const homeFaqJsonLd = {
@@ -19,7 +20,7 @@ export default function HomePage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(homeFaqJsonLd) }}
       />
       <HomeWorkspaceClient seoOverview={<HomeSeoOverview />} />
     </>
