@@ -76,7 +76,7 @@ const GDPR_RIGHTS = [
   },
   {
     right: 'Art. 17 — Erasure',
-    action: 'Guest Mode: click Clear Local Data in Backup & Restore (or clear browser storage). Cloud Mode: delete individual records in-app or email support@freeinvoice.live for full account & logo deletion (within 7 business days; statutory max 30 days).',
+    action: 'Guest Mode: click Clear Local Data in the Privacy modal (opened from the header/footer privacy link) or clear browser storage. Cloud Mode: delete individual records in-app or email support@freeinvoice.live for full account & logo deletion (within 7 business days; statutory max 30 days).',
   },
   {
     right: 'Art. 18 — Restriction',

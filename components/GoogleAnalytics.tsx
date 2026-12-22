@@ -63,14 +63,14 @@ export function GoogleAnalytics() {
 
   return (
     <>
+      <Script id="google-gtag-init" strategy="afterInteractive">
+        {initLines.join('\n')}
+      </Script>
       <Script
         id="google-gtag-src"
         src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(cfg.primaryScriptId)}`}
         strategy="afterInteractive"
       />
-      <Script id="google-gtag-init" strategy="afterInteractive">
-        {initLines.join('\n')}
-      </Script>
       <Suspense fallback={null}>
         <AnalyticsRouteObserver />
       </Suspense>

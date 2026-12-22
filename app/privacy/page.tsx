@@ -71,7 +71,7 @@ export default function PrivacyPolicyPage() {
               Without an account, your business profile, logo, clients, reusable items, and invoices are saved only in
               your browser&apos;s local storage (IndexedDB and LocalStorage) on your device. We do not receive or keep a
               copy of this data. You can erase all local browser data in 1 click via{' '}
-              <strong>Backup &amp; Restore → Clear Local Data</strong>, or export a portable JSON backup anytime.
+              <strong>Privacy modal → Clear Local Data</strong> (opened from the header/footer privacy link), or export a portable JSON backup anytime from Backup &amp; Restore.
             </p>
             <p>
               <strong>Print / Local PDF</strong> (<code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">window.print()</code>)
