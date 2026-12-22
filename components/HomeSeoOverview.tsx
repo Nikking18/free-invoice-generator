@@ -24,7 +24,7 @@ export const HOME_FAQS = [
   },
   {
     q: 'Why use Free Invoice instead of a Google Docs, Google Sheets, or Excel invoice template?',
-    a: 'Unlike manual Docs or spreadsheet templates where formulas and page breaks easily snap, Free Invoice automatically calculates line items, discounts, and GST/VAT/Sales Tax across 15 currencies, adds your 0%-fee PayPal/Wise/UPI payment link, outputs a print-ready PDF in 60 seconds, and still exports a 1-click 15-column CSV for Excel, Google Sheets, QuickBooks, or Xero.',
+    a: 'Unlike manual Docs or spreadsheet templates where formulas and page breaks easily snap, Free Invoice automatically calculates line items, discounts, and GST/VAT/Sales Tax across 18 currencies, adds your 0%-fee PayPal/Wise/UPI payment link, outputs a print-ready PDF in 60 seconds, and still exports a 1-click 15-column CSV for Excel, Google Sheets, QuickBooks, or Xero.',
   },
 ];
 

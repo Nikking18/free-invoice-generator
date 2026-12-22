@@ -57,7 +57,7 @@ export interface OrgMrrInput extends OrgEntitlementInput {
 
 /**
  * Estimates monthly recurring revenue (USD cents) for a paying workspace.
- * Excludes Free accounts, complimentary 30-day Trials, comped orgs without a paid subscription,
+ * Excludes Free accounts, 7-day Trials, comped orgs without a paid subscription,
  * canceled subscriptions, and expired past-due grace windows.
  */
 export function estimateOrgMrrCents(

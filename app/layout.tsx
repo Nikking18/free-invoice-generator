@@ -156,7 +156,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           'Business Plan ($19.99/mo or $192/yr) with 3 seats included and Owner/Admin/Member/Viewer roles',
           '1-click RFC-4180 CSV Invoice Ledger Export (15 columns, UTF-8 BOM, Excel/QuickBooks/Xero ready, formula-injection safe) and 1-click JSON backup portability',
           'Interactive 30-second guided product tour (https://www.freeinvoice.live/?tour=1) across desktop and mobile Edit/Preview views',
-          'Multi-currency support (15 ISO currencies), 4 invoice languages (EN/ES/FR/DE), and tax & discount calculations',
+          'Multi-currency support (18 ISO currencies), 4 invoice languages (EN/ES/FR/DE), and tax & discount calculations',
         ],
         offers: [
           {

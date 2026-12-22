@@ -108,6 +108,29 @@
   display: none;
 }
 
+/* Mobile workspace tab strip scroll-affordance mask (desktop >= 640px stays unmasked) */
+[data-tour="workspace-tabs"] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+@media (max-width: 639px) {
+  [data-tour="workspace-tabs"][data-fade-left="true"][data-fade-right="true"] {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, black 20px, black calc(100% - 36px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, black 20px, black calc(100% - 36px), transparent 100%);
+  }
+
+  [data-tour="workspace-tabs"][data-fade-right="true"]:not([data-fade-left="true"]) {
+    -webkit-mask-image: linear-gradient(to right, black 0, black calc(100% - 36px), transparent 100%);
+    mask-image: linear-gradient(to right, black 0, black calc(100% - 36px), transparent 100%);
+  }
+
+  [data-tour="workspace-tabs"][data-fade-left="true"]:not([data-fade-right="true"]) {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, black 20px, black 100%);
+    mask-image: linear-gradient(to right, transparent 0, black 20px, black 100%);
+  }
+}
+
 /* Rotation used by the guest preview watermark */
 .-rotate-30 {
   rotate: -30deg;

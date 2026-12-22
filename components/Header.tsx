@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   FileText,
@@ -80,7 +80,8 @@ export function Header({
   const { appLanguage, setAppLanguage, t } = useTranslation();
   const guideA11y = GUIDE_BUTTON_A11Y[appLanguage] ?? GUIDE_BUTTON_A11Y.en;
   const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const tabsNavRef = useRef<HTMLElement | null>(null);
 
   const navItems: {
     id: TabType;
@@ -99,10 +100,32 @@ export function Header({
 
   const isCloud = mode === 'cloud';
 
-  const handleTabsScroll = (e: React.UIEvent<HTMLElement>) => {
-    const el = e.currentTarget;
+  const updateTabsScrollState = useCallback(() => {
+    const el = tabsNavRef.current;
+    if (!el) return;
     setCanScrollLeft(el.scrollLeft > 8);
     setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  }, []);
+
+  useEffect(() => {
+    updateTabsScrollState();
+    window.addEventListener('resize', updateTabsScrollState);
+    const el = tabsNavRef.current;
+    const ro =
+      el && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(updateTabsScrollState)
+        : null;
+    if (el && ro) {
+      ro.observe(el);
+    }
+    return () => {
+      window.removeEventListener('resize', updateTabsScrollState);
+      ro?.disconnect();
+    };
+  }, [appLanguage, savedCount, updateTabsScrollState]);
+
+  const handleTabsScroll = () => {
+    updateTabsScrollState();
   };
 
   return (
@@ -231,17 +254,14 @@ export function Header({
 
         {/* Workspace Tab Navigation with Mobile Horizontal Scroll Cue */}
         <div className="relative border-t border-slate-100">
-          {canScrollLeft && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none sm:hidden absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-white to-transparent z-10"
-            />
-          )}
           <nav
+            ref={tabsNavRef}
             aria-label="Workspace sections"
             data-tour="workspace-tabs"
+            data-fade-left={canScrollLeft ? 'true' : undefined}
+            data-fade-right={canScrollRight ? 'true' : undefined}
             onScroll={handleTabsScroll}
-            className="flex items-center gap-0 sm:gap-2 overflow-x-auto h-10 sm:h-11 scrollbar-none text-[11.5px] sm:text-[13px] pr-5 sm:pr-0"
+            className="flex items-center gap-0 sm:gap-2 overflow-x-auto h-10 sm:h-11 scrollbar-none text-[11.5px] sm:text-[13px] pr-8 sm:pr-0"
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -282,7 +302,7 @@ export function Header({
           {canScrollRight && (
             <div
               aria-hidden="true"
-              className="pointer-events-none sm:hidden absolute right-0 top-0 bottom-0 w-5 bg-gradient-to-l from-white to-transparent flex items-center justify-end z-10"
+              className="pointer-events-none sm:hidden absolute right-0 top-0 bottom-0 w-6 flex items-center justify-end pr-0.5 z-10"
             >
               <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             </div>

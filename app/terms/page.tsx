@@ -6,7 +6,7 @@ import { SiteFooter } from '../../components/SiteFooter';
 export const metadata: Metadata = {
   title: 'Terms of Service | Free Invoice Generator',
   description:
-    'Terms of Service for Free Invoice (freeinvoice.live) — covering Guest Mode, Free accounts, Pro and Business plans, team seats, governing law, and support contact.',
+    'Terms of Service for Free Invoice (freeinvoice.live): Guest Mode, Free accounts, Pro & Business plans, team seats, governing law, and support.',
   alternates: { canonical: 'https://www.freeinvoice.live/terms' },
 };
 

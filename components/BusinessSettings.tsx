@@ -635,7 +635,7 @@ export function BusinessSettings({
 
               <div>
                 <label htmlFor="settings-business-tax-id" className={LABEL_CLS}>
-                  Tax ID / GST Number
+                  Tax ID / VAT / GST/HST
                 </label>
                 <input
                   id="settings-business-tax-id"

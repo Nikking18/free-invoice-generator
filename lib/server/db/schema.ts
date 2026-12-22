@@ -50,7 +50,7 @@ export const user = pgTable('user', {
   clerkUserId: text('clerk_user_id').unique(),
   /** Persisted active organization for multi-workspace switching (Clerk & Better Auth). */
   activeOrganizationId: text('active_organization_id'),
-  /** Enforces strictly ONE 30-day Pro trial per user account. input: false in Better Auth. */
+  /** Enforces strictly ONE 7-day Pro/Business trial per user account. input: false in Better Auth. */
   trialClaimedAt: timestamp('trial_claimed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
