@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { formatCurrency, formatDate, getInvoiceCurrency } from '../../../../../../lib/calculations';
 import { getEntitlements } from '../../../../../../lib/entitlements';
@@ -222,7 +222,12 @@ export async function POST(
           sentAt: now,
           updatedAt: now,
         })
-        .where(eq(schema.invoices.id, record.invoice.id));
+        .where(
+          and(
+            eq(schema.invoices.id, record.invoice.id),
+            eq(schema.invoices.organizationId, ctx.organization.id)
+          )
+        );
 
       // Increment monthly emailsSentCount
       await tx

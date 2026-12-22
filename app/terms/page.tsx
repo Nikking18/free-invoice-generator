@@ -190,6 +190,10 @@ export default function TermsOfServicePage() {
               Processing Addendum (DPA) / Standard Contractual Clauses (SCCs) requests, see Section 9 of our{' '}
               <Link href="/privacy#data-processing" className="text-emerald-700 underline font-medium">
                 Privacy Policy
+              </Link>{' '}
+              and our printable{' '}
+              <Link href="/dpa" className="text-emerald-700 underline font-medium">
+                DPA &amp; Security Overview
               </Link>
               .
             </p>

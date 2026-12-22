@@ -297,8 +297,11 @@ export default function PrivacyPolicyPage() {
               and advertising storage denied until you opt in via the Cookie Preferences banner. Because our cloud
               infrastructure providers operate across multiple regions (including the United States and EU), any
               international transfers rely on those providers&apos; applicable safeguards (such as EU Standard
-              Contractual Clauses (SCCs) or equivalent frameworks). Businesses requiring a Data Processing Addendum
-              (DPA) or SCC summary can email{' '}
+              Contractual Clauses (SCCs) or equivalent frameworks). Review our printable{' '}
+              <Link href="/dpa" className="text-emerald-700 font-semibold underline underline-offset-2">
+                DPA &amp; Security Overview
+              </Link>{' '}
+              for the full sub-processor register and TOMs, or email{' '}
               <a
                 href={`mailto:${SUPPORT_EMAIL}?subject=DPA%20%2F%20SCC%20Request`}
                 className="text-emerald-700 font-semibold underline underline-offset-2"

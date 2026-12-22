@@ -40,6 +40,15 @@ export async function POST(req: Request) {
       throw new ApiError(400, 'no_active_subscription', 'No active paid subscription found.');
     }
 
+    if (ctx.organization.subscriptionStatus === 'past_due') {
+      throw new ApiError(
+        409,
+        'conflict',
+        'Please update your payment method before claiming a retention discount.',
+        { reason: 'subscription_past_due' }
+      );
+    }
+
     const isInFreeTrial =
       ctx.organization.subscriptionStatus === 'trialing' ||
       (ctx.organization.trialEndsAt !== null &&

@@ -137,6 +137,11 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/dpa" className="hover:text-slate-900 transition-colors">
+                  DPA &amp; Security
+                </Link>
+              </li>
+              <li>
                 <Link href="/terms" className="hover:text-slate-900 transition-colors">
                   Terms of Service
                 </Link>

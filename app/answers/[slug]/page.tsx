@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { BUYER_GUIDES, getBuyerGuideBySlug } from '../../../lib/buyerGuides';
 import { SiteFooter } from '../../../components/SiteFooter';
+import { safeJsonLd } from '../../../lib/safeJsonLd';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -110,15 +111,15 @@ export default async function BuyerGuideDetailPage({ params }: PageProps) {
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(howToJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(howToJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }}
       />
 
       <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">

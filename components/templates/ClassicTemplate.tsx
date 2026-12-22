@@ -9,6 +9,9 @@ import {
   calculateLineItemTotal,
   calculateInvoiceTotals,
   getInvoiceCurrency,
+  getDocumentLabels,
+  getSecondaryTaxLabel,
+  REVERSE_CHARGE_NOTICE,
 } from '../../lib/calculations';
 import { getSanitizedClientName, formatUnitLabel } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
@@ -38,6 +41,7 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
 
   const lang = invoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en';
   const labels = INVOICE_LABELS[lang] || INVOICE_LABELS.en;
+  const docLabels = getDocumentLabels(invoice.documentType, lang, labels);
 
   const totals = useMemo(() => {
     return calculateInvoiceTotals(
@@ -48,7 +52,11 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
       invoice.shippingFee,
       invoice.amountPaid,
       invoice.status,
-      currencyCode
+      currencyCode,
+      {
+        reverseCharge: invoice.reverseCharge,
+        secondaryTaxRate: invoice.secondaryTaxRate,
+      }
     );
   }, [
     invoice.lineItems,
@@ -59,7 +67,10 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
     invoice.amountPaid,
     invoice.status,
     currencyCode,
+    invoice.reverseCharge,
+    invoice.secondaryTaxRate,
   ]);
+  const secondaryTaxTotal = totals.secondaryTaxTotal ?? 0;
 
   const paidAmount = Math.max(0, totals.grandTotal - totals.balanceDue);
 
@@ -104,7 +115,7 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
 
           <div className="sm:text-right shrink-0">
             <h2 className="text-3xl sm:text-[34px] font-serif text-slate-900 tracking-wide leading-none">
-              {labels.title}
+              {docLabels.title}
             </h2>
             <p className="text-sm font-mono font-semibold text-slate-700 mt-2 tabular-nums">
               #{invoice.invoiceNumber || 'INV-0000'}
@@ -152,14 +163,26 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
                 {formatDate(invoice.date)}
               </span>
             </div>
-            <div className="flex justify-between items-baseline gap-2 border-b border-slate-200/80 pb-1.5">
-              <span className="text-[10px] uppercase font-semibold tracking-wider text-slate-500">
-                {labels.dateDue}
-              </span>
-              <span className="font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                {formatDate(invoice.dueDate)}
-              </span>
-            </div>
+            {(invoice.documentType !== 'receipt' || invoice.dueDate) && (
+              <div className="flex justify-between items-baseline gap-2 border-b border-slate-200/80 pb-1.5">
+                <span className="text-[10px] uppercase font-semibold tracking-wider text-slate-500">
+                  {docLabels.dateDue}
+                </span>
+                <span className="font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                  {formatDate(invoice.dueDate)}
+                </span>
+              </div>
+            )}
+            {invoice.serviceDate && (
+              <div className="flex justify-between items-baseline gap-2 border-b border-slate-200/80 pb-1.5">
+                <span className="text-[10px] uppercase font-semibold tracking-wider text-slate-500">
+                  {docLabels.serviceDate}
+                </span>
+                <span className="font-medium text-slate-900 tabular-nums whitespace-nowrap">
+                  {formatDate(invoice.serviceDate)}
+                </span>
+              </div>
+            )}
             {invoice.paymentTerms && (
               <div className="flex justify-between items-baseline gap-2 border-b border-slate-200/80 pb-1.5">
                 <span className="text-[10px] uppercase font-semibold tracking-wider text-slate-500">
@@ -245,6 +268,16 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
       <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 pt-5 border-t border-slate-200 text-xs">
           <div className="sm:col-span-7 space-y-3">
+            {invoice.reverseCharge && (
+              <div className="border-l-2 border-slate-900 pl-3 py-0.5">
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-700 mb-1">
+                  VAT / Tax Notice
+                </p>
+                <p className="text-slate-900 font-semibold leading-relaxed text-[11px]">
+                  {REVERSE_CHARGE_NOTICE}
+                </p>
+              </div>
+            )}
             {invoice.notes && (
               <div className="border-l-2 border-slate-300 pl-3 py-0.5">
                 <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 mb-1">
@@ -312,15 +345,34 @@ export const ClassicTemplate = memo(function ClassicTemplate({ invoice, business
               </div>
             )}
 
-            {invoice.taxRate > 0 && (
+            {invoice.reverseCharge ? (
               <div className="flex justify-between text-slate-600">
-                <span>
-                  {labels.tax} ({invoice.taxRate}%)
-                </span>
-                <span className="font-mono tabular-nums text-slate-900">
-                  {formatCurrency(totals.taxTotal, currencyCode, currencySymbol)}
-                </span>
+                <span>Reverse charge</span>
+                <span className="font-mono tabular-nums text-slate-900">0%</span>
               </div>
+            ) : (
+              <>
+                {invoice.taxRate > 0 && (
+                  <div className="flex justify-between text-slate-600">
+                    <span>
+                      {labels.tax} ({invoice.taxRate}%)
+                    </span>
+                    <span className="font-mono tabular-nums text-slate-900">
+                      {formatCurrency(totals.taxTotal, currencyCode, currencySymbol)}
+                    </span>
+                  </div>
+                )}
+                {(invoice.secondaryTaxRate ?? 0) > 0 && (
+                  <div className="flex justify-between text-slate-600">
+                    <span>
+                      {getSecondaryTaxLabel(invoice.secondaryTaxLabel)} ({invoice.secondaryTaxRate}%)
+                    </span>
+                    <span className="font-mono tabular-nums text-slate-900">
+                      {formatCurrency(secondaryTaxTotal, currencyCode, currencySymbol)}
+                    </span>
+                  </div>
+                )}
+              </>
             )}
 
             {invoice.shippingFee > 0 && (

@@ -35,6 +35,12 @@ export interface IssuerSnapshot {
   website: string;
   address: string;
   taxId?: string;
+  // shortcut: stored in existing issuerSnapshot jsonb for zero-migration prod safety; promote to columns in next planned DB migration.
+  documentType?: 'invoice' | 'quote' | 'estimate' | 'receipt';
+  serviceDate?: string;
+  reverseCharge?: boolean;
+  secondaryTaxLabel?: string;
+  secondaryTaxRate?: number;
 }
 
 // ============================================================================

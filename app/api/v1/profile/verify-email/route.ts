@@ -12,6 +12,7 @@ import {
   jsonNoStore,
   resolveAppOrigin,
 } from '../../../../../lib/server/http';
+import { clientIp, dailyIpHash } from '../../../../../lib/server/ip';
 import { enforceRateLimit } from '../../../../../lib/server/rateLimit';
 import { assertOrgRole, requireOrgContext } from '../../../../../lib/server/session';
 
@@ -101,6 +102,17 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
+  try {
+    await enforceRateLimit({
+      key: `verify-email-get:${dailyIpHash(clientIp(req.headers))}`,
+      limit: 20,
+      windowSeconds: 900,
+      req,
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+
   const origin = resolveAppOrigin(req);
   const { searchParams } = new URL(req.url);
   const token = searchParams.get('token')?.trim() || '';

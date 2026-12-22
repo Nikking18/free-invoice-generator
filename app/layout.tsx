@@ -7,6 +7,7 @@ import { AuthBridgeProvider } from '../components/AuthBridgeProvider';
 import { PromoCapture } from '../components/PromoCapture';
 import { GoogleAnalytics } from '../components/GoogleAnalytics';
 import { ConsentBanner } from '../components/ConsentBanner';
+import { safeJsonLd } from '../lib/safeJsonLd';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -208,7 +209,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" href="/favicon.png" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredDataGraph) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredDataGraph) }}
         />
       </head>
       <body

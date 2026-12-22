@@ -2,7 +2,14 @@ import React from 'react';
 import { Document, Image, Link as PdfLink, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { BusinessProfile, Invoice, PdfTemplateStyle } from '../types';
 import type { InvoiceCalculations } from '../calculations';
-import { calculateLineItemTotal, formatCurrency, formatDate } from '../calculations';
+import {
+  calculateLineItemTotal,
+  formatCurrency,
+  formatDate,
+  getDocumentLabels,
+  getSecondaryTaxLabel,
+  REVERSE_CHARGE_NOTICE,
+} from '../calculations';
 import { INVOICE_LABELS } from '../i18n/translations';
 import { getSanitizedClientName, formatUnitLabel } from '../utils';
 import { Watermark } from './Watermark';
@@ -113,9 +120,10 @@ export function InvoiceDocument({
       ? profile.brandAccentColor
       : null;
   const theme: Theme = customAccent ? { ...baseTheme, accent: customAccent } : baseTheme;
-  const labels =
-    INVOICE_LABELS[invoice.invoiceLanguage || profile.defaultInvoiceLanguage || 'en'] ||
-    INVOICE_LABELS.en;
+  const invoiceLang = invoice.invoiceLanguage || profile.defaultInvoiceLanguage || 'en';
+  const labels = INVOICE_LABELS[invoiceLang] || INVOICE_LABELS.en;
+  const docLabels = getDocumentLabels(invoice.documentType, invoiceLang, labels);
+  const secondaryTaxTotal = totals.secondaryTaxTotal ?? 0;
   const money = (n: number) => formatCurrency(n, currency.code, currency.symbol);
   const clientName = getSanitizedClientName(invoice.clientName);
   const logo = showLogo && isEmbeddableImage(profile.logoBase64) ? profile.logoBase64 : null;
@@ -315,10 +323,11 @@ export function InvoiceDocument({
     },
   });
 
-  const metaRows: Array<[string, string]> = [
-    [labels.dateIssued, formatDate(invoice.date)],
-    [labels.dateDue, formatDate(invoice.dueDate)],
-  ];
+  const metaRows: Array<[string, string]> = [[labels.dateIssued, formatDate(invoice.date)]];
+  if (invoice.documentType !== 'receipt' || invoice.dueDate) {
+    metaRows.push([docLabels.dateDue, formatDate(invoice.dueDate)]);
+  }
+  if (invoice.serviceDate) metaRows.push([docLabels.serviceDate, formatDate(invoice.serviceDate)]);
   if (invoice.paymentTerms) metaRows.push([labels.terms, invoice.paymentTerms]);
   if (invoice.projectTitle) metaRows.push([labels.project, invoice.projectTitle]);
   if (invoice.poNumber) metaRows.push([labels.poNumber, invoice.poNumber]);
@@ -379,7 +388,7 @@ export function InvoiceDocument({
 
   return (
     <Document
-      title={`${labels.title} ${invoice.invoiceNumber}`}
+      title={`${docLabels.title} ${invoice.invoiceNumber}`}
       author={profile.name || 'freeinvoice.live'}
       creator="freeinvoice.live"
       producer="freeinvoice.live"
@@ -393,7 +402,7 @@ export function InvoiceDocument({
             <View style={s.header}>
               {BusinessBlock}
               <View>
-                <Text style={s.title}>{labels.title}</Text>
+                <Text style={s.title}>{docLabels.title}</Text>
                 <Text style={s.invNo}>#{invoice.invoiceNumber || 'INV-0000'}</Text>
                 <Text style={s.status}>{invoice.status}</Text>
               </View>
@@ -455,6 +464,14 @@ export function InvoiceDocument({
             {/* Notes & totals */}
             <View style={s.bottom} wrap={false}>
               <View style={s.notes}>
+                {invoice.reverseCharge ? (
+                  <View style={s.noteBlock}>
+                    <Text style={s.boxLabel}>VAT / TAX NOTICE</Text>
+                    <Text style={[s.noteText, { fontWeight: 700, color: '#0F172A' }]}>
+                      {REVERSE_CHARGE_NOTICE}
+                    </Text>
+                  </View>
+                ) : null}
                 {invoice.notes ? (
                   <View style={s.noteBlock}>
                     <Text style={s.boxLabel}>{labels.notes}</Text>
@@ -505,14 +522,31 @@ export function InvoiceDocument({
                     </Text>
                   </View>
                 ) : null}
-                {invoice.taxRate > 0 ? (
+                {invoice.reverseCharge ? (
                   <View style={s.totRow}>
-                    <Text style={s.totLabel}>
-                      {labels.tax} ({invoice.taxRate}%)
-                    </Text>
-                    <Text style={s.totValue}>{money(totals.taxTotal)}</Text>
+                    <Text style={s.totLabel}>Reverse charge</Text>
+                    <Text style={s.totValue}>0%</Text>
                   </View>
-                ) : null}
+                ) : (
+                  <>
+                    {invoice.taxRate > 0 ? (
+                      <View style={s.totRow}>
+                        <Text style={s.totLabel}>
+                          {labels.tax} ({invoice.taxRate}%)
+                        </Text>
+                        <Text style={s.totValue}>{money(totals.taxTotal)}</Text>
+                      </View>
+                    ) : null}
+                    {(invoice.secondaryTaxRate ?? 0) > 0 ? (
+                      <View style={s.totRow}>
+                        <Text style={s.totLabel}>
+                          {getSecondaryTaxLabel(invoice.secondaryTaxLabel)} ({invoice.secondaryTaxRate}%)
+                        </Text>
+                        <Text style={s.totValue}>{money(secondaryTaxTotal)}</Text>
+                      </View>
+                    ) : null}
+                  </>
+                )}
                 {invoice.shippingFee > 0 ? (
                   <View style={s.totRow}>
                     <Text style={s.totLabel}>{labels.shipping}</Text>

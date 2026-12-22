@@ -37,7 +37,11 @@ export async function renderInvoicePdf(invoice: Invoice, profile: BusinessProfil
     invoice.shippingFee,
     invoice.amountPaid,
     invoice.status,
-    currency.code
+    currency.code,
+    {
+      reverseCharge: invoice.reverseCharge,
+      secondaryTaxRate: invoice.secondaryTaxRate,
+    }
   );
 
   const safeProfile: BusinessProfile = policy.logoOnExport ? profile : { ...profile, logoBase64: '' };

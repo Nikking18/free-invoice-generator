@@ -91,6 +91,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'yearly',
       priority: 0.4,
     },
+    {
+      url: `${baseUrl}/dpa`,
+      lastModified: new Date('2026-12-22T00:00:00.000Z'),
+      changeFrequency: 'yearly',
+      priority: 0.4,
+    },
     ...blogRoutes,
   ];
 }

@@ -11,6 +11,7 @@ import {
   InvoiceStatus,
   PdfTemplateStyle,
   InvoiceLanguage,
+  DocumentType,
   UNIT_TYPES,
   PAYMENT_TERMS_OPTIONS,
   CURRENCIES,
@@ -26,6 +27,7 @@ import {
   calculateLineItemTotal,
   formatCurrency,
   getInvoiceCurrency,
+  getSecondaryTaxLabel,
   localToday,
 } from '../lib/calculations';
 import {
@@ -130,7 +132,7 @@ function TemplateMiniSwatch({
 }) {
   const lineBg = active ? 'bg-slate-400' : 'bg-slate-300';
   return (
-    <div className="w-9 h-9 rounded border border-slate-200 bg-white overflow-hidden flex flex-col shrink-0">
+    <div className="w-7 h-7 sm:w-9 sm:h-9 rounded border border-slate-200 bg-white overflow-hidden flex flex-col shrink-0">
       {style === 'bold' && <div className="h-2.5 w-full bg-slate-900" />}
       {style === 'modern' && <div className="h-1 w-full" style={{ backgroundColor: accent }} />}
       <div className="p-1 space-y-1 flex-1">
@@ -229,8 +231,10 @@ export function InvoiceBuilder({
     const cur = getInvoiceCurrency(initialInvoice, businessProfile);
     return {
       ...initialInvoice,
+      documentType: initialInvoice.documentType || 'invoice',
       date: sanitizeISODate(initialInvoice.date, ''),
       dueDate: sanitizeISODate(initialInvoice.dueDate, ''),
+      serviceDate: initialInvoice.serviceDate ? sanitizeISODate(initialInvoice.serviceDate, '') : '',
       templateStyle: initialInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic',
       invoiceLanguage: initialInvoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en',
       currencyCode: cur.code,
@@ -238,6 +242,9 @@ export function InvoiceBuilder({
     };
   });
   const [prevInitialInvoice, setPrevInitialInvoice] = useState<Invoice>(initialInvoice);
+  const [showSecondaryTax, setShowSecondaryTax] = useState<boolean>(() =>
+    Boolean(initialInvoice.secondaryTaxLabel?.trim() || (initialInvoice.secondaryTaxRate ?? 0) > 0)
+  );
   const [saveManualClient, setSaveManualClient] = useState<boolean>(false);
   const [selectedClientId, setSelectedClientId] = useState<string>(initialInvoice.clientId || '');
   const [selectedPresetId, setSelectedPresetId] = useState<string>('');
@@ -365,7 +372,11 @@ export function InvoiceBuilder({
       invoice.shippingFee,
       invoice.amountPaid,
       invoice.status,
-      activeCurrencyCode
+      activeCurrencyCode,
+      {
+        reverseCharge: Boolean(invoice.reverseCharge),
+        secondaryTaxRate: invoice.secondaryTaxRate ?? 0,
+      }
     );
   }, [
     invoice.lineItems,
@@ -375,6 +386,8 @@ export function InvoiceBuilder({
     invoice.shippingFee,
     invoice.amountPaid,
     invoice.status,
+    invoice.reverseCharge,
+    invoice.secondaryTaxRate,
     activeCurrencyCode,
   ]);
 
@@ -392,13 +405,18 @@ export function InvoiceBuilder({
     setPrevInitialInvoice(initialInvoice);
     setInvoice({
       ...initialInvoice,
+      documentType: initialInvoice.documentType || 'invoice',
       date: sanitizeISODate(initialInvoice.date, ''),
       dueDate: sanitizeISODate(initialInvoice.dueDate, ''),
+      serviceDate: initialInvoice.serviceDate ? sanitizeISODate(initialInvoice.serviceDate, '') : '',
       templateStyle: initialInvoice.templateStyle || businessProfile.defaultTemplateStyle || 'classic',
       invoiceLanguage: initialInvoice.invoiceLanguage || businessProfile.defaultInvoiceLanguage || 'en',
       currencyCode: cur.code,
       currencySymbol: cur.symbol,
     });
+    setShowSecondaryTax(
+      Boolean(initialInvoice.secondaryTaxLabel?.trim() || (initialInvoice.secondaryTaxRate ?? 0) > 0)
+    );
     setSelectedClientId(initialInvoice.clientId || '');
     setShowPostPdfCard(false);
   }
@@ -604,6 +622,9 @@ export function InvoiceBuilder({
     if (invoice.dueDate && !isValidISODate(invoice.dueDate)) {
       errors.push('Due date must be a valid YYYY-MM-DD date.');
     }
+    if (invoice.serviceDate && !isValidISODate(invoice.serviceDate)) {
+      errors.push('Supply / delivery date must be a valid YYYY-MM-DD date.');
+    }
     const sanitizedClient = getSanitizedClientName(invoice.clientName);
     if (!sanitizedClient) {
       errors.push('Client name is required.');
@@ -624,7 +645,13 @@ export function InvoiceBuilder({
       }
     });
 
-    if (invoice.taxRate < 0) errors.push('Tax rate must be ≥ 0.');
+    if (invoice.taxRate < 0 || invoice.taxRate > 100) {
+      errors.push('Tax rate must be between 0 and 100.');
+    }
+    const secTaxRate = invoice.secondaryTaxRate ?? 0;
+    if (secTaxRate < 0 || secTaxRate > 100) {
+      errors.push('Secondary tax rate must be between 0 and 100.');
+    }
     if (invoice.shippingFee < 0) errors.push('Shipping fee must be ≥ 0.');
     if (invoice.amountPaid < 0) errors.push('Amount paid must be ≥ 0.');
 
@@ -691,6 +718,7 @@ export function InvoiceBuilder({
         discountTotal: computedTotals.discountTotal,
         taxableSubtotal: computedTotals.taxableSubtotal,
         taxTotal: computedTotals.taxTotal,
+        secondaryTaxTotal: computedTotals.secondaryTaxTotal ?? 0,
         grandTotal: computedTotals.grandTotal,
         balanceDue: computedTotals.balanceDue,
         updatedAt: new Date().toISOString(),
@@ -794,7 +822,11 @@ export function InvoiceBuilder({
         invoice.shippingFee,
         0,
         'Paid',
-        currencyCode
+        currencyCode,
+        {
+          reverseCharge: Boolean(invoice.reverseCharge),
+          secondaryTaxRate: invoice.secondaryTaxRate ?? 0,
+        }
       );
 
       const updated: Invoice = {
@@ -807,6 +839,7 @@ export function InvoiceBuilder({
         discountTotal: totals.discountTotal,
         taxableSubtotal: totals.taxableSubtotal,
         taxTotal: totals.taxTotal,
+        secondaryTaxTotal: totals.secondaryTaxTotal ?? 0,
         grandTotal: totals.grandTotal,
         amountPaid: totals.grandTotal,
         balanceDue: 0,
@@ -860,7 +893,11 @@ export function InvoiceBuilder({
       invoice.shippingFee,
       0,
       'Draft',
-      currencyCode
+      currencyCode,
+      {
+        reverseCharge: Boolean(invoice.reverseCharge),
+        secondaryTaxRate: invoice.secondaryTaxRate ?? 0,
+      }
     );
 
     const existingNumbers = new Set<string>(knownInvoiceNumbersRef.current);
@@ -888,6 +925,7 @@ export function InvoiceBuilder({
       invoiceNumber: dupNum,
       date: sanitizeISODate(invoice.date, localToday()) || localToday(),
       dueDate: sanitizeISODate(invoice.dueDate, ''),
+      serviceDate: invoice.serviceDate ? sanitizeISODate(invoice.serviceDate, '') : '',
       currencyCode,
       currencySymbol,
       status: 'Draft',
@@ -896,6 +934,7 @@ export function InvoiceBuilder({
       discountTotal: totals.discountTotal,
       taxableSubtotal: totals.taxableSubtotal,
       taxTotal: totals.taxTotal,
+      secondaryTaxTotal: totals.secondaryTaxTotal ?? 0,
       grandTotal: totals.grandTotal,
       balanceDue: totals.grandTotal,
       createdAt: new Date().toISOString(),
@@ -1045,6 +1084,7 @@ export function InvoiceBuilder({
         discountTotal: computedTotals.discountTotal,
         taxableSubtotal: computedTotals.taxableSubtotal,
         taxTotal: computedTotals.taxTotal,
+        secondaryTaxTotal: computedTotals.secondaryTaxTotal ?? 0,
         grandTotal: computedTotals.grandTotal,
         balanceDue: computedTotals.balanceDue,
         updatedAt: new Date().toISOString(),
@@ -1069,11 +1109,17 @@ export function InvoiceBuilder({
             : 'bg-amber-50 text-amber-800 border-amber-200';
 
   const isUsingSampleBusiness = localProfile.name.trim() === DEFAULT_BUSINESS_PROFILE.name;
+  const activeDocType: DocumentType = invoice.documentType || 'invoice';
+  const isSecondaryTaxOpen =
+    showSecondaryTax ||
+    Boolean(invoice.secondaryTaxLabel?.trim()) ||
+    (invoice.secondaryTaxRate ?? 0) > 0;
+  const secondaryTaxActive = !invoice.reverseCharge && (invoice.secondaryTaxRate ?? 0) > 0;
 
   return (
-    <div className="space-y-3 sm:space-y-3.5 pb-6 lg:pb-0 font-sans">
+    <div className="space-y-2.5 sm:space-y-3.5 pb-6 lg:pb-0 font-sans">
       {/* Top Action Toolbar */}
-      <div className="no-print bg-white border border-slate-200 rounded-xl px-3.5 py-2 sm:px-5 sm:py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="no-print bg-white border border-slate-200 rounded-xl px-3 py-1.5 sm:px-5 sm:py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2 sm:gap-3">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <h2 className="hidden sm:block text-sm sm:text-base font-bold text-slate-900 tracking-tight shrink-0 whitespace-nowrap">
@@ -1776,6 +1822,26 @@ export function InvoiceBuilder({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
               <div>
+                <label htmlFor="builder-document-type" className={LABEL_CLS}>
+                  {t('lblDocumentType')}
+                </label>
+                <select
+                  id="builder-document-type"
+                  name="documentType"
+                  value={activeDocType}
+                  onChange={(e) =>
+                    setInvoice({ ...invoice, documentType: e.target.value as DocumentType })
+                  }
+                  className={`${INPUT_CLS} font-medium`}
+                >
+                  <option value="invoice">{t('docTypeInvoice')}</option>
+                  <option value="quote">{t('docTypeQuote')}</option>
+                  <option value="estimate">{t('docTypeEstimate')}</option>
+                  <option value="receipt">{t('docTypeReceipt')}</option>
+                </select>
+              </div>
+
+              <div>
                 <label htmlFor="builder-invoice-number" className={LABEL_CLS}>
                   {t('lblInvoiceNumber')} <span className="text-rose-500">*</span>
                 </label>
@@ -1870,7 +1936,9 @@ export function InvoiceBuilder({
 
               <div>
                 <label htmlFor="builder-due-date" className={LABEL_CLS}>
-                  {t('lblDueDate')}
+                  {activeDocType === 'quote' || activeDocType === 'estimate'
+                    ? t('lblValidUntil')
+                    : t('lblDueDate')}
                 </label>
                 <input
                   id="builder-due-date"
@@ -1878,6 +1946,20 @@ export function InvoiceBuilder({
                   type="date"
                   value={isValidISODate(invoice.dueDate) ? invoice.dueDate : ''}
                   onChange={(e) => setInvoice({ ...invoice, dueDate: e.target.value })}
+                  className={`${INPUT_CLS} tabular-nums`}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="builder-service-date" className={LABEL_CLS}>
+                  {t('lblServiceDate')}
+                </label>
+                <input
+                  id="builder-service-date"
+                  name="serviceDate"
+                  type="date"
+                  value={invoice.serviceDate && isValidISODate(invoice.serviceDate) ? invoice.serviceDate : ''}
+                  onChange={(e) => setInvoice({ ...invoice, serviceDate: e.target.value })}
                   className={`${INPUT_CLS} tabular-nums`}
                 />
               </div>
@@ -2262,7 +2344,7 @@ export function InvoiceBuilder({
                 />
               </div>
 
-              <div>
+              <div className={invoice.reverseCharge ? 'opacity-60' : ''}>
                 <label htmlFor="builder-tax-rate" className={LABEL_CLS}>
                   {t('lblTaxRate')}
                 </label>
@@ -2272,6 +2354,8 @@ export function InvoiceBuilder({
                   type="number"
                   step="any"
                   min="0"
+                  max="100"
+                  disabled={Boolean(invoice.reverseCharge)}
                   value={invoice.taxRate === 0 ? '' : invoice.taxRate}
                   onChange={(e) =>
                     setInvoice({
@@ -2281,10 +2365,118 @@ export function InvoiceBuilder({
                   }
                   onFocus={(e) => e.target.select()}
                   placeholder="0.00"
-                  className={`${INPUT_CLS} text-right font-mono tabular-nums`}
+                  className={`${INPUT_CLS} text-right font-mono tabular-nums disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed`}
                 />
               </div>
+            </div>
 
+            {/* EU/UK Reverse Charge + Optional Collapsible 2nd Tax (PST/QST) */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <label
+                  htmlFor="builder-reverse-charge"
+                  className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer min-h-[32px]"
+                >
+                  <input
+                    id="builder-reverse-charge"
+                    name="reverseCharge"
+                    type="checkbox"
+                    checked={Boolean(invoice.reverseCharge)}
+                    onChange={(e) =>
+                      setInvoice({ ...invoice, reverseCharge: e.target.checked })
+                    }
+                    className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                  />
+                  <span>{t('lblReverseCharge')}</span>
+                </label>
+
+                {!isSecondaryTaxOpen && !invoice.reverseCharge && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSecondaryTax(true)}
+                    className="inline-flex items-center text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 hover:underline min-h-[32px] whitespace-nowrap cursor-pointer"
+                  >
+                    {t('btnAddSecondaryTax')}
+                  </button>
+                )}
+              </div>
+
+              {invoice.reverseCharge && (
+                <p className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug">
+                  {t('lblReverseChargeHint')}
+                </p>
+              )}
+
+              {isSecondaryTaxOpen && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs items-end pt-0.5">
+                  <div className={invoice.reverseCharge ? 'opacity-60' : ''}>
+                    <label htmlFor="builder-secondary-tax-label" className={LABEL_CLS}>
+                      {t('lblSecondaryTaxLabel')}
+                    </label>
+                    <input
+                      id="builder-secondary-tax-label"
+                      name="secondaryTaxLabel"
+                      type="text"
+                      autoComplete="off"
+                      disabled={Boolean(invoice.reverseCharge)}
+                      value={invoice.secondaryTaxLabel || ''}
+                      onChange={(e) =>
+                        setInvoice({ ...invoice, secondaryTaxLabel: e.target.value })
+                      }
+                      placeholder="e.g. PST, QST"
+                      className={`${INPUT_CLS} disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed`}
+                    />
+                  </div>
+
+                  <div className={invoice.reverseCharge ? 'opacity-60' : ''}>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label
+                        htmlFor="builder-secondary-tax-rate"
+                        className="text-[11px] font-semibold text-slate-600"
+                      >
+                        {t('lblSecondaryTaxRate')}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSecondaryTax(false);
+                          setInvoice((prev) => ({
+                            ...prev,
+                            secondaryTaxLabel: '',
+                            secondaryTaxRate: 0,
+                          }));
+                        }}
+                        className="text-[11px] font-medium text-slate-500 hover:text-rose-600 cursor-pointer whitespace-nowrap"
+                      >
+                        {t('btnRemoveSecondaryTax')}
+                      </button>
+                    </div>
+                    <input
+                      id="builder-secondary-tax-rate"
+                      name="secondaryTaxRate"
+                      type="number"
+                      step="any"
+                      min="0"
+                      max="100"
+                      disabled={Boolean(invoice.reverseCharge)}
+                      value={(invoice.secondaryTaxRate ?? 0) === 0 ? '' : invoice.secondaryTaxRate}
+                      onChange={(e) =>
+                        setInvoice({
+                          ...invoice,
+                          secondaryTaxRate:
+                            e.target.value === '' ? 0 : parseFloat(e.target.value) || 0,
+                        })
+                      }
+                      onFocus={(e) => e.target.select()}
+                      placeholder="0.00"
+                      className={`${INPUT_CLS} text-right font-mono tabular-nums disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed`}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs items-end">
               <div>
                 <label htmlFor="builder-shipping-fee" className={LABEL_CLS}>
                   {t('lblShippingFee')} ({currencySymbol})
@@ -2348,13 +2540,38 @@ export function InvoiceBuilder({
                   </span>
                 </div>
               )}
-              {invoice.taxRate > 0 && (
-                <div className="flex justify-between text-slate-600">
-                  <span>Tax ({invoice.taxRate}%)</span>
-                  <span className="font-mono tabular-nums font-medium text-slate-900">
-                    {formatCurrency(computedTotals.taxTotal, currencyCode, currencySymbol)}
+              {invoice.reverseCharge ? (
+                <div className="flex justify-between text-amber-800">
+                  <span>Tax (Reverse Charge)</span>
+                  <span className="font-mono tabular-nums font-medium">
+                    {formatCurrency(0, currencyCode, currencySymbol)}
                   </span>
                 </div>
+              ) : (
+                <>
+                  {invoice.taxRate > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>Tax ({invoice.taxRate}%)</span>
+                      <span className="font-mono tabular-nums font-medium text-slate-900">
+                        {formatCurrency(computedTotals.taxTotal, currencyCode, currencySymbol)}
+                      </span>
+                    </div>
+                  )}
+                  {secondaryTaxActive && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>
+                        {getSecondaryTaxLabel(invoice.secondaryTaxLabel)} ({invoice.secondaryTaxRate}%)
+                      </span>
+                      <span className="font-mono tabular-nums font-medium text-slate-900">
+                        {formatCurrency(
+                          computedTotals.secondaryTaxTotal ?? 0,
+                          currencyCode,
+                          currencySymbol
+                        )}
+                      </span>
+                    </div>
+                  )}
+                </>
               )}
               <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-bold text-slate-900">
                 <span>Total</span>
@@ -2410,7 +2627,7 @@ export function InvoiceBuilder({
                   rows={2}
                   value={invoice.paymentInstructions}
                   onChange={(e) => setInvoice({ ...invoice, paymentInstructions: e.target.value })}
-                  placeholder="Pay via ACH, Wire, or Zelle..."
+                  placeholder={t('phPaymentInstructions')}
                   className={INPUT_CLS}
                 />
               </div>
@@ -2452,14 +2669,14 @@ export function InvoiceBuilder({
 
         {/* Live Preview & Visual Template Selector Panel */}
         <div
-          className={`lg:col-span-6 lg:sticky lg:top-28 self-start space-y-4 ${
+          className={`lg:col-span-6 lg:sticky lg:top-28 self-start space-y-2.5 sm:space-y-4 ${
             mobileView === 'preview' ? 'block' : 'hidden lg:block print:block'
           }`}
         >
           {/* Template Selector Swatch Card */}
           <div
             data-tour="templates-preview"
-            className="no-print bg-white border border-slate-200 rounded-xl p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-3"
+            className="no-print bg-white border border-slate-200 rounded-xl p-2.5 sm:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-2 sm:space-y-3"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -2472,8 +2689,8 @@ export function InvoiceBuilder({
               </span>
             </div>
 
-            {/* 5 Visual Template Swatches */}
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+            {/* 5 Visual Template Swatches (single scrollable row on mobile) */}
+            <div className="flex flex-nowrap overflow-x-auto scrollbar-none gap-1.5 pb-0.5 sm:pb-0 sm:grid sm:grid-cols-5 sm:gap-2 sm:overflow-visible">
               {ALL_TEMPLATE_STYLES.map((style) => {
                 const isActive = (invoice.templateStyle || 'classic') === style;
                 const pro = isProTemplate(style);
@@ -2484,7 +2701,7 @@ export function InvoiceBuilder({
                     key={style}
                     type="button"
                     onClick={() => handleStyleChange(style)}
-                    className={`flex flex-col items-center justify-center text-center gap-1.5 px-1.5 py-2.5 rounded-lg border transition-all cursor-pointer ${
+                    className={`shrink-0 min-w-[64px] sm:min-w-0 min-h-[44px] flex flex-col items-center justify-center text-center gap-1 sm:gap-1.5 px-1.5 py-1.5 sm:py-2.5 rounded-lg border transition-all cursor-pointer ${
                       isActive
                         ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
@@ -2492,7 +2709,7 @@ export function InvoiceBuilder({
                   >
                     <TemplateMiniSwatch style={style} active={isActive} accent={brandAccent} />
                     <div className="flex flex-col items-center gap-0.5">
-                      <span className="text-[11px] font-semibold text-slate-900 whitespace-nowrap leading-tight">
+                      <span className="text-[10.5px] sm:text-[11px] font-semibold text-slate-900 whitespace-nowrap leading-tight">
                         {meta.label}
                       </span>
                       {locked ? (
@@ -2569,7 +2786,7 @@ export function InvoiceBuilder({
           </div>
 
           {/* Matte #EAEFF5 Drafting-Desk Backdrop */}
-          <div className="bg-[#EAEFF5] border border-slate-200/80 rounded-xl p-3 sm:p-5 print:bg-transparent print:border-0 print:p-0">
+          <div className="bg-[#EAEFF5] border border-slate-200/80 rounded-xl p-1.5 sm:p-5 print:bg-transparent print:border-0 print:p-0">
             <InvoicePreview
               invoice={invoice}
               businessProfile={localProfile}
@@ -2692,7 +2909,7 @@ export function InvoiceBuilder({
                 hasToggledMobileViewRef.current = true;
                 setMobileView((prev) => (prev === 'edit' ? 'preview' : 'edit'));
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[40px] rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               {mobileView === 'edit' ? (
                 <>
@@ -2712,7 +2929,7 @@ export function InvoiceBuilder({
               data-tour="download-pdf-mobile"
               onClick={handleDirectPdfExport}
               disabled={isDownloadingPdf}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[40px] rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5 shrink-0" />
               <span>{isDownloadingPdf ? t('btnGeneratingPdf') : t('btnDownloadPdf')}</span>

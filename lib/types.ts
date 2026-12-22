@@ -8,6 +8,10 @@ export type PdfTemplateStyle = 'classic' | 'minimal' | 'compact' | 'modern' | 'b
 
 export const ALL_TEMPLATE_STYLES: PdfTemplateStyle[] = ['classic', 'minimal', 'compact', 'modern', 'bold'];
 
+export type DocumentType = 'invoice' | 'quote' | 'estimate' | 'receipt';
+
+export const ALL_DOCUMENT_TYPES: DocumentType[] = ['invoice', 'quote', 'estimate', 'receipt'];
+
 export type UnitType = 
   | 'hour' 
   | 'item' 
@@ -117,6 +121,16 @@ export interface Invoice {
   projectTitle?: string;
   poNumber?: string;
 
+  // Document metadata (optional, backward-compatible with older invoices)
+  documentType?: DocumentType;
+  /** Optional ISO YYYY-MM-DD supply / delivery date. */
+  serviceDate?: string;
+  /** EU/UK reverse charge: forces taxTotal and secondaryTaxTotal to 0. */
+  reverseCharge?: boolean;
+  /** Optional additive second tax (e.g. PST/QST) applied on taxableSubtotal. */
+  secondaryTaxLabel?: string;
+  secondaryTaxRate?: number;
+
   // Template Style & Language
   templateStyle?: PdfTemplateStyle;
   invoiceLanguage?: InvoiceLanguage;
@@ -147,6 +161,7 @@ export interface Invoice {
   discountTotal: number;
   taxableSubtotal: number;
   taxTotal: number;
+  secondaryTaxTotal?: number;
   grandTotal: number;
   balanceDue: number;
 

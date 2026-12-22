@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { calculateInvoiceTotals } from '../calculations';
 import {
+  ALL_DOCUMENT_TYPES,
   CURRENCIES,
   type BusinessProfile,
   type Client,
+  type DocumentType,
   type Invoice,
   type InvoiceLanguage,
   type InvoiceStatus,
@@ -131,11 +133,47 @@ export function serializeItem(row: ItemRow): ReusableItem {
   };
 }
 
+export interface InvoiceV17Meta {
+  documentType?: DocumentType;
+  serviceDate?: string;
+  reverseCharge?: boolean;
+  secondaryTaxLabel?: string;
+  secondaryTaxRate?: number;
+}
+
+function normalizeDocumentType(raw: unknown): DocumentType | undefined {
+  return typeof raw === 'string' && (ALL_DOCUMENT_TYPES as string[]).includes(raw)
+    ? (raw as DocumentType)
+    : undefined;
+}
+
+function normalizeV17Meta(meta?: InvoiceV17Meta): InvoiceV17Meta {
+  if (!meta) return {};
+  const out: InvoiceV17Meta = {};
+  const docType = normalizeDocumentType(meta.documentType);
+  if (docType) out.documentType = docType;
+  const serviceDate = meta.serviceDate?.trim();
+  if (serviceDate) out.serviceDate = serviceDate;
+  if (meta.reverseCharge === true) out.reverseCharge = true;
+  const secondaryTaxLabel = meta.secondaryTaxLabel?.trim();
+  if (secondaryTaxLabel) out.secondaryTaxLabel = secondaryTaxLabel;
+  if (
+    typeof meta.secondaryTaxRate === 'number' &&
+    Number.isFinite(meta.secondaryTaxRate) &&
+    meta.secondaryTaxRate > 0
+  ) {
+    out.secondaryTaxRate = Math.min(100, meta.secondaryTaxRate);
+  }
+  return out;
+}
+
 export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invoice {
   const currencyCode = row.currencyCode.trim() || 'USD';
   const invoiceLanguage = (row.invoiceLanguage.trim() || 'en') as InvoiceLanguage;
   const status: InvoiceStatus = row.status as InvoiceStatus;
   const snap = row.clientSnapshot ?? { name: '', address: '' };
+  // shortcut: stored in existing issuerSnapshot jsonb for zero-migration prod safety; promote to columns in next planned DB migration.
+  const v17 = normalizeV17Meta(row.issuerSnapshot ?? undefined);
 
   const lineItems: LineItem[] = lineRows.map((li) => ({
     id: li.id,
@@ -151,6 +189,15 @@ export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invo
     row.discountType === 'percent'
       ? bpsToPercent(row.discountValue)
       : fromMinorUnits(row.discountValue, currencyCode);
+
+  const taxableSubtotal = fromMinorUnits(row.taxableSubtotalMu, currencyCode);
+  const secondaryTaxTotal =
+    v17.reverseCharge || !v17.secondaryTaxRate
+      ? 0
+      : fromMinorUnits(
+          toMinorUnits((taxableSubtotal * v17.secondaryTaxRate) / 100, currencyCode),
+          currencyCode
+        );
 
   return {
     id: row.id,
@@ -169,6 +216,11 @@ export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invo
     clientAddress: snap.address ?? '',
     projectTitle: row.projectTitle,
     poNumber: row.poNumber,
+    ...(v17.documentType ? { documentType: v17.documentType } : {}),
+    ...(v17.serviceDate ? { serviceDate: v17.serviceDate } : {}),
+    ...(v17.reverseCharge ? { reverseCharge: true } : {}),
+    ...(v17.secondaryTaxLabel ? { secondaryTaxLabel: v17.secondaryTaxLabel } : {}),
+    ...(v17.secondaryTaxRate !== undefined ? { secondaryTaxRate: v17.secondaryTaxRate } : {}),
     templateStyle: row.templateStyle as PdfTemplateStyle,
     invoiceLanguage,
     currencyCode,
@@ -187,8 +239,9 @@ export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invo
     lastViewedAt: row.lastViewedAt ? row.lastViewedAt.toISOString() : null,
     subtotal: fromMinorUnits(row.subtotalMu, currencyCode),
     discountTotal: fromMinorUnits(row.discountTotalMu, currencyCode),
-    taxableSubtotal: fromMinorUnits(row.taxableSubtotalMu, currencyCode),
+    taxableSubtotal,
     taxTotal: fromMinorUnits(row.taxTotalMu, currencyCode),
+    secondaryTaxTotal,
     grandTotal: fromMinorUnits(row.grandTotalMu, currencyCode),
     balanceDue: fromMinorUnits(row.balanceDueMu, currencyCode),
     createdAt: row.createdAt.toISOString(),
@@ -207,9 +260,24 @@ export function resolveCurrencySymbol(
 }
 
 export function buildIssuerSnapshot(
-  profile: ProfileRow | null
+  profile: ProfileRow | null,
+  v17Meta?: InvoiceV17Meta
 ): schema.IssuerSnapshot | null {
-  if (!profile) return null;
+  // shortcut: stored in existing issuerSnapshot jsonb for zero-migration prod safety; promote to columns in next planned DB migration.
+  const v17 = normalizeV17Meta(v17Meta);
+  const hasV17 = Object.keys(v17).length > 0;
+  if (!profile && !hasV17) return null;
+  if (!profile) {
+    return {
+      name: '',
+      ownerName: '',
+      email: '',
+      phone: '',
+      website: '',
+      address: '',
+      ...v17,
+    };
+  }
   return {
     name: profile.name,
     ownerName: profile.ownerName,
@@ -218,6 +286,7 @@ export function buildIssuerSnapshot(
     website: profile.website,
     address: profile.address,
     taxId: profile.taxId || undefined,
+    ...v17,
   };
 }
 
@@ -271,7 +340,11 @@ export function encodeInvoiceWrite(
     input.shippingFee,
     input.amountPaid,
     input.status,
-    currencyCode
+    currencyCode,
+    {
+      reverseCharge: input.reverseCharge,
+      secondaryTaxRate: input.secondaryTaxRate,
+    }
   );
 
   const discountValueEncoded =
@@ -315,7 +388,13 @@ export function encodeInvoiceWrite(
         (opts.defaultProfile?.defaultInvoiceLanguage.trim() as InvoiceLanguage) ||
         'en',
       clientSnapshot,
-      issuerSnapshot: buildIssuerSnapshot(opts.defaultProfile),
+      issuerSnapshot: buildIssuerSnapshot(opts.defaultProfile, {
+        documentType: input.documentType,
+        serviceDate: input.serviceDate,
+        reverseCharge: input.reverseCharge,
+        secondaryTaxLabel: input.secondaryTaxLabel,
+        secondaryTaxRate: input.secondaryTaxRate,
+      }),
       projectTitle: input.projectTitle,
       poNumber: input.poNumber,
       discountType: input.invoiceDiscountType,

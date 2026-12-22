@@ -107,7 +107,7 @@ export function QuotaBanner({
       return (
         <div
           role="status"
-          className="no-print px-4 py-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+          className="no-print px-3 sm:px-4 py-2 sm:py-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5"
         >
           <div className="flex items-start gap-2">
             <Sparkles className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
@@ -134,7 +134,7 @@ export function QuotaBanner({
     }
 
     return (
-      <div className="no-print px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-xs flex items-center gap-2">
+      <div className="no-print px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-[11px] sm:text-xs flex items-center gap-2">
         <Sparkles className="w-3.5 h-3.5 shrink-0 text-emerald-700" />
         <span>
           <strong className="font-semibold">
@@ -159,7 +159,7 @@ export function QuotaBanner({
       return (
         <div
           role="status"
-          className="no-print p-3.5 sm:p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="no-print p-3 sm:p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
         >
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" aria-hidden="true" />
@@ -199,14 +199,14 @@ export function QuotaBanner({
     }
 
     return (
-      <div className="no-print px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-[11px] sm:text-xs flex flex-col lg:flex-row lg:items-center justify-between gap-1.5 lg:gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        <div className="flex items-start sm:items-center gap-2 min-w-0">
+      <div className="no-print px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-[11px] sm:text-xs flex flex-col lg:flex-row lg:items-center justify-between gap-1 lg:gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="flex items-start sm:items-center gap-1.5 sm:gap-2 min-w-0">
           {hasLocalData ? (
             <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0 text-emerald-700" aria-hidden="true" />
           ) : (
             <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0 text-emerald-700" aria-hidden="true" />
           )}
-          <span className="leading-snug">
+          <span className="leading-tight sm:leading-snug">
             <strong className="text-slate-900 font-semibold tabular-nums">
               {quota.remaining} of {quota.limit}
             </strong>{' '}
@@ -284,7 +284,7 @@ export function QuotaBanner({
     return (
       <div
         role="status"
-        className="no-print px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+        className="no-print px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-xl border border-amber-200 bg-amber-50/80 text-amber-950 text-[11px] sm:text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2"
       >
         <div className="flex items-center gap-2 min-w-0">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-700" aria-hidden="true" />
@@ -320,7 +320,7 @@ export function QuotaBanner({
   }
 
   return (
-    <div className="no-print px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <div className="no-print px-3 sm:px-4 py-1.5 sm:py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-[11px] sm:text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className="flex items-center gap-2 min-w-0">
         <Info className="w-3.5 h-3.5 shrink-0 text-slate-400" />
         <span>

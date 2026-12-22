@@ -52,6 +52,7 @@ const money = z.number().finite().min(0).max(1e11);
 const TemplateStyleSchema = z.enum(
   ALL_TEMPLATE_STYLES as ['classic', 'minimal', 'compact', 'modern', 'bold']
 );
+const DocumentTypeSchema = z.enum(['invoice', 'quote', 'estimate', 'receipt']);
 const InvoiceLanguageSchema = z.enum(['en', 'es', 'fr', 'de']);
 const InvoiceStatusSchema = z.enum(['Draft', 'Sent', 'Viewed', 'Paid', 'Overdue', 'Cancelled']);
 const ACCENT_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -218,6 +219,16 @@ export const InvoiceWriteSchema = z
     clientAddress: str(1000),
     projectTitle: str(200),
     poNumber: str(80),
+    documentType: DocumentTypeSchema.optional(),
+    serviceDate: z
+      .union([
+        z.literal(''),
+        z.string().regex(ISO_DATE_RE, 'Supply / delivery date must be YYYY-MM-DD'),
+      ])
+      .optional(),
+    reverseCharge: z.boolean().optional(),
+    secondaryTaxLabel: z.string().trim().max(40).optional(),
+    secondaryTaxRate: z.number().finite().min(0).max(100).optional(),
     templateStyle: TemplateStyleSchema.optional(),
     invoiceLanguage: InvoiceLanguageSchema.optional(),
     currencyCode: z
@@ -342,6 +353,11 @@ const MigrationInvoiceSchema = z
     clientAddress: z.string().max(1000).optional().default(''),
     projectTitle: z.string().max(200).optional().default(''),
     poNumber: z.string().max(80).optional().default(''),
+    documentType: DocumentTypeSchema.optional(),
+    serviceDate: z.string().max(40).optional(),
+    reverseCharge: z.boolean().optional(),
+    secondaryTaxLabel: z.string().max(40).optional(),
+    secondaryTaxRate: z.number().finite().min(0).max(100).optional(),
     templateStyle: TemplateStyleSchema.optional(),
     invoiceLanguage: InvoiceLanguageSchema.optional(),
     currencyCode: z.string().max(10).optional(),

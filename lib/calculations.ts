@@ -1,13 +1,98 @@
-import { LineItem, DiscountType, CURRENCIES, Invoice, BusinessProfile } from './types';
+import {
+  LineItem,
+  DiscountType,
+  CURRENCIES,
+  Invoice,
+  BusinessProfile,
+  DocumentType,
+  InvoiceLanguage,
+} from './types';
 import { currencyFactor } from './server/money';
+
+export const REVERSE_CHARGE_NOTICE =
+  'Reverse charge — VAT payable by recipient (Art. 196 EU VAT Directive)';
 
 export interface InvoiceCalculations {
   subtotal: number;
   discountTotal: number;
   taxableSubtotal: number;
   taxTotal: number;
+  secondaryTaxTotal?: number;
   grandTotal: number;
   balanceDue: number;
+}
+
+export interface InvoiceCalculationOptions {
+  reverseCharge?: boolean;
+  secondaryTaxRate?: number;
+}
+
+const DOCUMENT_TYPE_TITLES: Record<Exclude<DocumentType, 'invoice'>, Record<InvoiceLanguage, string>> = {
+  quote: {
+    en: 'QUOTE',
+    es: 'PRESUPUESTO',
+    fr: 'DEVIS',
+    de: 'ANGEBOT',
+  },
+  estimate: {
+    en: 'ESTIMATE',
+    es: 'ESTIMACIÓN',
+    fr: 'ESTIMATION',
+    de: 'KOSTENVORANSCHLAG',
+  },
+  receipt: {
+    en: 'RECEIPT',
+    es: 'RECIBO',
+    fr: 'REÇU',
+    de: 'QUITTUNG',
+  },
+};
+
+const VALID_UNTIL_LABELS: Record<InvoiceLanguage, string> = {
+  en: 'VALID UNTIL',
+  es: 'VÁLIDO HASTA',
+  fr: "VALABLE JUSQU'AU",
+  de: 'GÜLTIG BIS',
+};
+
+const RECEIPT_DATE_LABELS: Record<InvoiceLanguage, string> = {
+  en: 'DATE',
+  es: 'FECHA',
+  fr: 'DATE',
+  de: 'DATUM',
+};
+
+const SERVICE_DATE_LABELS: Record<InvoiceLanguage, string> = {
+  en: 'SUPPLY / DELIVERY DATE',
+  es: 'FECHA DE ENTREGA',
+  fr: 'DATE DE LIVRAISON',
+  de: 'LEISTUNGSDATUM',
+};
+
+export function getDocumentLabels(
+  documentType: DocumentType | undefined,
+  lang: InvoiceLanguage | undefined,
+  fallback: { title: string; dateDue: string }
+): { title: string; dateDue: string; serviceDate: string } {
+  const safeLang: InvoiceLanguage =
+    lang && lang in SERVICE_DATE_LABELS ? lang : 'en';
+  const type: DocumentType = documentType || 'invoice';
+  const title = type === 'invoice' ? fallback.title : DOCUMENT_TYPE_TITLES[type][safeLang];
+  const dateDue =
+    type === 'quote' || type === 'estimate'
+      ? VALID_UNTIL_LABELS[safeLang]
+      : type === 'receipt'
+        ? RECEIPT_DATE_LABELS[safeLang]
+        : fallback.dateDue;
+  return {
+    title,
+    dateDue,
+    serviceDate: SERVICE_DATE_LABELS[safeLang],
+  };
+}
+
+export function getSecondaryTaxLabel(label?: string): string {
+  return label?.trim() || 'Tax 2';
 }
 
 function roundToCurrency(amount: number, currencyCode = 'USD'): number {
@@ -32,7 +117,8 @@ export function calculateInvoiceTotals(
   shippingFee: number,
   amountPaid: number,
   status?: string,
-  currencyCode = 'USD'
+  currencyCode = 'USD',
+  options?: InvoiceCalculationOptions
 ): InvoiceCalculations {
   const safeItems = lineItems || [];
   const r = (n: number) => roundToCurrency(n, currencyCode);
@@ -72,13 +158,19 @@ export function calculateInvoiceTotals(
   }
   taxableSubtotal = Math.max(0, r(taxableSubtotal));
 
-  // 4. Tax Total
-  const safeTaxRate = Math.max(0, taxRate || 0);
+  // 4. Tax Total (additive non-compound dual tax; reverse charge forces both taxes to 0)
+  const isReverseCharge = options?.reverseCharge === true;
+  const safeTaxRate = isReverseCharge ? 0 : Math.max(0, taxRate || 0);
+  const safeSecondaryTaxRate = isReverseCharge ? 0 : Math.max(0, options?.secondaryTaxRate || 0);
   const taxTotal = r((taxableSubtotal * safeTaxRate) / 100);
+  const secondaryTaxTotal = r((taxableSubtotal * safeSecondaryTaxRate) / 100);
 
   // 5. Grand Total & Balance Due
   const safeShipping = Math.max(0, r(shippingFee || 0));
-  const grandTotal = Math.max(0, r(subtotal - discountTotal + taxTotal + safeShipping));
+  const grandTotal = Math.max(
+    0,
+    r(subtotal - discountTotal + taxTotal + secondaryTaxTotal + safeShipping)
+  );
 
   let effectiveAmountPaid = Math.max(0, r(amountPaid || 0));
   if (status === 'Paid') {
@@ -92,6 +184,7 @@ export function calculateInvoiceTotals(
     discountTotal: r(discountTotal),
     taxableSubtotal: r(taxableSubtotal),
     taxTotal: r(taxTotal),
+    secondaryTaxTotal: r(secondaryTaxTotal),
     grandTotal: r(grandTotal),
     balanceDue: r(balanceDue),
   };

@@ -67,7 +67,7 @@ export async function GET(
 
     const businessEmail = (profileRow?.email || ctx.user.email).trim().toLowerCase();
     const replyToVerified =
-      businessEmail === ctx.user.email.trim().toLowerCase() ||
+      (ctx.user.emailVerified && businessEmail === ctx.user.email.trim().toLowerCase()) ||
       Boolean(profileRow?.emailVerified);
     const dailyLimit = getDailyEmailLimit(ctx.organization.createdAt);
     const entitlements = getEntitlements(ctx.effectivePlan);

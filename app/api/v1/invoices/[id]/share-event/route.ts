@@ -95,7 +95,12 @@ export async function POST(
           sentAt: now,
           updatedAt: now,
         })
-        .where(eq(schema.invoices.id, inv.id));
+        .where(
+          and(
+            eq(schema.invoices.id, inv.id),
+            eq(schema.invoices.organizationId, ctx.organization.id)
+          )
+        );
 
       return inserted;
     });

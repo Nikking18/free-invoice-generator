@@ -34,6 +34,7 @@ export const InvoicePreview = memo(function InvoicePreview({
       ...invoice,
       date: sanitizeISODate(invoice.date, '—'),
       dueDate: sanitizeISODate(invoice.dueDate, '—'),
+      serviceDate: invoice.serviceDate ? sanitizeISODate(invoice.serviceDate, '') : '',
     }),
     [invoice]
   );

@@ -3,6 +3,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { BLOG_POSTS, getBlogPostBySlug } from '../../../lib/blogs';
 import { BlogPostClient } from '../../../components/BlogPostClient';
+import { safeJsonLd } from '../../../lib/safeJsonLd';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -142,11 +143,11 @@ export default async function BlogPostPage({ params }: PageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(blogPostingJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(blogPostingJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
       />
       <BlogPostClient slug={slug} />
     </>
