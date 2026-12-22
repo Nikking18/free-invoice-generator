@@ -78,6 +78,14 @@ export default function PricingPage() {
           text: 'Eligible first-time Pro and Business subscribers get a 7-day free trial (card verified upfront, $0 charged today). Cancel anytime before Day 7 to pay nothing. Paid periods are non-refundable once billed — access continues through the end of the cycle. See our Trial & Cancellation Policy for full details.',
         },
       },
+      {
+        '@type': 'Question',
+        name: 'Which currencies, tax regimes, local exports, and promos are supported?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'All plans support 18 ISO currencies (including USD, EUR, GBP, CAD, SEK, DKK, and NOK), dual taxes (such as Quebec GST 5% + QST 9.975%), EU/DE §19 UStG Kleinunternehmer and §13b UStG Reverse Charge notices, zero-server Print / Local PDF, and browser-local draft XRechnung 3.0 XML (draft — validate with your advisor or KoSIT before statutory filing). Standard prices are $10/mo Pro and $19.99/mo Business; optional Early Adopter code EARLY25 gives 25% off ($7.50/mo Pro or $14.99/mo Business) via ?promo=EARLY25.',
+        },
+      },
     ],
   };
 

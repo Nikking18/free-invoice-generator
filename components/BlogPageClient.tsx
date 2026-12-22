@@ -14,7 +14,7 @@ export function BlogPageClient() {
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900 font-sans antialiased">
       <BlogHeader backLink="/" backTextKey="btnBackToApp" defaultBackText="Back to App" />
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <BlogSection />
       </main>
 

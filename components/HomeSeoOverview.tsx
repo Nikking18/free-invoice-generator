@@ -159,8 +159,10 @@ export function HomeSeoOverview() {
             <div>
               <h3 className="font-bold text-slate-900">Built for Global Freelancers &amp; Teams</h3>
               <p className="text-slate-600 mt-0.5 leading-relaxed">
-                Multi-currency formatting, tax/VAT/GST line items, 4 invoice languages, Dodo
-                Payments tax-compliant billing, and a 7-day free trial for eligible new subscribers.
+                18 ISO currencies (incl. CAD, SEK, DKK, NOK), dual tax (GST + QST/PST), EU/DE §19
+                UStG &amp; §13b UStG, zero-server Print / Local PDF, and draft XRechnung 3.0 XML
+                (validate with your advisor or KoSIT before statutory filing). Optional code EARLY25
+                takes 25% off Pro ($7.50/mo) or Business ($14.99/mo) via Dodo Payments.
               </p>
             </div>
           </div>
@@ -261,6 +263,12 @@ export function HomeSeoOverview() {
             className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
           >
             Global VAT &amp; GST Invoices
+          </Link>
+          <Link
+            href="/answers/quebec-gst-qst-invoice-generator"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Quebec GST + QST Invoices
           </Link>
           <Link
             href="/answers/freelance-invoice-template-pdf-no-signup"

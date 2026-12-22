@@ -37,13 +37,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: baseUrl,
-      lastModified: new Date('2026-12-18T00:00:00.000Z'),
+      lastModified: new Date('2026-12-22T00:00:00.000Z'),
       changeFrequency: 'weekly',
       priority: 1.0,
     },
     {
       url: `${baseUrl}/pricing`,
-      lastModified: new Date('2026-12-18T00:00:00.000Z'),
+      lastModified: new Date('2026-12-22T00:00:00.000Z'),
       changeFrequency: 'weekly',
       priority: 0.95,
     },
@@ -69,13 +69,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/privacy`,
-      lastModified: new Date('2026-12-18T00:00:00.000Z'),
+      lastModified: new Date('2026-12-22T00:00:00.000Z'),
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: `${baseUrl}/terms`,
-      lastModified: new Date('2026-12-18T00:00:00.000Z'),
+      lastModified: new Date('2026-12-22T00:00:00.000Z'),
       changeFrequency: 'yearly',
       priority: 0.3,
     },

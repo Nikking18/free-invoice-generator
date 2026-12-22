@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description:
     'Sign in to your FreeInvoice cloud workspace to access watermark-free PDF exports, synced invoices, saved clients, and Pro or Business team features.',
   alternates: { canonical: 'https://www.freeinvoice.live/login' },
+  robots: { index: false, follow: true },
 };
 
 export default function LoginLayout({ children }: { children: React.ReactNode }) {

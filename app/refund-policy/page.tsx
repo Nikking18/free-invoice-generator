@@ -6,7 +6,7 @@ import { SiteFooter } from '../../components/SiteFooter';
 export const metadata: Metadata = {
   title: 'Trial, Cancellation & Refund Policy | Free Invoice',
   description:
-    '7-day free trial before first charge, cancel anytime before Day 7 to pay $0, period-end cancellation terms, and support@freeinvoice.live help for freeinvoice.live Pro and Business plans.',
+    '7-day free trial on Pro & Business (cancel before Day 7 to pay $0), period-end cancellation terms, and billing help via support@freeinvoice.live.',
   alternates: { canonical: 'https://www.freeinvoice.live/refund-policy' },
 };
 

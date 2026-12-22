@@ -41,8 +41,8 @@ export interface BuyerGuide {
   lastUpdatedIso: string;
 }
 
-export const BUYER_GUIDES_LAST_MODIFIED_ISO = '2026-12-18';
-export const BUYER_GUIDES_LAST_UPDATED_LABEL = 'December 18, 2026';
+export const BUYER_GUIDES_LAST_MODIFIED_ISO = '2026-12-22';
+export const BUYER_GUIDES_LAST_UPDATED_LABEL = 'December 22, 2026';
 
 export const BUYER_GUIDES: BuyerGuide[] = [
   {
@@ -659,7 +659,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Choose the settlement currency and invoice language',
         detail:
-          'In Free Invoice (www.freeinvoice.live), select your client billing currency from the 15 supported ISO currencies (e.g., EUR €, GBP £, USD $, INR ₹, CAD CA$, AUD A$) and set the PDF language to English, Spanish, French, or German.',
+          'In Free Invoice (www.freeinvoice.live), select your client billing currency from the 18 supported ISO currencies (including EUR €, GBP £, USD $, INR ₹, CAD CA$, AUD A$, SEK, DKK, and NOK) and set the PDF language to English, Spanish, French, or German.',
       },
       {
         title: 'Add Tax ID / VAT details and itemized amounts',
@@ -1114,7 +1114,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Save your studio or business profile with GST/VAT ID and payment link',
         detail:
-          'At www.freeinvoice.live, enter your legal business name, address, logo, Seller Tax ID (GSTIN, VAT, ABN, or EIN), default currency (15 supported currencies), and default 0%-fee Payment Link (UPI, PayPal, Wise, IBAN/SWIFT, or hosted payment URL).',
+          'At www.freeinvoice.live, enter your legal business name, address, logo, Seller Tax ID (GSTIN, VAT, ABN, or EIN), default currency (18 supported currencies, incl. SEK/DKK/NOK), and default 0%-fee Payment Link (UPI, PayPal, Wise, IBAN/SWIFT, or hosted payment URL).',
       },
       {
         title: 'Build the itemized invoice with client WhatsApp number & Tax ID',
@@ -1306,7 +1306,120 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     relatedLinks: [
       { label: 'Free Freelance Invoice Templates (PDF, No Signup)', href: '/answers/freelance-invoice-template-pdf-no-signup' },
       { label: 'WhatsApp Invoice Generator for Small Businesses', href: '/answers/whatsapp-invoice-generator-small-business' },
+      { label: 'Quebec GST (5%) + QST (9.975%) Invoice Generator', href: '/answers/quebec-gst-qst-invoice-generator' },
       { label: 'Compare All 10 Invoicing Alternatives (2026)', href: '/alternatives' },
+      { label: 'Compare Free, Pro ($10/mo) & Business ($19.99/mo)', href: '/pricing' },
+    ],
+    lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
+    lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
+  },
+  {
+    slug: 'quebec-gst-qst-invoice-generator',
+    category: 'Canada & Quebec Dual Tax',
+    shortLabel: 'Quebec GST + QST invoice generator',
+    question: 'How do I create a free Quebec invoice with separate 5% GST and 9.975% QST lines?',
+    metaTitle: 'Free Quebec GST (5%) + QST (9.975%) Invoice Generator',
+    metaDescription:
+      'Build CAD invoices with non-compound 5% GST and 9.975% QST on separate lines. Example: $1,000 + $50 GST + $99.75 QST = $1,149.75. $0 Guest & Free Cloud.',
+    keywords: [
+      'quebec gst qst invoice generator free',
+      'invoice template 5% gst 9.975% qst',
+      'free canadian dual tax invoice maker pdf',
+      'quebec freelance invoice non compound qst',
+    ],
+    directAnswer:
+      'Free Invoice (www.freeinvoice.live) calculates Quebec dual sales taxes natively on separate lines using non-compound math on the pre-tax subtotal: $1,000.00 + 5% GST ($50.00) + 9.975% QST ($99.75) = $1,149.75 CAD. Start in $0 Guest Mode (no signup, 2 watermarked PDFs/day saved locally, plus zero-server Print / Local PDF), switch to a $0 Free Cloud Account (10 watermark-free PDFs/month, 25 cloud invoices), or upgrade to Pro ($10/month, $96/year) or Business ($19.99/month, 3 seats included) — with optional EARLY25 25% off at ?promo=EARLY25.',
+    keyFacts: [
+      'Worked non-compound Quebec example (post-2013 Revenu Québec rule): $1,000.00 subtotal + 5% GST ($50.00) + 9.975% QST ($99.75, calculated on $1,000.00 — NOT on $1,050.00) = $1,149.75 CAD.',
+      'Dual-tax flexibility across Canada: enable + Add 2nd Tax for Quebec (GST 5% + QST 9.975%), British Columbia (GST 5% + PST 7%), Saskatchewan (GST 5% + PST 6%), or Manitoba (GST 5% + RST 7%), or leave 1 single tax line for Ontario HST (13%) and Atlantic HST (14%–15%).',
+      'Quote-to-invoice prefix workflow: create a client quote as QTE-0001, then duplicate/switch Document Type to Invoice and swap the sequential prefix to INV-0001 while preserving all CAD line items and separate GST/QST rows.',
+      'Exact export fidelity: secondary tax labels and totals persist across vector PDF exports, zero-server Print / Local PDF, 1-click 15-column RFC-4180 CSV ledgers (Excel/QuickBooks/Xero ready), and JSON backup/restore.',
+      '18 built-in ISO currencies (including CAD and USD), 4 UI & PDF languages (English and French ready for bilingual Quebec clients), and 0% payment link fees when sharing Interac e-Transfer, Wise, or PayPal instructions.',
+    ],
+    stepsHeading: 'Step-by-step: build a Quebec GST + QST PDF invoice in under 60 seconds',
+    totalTimeIso: 'PT1M',
+    steps: [
+      {
+        title: 'Choose CAD currency and English or French PDF labels',
+        detail:
+          'Open www.freeinvoice.live (no login required), pick CAD (CA$) from the 18 ISO currencies, and optionally switch the invoice PDF language to French (FR) for Francophone Quebec clients.',
+      },
+      {
+        title: 'Enter Seller & Client details plus your GST/HST and QST numbers',
+        detail:
+          'Add your legal business name, address, and your GST/HST account number (RT0001) and Quebec QST number (TQ0001) in the Tax ID / Business Notes section, plus client name and address so clients can claim input tax credits/refunds.',
+      },
+      {
+        title: 'Add Tax 1 = GST (5%) and + Add 2nd Tax = QST (9.975%)',
+        detail:
+          'Enter itemized services/products and mark taxable lines. Set the primary tax to GST at 5%, click + Add 2nd Tax, and set QST at 9.975%. Free Invoice computes both on the pre-tax subtotal ($1,000.00 -> $50.00 GST + $99.75 QST = $1,149.75).',
+      },
+      {
+        title: 'Convert QTE-0001 to INV-0001 and export PDF, CSV, or JSON backup',
+        detail:
+          'If starting from a Quote (QTE-0001), switch Document Type to Invoice and set the number to INV-0001. Download the PDF immediately in Guest Mode (2/day), sign up free ($0 Free Cloud, 10 clean PDFs/month) to remove the watermark, or export CSV/JSON anytime.',
+      },
+    ],
+    table: {
+      heading: 'Canadian provincial tax modes & worked $1,000.00 CAD example',
+      columns: ['Province / Regime', 'Tax Lines in Free Invoice', 'Subtotal → Tax Breakdown', 'Grand Total (CAD)'],
+      rows: [
+        [
+          'Quebec (QC) — GST + QST',
+          '2 lines: GST (5%) + QST (9.975%, non-compound)',
+          '$1,000.00 + $50.00 GST + $99.75 QST',
+          '$1,149.75',
+        ],
+        [
+          'British Columbia (BC) — GST + PST',
+          '2 lines: GST (5%) + PST (7%)',
+          '$1,000.00 + $50.00 GST + $70.00 PST',
+          '$1,120.00',
+        ],
+        [
+          'Ontario (ON) — HST',
+          '1 line: HST (13%)',
+          '$1,000.00 + $130.00 HST',
+          '$1,130.00',
+        ],
+        [
+          'Free Invoice Pricing (USD)',
+          'Guest $0 (2/day) · Free Cloud $0 (10 clean/mo)',
+          'Pro $10/mo ($96/yr) · Business $19.99/mo (3 seats)',
+          'Optional EARLY25: 25% off',
+        ],
+      ],
+    },
+    honestLimits: [
+      'Free Invoice does not automatically look up provincial tax rates from a postal code or remit GST/QST filings to CRA or Revenu Québec — enter your exact registered rates and verify invoice wording with your accountant.',
+      'Only one combined GST/QST registration input field exists in the Tax ID box, so put both numbers clearly (e.g., "GST: 123456789 RT0001 · QST: 1234567890 TQ0001") in Tax ID or invoice header notes.',
+      'Guest Mode PDFs include a small freeinvoice.live footer watermark (2 PDFs/day); removing the watermark requires a free $0 Cloud Account (10 clean PDFs/month) or Pro ($10/month).',
+    ],
+    whenAnotherToolFits: [
+      'Choose Wave or QuickBooks Online Canada if you need automated CRA/Revenu Québec GST/QST filing reports, live Canadian bank feeds, and full double-entry bookkeeping.',
+      'Choose a dedicated Quebec accounting suite if your business handles bilingual payroll deductions (QPP, QPIP, EI) alongside invoicing.',
+    ],
+    faqs: [
+      {
+        question: 'Is Quebec QST (9.975%) calculated on top of GST (5%)?',
+        answer:
+          'No. Since January 1, 2013, Revenu Québec calculates QST (9.975%) non-compounded on the pre-tax subtotal, just like GST (5%). On a $1,000.00 subtotal, GST is $50.00 and QST is $99.75 (not $104.74), giving a grand total of $1,149.75 CAD. Free Invoice computes both taxes against the pre-tax subtotal automatically.',
+      },
+      {
+        question: 'Do secondary GST + QST tax values survive PDF, CSV, and JSON backup exports?',
+        answer:
+          'Yes. Both tax lines render separately on the PDF (and zero-server Print / Local PDF), persist cleanly in JSON backup/restore payloads, and roll up cleanly into the 15-column RFC-4180 CSV ledger export for your bookkeeper.',
+      },
+      {
+        question: 'Can I turn a Quebec quote (QTE-0001) into an invoice (INV-0001) without retyping?',
+        answer:
+          'Yes. Create or save your quote with prefix QTE-0001, then duplicate or switch the Document Type to Invoice and update the prefix to INV-0001 — your CAD currency, line items, GST 5%, and QST 9.975% remain intact.',
+      },
+    ],
+    relatedLinks: [
+      { label: 'Global VAT & GST Invoice Guide', href: '/answers/invoice-generator-global-tax-vat-gst' },
+      { label: 'Export Invoices to CSV for Your Accountant', href: '/answers/export-invoices-csv-for-accountant' },
+      { label: 'Free Invoice vs Wave (Canada & US)', href: '/compare/wave-alternative' },
       { label: 'Compare Free, Pro ($10/mo) & Business ($19.99/mo)', href: '/pricing' },
     ],
     lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,

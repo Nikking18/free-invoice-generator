@@ -1186,6 +1186,52 @@ export function PricingPageClient() {
             ))}
           </div>
         </section>
+        {/* Concise Global Tax, Local Export & Promo Summary (SSR plain text) */}
+        <section
+          aria-label="Global tax, local exports, and early adopter offer"
+          className="max-w-5xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-2xs"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs text-slate-600 leading-relaxed">
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-slate-900">18 Currencies &amp; Dual Tax</h2>
+              <p>
+                Bill in 18 ISO currencies including USD, EUR, GBP, CAD, SEK, DKK, and NOK across 4
+                languages (EN, ES, FR, DE). Supports dual tax lines (e.g.,{' '}
+                <Link
+                  href="/answers/quebec-gst-qst-invoice-generator"
+                  className="text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+                >
+                  Quebec GST 5% + QST 9.975%
+                </Link>
+                ), §19 UStG Kleinunternehmer, and §13b UStG Reverse Charge.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-slate-900">Local PDF &amp; Draft XRechnung</h2>
+              <p>
+                Use zero-server Print / Local PDF (window.print()) or export browser-local
+                XRechnung 3.0 / EN 16931 XML (draft — validate with your advisor or KoSIT before
+                statutory filing), plus 1-click 15-column CSV and JSON backups on every plan.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-slate-900">Optional EARLY25 Offer</h2>
+              <p>
+                Standard list prices are $10/mo Pro ($96/yr) and $19.99/mo Business ($192/yr, 3
+                seats). Early adopters visiting via{' '}
+                <Link
+                  href="/pricing?promo=EARLY25"
+                  className="text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+                >
+                  ?promo=EARLY25
+                </Link>{' '}
+                get 25% off at Dodo Payments checkout (Pro $7.50/mo or $72/yr; Business $14.99/mo
+                or $144/yr).
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* Compare With Alternatives (AEO & SEO internal link hub) */}
         <section className="max-w-5xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4 shadow-2xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

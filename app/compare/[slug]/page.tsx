@@ -137,7 +137,7 @@ export default async function ComparisonDetailPage({ params }: PageProps) {
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+      <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
         {/* Hero with Direct 2-Sentence Answer */}
         <section className="space-y-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">

@@ -277,15 +277,15 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Privacy & Security',
     readTime: '4 min read',
     date: 'December 9, 2026',
-    summary: 'See how Guest Mode keeps drafts in your browser with zero-storage PDF rendering, while optional cloud sync adds multi-device JSON backups.',
+    summary: 'See how Guest Mode (2 watermarked PDFs/day, zero signup) keeps drafts locally in your browser with zero-server Print / Local PDF, while optional Free Cloud (10 clean PDFs/mo), Pro, and Business add sync and backups.',
     content: {
-      intro: 'Traditional invoicing platforms force you to create an account, hand over business details before testing a single template, and lock historical records behind subscriptions. At freeinvoice.live, we built a privacy-first hybrid architecture: start instantly in Private Guest Mode with local browser storage and zero-storage ephemeral PDF rendering, or opt into an isolated cloud workspace whenever you want cross-device sync.',
+      intro: 'Traditional invoicing platforms force you to create an account, hand over business details before testing a single template, and lock historical records behind subscriptions. At freeinvoice.live, we built a privacy-first hybrid architecture: start instantly in Private Guest Mode ($0, zero signup, 2 watermarked PDFs/day locally in your browser, zero-server Print / Local PDF, or ephemeral HTTPS vector PDF rendering), or opt into a Free Cloud Account ($0, 10 watermark-free PDFs/month), Pro ($10/month), or Business ($19.99/month, 3 seats) when you need cross-device sync.',
       sections: [
         {
           heading: '1. Why Privacy-First Architecture Matters for Financial Records',
           body: 'Invoices contain sensitive commercial details—client names, project rates, tax IDs, and bank transfer details. Minimizing unnecessary data collection reduces breach exposure and gives solo freelancers and accountants clear visibility into where records live.',
           bullets: [
-            'Zero advertising, behavioral analytics, or third-party tracking cookies',
+            'No advertising or third-party ad-tracking cookies; site analytics uses GA4 with Consent Mode v2 (denied by default in EEA, UK, and Switzerland) and never reads invoice contents',
             'No mandatory signup just to draft and download a clean client invoice',
             'Full transparency on infrastructure providers and data handling in our Privacy Policy',
           ],
@@ -1189,7 +1189,7 @@ export const BLOG_POSTS: BlogPost[] = [
           heading: '5. Regional Sales Tax & Small Business VAT Exemptions',
           body: 'As a non-registered sole proprietor, tax obligations vary depending on your annual billing volume and geographic location.',
           bullets: [
-            'Germany (Kleinunternehmerregelung): Exempt from charging 19% VAT if annual revenue is under €22,000; must include statutory exemption disclaimer',
+            'Germany (Kleinunternehmerregelung, §19 UStG): Exempt from charging 19% VAT if prior-year net revenue did not exceed €25,000 and current-year net revenue stays within €100,000 (in force since Jan 1, 2025; include statutory exemption notice and confirm with your tax advisor)',
             'France (Franchise en base de TVA): VAT exempt under specific annual revenue thresholds; include "TVA non applicable, art. 293 B du CGI"',
             'United States: Services are generally exempt from state sales tax in most jurisdictions; verify local state rules',
           ],
@@ -1891,7 +1891,7 @@ const BLOG_TRANSLATIONS: Record<AppLanguage, Record<string, Partial<BlogPost>>> 
             heading: '1. Por qué la Privacidad Importa en sus Registros Financieros',
             body: 'Las facturas contienen tarifas, clientes y datos bancarios. Reducir la recopilación innecesaria protege su negocio y ofrece transparencia total a sus contadores.',
             bullets: [
-              'Cero cookies publicitarias, analíticas o de seguimiento de terceros',
+              'Sin cookies publicitarias ni rastreo de terceros; la analítica GA4 usa Consent Mode v2 (denegado por defecto en EEE, Reino Unido y Suiza) y nunca lee el contenido de tus facturas',
               'Sin registro obligatorio para redactar y descargar una factura PDF',
               'Lista completa de proveedores de infraestructura documentada en nuestra Política de Privacidad',
             ],
@@ -2343,7 +2343,7 @@ const BLOG_TRANSLATIONS: Record<AppLanguage, Record<string, Partial<BlogPost>>> 
             heading: '1. Pourquoi la Confidentialité Compte pour vos Pièces Comptables',
             body: 'Vos factures contiennent vos tarifs, clients et coordonnées bancaires. Une architecture transparente limite l\'exposition inutile de vos données.',
             bullets: [
-              'Aucun cookie publicitaire, analytique ou de suivi tiers',
+              'Aucun cookie publicitaire ni suivi tiers ; la mesure GA4 utilise Consent Mode v2 (refusé par défaut dans l\'EEE, au Royaume-Uni et en Suisse) et ne lit jamais le contenu des factures',
               'Aucune inscription obligatoire pour rédiger et télécharger une facture PDF',
               'Liste claire de tous les prestataires techniques dans notre Politique de Confidentialité',
             ],
@@ -2792,7 +2792,7 @@ const BLOG_TRANSLATIONS: Record<AppLanguage, Record<string, Partial<BlogPost>>> 
             bullets: [
               'Bis zu 2 PDF-Downloads/Tag mit Wasserzeichen ohne Anmeldung',
               'Fair-Use-Zähler über täglich rotierenden HMAC-SHA256-Hash (keine Speicherung roher IP-Adressen)',
-              'Keine Tracking-Cookies – nur das technisch notwendige Clerk-Ausgeloggt-Flag (__client_uat=0)',
+              'Keine Werbe-Cookies; GA4-Analyse nutzt Consent Mode v2 (in EWR, UK & Schweiz standardmäßig abgelehnt) und liest niemals Rechnungsinhalte – sonst nur das technisch notwendige Clerk-Ausgeloggt-Flag (__client_uat=0)',
             ],
           },
           {
