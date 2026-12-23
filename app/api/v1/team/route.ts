@@ -2,7 +2,11 @@ import { and, asc, desc, eq, gt } from 'drizzle-orm';
 import { getDb } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import { handleApiError, jsonNoStore } from '../../../../lib/server/http';
-import { hasPermission, isFreeSeatRole } from '../../../../lib/server/permissions';
+import {
+  hasPermission,
+  isFreeSeatRole,
+  MAX_FREE_OBSERVER_SEATS,
+} from '../../../../lib/server/permissions';
 import { requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
@@ -95,6 +99,7 @@ export async function GET(req: Request) {
         freeSeats: {
           active: activeFreeMembers,
           pending: pendingFreeInvites,
+          limit: MAX_FREE_OBSERVER_SEATS,
         },
       },
       members: members.map((m) => ({

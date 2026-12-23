@@ -103,6 +103,13 @@ function toMockRows(
     lastViewedAt: null,
     voidedAt: null,
     voidReason: null,
+    depositRequiredMu: null,
+    estimateApprovedAt: null,
+    estimateApprovedBy: null,
+    convertedFromId: null,
+    reminderEnabled: true,
+    taxMode: 'exclusive',
+    withholdingRateBps: 0,
     createdAt: now,
     updatedAt: now,
   };

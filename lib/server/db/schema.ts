@@ -145,6 +145,8 @@ export const organization = pgTable('organization', {
   saveOfferCode: text('save_offer_code'),
   emailSendingPaused: boolean('email_sending_paused').notNull().default(false),
   emailPauseReason: text('email_pause_reason'),
+  ftuChecklistDismissedAt: timestamp('ftu_checklist_dismissed_at', { withTimezone: true }),
+  reviewLinkUrl: text('review_link_url'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -353,6 +355,17 @@ export const invoices = pgTable(
     voidedAt: timestamp('voided_at', { withTimezone: true }),
     voidReason: text('void_reason'),
 
+    // R2a estimates, reminders & tax mode (additive, nullable/defaulted)
+    depositRequiredMu: bigint('deposit_required_mu', { mode: 'number' }),
+    estimateApprovedAt: timestamp('estimate_approved_at', { withTimezone: true }),
+    estimateApprovedBy: text('estimate_approved_by'),
+    convertedFromId: uuid('converted_from_id'),
+    reminderEnabled: boolean('reminder_enabled').notNull().default(true),
+    taxMode: text('tax_mode', { enum: ['exclusive', 'inclusive'] })
+      .notNull()
+      .default('exclusive'),
+    withholdingRateBps: integer('withholding_rate_bps').notNull().default(0),
+
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -537,6 +550,11 @@ export const taxRates = pgTable(
     })
       .notNull()
       .default('standard'),
+    calculationMode: text('calculation_mode', {
+      enum: ['exclusive', 'inclusive', 'withholding'],
+    })
+      .notNull()
+      .default('exclusive'),
     statutoryNote: text('statutory_note').notNull().default(''),
     isDefault: boolean('is_default').notNull().default(false),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -581,4 +599,156 @@ export const webhookEvents = pgTable(
     index('webhook_events_org_received_idx').on(t.organizationId, t.receivedAt),
     index('webhook_events_status_idx').on(t.status),
   ]
+);
+
+// ============================================================================
+// 9. PAYMENTS LEDGER (R2a)
+// ============================================================================
+export const payments = pgTable(
+  'payments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    direction: text('direction', { enum: ['inbound', 'outbound'] })
+      .notNull()
+      .default('inbound'),
+    invoiceId: uuid('invoice_id').references(() => invoices.id, { onDelete: 'set null' }),
+    provider: text('provider', {
+      enum: ['manual', 'stripe_connect', 'byo_link', 'legacy_migration'],
+    })
+      .notNull()
+      .default('manual'),
+    providerPaymentId: text('provider_payment_id'),
+    idempotencyKey: text('idempotency_key').notNull(),
+    amountMu: bigint('amount_mu', { mode: 'number' }).notNull(),
+    refundedMu: bigint('refunded_mu', { mode: 'number' }).notNull().default(0),
+    currencyCode: char('currency_code', { length: 3 }).notNull().default('USD'),
+    method: text('method', {
+      enum: [
+        'bank_transfer',
+        'card',
+        'ach',
+        'sepa',
+        'upi',
+        'paypal',
+        'cash',
+        'check',
+        'other',
+      ],
+    })
+      .notNull()
+      .default('bank_transfer'),
+    reference: text('reference').notNull().default(''),
+    status: text('status', {
+      enum: ['pending', 'succeeded', 'failed', 'refunded', 'disputed'],
+    })
+      .notNull()
+      .default('succeeded'),
+    evidenceType: text('evidence_type', {
+      enum: ['webhook_verified', 'manual_recorded'],
+    })
+      .notNull()
+      .default('manual_recorded'),
+    receiptSentAt: timestamp('receipt_sent_at', { withTimezone: true }),
+    recordedByUserId: text('recorded_by_user_id'),
+    notes: text('notes').notNull().default(''),
+    paidAt: timestamp('paid_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('payments_org_idempotency_uidx').on(t.organizationId, t.idempotencyKey),
+    uniqueIndex('payments_provider_payment_uidx')
+      .on(t.provider, t.providerPaymentId)
+      .where(sql`${t.providerPaymentId} IS NOT NULL`),
+    index('payments_org_invoice_paid_idx').on(t.organizationId, t.invoiceId, t.paidAt),
+  ]
+);
+
+// ============================================================================
+// 10. CREDIT NOTES (R2a)
+// ============================================================================
+export const creditNotes = pgTable(
+  'credit_notes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    invoiceId: uuid('invoice_id').references(() => invoices.id, { onDelete: 'set null' }),
+    clientId: uuid('client_id').references(() => clients.id, { onDelete: 'set null' }),
+    creditNoteNumber: text('credit_note_number').notNull(),
+    reason: text('reason').notNull(),
+    currencyCode: char('currency_code', { length: 3 }).notNull().default('USD'),
+    amountMu: bigint('amount_mu', { mode: 'number' }).notNull(),
+    status: text('status', { enum: ['issued', 'applied', 'voided'] })
+      .notNull()
+      .default('applied'),
+    appliedAt: timestamp('applied_at', { withTimezone: true }),
+    issuedByUserId: text('issued_by_user_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('credit_notes_org_number_uidx').on(t.organizationId, t.creditNoteNumber),
+    index('credit_notes_org_invoice_idx').on(t.organizationId, t.invoiceId),
+  ]
+);
+
+// ============================================================================
+// 11. RECURRING SCHEDULES (R2a)
+// ============================================================================
+export const recurringSchedules = pgTable(
+  'recurring_schedules',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    sourceInvoiceId: uuid('source_invoice_id')
+      .notNull()
+      .references(() => invoices.id, { onDelete: 'cascade' }),
+    frequency: text('frequency', {
+      enum: ['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly'],
+    }).notNull(),
+    nextRunDate: date('next_run_date', { mode: 'string' }).notNull(),
+    autoSend: boolean('auto_send').notNull().default(false),
+    active: boolean('active').notNull().default(true),
+    lastRunAt: timestamp('last_run_at', { withTimezone: true }),
+    runCount: integer('run_count').notNull().default(0),
+    createdByUserId: text('created_by_user_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('recurring_schedules_active_next_run_idx').on(t.active, t.nextRunDate)]
+);
+
+// ============================================================================
+// 12. NOTIFICATIONS OUTBOX (R2a)
+// ============================================================================
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    invoiceId: uuid('invoice_id').references(() => invoices.id, { onDelete: 'set null' }),
+    channel: text('channel', { enum: ['email', 'in_app'] })
+      .notNull()
+      .default('email'),
+    eventType: text('event_type').notNull(),
+    recipient: text('recipient').notNull().default(''),
+    status: text('status', { enum: ['queued', 'sent', 'suppressed', 'failed'] })
+      .notNull()
+      .default('queued'),
+    dedupeKey: text('dedupe_key').notNull().unique(),
+    attempts: integer('attempts').notNull().default(0),
+    lastError: text('last_error'),
+    scheduledFor: timestamp('scheduled_for', { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('notifications_status_scheduled_idx').on(t.status, t.scheduledFor)]
 );

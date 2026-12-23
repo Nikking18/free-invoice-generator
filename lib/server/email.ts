@@ -487,3 +487,127 @@ export async function sendInvoiceEmail(params: {
 
   return { id: data?.id ?? null };
 }
+
+export async function sendPaymentReceiptEmail(params: {
+  to: string;
+  replyTo?: string;
+  businessName: string;
+  invoiceNumber: string;
+  paymentAmountFormatted: string;
+  remainingBalanceFormatted: string;
+  paidAtFormatted: string;
+  methodLabel: string;
+  reference?: string;
+  hostedUrl?: string;
+}): Promise<{ delivered: boolean; skipped: boolean; id: string | null }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const safeBizDisplay = sanitizeDisplayName(params.businessName);
+  const safeInvHeader = params.invoiceNumber.replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim();
+  const safeAmtHeader = params.paymentAmountFormatted.replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim();
+  const subject = `Payment receipt for ${safeInvHeader} (${safeAmtHeader})`;
+
+  let safeHostedUrl = '';
+  if (params.hostedUrl && params.hostedUrl.trim()) {
+    safeHostedUrl = sanitizeSafeUrl(params.hostedUrl, ['https:', 'http:']) ?? '';
+  }
+
+  if (!apiKey) {
+    if (process.env.NODE_ENV === 'production') {
+      console.warn('[email] RESEND_API_KEY missing; skipping payment receipt email.');
+      return { delivered: false, skipped: true, id: null };
+    }
+    const devId = `dev_rcpt_${Date.now()}`;
+    console.info(
+      `\n[email][dev-receipt] To: ${params.to} | Invoice: ${params.invoiceNumber} | Amount: ${params.paymentAmountFormatted} | Remaining: ${params.remainingBalanceFormatted}\n`
+    );
+    return { delivered: true, skipped: true, id: devId };
+  }
+
+  const resend = new Resend(apiKey);
+  const fromDomain = process.env.RESEND_EMAIL_DOMAIN?.trim() || 'mail.freeinvoice.live';
+  const fromAddress =
+    process.env.EMAIL_FROM_INVOICES ||
+    `${safeBizDisplay} via FreeInvoice <invoices@${fromDomain}>`;
+
+  const safeBizHtml = escapeHtml(safeBizDisplay);
+  const safeInvNo = escapeHtml(params.invoiceNumber);
+  const safePaid = escapeHtml(params.paymentAmountFormatted);
+  const safeRemaining = escapeHtml(params.remainingBalanceFormatted);
+  const safeDate = escapeHtml(params.paidAtFormatted);
+  const safeMethod = escapeHtml(params.methodLabel);
+  const safeRef = params.reference?.trim() ? escapeHtml(params.reference.trim()) : '';
+
+  const textLines = [
+    `Payment received by ${safeBizDisplay}`,
+    `Invoice: ${params.invoiceNumber}`,
+    `Amount paid: ${params.paymentAmountFormatted}`,
+    `Remaining balance: ${params.remainingBalanceFormatted}`,
+    `Date: ${params.paidAtFormatted}`,
+    `Method: ${params.methodLabel}`,
+    params.reference?.trim() ? `Reference: ${params.reference.trim()}` : '',
+    safeHostedUrl ? `View invoice: ${safeHostedUrl}` : '',
+  ].filter(Boolean);
+
+  const { data, error } = await resend.emails.send({
+    from: fromAddress,
+    to: params.to,
+    ...(params.replyTo ? { replyTo: params.replyTo } : {}),
+    subject,
+    text: textLines.join('\n'),
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #111827;">
+        <div style="border-bottom: 2px solid #047857; padding-bottom: 12px; margin-bottom: 18px;">
+          <p style="margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #047857; font-weight: 700;">Payment Receipt</p>
+          <h2 style="margin: 6px 0 0; font-size: 20px; font-weight: 700;">Thank you for your payment to ${safeBizHtml}</h2>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; background: #f9fafb; border: 1px solid #e5e7eb;">
+          <tr>
+            <td style="padding: 10px 14px; font-size: 13px; color: #4b5563;">Invoice</td>
+            <td style="padding: 10px 14px; font-size: 13px; font-weight: 600; text-align: right;">${safeInvNo}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 14px; font-size: 13px; color: #4b5563; border-top: 1px solid #e5e7eb;">Amount Received</td>
+            <td style="padding: 10px 14px; font-size: 15px; font-weight: 700; text-align: right; color: #047857; border-top: 1px solid #e5e7eb;">${safePaid}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 14px; font-size: 13px; color: #4b5563; border-top: 1px solid #e5e7eb;">Remaining Balance</td>
+            <td style="padding: 10px 14px; font-size: 13px; font-weight: 600; text-align: right; border-top: 1px solid #e5e7eb;">${safeRemaining}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 14px; font-size: 13px; color: #4b5563; border-top: 1px solid #e5e7eb;">Date</td>
+            <td style="padding: 10px 14px; font-size: 13px; text-align: right; border-top: 1px solid #e5e7eb;">${safeDate}</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 14px; font-size: 13px; color: #4b5563; border-top: 1px solid #e5e7eb;">Method</td>
+            <td style="padding: 10px 14px; font-size: 13px; text-align: right; border-top: 1px solid #e5e7eb;">${safeMethod}</td>
+          </tr>
+          ${
+            safeRef
+              ? `<tr>
+                  <td style="padding: 10px 14px; font-size: 13px; color: #4b5563; border-top: 1px solid #e5e7eb;">Reference</td>
+                  <td style="padding: 10px 14px; font-size: 13px; text-align: right; border-top: 1px solid #e5e7eb;">${safeRef}</td>
+                </tr>`
+              : ''
+          }
+        </table>
+        ${
+          safeHostedUrl
+            ? `<div style="margin: 18px 0;">
+                <a href="${escapeHtmlAttr(safeHostedUrl)}" style="display: inline-block; background: #111827; color: #ffffff; text-decoration: none; padding: 10px 18px; border-radius: 4px; font-weight: 600; font-size: 14px;">View Invoice</a>
+              </div>`
+            : ''
+        }
+        <p style="margin: 20px 0 0; font-size: 12px; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 12px;">
+          Sent via <a href="https://www.freeinvoice.live" style="color: #6b7280;">freeinvoice.live</a>.
+        </p>
+      </div>
+    `,
+  });
+
+  if (error) {
+    console.error('[email] Resend sendPaymentReceiptEmail error:', error);
+    return { delivered: false, skipped: false, id: null };
+  }
+
+  return { delivered: true, skipped: false, id: data?.id ?? null };
+}

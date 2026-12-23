@@ -13,8 +13,10 @@ import {
 } from '../../../../../../lib/server/http';
 import {
   assertPermission,
+  FREE_SEAT_ROLES,
   INVITABLE_ROLES,
   isFreeSeatRole,
+  MAX_FREE_OBSERVER_SEATS,
   PAID_SEAT_ROLES,
 } from '../../../../../../lib/server/permissions';
 import { requireOrgContext } from '../../../../../../lib/server/session';
@@ -105,6 +107,43 @@ export async function PATCH(
               seatsPurchased: lockedOrg.seatsPurchased,
               activeMembers: activePaidMembers,
               pendingInvites: pendingPaidInvites,
+            }
+          );
+        }
+      } else if (!isFreeSeatRole(target.role) && isFreeSeatRole(nextRole)) {
+        const now = new Date();
+        const [freeMemberCountRow] = await tx
+          .select({ total: count() })
+          .from(schema.member)
+          .where(
+            and(
+              eq(schema.member.organizationId, lockedOrg.id),
+              inArray(schema.member.role, [...FREE_SEAT_ROLES])
+            )
+          );
+        const [freeInviteCountRow] = await tx
+          .select({ total: count() })
+          .from(schema.invitation)
+          .where(
+            and(
+              eq(schema.invitation.organizationId, lockedOrg.id),
+              eq(schema.invitation.status, 'pending'),
+              gt(schema.invitation.expiresAt, now),
+              inArray(schema.invitation.role, [...FREE_SEAT_ROLES])
+            )
+          );
+
+        const activeFreeMembers = Number(freeMemberCountRow?.total ?? 0);
+        const pendingFreeInvites = Number(freeInviteCountRow?.total ?? 0);
+        if (activeFreeMembers + pendingFreeInvites >= MAX_FREE_OBSERVER_SEATS) {
+          throw new ApiError(
+            402,
+            'seat_limit_reached',
+            `All ${MAX_FREE_OBSERVER_SEATS} free Accountant & Approver seats are currently used (${activeFreeMembers} active, ${pendingFreeInvites} pending). Remove a member or revoke a pending invite first.`,
+            {
+              freeSeatLimit: MAX_FREE_OBSERVER_SEATS,
+              activeFreeMembers,
+              pendingFreeInvites,
             }
           );
         }

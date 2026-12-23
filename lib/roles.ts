@@ -12,6 +12,9 @@ export type OrgRole = (typeof ORG_ROLES)[number];
 export const FREE_SEAT_ROLES = ['accountant', 'approver'] as const;
 export type FreeSeatRole = (typeof FREE_SEAT_ROLES)[number];
 
+/** Maximum combined active + pending free Accountant & Approver seats per Business org. */
+export const MAX_FREE_OBSERVER_SEATS = 5;
+
 export const PAID_SEAT_ROLES = ['owner', 'admin', 'member', 'viewer'] as const;
 export type PaidSeatRole = (typeof PAID_SEAT_ROLES)[number];
 

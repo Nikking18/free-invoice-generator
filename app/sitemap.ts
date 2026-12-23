@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '../lib/blogs';
 import { COMPARISON_GUIDES, COMPARISONS_LAST_MODIFIED_ISO } from '../lib/comparisons';
 import { BUYER_GUIDES, BUYER_GUIDES_LAST_MODIFIED_ISO } from '../lib/buyerGuides';
+import { TOOL_PRESETS, TOOL_PRESETS_LAST_MODIFIED_ISO } from '../lib/toolPresets';
 
 export const revalidate = 86400;
 
@@ -34,6 +35,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
+  const toolRoutes: MetadataRoute.Sitemap = TOOL_PRESETS.map((preset) => ({
+    url: `${baseUrl}/tools/${preset.slug}`,
+    lastModified: new Date(`${preset.lastUpdatedIso}T00:00:00.000Z`),
+    changeFrequency: 'monthly',
+    priority: 0.85,
+  }));
+
   return [
     {
       url: baseUrl,
@@ -61,6 +69,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     ...answerRoutes,
+    {
+      url: `${baseUrl}/tools`,
+      lastModified: new Date(`${TOOL_PRESETS_LAST_MODIFIED_ISO}T00:00:00.000Z`),
+      changeFrequency: 'monthly',
+      priority: 0.85,
+    },
+    ...toolRoutes,
     {
       url: `${baseUrl}/blog`,
       lastModified: new Date('2026-12-15T00:00:00.000Z'),

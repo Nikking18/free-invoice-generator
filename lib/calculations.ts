@@ -41,6 +41,8 @@ export interface InvoiceCalculations {
   taxTotal: number;
   secondaryTaxTotal?: number;
   grandTotal: number;
+  withholdingTaxTotal?: number;
+  netPayable?: number;
   balanceDue: number;
 }
 
@@ -48,6 +50,8 @@ export interface InvoiceCalculationOptions {
   reverseCharge?: boolean;
   smallBusinessExempt?: boolean;
   secondaryTaxRate?: number;
+  taxInclusive?: boolean;
+  withholdingTaxRate?: number;
 }
 
 const DOCUMENT_TYPE_TITLES: Record<Exclude<DocumentType, 'invoice'>, Record<InvoiceLanguage, string>> = {
@@ -186,30 +190,57 @@ export function calculateInvoiceTotals(
     options?.reverseCharge === true || options?.smallBusinessExempt === true;
   const safeTaxRate = isTaxExempt ? 0 : Math.max(0, taxRate || 0);
   const safeSecondaryTaxRate = isTaxExempt ? 0 : Math.max(0, options?.secondaryTaxRate || 0);
-  const taxTotal = r((taxableSubtotal * safeTaxRate) / 100);
-  const secondaryTaxTotal = r((taxableSubtotal * safeSecondaryTaxRate) / 100);
+  const isTaxInclusive = options?.taxInclusive === true;
 
-  // 5. Grand Total & Balance Due
+  let taxableNetSubtotal = taxableSubtotal;
+  let taxTotal = 0;
+  let secondaryTaxTotal = 0;
+
+  if (isTaxInclusive) {
+    const totalRatePct = safeTaxRate + safeSecondaryTaxRate;
+    if (totalRatePct > 0 && taxableSubtotal > 0) {
+      const combinedTaxTotal = r(taxableSubtotal - taxableSubtotal / (1 + totalRatePct / 100));
+      taxTotal = r((combinedTaxTotal * safeTaxRate) / totalRatePct);
+      secondaryTaxTotal = r(combinedTaxTotal - taxTotal);
+      taxableNetSubtotal = Math.max(0, r(taxableSubtotal - combinedTaxTotal));
+    }
+  } else {
+    taxTotal = r((taxableSubtotal * safeTaxRate) / 100);
+    secondaryTaxTotal = r((taxableSubtotal * safeSecondaryTaxRate) / 100);
+  }
+
+  // 5. Grand Total, Withholding Tax & Balance Due
   const safeShipping = Math.max(0, r(shippingFee || 0));
   const grandTotal = Math.max(
     0,
-    r(subtotal - discountTotal + taxTotal + secondaryTaxTotal + safeShipping)
+    isTaxInclusive
+      ? r(subtotal - discountTotal + safeShipping)
+      : r(subtotal - discountTotal + taxTotal + secondaryTaxTotal + safeShipping)
   );
+
+  const rawWithholdingRate = options?.withholdingTaxRate ?? 0;
+  const safeWithholdingRate = Number.isFinite(rawWithholdingRate)
+    ? Math.min(100, Math.max(0, rawWithholdingRate))
+    : 0;
+  const withholdingTaxTotal = r((grandTotal * safeWithholdingRate) / 100);
+  const netPayable = Math.max(0, r(grandTotal - withholdingTaxTotal));
 
   let effectiveAmountPaid = Math.max(0, r(amountPaid || 0));
   if (status === 'Paid') {
-    effectiveAmountPaid = grandTotal;
+    effectiveAmountPaid = netPayable;
   }
 
-  const balanceDue = Math.max(0, r(grandTotal - effectiveAmountPaid));
+  const balanceDue = Math.max(0, r(netPayable - effectiveAmountPaid));
 
   return {
     subtotal: r(subtotal),
     discountTotal: r(discountTotal),
-    taxableSubtotal: r(taxableSubtotal),
+    taxableSubtotal: r(taxableNetSubtotal),
     taxTotal: r(taxTotal),
     secondaryTaxTotal: r(secondaryTaxTotal),
     grandTotal: r(grandTotal),
+    withholdingTaxTotal: r(withholdingTaxTotal),
+    netPayable: r(netPayable),
     balanceDue: r(balanceDue),
   };
 }

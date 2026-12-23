@@ -41,6 +41,8 @@ import {
 import { trackBeginCheckout } from '../../../lib/analytics';
 import { formatSafeDate } from '../../../lib/invoiceDefaults';
 import {
+  isFreeSeatRole,
+  MAX_FREE_OBSERVER_SEATS,
   ROLE_LABELS,
   type InvitableRole,
   type OrgRole,
@@ -93,6 +95,7 @@ interface TeamResponse {
     freeSeats?: {
       active: number;
       pending: number;
+      limit?: number;
     };
   };
   members: TeamMember[];
@@ -380,7 +383,7 @@ export default function TeamSettingsPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (data.error === 'seat_limit_reached') {
+        if (data.error === 'seat_limit_reached' && !isFreeSeatRole(inviteRole)) {
           setSeatLimitHit(true);
         }
         setFeedback({ kind: 'err', text: data.message || 'Could not send invitation.' });
@@ -947,13 +950,16 @@ export default function TeamSettingsPage() {
                     {team.seats.pendingInvites} pending).
                   </p>
                 )}
-                {team.seats.freeSeats &&
-                  (team.seats.freeSeats.active > 0 || team.seats.freeSeats.pending > 0) && (
+                {team.seats.freeSeats && (() => {
+                  const freeLimit = team.seats.freeSeats.limit ?? MAX_FREE_OBSERVER_SEATS;
+                  const freeUsed = team.seats.freeSeats.active + team.seats.freeSeats.pending;
+                  return (
                     <p className="text-[11px] text-emerald-700 font-medium tabular-nums">
-                      Free roles (excluded from billing): {team.seats.freeSeats.active} active,{' '}
-                      {team.seats.freeSeats.pending} pending.
+                      {freeUsed} / {freeLimit} free seats used ({team.seats.freeSeats.active} active,{' '}
+                      {team.seats.freeSeats.pending} pending Accountant &amp; Approver).
                     </p>
-                  )}
+                  );
+                })()}
               </div>
             </div>
 
