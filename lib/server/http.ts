@@ -27,6 +27,8 @@ export type ApiErrorCode =
   | 'daily_send_limit'
   | 'not_found'
   | 'conflict'
+  | 'cannot_delete_issued'
+  | 'already_voided'
   | 'validation_error'
   | 'payload_too_large'
   | 'quota'
@@ -121,10 +123,10 @@ export function assertSameOrigin(req: Request): void {
   const originHeader = req.headers.get('origin');
   if (!originHeader) {
     const secFetchSite = (req.headers.get('sec-fetch-site') || '').trim().toLowerCase();
-    if (secFetchSite === 'cross-site') {
-      throw new ApiError(403, 'forbidden', 'Cross-origin request blocked.');
+    if (secFetchSite === 'same-origin') {
+      return;
     }
-    return;
+    throw new ApiError(403, 'forbidden', 'Cross-origin request blocked.');
   }
 
   const allowed = getTrustedOrigins(req);

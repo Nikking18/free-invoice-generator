@@ -289,10 +289,10 @@ export async function GET(req: Request) {
       })),
       recentActivity: recentActivity.slice(0, 60),
       auditLogInfo: {
-        storage: 'vercel_server_logs',
+        storage: 'audit_logs',
         logPrefix: '[admin-audit]',
         description:
-          'All founder console mutations (plan changes, email pauses, and quota resets) are recorded as structured [admin-audit] JSON entries in Vercel server logs.',
+          'All founder console mutations (plan changes, email pauses, and quota resets) are persisted to the append-only audit_logs table and mirrored as structured [admin-audit] JSON entries in server logs.',
       },
     });
   } catch (err) {

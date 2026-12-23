@@ -25,7 +25,11 @@ import { utcMonth } from '../../../../../../lib/server/monthlyQuota';
 import { enforceRateLimit } from '../../../../../../lib/server/rateLimit';
 import { safeFileName } from '../../../../../../lib/server/renderRequest';
 import { sanitizeSafeUrl } from '../../../../../../lib/server/schemas';
-import { serializeInvoice, serializeProfile } from '../../../../../../lib/server/serializers';
+import {
+  applyIssuerSnapshot,
+  serializeInvoice,
+  serializeProfile,
+} from '../../../../../../lib/server/serializers';
 import { assertOrgRole, requireOrgContext } from '../../../../../../lib/server/session';
 import { getObjectStorage } from '../../../../../../lib/server/storage';
 
@@ -103,7 +107,10 @@ export async function POST(
     const dailyLimit = getDailyEmailLimit(ctx.organization.createdAt, now);
 
     const invoice = serializeInvoice(record.invoice, record.lineItems);
-    const profile = serializeProfile(profileRow);
+    const profile = applyIssuerSnapshot(
+      serializeProfile(profileRow),
+      record.invoice.issuerSnapshot
+    );
 
     // Fetch private logo so Pro/Business PDFs include the business logo
     let logoBase64 = '';

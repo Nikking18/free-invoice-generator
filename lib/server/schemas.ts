@@ -265,6 +265,7 @@ export const InvoicePatchSchema = z
   .object({
     status: InvoiceStatusSchema.optional(),
     amountPaid: money.optional(),
+    reason: z.string().trim().max(500).optional(),
   })
   .refine((data) => data.status !== undefined || data.amountPaid !== undefined, {
     message: 'Provide at least status or amountPaid.',

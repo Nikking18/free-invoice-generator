@@ -2,6 +2,7 @@ import { and, count, eq, gt } from 'drizzle-orm';
 import { z } from 'zod';
 import { BUSINESS_INCLUDED_SEATS, MAX_BUSINESS_SEATS } from '../../../../lib/billing/plans';
 import { getBillingProvider } from '../../../../lib/billing/dodo';
+import { writeAuditLog } from '../../../../lib/server/audit';
 import { getDb } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import {
@@ -104,6 +105,21 @@ export async function POST(req: Request) {
         updatedAt: new Date(),
       })
       .where(eq(schema.organization.id, ctx.organization.id));
+
+    await writeAuditLog({
+      organizationId: ctx.organization.id,
+      actorUserId: ctx.user.id,
+      actorType: 'user',
+      actorRole: ctx.role,
+      action: 'billing.seats_updated',
+      entityType: 'organization',
+      entityId: ctx.organization.id,
+      diff: {
+        previousSeats: ctx.organization.seatsPurchased,
+        seatsPurchased: result.seatsPurchased,
+      },
+      req,
+    });
 
     return jsonNoStore({
       seatsPurchased: result.seatsPurchased,

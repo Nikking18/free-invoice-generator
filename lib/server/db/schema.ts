@@ -350,6 +350,8 @@ export const invoices = pgTable(
     cachedPdfStorageKey: text('cached_pdf_storage_key'),
     pdfContentHash: text('pdf_content_hash'),
     lastViewedAt: timestamp('last_viewed_at', { withTimezone: true }),
+    voidedAt: timestamp('voided_at', { withTimezone: true }),
+    voidReason: text('void_reason'),
 
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -481,5 +483,35 @@ export const invoiceDeliveries = pgTable(
     index('deliveries_invoice_created_idx').on(t.invoiceId, t.createdAt),
     index('deliveries_org_created_idx').on(t.organizationId, t.createdAt),
     index('deliveries_provider_msg_idx').on(t.providerMessageId),
+  ]
+);
+
+// ============================================================================
+// 6. IMMUTABLE AUDIT LOG (R1a SECURITY & COMPLIANCE HARDENING)
+// ============================================================================
+export const auditLogs = pgTable(
+  'audit_logs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    // Deliberately no FK so append-only rows never mutate (ON DELETE SET NULL) or break account deletion.
+    organizationId: text('organization_id'),
+    actorUserId: text('actor_user_id'),
+    actorType: text('actor_type', {
+      enum: ['user', 'system', 'webhook', 'admin'],
+    })
+      .notNull()
+      .default('user'),
+    actorRole: text('actor_role').notNull().default(''),
+    action: text('action').notNull(),
+    entityType: text('entity_type').notNull(),
+    entityId: text('entity_id').notNull(),
+    diffJson: jsonb('diff_json'),
+    ipHash: text('ip_hash'),
+    requestId: text('request_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('audit_logs_org_created_idx').on(t.organizationId, t.createdAt),
+    index('audit_logs_entity_idx').on(t.entityType, t.entityId),
   ]
 );

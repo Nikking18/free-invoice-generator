@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { and, count, eq, gt } from 'drizzle-orm';
 import { z } from 'zod';
 import { getEffectivePlan } from '../../../../../lib/entitlements';
+import { writeAuditLog } from '../../../../../lib/server/audit';
 import { getDb } from '../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../lib/server/db/orgScope';
 import * as schema from '../../../../../lib/server/db/schema';
@@ -158,6 +159,21 @@ export async function POST(req: Request) {
           inviterId: ctx.user.id,
         })
         .returning();
+
+      await writeAuditLog(
+        {
+          organizationId: lockedOrg.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: 'team.invitation_created',
+          entityType: 'invitation',
+          entityId: id,
+          diff: { role: input.role },
+          req,
+        },
+        tx
+      );
 
       return { invitation: inserted, orgName: lockedOrg.name };
     });

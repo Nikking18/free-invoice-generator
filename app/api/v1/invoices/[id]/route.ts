@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { writeAuditLog } from '../../../../../lib/server/audit';
 import { getDb } from '../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../lib/server/db/orgScope';
 import * as schema from '../../../../../lib/server/db/schema';
@@ -136,8 +137,25 @@ export async function PATCH(req: Request, context: RouteContext) {
     }
 
     const existing = record.invoice;
+    if (existing.voidedAt) {
+      throw new ApiError(
+        409,
+        'already_voided',
+        'Voided invoices cannot be modified. Create a new invoice instead.'
+      );
+    }
+
+    const touchesPaymentState =
+      input.amountPaid !== undefined ||
+      input.status === 'Paid' ||
+      existing.status === 'Paid' ||
+      input.status === 'Cancelled';
+    if (touchesPaymentState) {
+      assertOrgRole(ctx, ['owner', 'admin']);
+    }
+
     const currencyCode = existing.currencyCode.trim() || 'USD';
-    const nextStatus = input.status ?? existing.status;
+    let nextStatus = input.status ?? existing.status;
 
     let nextAmountPaidMu = existing.amountPaidMu;
     if (nextStatus === 'Paid' && input.amountPaid === undefined) {
@@ -146,25 +164,68 @@ export async function PATCH(req: Request, context: RouteContext) {
       nextAmountPaidMu = toMinorUnits(input.amountPaid, currencyCode);
     }
 
+    // Auto-flip to Paid when recorded payments cover the invoice total (non-Cancelled).
+    if (
+      nextStatus !== 'Cancelled' &&
+      existing.grandTotalMu > 0 &&
+      nextAmountPaidMu >= existing.grandTotalMu
+    ) {
+      nextStatus = 'Paid';
+    }
+
     const nextBalanceDueMu =
       nextStatus === 'Paid'
         ? 0
         : Math.max(0, existing.grandTotalMu - nextAmountPaidMu);
 
-    const [updatedInv] = await db
-      .update(schema.invoices)
-      .set({
-        status: nextStatus,
-        amountPaidMu: nextAmountPaidMu,
-        balanceDueMu: nextBalanceDueMu,
-        updatedAt: new Date(),
-      })
-      .where(ctx.scoped.whereOrg(schema.invoices, eq(schema.invoices.id, validId)))
-      .returning();
+    const updatedInv = await db.transaction(async (tx) => {
+      const scoped = withOrgScope(ctx.organization.id, tx);
+      const [row] = await tx
+        .update(schema.invoices)
+        .set({
+          status: nextStatus,
+          amountPaidMu: nextAmountPaidMu,
+          balanceDueMu: nextBalanceDueMu,
+          updatedAt: new Date(),
+        })
+        .where(scoped.whereOrg(schema.invoices, eq(schema.invoices.id, validId)))
+        .returning();
 
-    if (!updatedInv) {
-      throw new ApiError(404, 'not_found', 'Invoice not found.');
-    }
+      if (!row) {
+        throw new ApiError(404, 'not_found', 'Invoice not found.');
+      }
+
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action:
+            nextStatus === 'Paid' && existing.status !== 'Paid'
+              ? 'invoice.marked_paid'
+              : input.amountPaid !== undefined
+                ? 'invoice.payment_updated'
+                : 'invoice.status_updated',
+          entityType: 'invoice',
+          entityId: validId,
+          diff: {
+            invoiceNumber: existing.invoiceNumber,
+            previousStatus: existing.status,
+            nextStatus,
+            previousAmountPaidMu: existing.amountPaidMu,
+            nextAmountPaidMu,
+            previousBalanceDueMu: existing.balanceDueMu,
+            nextBalanceDueMu,
+            ...(input.reason ? { reason: input.reason } : {}),
+          },
+          req,
+        },
+        tx
+      );
+
+      return row;
+    });
 
     return jsonNoStore({
       invoice: serializeInvoice(updatedInv, record.lineItems),
@@ -182,15 +243,62 @@ export async function DELETE(req: Request, context: RouteContext) {
 
     const { id } = await context.params;
     const validId = parseUuidParam(id);
+    const db = getDb();
 
-    const deleted = await getDb()
-      .delete(schema.invoices)
-      .where(ctx.scoped.whereOrg(schema.invoices, eq(schema.invoices.id, validId)))
-      .returning({ id: schema.invoices.id });
+    await db.transaction(async (tx) => {
+      const scoped = withOrgScope(ctx.organization.id, tx);
+      const existing = await scoped.getInvoiceWithItems(validId);
+      if (!existing) {
+        throw new ApiError(404, 'not_found', 'Invoice not found.');
+      }
 
-    if (deleted.length === 0) {
-      throw new ApiError(404, 'not_found', 'Invoice not found.');
-    }
+      if (existing.invoice.status !== 'Draft' || existing.invoice.voidedAt) {
+        throw new ApiError(
+          409,
+          'cannot_delete_issued',
+          'Only Draft invoices can be permanently deleted. Use Void to cancel an issued invoice while preserving your audit trail.'
+        );
+      }
+
+      if (
+        ctx.role === 'member' &&
+        existing.invoice.createdByUserId !== ctx.user.id
+      ) {
+        throw new ApiError(
+          403,
+          'forbidden',
+          'Members can only delete Draft invoices they created.'
+        );
+      }
+
+      const deleted = await tx
+        .delete(schema.invoices)
+        .where(scoped.whereOrg(schema.invoices, eq(schema.invoices.id, validId)))
+        .returning({ id: schema.invoices.id });
+
+      if (deleted.length === 0) {
+        throw new ApiError(404, 'not_found', 'Invoice not found.');
+      }
+
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: 'invoice.draft_deleted',
+          entityType: 'invoice',
+          entityId: validId,
+          diff: {
+            invoiceNumber: existing.invoice.invoiceNumber,
+            status: existing.invoice.status,
+            grandTotalMu: existing.invoice.grandTotalMu,
+          },
+          req,
+        },
+        tx
+      );
+    });
 
     return jsonNoStore({ ok: true });
   } catch (err) {

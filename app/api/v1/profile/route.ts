@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { DEFAULT_BUSINESS_PROFILE } from '../../../../lib/storage';
+import { writeAuditLog } from '../../../../lib/server/audit';
 import { getDb } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import {
+  ApiError,
   assertSameOrigin,
   handleApiError,
   jsonNoStore,
@@ -37,6 +39,28 @@ export async function PUT(req: Request) {
     const db = getDb();
     const existing = await ctx.scoped.getDefaultProfile();
     const now = new Date();
+
+    const DEFAULT_ACCENT_COLOR = '#111827';
+    const DEFAULT_INVOICE_PREFIX = 'INV-';
+    const requestedAccent = (input.brandAccentColor || DEFAULT_ACCENT_COLOR).toLowerCase();
+    const requestedPrefix = input.invoiceNumberPrefix || DEFAULT_INVOICE_PREFIX;
+    const existingAccent = (existing?.brandAccentColor || DEFAULT_ACCENT_COLOR).toLowerCase();
+    const existingPrefix = existing?.invoiceNumberPrefix || DEFAULT_INVOICE_PREFIX;
+
+    // Grandfather existing Free custom prefixes/colors; block NEW Free edits only.
+    if (ctx.effectivePlan === 'free') {
+      const isNewAccentEdit =
+        requestedAccent !== DEFAULT_ACCENT_COLOR && requestedAccent !== existingAccent;
+      const isNewPrefixEdit =
+        requestedPrefix !== DEFAULT_INVOICE_PREFIX && requestedPrefix !== existingPrefix;
+      if (isNewAccentEdit || isNewPrefixEdit) {
+        throw new ApiError(
+          403,
+          'plan_required',
+          'Custom brand accent colors and invoice number prefixes are included in Pro and Business plans.'
+        );
+      }
+    }
 
     const currencyCode = input.defaultCurrency;
     const currencySymbol = resolveCurrencySymbol(
@@ -143,6 +167,23 @@ export async function PUT(req: Request) {
         .catch((err) => console.error('[profile] failed deleting cleared logo:', err));
     }
 
+    await writeAuditLog({
+      organizationId: ctx.organization.id,
+      actorUserId: ctx.user.id,
+      actorType: 'user',
+      actorRole: ctx.role,
+      action: 'profile.updated',
+      entityType: 'business_profile',
+      entityId: savedRow.id,
+      diff: {
+        emailChanged: Boolean(emailChanged),
+        brandAccentChanged: requestedAccent !== existingAccent,
+        prefixChanged: requestedPrefix !== existingPrefix,
+        clearedLogo: Boolean(input.clearLogo),
+      },
+      req,
+    });
+
     return jsonNoStore({ profile: serializeProfile(savedRow) });
   } catch (err) {
     return handleApiError(err);
@@ -220,6 +261,18 @@ export async function DELETE(req: Request) {
         .delete(previousLogoKey)
         .catch((err) => console.error('[profile] failed deleting logo on reset:', err));
     }
+
+    await writeAuditLog({
+      organizationId: ctx.organization.id,
+      actorUserId: ctx.user.id,
+      actorType: 'user',
+      actorRole: ctx.role,
+      action: 'profile.reset',
+      entityType: 'business_profile',
+      entityId: savedRow.id,
+      diff: { clearedLogo: Boolean(previousLogoKey) },
+      req,
+    });
 
     return jsonNoStore({ profile: serializeProfile(savedRow) });
   } catch (err) {

@@ -157,6 +157,8 @@ export interface Invoice {
   terms: string;
   sentAt?: string | null;
   lastViewedAt?: string | null;
+  voidedAt?: string | null;
+  voidReason?: string | null;
 
   // Computed fields saved for quick listing
   subtotal: number;

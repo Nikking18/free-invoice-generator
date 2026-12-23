@@ -101,6 +101,8 @@ function toMockRows(
     cachedPdfStorageKey: null,
     pdfContentHash: null,
     lastViewedAt: null,
+    voidedAt: null,
+    voidReason: null,
     createdAt: now,
     updatedAt: now,
   };

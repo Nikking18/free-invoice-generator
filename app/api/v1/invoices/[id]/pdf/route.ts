@@ -16,6 +16,7 @@ import {
   safeFileName,
 } from '../../../../../../lib/server/renderRequest';
 import {
+  applyIssuerSnapshot,
   serializeInvoice,
   serializeProfile,
 } from '../../../../../../lib/server/serializers';
@@ -86,17 +87,10 @@ export async function GET(
     }
 
     const invoice = serializeInvoice(record.invoice, record.lineItems);
-    const profile: BusinessProfile = serializeProfile(profileRow);
-
-    if (record.invoice.issuerSnapshot) {
-      profile.name = record.invoice.issuerSnapshot.name || profile.name;
-      profile.ownerName = record.invoice.issuerSnapshot.ownerName || profile.ownerName;
-      profile.email = record.invoice.issuerSnapshot.email || profile.email;
-      profile.phone = record.invoice.issuerSnapshot.phone || profile.phone;
-      profile.website = record.invoice.issuerSnapshot.website || profile.website;
-      profile.address = record.invoice.issuerSnapshot.address || profile.address;
-      profile.taxId = record.invoice.issuerSnapshot.taxId || profile.taxId;
-    }
+    const profile: BusinessProfile = applyIssuerSnapshot(
+      serializeProfile(profileRow),
+      record.invoice.issuerSnapshot
+    );
 
     const policy = policyFor(ctx.effectivePlan);
 
