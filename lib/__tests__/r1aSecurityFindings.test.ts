@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as BILLING_SYNC_POST } from '../../app/api/billing/sync/route';
+import { POST as BILLING_WEBHOOK_POST } from '../../app/api/billing/webhook/route';
+import { POST as RESEND_WEBHOOK_POST } from '../../app/api/webhooks/resend/route';
 import {
   DELETE as INVOICE_DELETE,
   PATCH as INVOICE_PATCH,
@@ -376,5 +378,27 @@ describe('R1a Security Findings (TDD RED -> GREEN)', () => {
         })
       )
     ).toThrowError(ApiError);
+  });
+
+  it('F5b: non-browser signed webhook routes remain exempt from Origin/Sec-Fetch-Site checks', async () => {
+    const dodoRes = await BILLING_WEBHOOK_POST(
+      new Request('https://www.freeinvoice.live/api/billing/webhook', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      })
+    );
+    expect(dodoRes.status).toBe(400);
+    expect((await dodoRes.json()).error).toBe('missing_signature');
+
+    const resendRes = await RESEND_WEBHOOK_POST(
+      new Request('https://www.freeinvoice.live/api/webhooks/resend', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      })
+    );
+    expect(resendRes.status).not.toBe(403);
+    expect((await resendRes.json()).message).not.toBe('Cross-origin request blocked.');
   });
 });

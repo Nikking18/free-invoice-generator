@@ -116,8 +116,11 @@ export function resolveAppOrigin(req: Request): string {
 }
 
 /**
- * Defense-in-depth CSRF check for cookie-authenticated mutations.
- * Verifies the `Origin` header (or `Sec-Fetch-Site` when `Origin` is omitted) matches trusted app origins.
+ * Defense-in-depth CSRF check for browser cookie-session mutations ONLY.
+ * Signed webhooks (Dodo, Resend) bypass this and verify HMAC signatures instead.
+ * /api/v1/* currently has zero API-key auth (scheduled for R5); do NOT exempt
+ * arbitrary Authorization headers until verified API-key auth exists.
+ * Requires `Origin` matching trusted origins OR `Sec-Fetch-Site: same-origin`.
  */
 export function assertSameOrigin(req: Request): void {
   const originHeader = req.headers.get('origin');
