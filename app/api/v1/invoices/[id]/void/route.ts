@@ -12,8 +12,9 @@ import {
   parseJsonBody,
   parseUuidParam,
 } from '../../../../../../lib/server/http';
+import { assertPermission } from '../../../../../../lib/server/permissions';
 import { serializeInvoice } from '../../../../../../lib/server/serializers';
-import { assertOrgRole, requireOrgContext } from '../../../../../../lib/server/session';
+import { requireOrgContext } from '../../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,7 +34,7 @@ export async function POST(
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin']);
+    assertPermission(ctx, 'invoice:void');
 
     const { id } = await context.params;
     const validId = parseUuidParam(id);

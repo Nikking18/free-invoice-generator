@@ -117,10 +117,83 @@ function resolveTaxCategory(
   return { code: 'Z', percent: 0 };
 }
 
+function roundAmount(amount: number, currencyCode: string): number {
+  const digits = currencyMinorDigits(currencyCode);
+  const factor = 10 ** digits;
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const scaled =
+    (safe + Math.sign(safe) * Number.EPSILON * Math.max(1, Math.abs(safe))) * factor;
+  const rounded = Math.round(scaled) / factor;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+const KNOWN_COUNTRY_SUFFIX_RE =
+  /,\s*(?:germany|deutschland|austria|österreich|osterreich|switzerland|schweiz|suisse|svizzera|france|spain|españa|espana|sweden|sverige|denmark|danmark|norway|norge|netherlands|nederland|holland|united kingdom|great britain|uk|england|scotland|wales|ireland|italy|italia|belgium|belgië|belgique|poland|polska|canada|united states|usa|u\.s\.a\.?)\s*$/i;
+
+function parsePostalAddress(rawAddress: string): {
+  street: string;
+  city: string;
+  postalZone: string;
+} {
+  const lines = (rawAddress || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return { street: '', city: '', postalZone: '' };
+
+  const lastRaw = lines[lines.length - 1];
+  const last = lastRaw.replace(KNOWN_COUNTRY_SUFFIX_RE, '').trim();
+  const streetLines = lines.slice(0, -1);
+
+  // EU / German / Swedish: "10117 Berlin" or "111 22 Stockholm"
+  const euMatch = /^(\d{3}\s?\d{2}|\d{4,6})\s+(.+)$/.exec(last);
+  if (euMatch) {
+    return {
+      street: streetLines.join(', '),
+      postalZone: euMatch[1].trim(),
+      city: euMatch[2].trim(),
+    };
+  }
+
+  // US / Canada: "Austin, TX 78701" or "Montreal, QC H2Y 1Z3"
+  const naMatch = /^([^,]+),\s*[A-Z]{2}\s+(\d{5}(?:-\d{4})?|[A-Z]\d[A-Z]\s?\d[A-Z]\d)$/i.exec(last);
+  if (naMatch) {
+    return {
+      street: streetLines.join(', '),
+      city: naMatch[1].trim(),
+      postalZone: naMatch[2].trim().toUpperCase(),
+    };
+  }
+
+  // Single-line comma-separated: "Street, 10117 Berlin" or "Street, Stockholm"
+  if (streetLines.length === 0) {
+    const parts = last.split(',').map((p) => p.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      const tail = parts[parts.length - 1];
+      const tailEu = /^(\d{3}\s?\d{2}|\d{4,6})\s+(.+)$/.exec(tail);
+      if (tailEu) {
+        return {
+          street: parts.slice(0, -1).join(', '),
+          postalZone: tailEu[1].trim(),
+          city: tailEu[2].trim(),
+        };
+      }
+      return {
+        street: parts.slice(0, -1).join(', '),
+        city: tail,
+        postalZone: '',
+      };
+    }
+  }
+
+  return { street: lines.join(', '), city: '', postalZone: '' };
+}
+
 function renderPartyXml(
   tag: 'AccountingSupplierParty' | 'AccountingCustomerParty',
   party: {
     name: string;
+    contactName?: string;
     address: string;
     email?: string;
     phone?: string;
@@ -128,7 +201,8 @@ function renderPartyXml(
   }
 ): string {
   const name = party.name.trim() || (tag === 'AccountingSupplierParty' ? 'Seller' : 'Buyer');
-  const street = party.address.trim().replace(/\r?\n/g, ', ');
+  const contactName = (party.contactName || '').trim() || name;
+  const parsedAddr = parsePostalAddress(party.address);
   const country = resolveCountryCode(party.taxId, party.address);
   const email = (party.email || '').trim();
   const phone = (party.phone || '').trim();
@@ -147,8 +221,15 @@ function renderPartyXml(
     '      </cac:PartyName>',
     '      <cac:PostalAddress>'
   );
-  if (street) {
-    lines.push(`        <cbc:StreetName>${escapeXml(street)}</cbc:StreetName>`);
+  // Strict UBL 2.1 PostalAddress order: StreetName, CityName, PostalZone, Country
+  if (parsedAddr.street) {
+    lines.push(`        <cbc:StreetName>${escapeXml(parsedAddr.street)}</cbc:StreetName>`);
+  }
+  if (parsedAddr.city) {
+    lines.push(`        <cbc:CityName>${escapeXml(parsedAddr.city)}</cbc:CityName>`);
+  }
+  if (parsedAddr.postalZone) {
+    lines.push(`        <cbc:PostalZone>${escapeXml(parsedAddr.postalZone)}</cbc:PostalZone>`);
   }
   lines.push(
     '        <cac:Country>',
@@ -171,8 +252,13 @@ function renderPartyXml(
     `        <cbc:RegistrationName>${escapeXml(name)}</cbc:RegistrationName>`,
     '      </cac:PartyLegalEntity>'
   );
-  if (phone || email) {
+  // XRechnung 3.0 BR-DE-2 / BR-DE-5: Seller Contact group with Name (BT-41) is mandatory.
+  // Strict UBL 2.1 Contact order: Name, Telephone, ElectronicMail.
+  if (tag === 'AccountingSupplierParty' || phone || email) {
     lines.push('      <cac:Contact>');
+    if (tag === 'AccountingSupplierParty') {
+      lines.push(`        <cbc:Name>${escapeXml(contactName)}</cbc:Name>`);
+    }
     if (phone) lines.push(`        <cbc:Telephone>${escapeXml(phone)}</cbc:Telephone>`);
     if (email) lines.push(`        <cbc:ElectronicMail>${escapeXml(email)}</cbc:ElectronicMail>`);
     lines.push('      </cac:Contact>');
@@ -290,6 +376,7 @@ export function buildXRechnungXml(invoice: Invoice, profile: BusinessProfile): s
   parts.push(
     renderPartyXml('AccountingSupplierParty', {
       name: profile.name || profile.ownerName || 'Seller',
+      contactName: profile.ownerName || profile.name || 'Seller',
       address: profile.address || '',
       email: profile.email,
       phone: profile.phone,
@@ -337,19 +424,56 @@ export function buildXRechnungXml(invoice: Invoice, profile: BusinessProfile): s
   }
 
   // Invoice-level discount (Allowance) & shipping (Charge)
+  // For standard-rated (S) invoices with mixed taxable & zero-rated lines,
+  // split the proportional discount across S and Z so EN 16931 BR-S-08 / BR-Z-08 reconcile.
+  const rawTaxableSubtotal = roundAmount(
+    invoice.lineItems.reduce((sum, li) => {
+      const isLineTaxable = li.taxable === true || String(li.taxable) === 'true';
+      return isLineTaxable ? sum + calculateLineItemTotal(li, currencyCode) : sum;
+    }, 0),
+    currencyCode
+  );
+  const taxableDiscount =
+    primaryCat.code === 'S'
+      ? Math.min(
+          totals.discountTotal,
+          Math.max(0, roundAmount(rawTaxableSubtotal - totals.taxableSubtotal, currencyCode))
+        )
+      : totals.discountTotal;
+  const zeroDiscount =
+    primaryCat.code === 'S'
+      ? Math.max(0, roundAmount(totals.discountTotal - taxableDiscount, currencyCode))
+      : 0;
+
   if (totals.discountTotal > 0) {
-    parts.push(
-      '  <cac:AllowanceCharge>',
-      '    <cbc:ChargeIndicator>false</cbc:ChargeIndicator>',
-      '    <cbc:AllowanceChargeReason>Invoice discount</cbc:AllowanceChargeReason>',
-      `    <cbc:Amount currencyID="${cur}">${fmtAmount(totals.discountTotal, currencyCode)}</cbc:Amount>`,
-      '    <cac:TaxCategory>',
-      `      <cbc:ID>${primaryCat.code}</cbc:ID>`,
-      `      <cbc:Percent>${primaryCat.percent}</cbc:Percent>`,
-      '      <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>',
-      '    </cac:TaxCategory>',
-      '  </cac:AllowanceCharge>'
-    );
+    if (taxableDiscount > 0) {
+      parts.push(
+        '  <cac:AllowanceCharge>',
+        '    <cbc:ChargeIndicator>false</cbc:ChargeIndicator>',
+        '    <cbc:AllowanceChargeReason>Invoice discount</cbc:AllowanceChargeReason>',
+        `    <cbc:Amount currencyID="${cur}">${fmtAmount(taxableDiscount, currencyCode)}</cbc:Amount>`,
+        '    <cac:TaxCategory>',
+        `      <cbc:ID>${primaryCat.code}</cbc:ID>`,
+        `      <cbc:Percent>${primaryCat.percent}</cbc:Percent>`,
+        '      <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>',
+        '    </cac:TaxCategory>',
+        '  </cac:AllowanceCharge>'
+      );
+    }
+    if (zeroDiscount > 0) {
+      parts.push(
+        '  <cac:AllowanceCharge>',
+        '    <cbc:ChargeIndicator>false</cbc:ChargeIndicator>',
+        '    <cbc:AllowanceChargeReason>Invoice discount (zero-rated portion)</cbc:AllowanceChargeReason>',
+        `    <cbc:Amount currencyID="${cur}">${fmtAmount(zeroDiscount, currencyCode)}</cbc:Amount>`,
+        '    <cac:TaxCategory>',
+        '      <cbc:ID>Z</cbc:ID>',
+        '      <cbc:Percent>0</cbc:Percent>',
+        '      <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>',
+        '    </cac:TaxCategory>',
+        '  </cac:AllowanceCharge>'
+      );
+    }
   }
   if (safeShipping > 0) {
     parts.push(
@@ -369,31 +493,45 @@ export function buildXRechnungXml(invoice: Invoice, profile: BusinessProfile): s
   // TaxTotal + TaxSubtotal(s)
   const taxableBase =
     primaryCat.code === 'AE' || primaryCat.code === 'E'
-      ? Math.max(0, totals.subtotal - totals.discountTotal)
-      : totals.taxableSubtotal;
+      ? Math.max(0, roundAmount(totals.subtotal - totals.discountTotal, currencyCode))
+      : primaryCat.code === 'Z'
+        ? taxExclusiveAmount
+        : totals.taxableSubtotal;
+  const untaxedRemainder =
+    primaryCat.code === 'Z'
+      ? 0
+      : Math.max(0, roundAmount(taxExclusiveAmount - taxableBase, currencyCode));
+  const emitPrimarySubtotal =
+    primaryCat.code !== 'S' || rawTaxableSubtotal > 0 || untaxedRemainder <= 0.0001;
 
   parts.push(
     '  <cac:TaxTotal>',
-    `    <cbc:TaxAmount currencyID="${cur}">${fmtAmount(combinedTaxTotal, currencyCode)}</cbc:TaxAmount>`,
-    '    <cac:TaxSubtotal>',
-    `      <cbc:TaxableAmount currencyID="${cur}">${fmtAmount(taxableBase, currencyCode)}</cbc:TaxableAmount>`,
-    `      <cbc:TaxAmount currencyID="${cur}">${fmtAmount(totals.taxTotal, currencyCode)}</cbc:TaxAmount>`,
-    '      <cac:TaxCategory>',
-    `        <cbc:ID>${primaryCat.code}</cbc:ID>`,
-    `        <cbc:Percent>${primaryCat.percent}</cbc:Percent>`
+    `    <cbc:TaxAmount currencyID="${cur}">${fmtAmount(combinedTaxTotal, currencyCode)}</cbc:TaxAmount>`
   );
-  if (primaryCat.exemptionReason) {
+  if (emitPrimarySubtotal) {
     parts.push(
-      `        <cbc:TaxExemptionReason>${escapeXml(primaryCat.exemptionReason)}</cbc:TaxExemptionReason>`
+      '    <cac:TaxSubtotal>',
+      `      <cbc:TaxableAmount currencyID="${cur}">${fmtAmount(taxableBase, currencyCode)}</cbc:TaxableAmount>`,
+      `      <cbc:TaxAmount currencyID="${cur}">${fmtAmount(totals.taxTotal, currencyCode)}</cbc:TaxAmount>`,
+      '      <cac:TaxCategory>',
+      `        <cbc:ID>${primaryCat.code}</cbc:ID>`,
+      `        <cbc:Percent>${primaryCat.percent}</cbc:Percent>`
+    );
+    if (primaryCat.exemptionReason) {
+      parts.push(
+        `        <cbc:TaxExemptionReason>${escapeXml(primaryCat.exemptionReason)}</cbc:TaxExemptionReason>`
+      );
+    }
+    parts.push(
+      '        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>',
+      '      </cac:TaxCategory>',
+      '    </cac:TaxSubtotal>'
     );
   }
-  parts.push(
-    '        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>',
-    '      </cac:TaxCategory>',
-    '    </cac:TaxSubtotal>'
-  );
 
-  // Additive secondary tax subtotal (e.g. Canada QST/PST) when active
+  // Additive secondary tax subtotal (e.g. Canada QST/PST) when active.
+  // Note: EN 16931 allows only one VAT rate per InvoiceLine, so dual additive
+  // sub-national taxes trigger a BR-S-08 incompatibility warning in XRechnung validators.
   if (secondaryRate > 0 && secondaryTaxTotal > 0) {
     parts.push(
       '    <cac:TaxSubtotal>',
@@ -408,12 +546,8 @@ export function buildXRechnungXml(invoice: Invoice, profile: BusinessProfile): s
     );
   }
 
-  // Separate zero-rated subtotal if there are non-taxable items or shipping on a taxed invoice
-  const untaxedRemainder = Math.max(0, taxExclusiveAmount - taxableBase);
-  if (
-    primaryCat.code === 'S' &&
-    untaxedRemainder > 0.0001
-  ) {
+  // Separate zero-rated subtotal for non-taxable items or shipping (on S, AE, or E invoices)
+  if (untaxedRemainder > 0.0001) {
     parts.push(
       '    <cac:TaxSubtotal>',
       `      <cbc:TaxableAmount currencyID="${cur}">${fmtAmount(untaxedRemainder, currencyCode)}</cbc:TaxableAmount>`,

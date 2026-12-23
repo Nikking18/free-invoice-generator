@@ -14,6 +14,7 @@ import {
 import { isTemplateAllowed } from '../lib/entitlements';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { useTranslation } from '../lib/i18n/LanguageContext';
+import { TaxRatesManager } from './TaxRatesManager';
 import {
   Building2,
   Upload,
@@ -36,7 +37,7 @@ const ALLOWED_LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 const ACCENT_SWATCHES = [
-  { hex: '#0F172A', label: 'Slate' },
+  { hex: '#111827', label: 'Slate' },
   { hex: '#047857', label: 'Emerald' },
   { hex: '#1D4ED8', label: 'Royal Blue' },
   { hex: '#0369A1', label: 'Ocean' },
@@ -124,7 +125,7 @@ export function BusinessSettings({
   const activeAccent =
     formData.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(formData.brandAccentColor)
       ? formData.brandAccentColor
-      : '#0F172A';
+      : '#111827';
 
   const processLogoFile = async (file: File) => {
     if (!canEditOrgSettings) return;
@@ -831,9 +832,9 @@ export function BusinessSettings({
                   type="text"
                   autoComplete="off"
                   maxLength={7}
-                  value={formData.brandAccentColor || '#0F172A'}
+                  value={formData.brandAccentColor || '#111827'}
                   onChange={(e) => setFormData({ ...formData, brandAccentColor: e.target.value })}
-                  placeholder="#0F172A"
+                  placeholder="#111827"
                   className={`${INPUT_CLS} font-mono`}
                 />
               </div>
@@ -937,6 +938,12 @@ export function BusinessSettings({
           </div>
         )}
       </form>
+
+      {mode === 'cloud' && (
+        <div className="pt-2">
+          <TaxRatesManager mode="cloud" role={planInfo.role} />
+        </div>
+      )}
 
       {/* Clear Confirmation Modal */}
       {showClearConfirm && (

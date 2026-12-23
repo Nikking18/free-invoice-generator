@@ -9,9 +9,10 @@ import {
   parseJsonBody,
   parseUuidParam,
 } from '../../../../../lib/server/http';
+import { assertPermission } from '../../../../../lib/server/permissions';
 import { ClientWriteSchema } from '../../../../../lib/server/schemas';
 import { normalizePhoneE164, serializeClient } from '../../../../../lib/server/serializers';
-import { assertOrgRole, requireOrgContext } from '../../../../../lib/server/session';
+import { requireOrgContext } from '../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -39,7 +40,7 @@ export async function PUT(req: Request, context: RouteContext) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'client:write');
 
     const { id } = await context.params;
     const validId = parseUuidParam(id);
@@ -75,7 +76,7 @@ export async function DELETE(req: Request, context: RouteContext) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'client:write');
 
     const { id } = await context.params;
     const validId = parseUuidParam(id);

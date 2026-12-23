@@ -500,6 +500,7 @@ export class DodoBillingProvider implements BillingProvider {
           type: event.type,
           kind: 'subscription_sync',
           snapshot,
+          eventTimestamp: parseIsoDate(event.timestamp),
           rawSummary: {
             subscriptionId: sub.subscription_id,
             status: sub.status,
@@ -521,6 +522,7 @@ export class DodoBillingProvider implements BillingProvider {
             provider: 'dodo',
             type: event.type,
             kind: 'ignored',
+            eventTimestamp: parseIsoDate(event.timestamp),
             rawSummary: { paymentId: payment.payment_id },
           };
         }
@@ -532,9 +534,11 @@ export class DodoBillingProvider implements BillingProvider {
           organizationId,
           customerId: payment.customer?.customer_id || null,
           subscriptionId,
+          eventTimestamp: parseIsoDate(event.timestamp),
           rawSummary: {
             paymentId: payment.payment_id,
             retryAttempt: payment.retry_attempt,
+            ...(subscriptionId ? { subscriptionId } : {}),
           },
         };
       }
@@ -552,6 +556,7 @@ export class DodoBillingProvider implements BillingProvider {
             provider: 'dodo',
             type: event.type,
             kind: 'ignored',
+            eventTimestamp: parseIsoDate(event.timestamp),
             rawSummary: { paymentId: payment.payment_id },
           };
         }
@@ -563,7 +568,11 @@ export class DodoBillingProvider implements BillingProvider {
           organizationId,
           customerId: payment.customer?.customer_id || null,
           subscriptionId,
-          rawSummary: { paymentId: payment.payment_id },
+          eventTimestamp: parseIsoDate(event.timestamp),
+          rawSummary: {
+            paymentId: payment.payment_id,
+            ...(subscriptionId ? { subscriptionId } : {}),
+          },
         };
       }
 
@@ -573,6 +582,7 @@ export class DodoBillingProvider implements BillingProvider {
           provider: 'dodo',
           type: event.type,
           kind: 'ignored',
+          eventTimestamp: parseIsoDate(event.timestamp),
         };
     }
   }

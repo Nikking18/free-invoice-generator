@@ -7,7 +7,14 @@ import {
 } from '../../../../lib/server/delivery';
 import { forwardInboundSupportEmail } from '../../../../lib/server/email';
 import { jsonNoStore } from '../../../../lib/server/http';
-import { claimOnce } from '../../../../lib/server/rateLimit';
+import {
+  claimWebhookEvent,
+  finalizeWebhookEvent,
+  getLastProcessedEventTimestamp,
+  hashWebhookFallbackId,
+  isStaleEventTimestamp,
+  parseSvixTimestamp,
+} from '../../../../lib/server/webhooks';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -58,27 +65,25 @@ export async function POST(req: Request) {
   }
 
   const svixId = req.headers.get('svix-id');
+  const svixTimestamp = req.headers.get('svix-timestamp');
+  const svixSignature = req.headers.get('svix-signature');
   const secret = process.env.RESEND_WEBHOOK_SECRET;
+  if (!secret && process.env.NODE_ENV === 'production') {
+    return jsonNoStore({ error: 'webhook_not_configured' }, 503);
+  }
+  if (!svixId || !svixTimestamp || !svixSignature) {
+    return jsonNoStore({ error: 'missing_signature' }, 400);
+  }
   if (secret) {
     const valid = verifyResendWebhookSignature({
       rawBody,
       svixId,
-      svixTimestamp: req.headers.get('svix-timestamp'),
-      svixSignature: req.headers.get('svix-signature'),
+      svixTimestamp,
+      svixSignature,
       secret,
     });
     if (!valid) {
       return jsonNoStore({ error: 'invalid_signature' }, 400);
-    }
-  } else if (process.env.NODE_ENV === 'production') {
-    return jsonNoStore({ error: 'webhook_not_configured' }, 503);
-  }
-
-  // Deduplicate Svix retries/replays within 15 minutes (> 300s Svix signature window)
-  if (svixId) {
-    const firstSeen = await claimOnce(`resend-svix:${svixId}`, 900);
-    if (!firstSeen) {
-      return jsonNoStore({ received: true, duplicate: true });
     }
   }
 
@@ -90,6 +95,34 @@ export async function POST(req: Request) {
   }
 
   const emailId = payload.data?.email_id;
+  const eventType = payload.type || 'unknown';
+  const providerEventId = svixId?.trim() || hashWebhookFallbackId('resend', rawBody);
+  const eventTimestamp = parseSvixTimestamp(svixTimestamp);
+  const db = await ensureDbReady();
+  const now = new Date();
+
+  // Durable Postgres-backed webhook deduplication (no Redis dependency; retries allowed after 'failed').
+  const claim = await claimWebhookEvent(
+    {
+      provider: 'resend',
+      providerEventId,
+      eventType,
+      eventTimestamp,
+      signatureValid: true,
+      payloadSummary: {
+        eventType,
+        ...(emailId ? { emailId } : {}),
+        recipientCount: Array.isArray(payload.data?.to) ? payload.data.to.length : 0,
+        hasBounceMessage: Boolean(payload.data?.bounce?.message),
+      },
+      now,
+    },
+    db
+  );
+
+  if (!claim.claimed) {
+    return jsonNoStore({ received: true, duplicate: true, status: 'ignored_dup' });
+  }
 
   // Forward inbound emails received at @freeinvoice.live to the founder's Gmail
   if (payload.type === 'email.received' && emailId) {
@@ -100,83 +133,139 @@ export async function POST(req: Request) {
         to: Array.isArray(payload.data?.to) ? payload.data.to : [],
         subject: payload.data?.subject,
       });
+      await finalizeWebhookEvent(claim.event.id, 'processed', { processedAt: now }, db);
       return jsonNoStore({ received: true, ...result });
     } catch (err) {
-      console.error('[resend-inbound] forward failed:', err instanceof Error ? err.message : err);
-      // Return 500 so Resend/Svix retries delivery instead of dropping support mail.
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('[resend-inbound] forward failed:', msg);
+      await finalizeWebhookEvent(
+        claim.event.id,
+        'failed',
+        { lastError: msg, processedAt: now },
+        db
+      );
+      // Return 500 so Resend/Svix retries delivery and durable claim allows reclaim on 'failed'.
       return jsonNoStore({ error: 'forward_failed' }, 500);
     }
   }
 
   const nextStatus = payload.type ? mapResendEventToStatus(payload.type) : null;
   if (!nextStatus || !emailId) {
+    await finalizeWebhookEvent(claim.event.id, 'processed', { processedAt: now }, db);
     return jsonNoStore({ received: true, ignored: true });
   }
 
-  const db = await ensureDbReady();
-  const now = new Date();
+  try {
+    const outcome = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(schema.invoiceDeliveries)
+        .where(eq(schema.invoiceDeliveries.providerMessageId, emailId))
+        .for('update')
+        .limit(1);
 
-  const [existing] = await db
-    .select()
-    .from(schema.invoiceDeliveries)
-    .where(eq(schema.invoiceDeliveries.providerMessageId, emailId))
-    .limit(1);
+      if (!existing) {
+        await finalizeWebhookEvent(claim.event.id, 'processed', { processedAt: now }, tx);
+        return { matched: false as const };
+      }
 
-  if (!existing) {
-    return jsonNoStore({ received: true, matched: false });
-  }
+      // Out-of-order guard inside row-locked tx: compare incoming Svix timestamp against last processed webhook for this emailId
+      const lastProcessedTs = eventTimestamp
+        ? await getLastProcessedEventTimestamp(
+            {
+              provider: 'resend',
+              excludeEventId: claim.event.id,
+              organizationId: existing.organizationId,
+              summaryKey: 'emailId',
+              summaryValue: emailId,
+            },
+            tx
+          )
+        : null;
 
-  // Monotonic progression: never regress opened -> delivered or delivered -> sent on out-of-order webhooks
-  const currentRank = DELIVERY_STATUS_RANK[existing.status] ?? 0;
-  const nextRank = DELIVERY_STATUS_RANK[nextStatus] ?? 0;
-  const shouldUpdateStatus = nextRank > currentRank || (nextStatus === 'complained' && existing.status !== 'complained');
+      const timestampStale = isStaleEventTimestamp(eventTimestamp, lastProcessedTs);
 
-  const updated = shouldUpdateStatus
-    ? (
-        await db
-          .update(schema.invoiceDeliveries)
+      // Monotonic progression: never regress opened -> delivered or delivered -> sent on out-of-order webhooks
+      const currentRank = DELIVERY_STATUS_RANK[existing.status] ?? 0;
+      const nextRank = DELIVERY_STATUS_RANK[nextStatus] ?? 0;
+      const rankAllowsUpdate =
+        nextRank > currentRank || (nextStatus === 'complained' && existing.status !== 'complained');
+      const shouldUpdateStatus = !timestampStale && rankAllowsUpdate;
+
+      const updated = shouldUpdateStatus
+        ? (
+            await tx
+              .update(schema.invoiceDeliveries)
+              .set({
+                status: nextStatus,
+                ...(payload.data?.bounce?.message
+                  ? { errorMessage: payload.data.bounce.message.slice(0, 400) }
+                  : {}),
+                updatedAt: now,
+              })
+              .where(eq(schema.invoiceDeliveries.id, existing.id))
+              .returning()
+          )[0] ?? existing
+        : existing;
+
+      // Anti-abuse auto-pause: pause workspace email sending immediately on spam complaint or >= 3 bounces/24h
+      if (shouldUpdateStatus && nextStatus === 'complained' && existing.status !== 'complained') {
+        await tx
+          .update(schema.organization)
           .set({
-            status: nextStatus,
-            ...(payload.data?.bounce?.message
-              ? { errorMessage: payload.data.bounce.message.slice(0, 400) }
-              : {}),
+            emailSendingPaused: true,
+            emailPauseReason:
+              'Email sending was paused automatically after a recipient reported spam. Contact support@freeinvoice.live to review.',
             updatedAt: now,
           })
-          .where(eq(schema.invoiceDeliveries.id, existing.id))
-          .returning()
-      )[0] ?? existing
-    : existing;
+          .where(eq(schema.organization.id, updated.organizationId));
+      } else if (shouldUpdateStatus && nextStatus === 'bounced' && existing.status !== 'bounced') {
+        const bounces24h = await countRecentBounces(updated.organizationId, now, tx);
+        if (bounces24h >= 3) {
+          await tx
+            .update(schema.organization)
+            .set({
+              emailSendingPaused: true,
+              emailPauseReason:
+                'Email sending was paused automatically after multiple bounced recipient emails in 24 hours. Contact support@freeinvoice.live to review.',
+              updatedAt: now,
+            })
+            .where(eq(schema.organization.id, updated.organizationId));
+        }
+      }
 
-  // Anti-abuse auto-pause: pause workspace email sending immediately on spam complaint or >= 3 bounces/24h
-  if (nextStatus === 'complained' && existing.status !== 'complained') {
-    await db
-      .update(schema.organization)
-      .set({
-        emailSendingPaused: true,
-        emailPauseReason:
-          'Email sending was paused automatically after a recipient reported spam. Contact support@freeinvoice.live to review.',
-        updatedAt: now,
-      })
-      .where(eq(schema.organization.id, updated.organizationId));
-  } else if (nextStatus === 'bounced' && existing.status !== 'bounced') {
-    const bounces24h = await countRecentBounces(updated.organizationId, now);
-    if (bounces24h >= 3) {
-      await db
-        .update(schema.organization)
-        .set({
-          emailSendingPaused: true,
-          emailPauseReason:
-            'Email sending was paused automatically after multiple bounced recipient emails in 24 hours. Contact support@freeinvoice.live to review.',
-          updatedAt: now,
-        })
-        .where(eq(schema.organization.id, updated.organizationId));
+      await finalizeWebhookEvent(
+        claim.event.id,
+        shouldUpdateStatus ? 'processed' : 'ignored_stale',
+        { organizationId: existing.organizationId, processedAt: now },
+        tx
+      );
+
+      return {
+        matched: true as const,
+        status: updated.status,
+        ignoredOutOfOrder: !shouldUpdateStatus,
+      };
+    });
+
+    if (!outcome.matched) {
+      return jsonNoStore({ received: true, matched: false });
     }
+    return jsonNoStore({
+      received: true,
+      matched: true,
+      status: outcome.status,
+      ignoredOutOfOrder: outcome.ignoredOutOfOrder,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[resend-webhook] processing failed:', msg);
+    await finalizeWebhookEvent(
+      claim.event.id,
+      'failed',
+      { lastError: msg, processedAt: now },
+      db
+    );
+    return jsonNoStore({ error: 'webhook_processing_error' }, 500);
   }
-
-  return jsonNoStore({
-    received: true,
-    matched: true,
-    status: updated.status,
-    ignoredOutOfOrder: !shouldUpdateStatus,
-  });
 }

@@ -13,7 +13,8 @@ import {
   parseUuidParam,
 } from '../../../../../../lib/server/http';
 import { enforceRateLimit } from '../../../../../../lib/server/rateLimit';
-import { assertOrgRole, requireOrgContext } from '../../../../../../lib/server/session';
+import { assertPermission } from '../../../../../../lib/server/permissions';
+import { requireOrgContext } from '../../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,7 +35,7 @@ export async function POST(
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'invoice:send');
     await enforceRateLimit({
       key: `share-event:${ctx.organization.id}`,
       limit: SHARE_EVENT_BURST_LIMIT,

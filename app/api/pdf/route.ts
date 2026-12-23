@@ -11,8 +11,9 @@ import {
   refundFreeMonthlyQuota,
 } from '../../../lib/server/monthlyQuota';
 import { consumeGuestQuota, refundGuestQuota } from '../../../lib/server/quota';
+import { assertPermission } from '../../../lib/server/permissions';
 import { enforceRateLimit } from '../../../lib/server/rateLimit';
-import { assertOrgRole, getOptionalOrgContext } from '../../../lib/server/session';
+import { getOptionalOrgContext } from '../../../lib/server/session';
 import { verifyTurnstile } from '../../../lib/server/turnstile';
 import {
   invoiceContentHash,
@@ -152,10 +153,10 @@ export async function POST(req: Request) {
     }
   }
 
-  // Prevent read-only VIEWERs from submitting arbitrary client JSON to be stamped with the org's logo.
-  // Viewers download authoritative saved PDFs via GET /api/v1/invoices/[id]/pdf instead.
+  // Prevent read-only VIEWER/APPROVERs from submitting arbitrary client JSON to be stamped with the org's logo.
+  // Read-only roles download authoritative saved PDFs via GET /api/v1/invoices/[id]/pdf instead.
   try {
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'invoice:write_draft');
   } catch (err) {
     return handleApiError(err);
   }

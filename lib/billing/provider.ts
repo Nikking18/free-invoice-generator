@@ -69,6 +69,7 @@ export type NormalizedBillingEvent =
       type: string;
       kind: 'subscription_sync';
       snapshot: NormalizedSubscriptionSnapshot;
+      eventTimestamp?: Date | null;
       rawSummary?: Record<string, unknown>;
     }
   | {
@@ -79,6 +80,7 @@ export type NormalizedBillingEvent =
       organizationId: string | null;
       customerId: string | null;
       subscriptionId: string | null;
+      eventTimestamp?: Date | null;
       rawSummary?: Record<string, unknown>;
     }
   | {
@@ -89,6 +91,7 @@ export type NormalizedBillingEvent =
       organizationId: string | null;
       customerId: string | null;
       subscriptionId: string | null;
+      eventTimestamp?: Date | null;
       rawSummary?: Record<string, unknown>;
     }
   | {
@@ -97,6 +100,7 @@ export type NormalizedBillingEvent =
       type: string;
       kind: 'ignored';
       organizationId?: string | null;
+      eventTimestamp?: Date | null;
       rawSummary?: Record<string, unknown>;
     };
 

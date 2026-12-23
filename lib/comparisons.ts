@@ -22,6 +22,13 @@ export interface ComparisonFaq {
   answer: string;
 }
 
+export interface ComparisonSource {
+  label: string;
+  url: string;
+  accessedDate: string;
+  note?: string;
+}
+
 export interface ComparisonGuide {
   slug: string;
   competitorName: string;
@@ -33,6 +40,8 @@ export interface ComparisonGuide {
   lastUpdatedIso: string;
   priceCheckedDate: string;
   competitorPricingSummary: string;
+  nonAffiliationNote?: string;
+  sources?: ComparisonSource[];
   rows: ComparisonRow[];
   chooseFreeInvoiceWhen: string[];
   chooseCompetitorWhen: string[];
@@ -41,7 +50,7 @@ export interface ComparisonGuide {
 }
 
 export const PRICES_VERIFIED_DATE = 'December 2026';
-export const COMPARISONS_LAST_MODIFIED_ISO = '2026-12-18';
+export const COMPARISONS_LAST_MODIFIED_ISO = '2026-12-23';
 
 export const MARKET_ALTERNATIVES_TABLE: CompetitorSummary[] = [
   {
@@ -150,6 +159,30 @@ export const MARKET_ALTERNATIVES_TABLE: CompetitorSummary[] = [
     deliveryChannels: 'Email & Xero online invoice portal; no native WhatsApp invoice dispatch',
     bestFor: 'Businesses and bookkeepers needing full bank-feed double-entry accounting, bills, and payroll',
     keyLimit: 'Early/Starter tier (~$20–$25/mo) hard-caps invoices at 20/month; unlimited invoicing jumps to ~$47/mo Growing',
+  },
+  {
+    id: 'bill',
+    name: 'BILL',
+    slug: 'bill-com-alternative',
+    startingPrice: '$49/user/mo Essentials · $65/user/mo Team · $89/user/mo Corporate · Custom Enterprise (no free AP/AR tier)',
+    noSignupMode: 'No — paid subscription or trial onboarding required',
+    watermarkPolicy: 'Paid AP/AR platform (no watermarked free invoicing tier)',
+    teamPricing: 'Per-user AP/AR billing ($49–$89/user/mo; discounts for approver-only users on Corporate)',
+    deliveryChannels: 'AP/AR workflows, ACH/check/wire/virtual card payouts & receiver portal (payor & receiver fees apply)',
+    bestFor: 'Finance teams needing AP/AR automation, W-9 collection, multi-step bill approvals, POs/2-way match, and 2-way ERP/QBO/Xero sync',
+    keyLimit: 'Per-user cost starts at $49/user/mo with no free AP/AR tier, plus ACH ($0.59), check ($1.99), card (2.9%), and wire ($19.99 USD) fees',
+  },
+  {
+    id: 'invoice2go',
+    name: 'Invoice2go (from BILL)',
+    slug: 'invoice2go-alternative',
+    startingPrice: '$79.99/yr ($7.99/mo) Starter · $119.99/yr ($11.99/mo) Professional · $449.99/yr ($44.99/mo) Premium',
+    noSignupMode: 'No — 30-day free trial requires a credit card up front',
+    watermarkPolicy: 'Paid subscription plans (expired accounts drop to read-only list view)',
+    teamPricing: 'Subscription tiers focused on solo/small service businesses; no free Accountant & Approver workspace roles',
+    deliveryChannels: 'Email/link invoicing with card (2.9%–3.5%) and free ACH payments; QBO/Xero on Professional+',
+    bestFor: 'Small businesses wanting built-in card/ACH checkout, recurring invoices (Premium), and QBO/Xero integration on mobile/web',
+    keyLimit: 'No permanent free plan, strict invoice caps on Starter (30/yr or 2/mo) and Professional (100/yr or 5/mo), and expired accounts block viewing/editing individual documents until renewed',
   },
   {
     id: 'invoice-generator-com',
@@ -849,6 +882,246 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
         question: 'How much can a solo freelancer or 3-person studio save vs Xero?',
         answer:
           'A solo freelancer on Free Invoice Pro ($96/year) saves ~$468/year compared to Xero Growing (~$47/month, ~$564/year) — or ~$864/year compared to Xero Established (~$80/month) if you invoice in multiple currencies. A 3-person studio on Free Invoice Business ($192/year) saves ~$372–$768/year while giving their bookkeeper a dedicated read-only Viewer seat.',
+      },
+    ],
+  },
+  {
+    slug: 'bill-com-alternative',
+    competitorName: 'BILL',
+    title: 'Free Invoice vs BILL (2026): Lean Client Invoicing vs Per-User AP/AR Automation',
+    metaTitle: 'Free Invoice vs BILL (2026) — Lean AR Alternative',
+    metaDescription:
+      'Compare Free Invoice vs BILL (verified December 23, 2026): $0 Guest/Free, $10/mo Pro, or $19.99/mo 3-seat Business vs $49–$89/user/mo BILL AP/AR tiers.',
+    directAnswer:
+      'Free Invoice (www.freeinvoice.live) is the lighter, lower-cost alternative to BILL when you only need client invoicing, PDF delivery, Hosted Client Links, and 0% platform fees using your own payment link or bank instructions — starting at $0 Guest Mode, $0 Free Account, $10/mo Pro ($96/yr), or $19.99/mo Business (3 paid seats plus free Accountant and Approver roles). Choose BILL instead when your finance team needs full accounts payable (AP) and accounts receivable (AR) automation, W-9 collection, multi-line AI bill coding, purchase orders with 2-way match, corporate cards, or 2-way QuickBooks/Xero/ERP sync.',
+    lastUpdated: 'December 23, 2026',
+    lastUpdatedIso: '2026-12-23',
+    priceCheckedDate: 'December 23, 2026',
+    competitorPricingSummary:
+      'BILL AP/AR pricing verified on https://www.bill.com/product/pricing#business (accessed 2026-12-23; ©2026 BILL Operations, LLC): Essentials $49/user/month, Team $65/user/month, Corporate $89/user/month, and Enterprise custom pricing. BILL reports no free AP/AR tier; its FAQ notes a free trial is available in most cases (length not specified on the pricing page). BILL Spend & Expense is a separate $0/user/month software product with corporate cards ($1,000–$5M credit lines subject to approval).',
+    nonAffiliationNote:
+      'Independent comparison. Free Invoice is not affiliated with, endorsed by, or sponsored by BILL Operations, LLC or Invoice2go, LLC. Trademarks belong to their respective owners.',
+    sources: [
+      {
+        label: 'BILL Business Pricing (bill.com/product/pricing#business)',
+        url: 'https://www.bill.com/product/pricing#business',
+        accessedDate: '2026-12-23',
+        note: '©2026 BILL Operations, LLC — AP/AR plans, Spend & Expense, and transaction fees',
+      },
+    ],
+    rows: [
+      {
+        criterion: 'Free Tier & No-Signup Mode',
+        freeInvoice:
+          'Yes — $0 Guest Mode (no signup, 2 watermarked PDFs/day, browser storage) + $0 Free Account (10 clean PDFs/mo, no credit card)',
+        competitor:
+          'No free AP/AR tier; paid per-user subscription (pricing page FAQ states a free trial is available in most cases, length not specified)',
+      },
+      {
+        criterion: 'Solo / Entry Paid Tier',
+        freeInvoice:
+          '$10/mo Pro ($96/yr = $8/mo) — unlimited PDFs, invoices & clients, custom logos, 5 templates, Email & WhatsApp',
+        competitor:
+          '$49/user/month Essentials — AP/AR basics, 6 standard roles, W-9 Agent, Procurement add-on, QBO/Xero via manual CSV import/export (no AI Invoice Coding Agent)',
+      },
+      {
+        criterion: 'Mid-Tier Automation & Sync',
+        freeInvoice:
+          'No automated AP bill coding or live 2-way QBO/Xero sync; includes 1-click RFC-4180 CSV ledger export & JSON backup on all tiers',
+        competitor:
+          '$65/user/month Team — adds AI multi-line bill coding, custom user roles, automatic 2-way QBO/Pro/Premier & Xero sync, and cash flow forecasting for QBO',
+      },
+      {
+        criterion: 'Team Seats & Approval Controls',
+        freeInvoice:
+          '$19.99/mo Business ($192/yr) incl. 3 paid seats (Owner, Admin, Member, Viewer; +$4.99/extra paid seat/mo) plus free Accountant and Approver roles',
+        competitor:
+          '$89/user/month Corporate — custom approval policies, discounts for approver-only users, Procurement included (POs/2-way match), SSO, multi-entity/multi-location',
+      },
+      {
+        criterion: 'Enterprise ERP & Controls',
+        freeInvoice:
+          'Not offered — focused invoicing workspace with read-only audit/CSV handoff rather than ERP integrations',
+        competitor:
+          'Enterprise (custom pricing) — NetSuite, Sage Intacct, QuickBooks Enterprise, MS Dynamics, Acumatica & Rillet 2-way sync, dual control, premium phone support',
+      },
+      {
+        criterion: 'Transaction / Payment Fees',
+        freeInvoice:
+          '0% platform fee on every plan — paste your own payment link or bank instructions (your bank or external processor sets any settlement fee)',
+        competitor:
+          'Payor (Bank/BILL Balance): ACH/ePayment $0.59, mailed check $1.99, Virtual Card Free, International USD Wire $19.99 USD, Credit/Debit card funding 2.9% (+ Instant Payment 1.0%, $9.99 min / $150 max). Receiver: ACH $0.59, Card 2.9%, Int\'l USD Wire $19.99 USD',
+      },
+      {
+        criterion: 'Separate Spend & Expense / Cards',
+        freeInvoice: 'No corporate cards or expense management',
+        competitor:
+          'Separate product: BILL Spend & Expense ($0/user/month software) + corporate cards ($1,000–$5M credit lines subject to approval)',
+      },
+      {
+        criterion: 'Direct Email, WhatsApp & Client Link',
+        freeInvoice:
+          'Direct Email + pre-filled WhatsApp + Hosted Client Link with live Viewed tracking (Pro/Business)',
+        competitor: 'Built around AP/AR payment workflows and vendor/customer billing portals',
+      },
+    ],
+    chooseFreeInvoiceWhen: [
+      'You only send outbound client invoices (AR) and do not need accounts payable (AP) bill pay, mailed checks, vendor W-9 collection, or POs.',
+      'You want to generate PDFs immediately for $0 in Guest Mode (2 watermarked PDFs/day) or keep a $0 Free Account (10 clean PDFs/mo) before committing to a paid plan.',
+      'You want flat, predictable team pricing ($19.99/mo Business incl. 3 paid seats plus free Accountant and Approver roles) instead of $49–$89/user/month subscriptions.',
+      'You prefer 0% platform fees by adding your own ACH/SEPA/IBAN wire details, Wise, UPI, or hosted payment link directly onto invoices.',
+    ],
+    chooseCompetitorWhen: [
+      'Your business processes meaningful vendor payables (AP) alongside receivables and needs ACH ($0.59), mailed check ($1.99), Virtual Card, or International USD Wire ($19.99 USD) execution inside one approval workflow.',
+      'You need W-9 Agent automation, AI multi-line bill coding (Team, $65/user/month), purchase orders with 2-way match (Corporate, $89/user/month), SSO, or multi-entity/multi-location controls.',
+      'Your accounting team requires automatic 2-way sync with QuickBooks Online/Pro/Premier, Xero (Team+), or enterprise ERPs like NetSuite, Sage Intacct, QuickBooks Enterprise, MS Dynamics, Acumatica, or Rillet (Enterprise).',
+      'You want BILL Spend & Expense corporate cards ($1,000–$5M credit lines subject to approval) alongside your AP/AR controls.',
+    ],
+    honestLimitsOfFreeInvoice: [
+      'Free Invoice has no accounts payable (AP), vendor bill inbox, bill pay, mailed checks, W-9 collection, purchase orders, or 2-way matching.',
+      'Free Invoice has no receipt/bill OCR or AI multi-line bill coding.',
+      'Free Invoice has no built-in card processing, ACH payout execution, or corporate cards — you paste your own external payment link or bank instructions and mark invoices Paid once settled.',
+      'Free Invoice is not a double-entry accounting ledger and has no bank feeds, live 2-way QuickBooks/Xero/ERP sync (CSV ledger export only), or payroll.',
+      'Free Invoice is a responsive web app and does not offer a native iOS/Android mobile app.',
+    ],
+    faqs: [
+      {
+        question: 'Does BILL have a free plan for AP/AR invoicing in December 2026?',
+        answer:
+          'As verified on https://www.bill.com/product/pricing#business on December 23, 2026 (©2026 BILL Operations, LLC), BILL lists no free AP/AR tier: Essentials starts at $49/user/month, Team at $65/user/month, Corporate at $89/user/month, and Enterprise uses custom pricing. The pricing page FAQ states a free trial is available in most cases (length not specified on the page). Separately, BILL Spend & Expense offers $0/user/month software with corporate cards ($1,000–$5M credit lines subject to approval).',
+      },
+      {
+        question: 'How do Free Invoice fees compare to BILL transaction fees?',
+        answer:
+          'Free Invoice charges 0% platform fees on every plan because you paste your own bank instructions or hosted payment link directly onto the invoice (any underlying bank or processor fee still applies). On BILL (per bill.com/product/pricing#business, accessed December 23, 2026), payor fees from a bank or BILL Balance are $0.59 ACH/ePayment, $1.99 mailed check, Free Virtual Card, $19.99 USD International USD Wire, and 2.9% for credit/debit card funding (+ 1.0% Instant Payment, $9.99 min / $150 max); receiver fees are $0.59 ACH, 2.9% card, and $19.99 USD International USD Wire.',
+      },
+      {
+        question: 'What is the cheapest Free Invoice plan for a small team with an Accountant and Approver?',
+        answer:
+          'Free Invoice Business is $19.99/month ($192/year) and includes 3 paid seats (Owner, Admin, Member, or Viewer; +$4.99/extra paid seat/mo, $4/seat/mo yearly) plus free Accountant and Approver roles. Free Invoice focuses strictly on client invoicing — it does not replace BILL for vendor bill pay, POs, or ERP sync.',
+      },
+    ],
+  },
+  {
+    slug: 'invoice2go-alternative',
+    competitorName: 'Invoice2go',
+    title: 'Free Invoice vs Invoice2go (2026): Permanent Free Tier & 0% Fees vs Annual Plans',
+    metaTitle: 'Free Invoice vs Invoice2go (2026) — Free Plan vs Paid',
+    metaDescription:
+      'Compare Free Invoice vs Invoice2go from BILL (verified December 23, 2026): $0 Guest/Free, $10/mo Pro & 0% fees vs $79.99–$449.99/yr Invoice2go plans.',
+    directAnswer:
+      'Free Invoice (www.freeinvoice.live) is the lower-cost alternative to Invoice2go (owned by BILL) when you want a permanent $0 free plan (2 watermarked PDFs/day in Guest Mode or 10 clean PDFs/month on a Free Account), unlimited invoicing at $10/mo ($96/yr), and 0% platform fees using your own bank or payment link. Choose Invoice2go instead if you want built-in card processing (2.9%–3.5%) and free ACH inside the invoice, QuickBooks or Xero integration (Professional+), recurring invoices and phone support (Premium), and mobile-friendly billing from BILL.',
+    lastUpdated: 'December 23, 2026',
+    lastUpdatedIso: '2026-12-23',
+    priceCheckedDate: 'December 23, 2026',
+    competitorPricingSummary:
+      'Invoice2go (from BILL, verified on https://invoice.2go.com/about/ and https://invoice.2go.com/pricing/, accessed 2026-12-23, USD default): Starter $79.99/yr (30 invoices/yr) or $7.99/mo (2 invoices/mo) with 3.5% card fee; Professional $119.99/yr (100 invoices/yr) or $11.99/mo (5 invoices/mo) with 3.0% card fee; Premium $449.99/yr or $44.99/mo (unlimited invoices) with 2.9% card fee. Includes a 30-day free trial (credit card required up front; 30-day money-back guarantee) and no permanent free plan. Note: the live page footer shows "Copyright © 2023 Invoice2go, LLC."; pricing was verified directly on invoice.2go.com/pricing/ on December 23, 2026.',
+    nonAffiliationNote:
+      'Independent comparison. Free Invoice is not affiliated with, endorsed by, or sponsored by BILL Operations, LLC or Invoice2go, LLC. Trademarks belong to their respective owners.',
+    sources: [
+      {
+        label: 'Invoice2go Pricing (invoice.2go.com/pricing/)',
+        url: 'https://invoice.2go.com/pricing/',
+        accessedDate: '2026-12-23',
+        note: 'USD default; live footer displays Copyright © 2023 Invoice2go, LLC.',
+      },
+      {
+        label: 'About Invoice2go (invoice.2go.com/about/)',
+        url: 'https://invoice.2go.com/about/',
+        accessedDate: '2026-12-23',
+        note: 'Identifies Invoice2go as "from BILL"',
+      },
+    ],
+    rows: [
+      {
+        criterion: 'Permanent Free Plan & No-Signup Mode',
+        freeInvoice:
+          'Yes — $0 Guest Mode (no signup, 2 watermarked PDFs/day) + $0 Free Account (10 clean PDFs/mo, no credit card)',
+        competitor:
+          'No permanent free plan; 30-day free trial (credit card required up front; 30-day money-back guarantee)',
+      },
+      {
+        criterion: 'Entry Paid Tier & Invoice Cap',
+        freeInvoice:
+          '$0 Free Account covers 10 clean PDFs/mo (25 saved invoices); $10/mo Pro ($96/yr) is unlimited',
+        competitor:
+          'Starter — $79.99/yr (30 invoices/yr) or $7.99/mo (2 invoices/mo); free ACH transfers, 3.5% card processing fee',
+      },
+      {
+        criterion: 'Mid-Tier Price & Accounting Sync',
+        freeInvoice:
+          '$10/mo Pro ($96/yr) unlimited; CSV ledger export & JSON backup (no live QBO/Xero API sync)',
+        competitor:
+          'Professional — $119.99/yr (100 invoices/yr) or $11.99/mo (5 invoices/mo); 3.0% card fee, QuickBooks & Xero integration, advanced reports',
+      },
+      {
+        criterion: 'Unlimited Invoices Price',
+        freeInvoice:
+          '$10/mo Pro ($96/yr) solo · $19.99/mo Business ($192/yr) incl. 3 paid seats plus free Accountant and Approver roles',
+        competitor:
+          'Premium — $449.99/yr or $44.99/mo (unlimited invoices); 2.9% card fee, recurring invoices, phone support',
+      },
+      {
+        criterion: 'Card Processing / Platform Fees',
+        freeInvoice:
+          '0% platform fee on all plans — bring your own payment link or bank instructions (no built-in card processing)',
+        competitor:
+          'Built-in card processing: 3.5% (Starter), 3.0% (Professional), 2.9% (Premium); free ACH transfers',
+      },
+      {
+        criterion: 'After Trial / Cancellation Access',
+        freeInvoice:
+          'Canceled accounts return to $0 Free with saved invoices viewable/downloadable and 1-click CSV/JSON export',
+        competitor:
+          'Expired accounts deactivate to a read-only list view — individual documents cannot be viewed or edited until renewed',
+      },
+      {
+        criterion: 'Recurring Invoices & Phone Support',
+        freeInvoice:
+          '1-Click Duplicate Invoice (Pro/Business) and email support; no automated recurring schedule or phone support',
+        competitor:
+          'Recurring invoices and phone support included on Premium ($449.99/yr or $44.99/mo)',
+      },
+      {
+        criterion: 'Direct Email, WhatsApp & Live Viewed Link',
+        freeInvoice:
+          'Direct Email + pre-filled WhatsApp + Hosted Client Link with live Viewed tracking (Pro/Business)',
+        competitor: 'Email/link delivery backed by Invoice2go (from BILL) apps and web portal',
+      },
+    ],
+    chooseFreeInvoiceWhen: [
+      'You want a permanent $0 option (2 watermarked PDFs/day without signup, or 10 clean PDFs/month on a Free Account) instead of a 30-day card-required trial.',
+      'You send more than 2–5 invoices per month (or more than 100/year) and want unlimited invoicing for $96/year ($10/mo monthly) instead of Invoice2go Premium at $449.99/year ($44.99/mo).',
+      'You want to keep full read/export access to individual invoices in PDF, CSV, and JSON if you ever stop paying.',
+      'You accept bank transfers, Wise, UPI, or your own payment link at 0% platform fees and want WhatsApp delivery plus Business team seats ($19.99/mo incl. 3 paid seats + free Accountant and Approver roles).',
+    ],
+    chooseCompetitorWhen: [
+      'You want built-in credit card acceptance (2.9%–3.5% by tier) and free ACH transfers directly inside your invoicing product without setting up an external payment link.',
+      'You need QuickBooks and Xero integration plus advanced reporting (Professional at $119.99/yr or $11.99/mo).',
+      'You depend on automated recurring invoices and phone support (Premium at $449.99/yr or $44.99/mo).',
+      'You specifically want a product backed by BILL with an established mobile-app ecosystem and a 30-day money-back guarantee.',
+    ],
+    honestLimitsOfFreeInvoice: [
+      'Free Invoice has no built-in card processing or free ACH checkout — you paste your own external payment link or bank instructions and mark invoices Paid once settled.',
+      'Free Invoice has no accounts payable (AP) / vendor bills, no receipt OCR, no double-entry accounting, no live QuickBooks/Xero API sync (CSV export only), and no payroll.',
+      'Free Invoice is a responsive web app and does not ship a native iOS/Android mobile app.',
+      'Free Invoice does not include automated recurring invoice schedules or live phone support.',
+    ],
+    faqs: [
+      {
+        question: 'Who owns Invoice2go, and when were these prices checked?',
+        answer:
+          'Invoice2go is part of BILL ("from BILL"), verified on https://invoice.2go.com/about/ on December 23, 2026. All USD prices and plan limits on this page were verified directly on https://invoice.2go.com/pricing/ on December 23, 2026. Note that the live page footer still displays "Copyright © 2023 Invoice2go, LLC."',
+      },
+      {
+        question: 'Does Invoice2go offer a permanent free plan, and what happens when it expires?',
+        answer:
+          'No. As verified on https://invoice.2go.com/pricing/ (accessed December 23, 2026), Invoice2go offers a 30-day free trial (credit card required up front; 30-day money-back guarantee) with no permanent free plan. When an account expires, it deactivates to a read-only list view — individual documents cannot be viewed or edited until renewed. On Free Invoice, canceled accounts return to the $0 Free tier and keep full invoice viewing and CSV/JSON/PDF export access.',
+      },
+      {
+        question: 'How does unlimited invoicing pricing compare between Free Invoice and Invoice2go?',
+        answer:
+          'Free Invoice Pro costs $10/mo ($96/yr) for unlimited invoices and PDFs (0% platform fee, own payment link/bank instructions), and Business is $19.99/mo ($192/yr) including 3 paid seats plus free Accountant and Approver roles. Invoice2go Premium for unlimited invoices is $44.99/mo or $449.99/yr (with 2.9% card processing, recurring invoices, and phone support).',
       },
     ],
   },

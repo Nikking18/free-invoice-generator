@@ -7,9 +7,9 @@ import {
   handleApiError,
   jsonNoStore,
 } from '../../../../../../lib/server/http';
+import { assertPermission } from '../../../../../../lib/server/permissions';
 import { enforceRateLimit, ipRateLimitIdentifier } from '../../../../../../lib/server/rateLimit';
 import {
-  assertOrgRole,
   getAuthenticatedIdentity,
   requireOrgContext,
 } from '../../../../../../lib/server/session';
@@ -98,7 +98,7 @@ export async function DELETE(
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin']);
+    assertPermission(ctx, 'team:manage');
 
     const { id } = await context.params;
     const db = getDb();
@@ -119,12 +119,8 @@ export async function DELETE(
       throw new ApiError(404, 'not_found', 'Pending invitation not found.');
     }
 
-    if (ctx.role === 'admin' && existing.role === 'admin') {
-      throw new ApiError(
-        403,
-        'forbidden',
-        'Only the workspace owner can revoke admin invitations.'
-      );
+    if (existing.role === 'admin') {
+      assertPermission(ctx, 'team:manage_admin');
     }
 
     await db

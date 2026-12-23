@@ -149,10 +149,32 @@ export default async function ComparisonDetailPage({ params }: PageProps) {
           <p className="text-base text-slate-700 leading-relaxed max-w-3xl">{guide.directAnswer}</p>
           <div className="flex items-start gap-2.5 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 max-w-3xl">
             <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-            <p>
-              <strong>Disclosure:</strong> Written by the team at Free Invoice (freeinvoice.live).{' '}
-              {guide.competitorPricingSummary}
-            </p>
+            <div className="space-y-1.5">
+              <p>
+                <strong>Disclosure:</strong> Written by the team at Free Invoice (freeinvoice.live).{' '}
+                {guide.competitorPricingSummary}
+              </p>
+              {guide.nonAffiliationNote && <p>{guide.nonAffiliationNote}</p>}
+              {guide.sources && guide.sources.length > 0 && (
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <strong>Sources:</strong>
+                  {guide.sources.map((source) => (
+                    <span key={source.url}>
+                      <a
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline font-medium text-slate-700 hover:text-slate-950"
+                      >
+                        {source.label}
+                      </a>{' '}
+                      (accessed {source.accessedDate}
+                      {source.note ? ` · ${source.note}` : ''})
+                    </span>
+                  ))}
+                </p>
+              )}
+            </div>
           </div>
         </section>
 

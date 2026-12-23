@@ -17,7 +17,14 @@ export interface WriteAuditLogInput {
 }
 
 const SENSITIVE_KEY_RE =
-  /(secret|token|password|authorization|cookie|api[-_]?key|magic[-_]?link|webhook[-_]?key|signature|pan|cvv|routing|account[-_]?number)/i;
+  /(secret|token|password|authorization|cookie|api[-_]?key|magic[-_]?link|webhook[-_]?key|signature|cvv|routing|account[-_]?number|(?:^|[^a-zA-Z0-9])pan(?:$|[^a-zA-Z0-9]))/i;
+// Case-sensitive camelCase PAN detection: catches panNumber/cardPan/cardPAN/primaryPan without matching company/panel/japan/expanded.
+const CAMEL_PAN_KEY_RE =
+  /(?:^|[^a-zA-Z0-9])pan[A-Z0-9]|[a-z0-9](?:Pan|PAN)(?:$|[^a-zA-Z0-9]|[A-Z])/;
+
+export function isSensitiveAuditKey(key: string): boolean {
+  return SENSITIVE_KEY_RE.test(key) || CAMEL_PAN_KEY_RE.test(key);
+}
 
 /**
  * Deeply redacts sensitive keys before persisting JSON diffs to audit_logs.
@@ -40,7 +47,7 @@ export function redactAuditDiff(value: unknown, depth = 0): unknown {
   if (typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-      if (SENSITIVE_KEY_RE.test(key)) {
+      if (isSensitiveAuditKey(key)) {
         out[key] = '[REDACTED]';
       } else {
         out[key] = redactAuditDiff(entry, depth + 1);

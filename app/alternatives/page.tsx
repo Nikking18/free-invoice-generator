@@ -25,11 +25,13 @@ export const metadata: Metadata = {
     'quickbooks invoicing alternative',
     'square invoices alternative',
     'xero invoicing alternative',
+    'bill com alternative',
+    'invoice2go alternative',
   ],
   openGraph: {
     title: 'Best Free Invoice Generator Alternatives (2026) | Free Invoice',
     description:
-      'Side-by-side 2026 comparison of 10 top tools — Free Invoice, Wave, Invoice Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, Square Invoices, Xero, and Invoice-Generator.com — on real prices, fees, limits, and privacy.',
+      'Side-by-side 2026 comparison of 12 top tools — Free Invoice, Wave, Invoice Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, Square Invoices, Xero, BILL, Invoice2go, and Invoice-Generator.com — on real prices, fees, limits, and privacy.',
     url: 'https://www.freeinvoice.live/alternatives',
     siteName: 'Free Invoice',
     type: 'website',
@@ -46,7 +48,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Best Free Invoice Generator Alternatives (2026) | Free Invoice',
     description:
-      'Compare exact 2026 pricing, transaction fees, watermark rules, no-signup mode, and team seats across the 10 top invoicing tools.',
+      'Compare exact 2026 pricing, transaction fees, watermark rules, no-signup mode, and team seats across the 12 top invoicing tools.',
     images: ['https://www.freeinvoice.live/twitter-image'],
   },
   alternates: {
@@ -142,9 +144,9 @@ export default function AlternativesPage() {
             <strong>Free Invoice (freeinvoice.live)</strong> offers Private Guest Mode ($0, 2
             PDFs/day stored in your browser), a $0 Free Cloud Account (10 watermark-free PDFs/month),
             1-click CSV ledger export, and $10/month unlimited Pro with direct Email and WhatsApp
-            delivery. Below is an honest, fact-checked 10-tool comparison against Wave, Invoice
+            delivery. Below is an honest, fact-checked 12-tool comparison against Wave, Invoice
             Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, Square Invoices,
-            Xero, and Invoice-Generator.com — including where each competitor is the better fit.
+            Xero, BILL, Invoice2go, and Invoice-Generator.com — including where each competitor is the better fit.
           </p>
           <div className="flex items-start gap-2.5 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600">
             <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />

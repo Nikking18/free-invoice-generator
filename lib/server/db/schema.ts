@@ -515,3 +515,70 @@ export const auditLogs = pgTable(
     index('audit_logs_entity_idx').on(t.entityType, t.entityId),
   ]
 );
+
+// ============================================================================
+// 7. TAX RATE LIBRARY (R1b)
+// ============================================================================
+export const taxRates = pgTable(
+  'tax_rates',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    regionCode: text('region_code').notNull().default(''),
+    /** Integer basis points (0..10000), aligned with lib/server/money.ts & invoices.tax_rate_bps. */
+    rateBps: integer('rate_bps').notNull(),
+    /** Optional parts-per-million precision (percent * 10000, e.g. QST 9.975% = 99750). */
+    ratePpm: integer('rate_ppm'),
+    taxType: text('tax_type', {
+      enum: ['standard', 'secondary', 'reverse_charge', 'small_business_exempt', 'zero_rated'],
+    })
+      .notNull()
+      .default('standard'),
+    statutoryNote: text('statutory_note').notNull().default(''),
+    isDefault: boolean('is_default').notNull().default(false),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('tax_rates_org_active_idx').on(t.organizationId, t.archivedAt),
+    uniqueIndex('tax_rates_org_default_uidx')
+      .on(t.organizationId)
+      .where(sql`${t.isDefault} = true AND ${t.archivedAt} IS NULL`),
+  ]
+);
+
+// ============================================================================
+// 8. DURABLE WEBHOOK EVENTS LOG (R1b DEDUPE & STALE GUARD)
+// ============================================================================
+export const webhookEvents = pgTable(
+  'webhook_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    provider: text('provider').notNull(),
+    providerEventId: text('provider_event_id').notNull(),
+    eventType: text('event_type').notNull(),
+    // Deliberately no FK so webhook audit survives organization deletion.
+    organizationId: text('organization_id'),
+    eventTimestamp: timestamp('event_timestamp', { withTimezone: true }),
+    signatureValid: boolean('signature_valid').notNull().default(true),
+    status: text('status', {
+      enum: ['received', 'processed', 'ignored_dup', 'ignored_stale', 'failed'],
+    })
+      .notNull()
+      .default('received'),
+    attempts: integer('attempts').notNull().default(1),
+    lastError: text('last_error'),
+    payloadSummary: jsonb('payload_summary'),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+    processedAt: timestamp('processed_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('webhook_events_provider_event_uidx').on(t.provider, t.providerEventId),
+    index('webhook_events_org_received_idx').on(t.organizationId, t.receivedAt),
+    index('webhook_events_status_idx').on(t.status),
+  ]
+);

@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { computePlanCostCents, formatUsdCents } from '../lib/billing/plans';
+import { isReadOnlyRole, ROLE_LABELS } from '../lib/roles';
 import {
   applyPromoDiscountCents,
   getActivePromoCodeSnapshot,
@@ -95,7 +96,7 @@ export function SendInvoiceModal({
   onStatusUpdated,
 }: SendInvoiceModalProps) {
   const entitlements = getEntitlements(planInfo.effectivePlan);
-  const isReadOnlyViewer = mode === 'cloud' && planInfo.role === 'viewer';
+  const isReadOnlyViewer = mode === 'cloud' && isReadOnlyRole(planInfo.role);
   const canManageReplyTo = mode === 'guest' || planInfo.role === 'owner' || planInfo.role === 'admin';
   const canSend = mode === 'cloud' && entitlements.email && !isReadOnlyViewer;
 
@@ -469,16 +470,19 @@ export function SendInvoiceModal({
             <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold bg-slate-200/80 text-slate-800 rounded-full">
                 <Eye className="w-3 h-3" />
-                <span>Read-Only Viewer Access</span>
+                <span>
+                  Read-Only {planInfo.role !== 'guest' ? ROLE_LABELS[planInfo.role] : 'Viewer'} Access
+                </span>
               </div>
               <h3 className="text-base font-bold text-slate-900">
-                Sending invoices requires Member or Admin permission
+                Sending invoices requires Member, Accountant, or Admin permission
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                You currently have read-only Viewer (Accountant) access in{' '}
+                You currently have read-only{' '}
+                {planInfo.role !== 'guest' ? ROLE_LABELS[planInfo.role] : 'Viewer'} access in{' '}
                 <strong className="text-slate-900">{planInfo.orgName || 'this workspace'}</strong>.
                 You can browse invoices, inspect totals, and download PDFs, while emailing or
-                sharing client links requires an Owner, Admin, or Member role.
+                sharing client links requires an Owner, Admin, Accountant, or Member role.
               </p>
             </div>
             <div className="flex justify-end">

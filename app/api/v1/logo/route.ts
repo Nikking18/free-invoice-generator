@@ -16,8 +16,9 @@ import {
   MAX_LOGO_BYTES,
   sanitizeLogoBuffer,
 } from '../../../../lib/server/logo';
+import { assertPermission } from '../../../../lib/server/permissions';
 import { enforceRateLimit } from '../../../../lib/server/rateLimit';
-import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
+import { requireOrgContext } from '../../../../lib/server/session';
 import { getObjectStorage } from '../../../../lib/server/storage';
 
 export const runtime = 'nodejs';
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin']);
+    assertPermission(ctx, 'profile:write');
     await enforceRateLimit({
       key: `logo:${ctx.organization.id}`,
       limit: 15,
@@ -164,7 +165,7 @@ export async function DELETE(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin']);
+    assertPermission(ctx, 'profile:write');
     await enforceRateLimit({
       key: `logo:${ctx.organization.id}`,
       limit: 15,

@@ -46,9 +46,10 @@ export async function countEmailsSentToday(
 
 export async function countRecentBounces(
   organizationId: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  executor?: DbOrTx
 ): Promise<number> {
-  const db = await ensureDbReady();
+  const db = executor ?? (await ensureDbReady());
   const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const [row] = await db
     .select({ total: count() })

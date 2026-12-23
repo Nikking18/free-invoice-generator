@@ -10,9 +10,10 @@ import {
 import { ensureDbReady, isDatabaseConfigured } from './db';
 import { withOrgScope } from './db/orgScope';
 import * as schema from './db/schema';
+import type { OrgRole } from '../roles';
 import { ApiError } from './http';
 
-export type OrgRole = 'owner' | 'admin' | 'member' | 'viewer';
+export type { OrgRole };
 
 export interface AuthenticatedIdentity {
   user: {

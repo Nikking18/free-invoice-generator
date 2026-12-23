@@ -12,10 +12,12 @@ import {
   parseJsonBody,
   parseUuidParam,
 } from '../../../../../lib/server/http';
+import { validateInvoiceStatusAndPayment } from '../../../../../lib/server/invoiceStatus';
 import { toMinorUnits } from '../../../../../lib/server/money';
+import { assertPermission } from '../../../../../lib/server/permissions';
 import { InvoicePatchSchema, InvoiceWriteSchema } from '../../../../../lib/server/schemas';
 import { encodeInvoiceWrite, serializeInvoice } from '../../../../../lib/server/serializers';
-import { assertOrgRole, requireOrgContext } from '../../../../../lib/server/session';
+import { requireOrgContext } from '../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,7 +47,7 @@ export async function PUT(req: Request, context: RouteContext) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'invoice:write_draft');
 
     const { id } = await context.params;
     const validId = parseUuidParam(id);
@@ -76,7 +78,7 @@ export async function PUT(req: Request, context: RouteContext) {
         (existing.invoice.status !== 'Draft' && input.status === 'Draft') ||
         incomingAmountPaidMu !== existing.invoice.amountPaidMu;
       if (touchesPrivilegedState) {
-        assertOrgRole(ctx, ['owner', 'admin']);
+        assertPermission(ctx, 'invoice:privileged_state');
       }
 
       const verifiedClientId = await scoped.assertClientBelongsToOrg(input.clientId);
@@ -84,6 +86,17 @@ export async function PUT(req: Request, context: RouteContext) {
       const encoded = encodeInvoiceWrite(input, {
         defaultProfile,
         verifiedClientId,
+      });
+
+      const validatedState = validateInvoiceStatusAndPayment({
+        currentStatus: existing.invoice.status,
+        requestedStatus: input.status,
+        grandTotalMu: encoded.invoiceValues.grandTotalMu ?? 0,
+        currentAmountPaidMu: existing.invoice.amountPaidMu,
+        requestedAmountPaidMu: toMinorUnits(
+          input.amountPaid,
+          encoded.invoiceValues.currencyCode || existing.invoice.currencyCode.trim() || 'USD'
+        ),
       });
 
       // Preserve frozen issuer identity fields on already-issued invoices.
@@ -107,6 +120,9 @@ export async function PUT(req: Request, context: RouteContext) {
         .update(schema.invoices)
         .set({
           ...encoded.invoiceValues,
+          status: validatedState.status,
+          amountPaidMu: validatedState.amountPaidMu,
+          balanceDueMu: validatedState.balanceDueMu,
           issuerSnapshot: preservedIssuerSnapshot,
           cachedPdfStorageKey: null,
           pdfContentHash: null,
@@ -195,7 +211,7 @@ export async function PATCH(req: Request, context: RouteContext) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'invoice:write_draft');
 
     const { id } = await context.params;
     const validId = parseUuidParam(id);
@@ -226,32 +242,23 @@ export async function PATCH(req: Request, context: RouteContext) {
         existing.status === 'Cancelled' ||
         (input.status === 'Draft' && existing.status !== 'Draft');
       if (touchesPrivilegedState) {
-        assertOrgRole(ctx, ['owner', 'admin']);
+        assertPermission(ctx, 'invoice:privileged_state');
       }
 
       const currencyCode = existing.currencyCode.trim() || 'USD';
-      let nextStatus = input.status ?? existing.status;
-
-      let nextAmountPaidMu = existing.amountPaidMu;
-      if (nextStatus === 'Paid' && input.amountPaid === undefined) {
-        nextAmountPaidMu = existing.grandTotalMu;
-      } else if (input.amountPaid !== undefined) {
-        nextAmountPaidMu = toMinorUnits(input.amountPaid, currencyCode);
-      }
-
-      // Auto-flip to Paid when recorded payments cover the invoice total (non-Cancelled).
-      if (
-        nextStatus !== 'Cancelled' &&
-        existing.grandTotalMu > 0 &&
-        nextAmountPaidMu >= existing.grandTotalMu
-      ) {
-        nextStatus = 'Paid';
-      }
-
-      const nextBalanceDueMu =
-        nextStatus === 'Paid'
-          ? 0
-          : Math.max(0, existing.grandTotalMu - nextAmountPaidMu);
+      const validatedState = validateInvoiceStatusAndPayment({
+        currentStatus: existing.status,
+        requestedStatus: input.status,
+        grandTotalMu: existing.grandTotalMu,
+        currentAmountPaidMu: existing.amountPaidMu,
+        requestedAmountPaidMu:
+          input.amountPaid !== undefined
+            ? toMinorUnits(input.amountPaid, currencyCode)
+            : undefined,
+      });
+      const nextStatus = validatedState.status;
+      const nextAmountPaidMu = validatedState.amountPaidMu;
+      const nextBalanceDueMu = validatedState.balanceDueMu;
 
       const [row] = await tx
         .update(schema.invoices)
@@ -318,7 +325,7 @@ export async function DELETE(req: Request, context: RouteContext) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'invoice:delete_own_draft');
 
     const { id } = await context.params;
     const validId = parseUuidParam(id);

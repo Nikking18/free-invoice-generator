@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { ReusableItem, UNIT_TYPES } from '../lib/types';
 import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
+import { isReadOnlyRole } from '../lib/roles';
 import { GUEST_PLAN_INFO, RepoError, type WorkspacePlanInfo } from '../lib/repo/types';
 import { formatCurrency } from '../lib/calculations';
 import { useTranslation } from '../lib/i18n/LanguageContext';
@@ -50,7 +51,7 @@ export function ItemLibrary({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
-  const isReadOnlyViewer = planInfo.role === 'viewer';
+  const isReadOnlyViewer = isReadOnlyRole(planInfo.role);
   const [listError, setListError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isRestoringPresets, setIsRestoringPresets] = useState(false);

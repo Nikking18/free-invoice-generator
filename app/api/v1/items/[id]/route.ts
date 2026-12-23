@@ -10,9 +10,10 @@ import {
   parseUuidParam,
 } from '../../../../../lib/server/http';
 import { toMinorUnits } from '../../../../../lib/server/money';
+import { assertPermission } from '../../../../../lib/server/permissions';
 import { ItemWriteSchema } from '../../../../../lib/server/schemas';
 import { serializeItem } from '../../../../../lib/server/serializers';
-import { assertOrgRole, requireOrgContext } from '../../../../../lib/server/session';
+import { requireOrgContext } from '../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,7 @@ export async function PUT(req: Request, context: RouteContext) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'item:write');
 
     const { id } = await context.params;
     const validId = parseUuidParam(id);
@@ -81,7 +82,7 @@ export async function DELETE(req: Request, context: RouteContext) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'item:write');
 
     const { id } = await context.params;
     const validId = parseUuidParam(id);

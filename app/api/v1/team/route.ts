@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gt } from 'drizzle-orm';
 import { getDb } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import { handleApiError, jsonNoStore } from '../../../../lib/server/http';
+import { hasPermission, isFreeSeatRole } from '../../../../lib/server/permissions';
 import { requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
@@ -49,9 +50,21 @@ export async function GET(req: Request) {
         .orderBy(desc(schema.invitation.createdAt)),
     ]);
 
-    const activeMembers = members.length;
-    const pendingInvites = invitations.length;
-    const used = activeMembers + pendingInvites;
+    let activePaidMembers = 0;
+    let activeFreeMembers = 0;
+    for (const m of members) {
+      if (isFreeSeatRole(m.role)) activeFreeMembers += 1;
+      else activePaidMembers += 1;
+    }
+
+    let pendingPaidInvites = 0;
+    let pendingFreeInvites = 0;
+    for (const inv of invitations) {
+      if (isFreeSeatRole(inv.role || 'member')) pendingFreeInvites += 1;
+      else pendingPaidInvites += 1;
+    }
+
+    const used = activePaidMembers + pendingPaidInvites;
     const purchased = ctx.organization.seatsPurchased;
 
     return jsonNoStore({
@@ -71,14 +84,18 @@ export async function GET(req: Request) {
       role: ctx.role,
       currentUserId: ctx.user.id,
       effectivePlan: ctx.effectivePlan,
-      canManageTeam: ctx.role === 'owner' || ctx.role === 'admin',
-      canManageBilling: ctx.role === 'owner',
+      canManageTeam: hasPermission(ctx.role, 'team:manage'),
+      canManageBilling: hasPermission(ctx.role, 'billing:manage'),
       seats: {
         purchased,
-        activeMembers,
-        pendingInvites,
+        activeMembers: activePaidMembers,
+        pendingInvites: pendingPaidInvites,
         used,
         available: Math.max(0, purchased - used),
+        freeSeats: {
+          active: activeFreeMembers,
+          pending: pendingFreeInvites,
+        },
       },
       members: members.map((m) => ({
         id: m.id,

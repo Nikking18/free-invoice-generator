@@ -19,6 +19,7 @@ import {
   getProfileLogoSrc,
 } from '../lib/types';
 import { DEFAULT_BUSINESS_PROFILE, saveStoredBusinessProfile } from '../lib/storage';
+import { isReadOnlyRole } from '../lib/roles';
 import { getAllInvoices } from '../lib/db';
 import { isCustomBusinessProfile } from '../lib/localDataDetect';
 import { InvoicePreview } from './InvoicePreview';
@@ -440,7 +441,7 @@ export function InvoiceBuilder({
 
   const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, localProfile);
   const entitlements = getEntitlements(planInfo.effectivePlan);
-  const isReadOnlyViewer = mode === 'cloud' && planInfo.role === 'viewer';
+  const isReadOnlyViewer = mode === 'cloud' && isReadOnlyRole(planInfo.role);
   const isSendLocked = mode !== 'cloud' || !entitlements.email || isReadOnlyViewer;
   const isGuestMode = mode === 'guest' || planInfo.effectivePlan === 'guest';
   const isGuestOrFree = isGuestMode || (planInfo.effectivePlan === 'free' && !planInfo.isTrial);

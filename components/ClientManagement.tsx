@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Client } from '../lib/types';
 import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
+import { isReadOnlyRole } from '../lib/roles';
 import { GUEST_PLAN_INFO, RepoError, type WorkspacePlanInfo } from '../lib/repo/types';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { CloudCapAlert, CloudUsagePill } from './CloudCapBanner';
@@ -46,7 +47,7 @@ export function ClientManagement({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Partial<Client> | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
-  const isReadOnlyViewer = planInfo.role === 'viewer';
+  const isReadOnlyViewer = isReadOnlyRole(planInfo.role);
   const [modalError, setModalError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [capAlert, setCapAlert] = useState<{ current?: number; limit?: number } | null>(null);
