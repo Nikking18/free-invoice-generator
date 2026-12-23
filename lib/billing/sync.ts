@@ -179,6 +179,19 @@ export async function processBillingEvent(
     }
 
     // 2. Durable webhook_events idempotency claim (survives Redis outages & logs attempts)
+    const fallbackSubId =
+      event.kind === 'payment_failed' || event.kind === 'payment_succeeded'
+        ? event.subscriptionId
+        : event.kind === 'subscription_sync'
+          ? event.snapshot.sourceSubscriptionId ?? event.snapshot.subscriptionId
+          : null;
+    const summaryWithSub: Record<string, unknown> | null =
+      event.rawSummary || fallbackSubId
+        ? {
+            ...(event.rawSummary ?? {}),
+            ...(fallbackSubId ? { subscriptionId: fallbackSubId } : {}),
+          }
+        : null;
     const claim = await claimWebhookEvent(
       {
         provider: event.provider,
@@ -187,7 +200,7 @@ export async function processBillingEvent(
         organizationId: org?.id ?? null,
         eventTimestamp: event.eventTimestamp ?? null,
         signatureValid: true,
-        payloadSummary: event.rawSummary ?? null,
+        payloadSummary: summaryWithSub,
         now,
       },
       tx

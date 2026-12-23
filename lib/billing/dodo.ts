@@ -538,6 +538,7 @@ export class DodoBillingProvider implements BillingProvider {
           rawSummary: {
             paymentId: payment.payment_id,
             retryAttempt: payment.retry_attempt,
+            ...(subscriptionId ? { subscriptionId } : {}),
           },
         };
       }
@@ -568,7 +569,10 @@ export class DodoBillingProvider implements BillingProvider {
           customerId: payment.customer?.customer_id || null,
           subscriptionId,
           eventTimestamp: parseIsoDate(event.timestamp),
-          rawSummary: { paymentId: payment.payment_id },
+          rawSummary: {
+            paymentId: payment.payment_id,
+            ...(subscriptionId ? { subscriptionId } : {}),
+          },
         };
       }
 

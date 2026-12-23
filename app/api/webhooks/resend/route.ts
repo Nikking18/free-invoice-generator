@@ -220,7 +220,7 @@ export async function POST(req: Request) {
           })
           .where(eq(schema.organization.id, updated.organizationId));
       } else if (shouldUpdateStatus && nextStatus === 'bounced' && existing.status !== 'bounced') {
-        const bounces24h = await countRecentBounces(updated.organizationId, now);
+        const bounces24h = await countRecentBounces(updated.organizationId, now, tx);
         if (bounces24h >= 3) {
           await tx
             .update(schema.organization)

@@ -148,7 +148,8 @@ describe('R1b independent security & code review fixes (RED -> GREEN)', () => {
     expect(reclaimed.claimed).toBe(true);
     expect(reclaimed.retried).toBe(true);
 
-    // Newer payment_succeeded at t=200, then delayed payment_failed at t=100 -> ignored_stale!
+    // Newer payment_succeeded at t=200 (intentionally omitting subscriptionId from rawSummary, like old callers),
+    // then delayed payment_failed at t=100 -> must STILL be marked ignored_stale!
     const okRes = await processBillingEvent({
       id: 'dodo_pay_ok_200',
       provider: 'dodo',
@@ -158,7 +159,7 @@ describe('R1b independent security & code review fixes (RED -> GREEN)', () => {
       subscriptionId: 'sub_i5_active',
       customerId: null,
       eventTimestamp: new Date('2026-12-23T10:02:00Z'),
-      rawSummary: { subscriptionId: 'sub_i5_active' },
+      rawSummary: { paymentId: 'pay_200' },
     });
     expect(okRes.processed).toBe(true);
 
@@ -171,10 +172,14 @@ describe('R1b independent security & code review fixes (RED -> GREEN)', () => {
       subscriptionId: 'sub_i5_active',
       customerId: null,
       eventTimestamp: new Date('2026-12-23T10:01:00Z'),
-      rawSummary: { subscriptionId: 'sub_i5_active' },
+      rawSummary: { paymentId: 'pay_100', retryAttempt: 1 },
     });
     expect(failRes.stale).toBe(true);
     expect(failRes.processed).toBe(false);
+
+    // Ensure DodoBillingProvider emits subscriptionId in rawSummary for both payment.* events
+    const dodoSrc = fs.readFileSync(path.join(process.cwd(), 'lib/billing/dodo.ts'), 'utf8');
+    expect((dodoSrc.match(/\.\.\.\(subscriptionId \? \{ subscriptionId \} : \{\}\)/g) ?? []).length).toBeGreaterThanOrEqual(2);
 
     const [orgAfter] = await dbHandle.db
       .select()

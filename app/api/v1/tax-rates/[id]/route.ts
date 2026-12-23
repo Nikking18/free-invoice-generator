@@ -230,7 +230,7 @@ export async function DELETE(req: Request, context: RouteContext) {
         .returning();
 
       if (!saved) {
-        throw new ApiError(409, 'conflict', 'Archived tax rates cannot be edited.');
+        throw new ApiError(409, 'conflict', 'Tax rate is already archived.');
       }
 
       await writeAuditLog(
