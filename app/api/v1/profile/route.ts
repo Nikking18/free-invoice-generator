@@ -13,7 +13,8 @@ import {
 import { percentToBps } from '../../../../lib/server/money';
 import { ProfileUpdateSchema } from '../../../../lib/server/schemas';
 import { resolveCurrencySymbol, serializeProfile } from '../../../../lib/server/serializers';
-import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
+import { assertPermission } from '../../../../lib/server/permissions';
+import { requireOrgContext } from '../../../../lib/server/session';
 import { getObjectStorage } from '../../../../lib/server/storage';
 
 export const runtime = 'nodejs';
@@ -33,7 +34,7 @@ export async function PUT(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin']);
+    assertPermission(ctx, 'profile:write');
 
     const input = await parseJsonBody(req, ProfileUpdateSchema, 256_000);
     const db = getDb();
@@ -81,108 +82,116 @@ export async function PUT(req: Request) {
     const matchesSignedInEmail =
       input.email.trim().toLowerCase() === ctx.user.email.trim().toLowerCase();
 
-    let savedRow: typeof schema.businessProfiles.$inferSelect;
-    if (existing) {
-      const [updated] = await db
-        .update(schema.businessProfiles)
-        .set({
-          name: input.name,
-          ownerName: input.ownerName,
-          email: input.email,
-          ...(emailChanged
-            ? {
-                emailVerified: matchesSignedInEmail,
-                emailVerifyTokenHash: null,
-                emailVerifyPending: null,
-                emailVerifyExpiresAt: null,
-              }
-            : matchesSignedInEmail && !existing.emailVerified
-              ? { emailVerified: true }
+    const savedRow = await db.transaction(async (tx) => {
+      let row: typeof schema.businessProfiles.$inferSelect;
+      if (existing) {
+        const [updated] = await tx
+          .update(schema.businessProfiles)
+          .set({
+            name: input.name,
+            ownerName: input.ownerName,
+            email: input.email,
+            ...(emailChanged
+              ? {
+                  emailVerified: matchesSignedInEmail,
+                  emailVerifyTokenHash: null,
+                  emailVerifyPending: null,
+                  emailVerifyExpiresAt: null,
+                }
+              : matchesSignedInEmail && !existing.emailVerified
+                ? { emailVerified: true }
+                : {}),
+            phone: input.phone,
+            website: input.website,
+            address: input.address,
+            taxId: input.taxId,
+            ...(input.clearLogo
+              ? {
+                  logoStorageKey: null,
+                  logoContentType: null,
+                  logoUpdatedAt: null,
+                }
               : {}),
-          phone: input.phone,
-          website: input.website,
-          address: input.address,
-          taxId: input.taxId,
-          ...(input.clearLogo
-            ? {
-                logoStorageKey: null,
-                logoContentType: null,
-                logoUpdatedAt: null,
-              }
-            : {}),
-          defaultCurrency: currencyCode,
-          defaultCurrencySymbol: currencySymbol,
-          defaultTaxRateBps: taxRateBps,
-          defaultPaymentTerms: input.defaultPaymentTerms,
-          defaultNotes: input.defaultNotes,
-          defaultTerms: input.defaultTerms,
-          defaultTemplateStyle: input.defaultTemplateStyle,
-          defaultInvoiceLanguage: input.defaultInvoiceLanguage,
-          defaultPaymentLink: input.defaultPaymentLink,
-          brandAccentColor: input.brandAccentColor,
-          invoiceNumberPrefix: input.invoiceNumberPrefix || 'INV-',
-          updatedAt: now,
-        })
-        .where(
-          ctx.scoped.whereOrg(
-            schema.businessProfiles,
-            eq(schema.businessProfiles.id, existing.id)
+            defaultCurrency: currencyCode,
+            defaultCurrencySymbol: currencySymbol,
+            defaultTaxRateBps: taxRateBps,
+            defaultPaymentTerms: input.defaultPaymentTerms,
+            defaultNotes: input.defaultNotes,
+            defaultTerms: input.defaultTerms,
+            defaultTemplateStyle: input.defaultTemplateStyle,
+            defaultInvoiceLanguage: input.defaultInvoiceLanguage,
+            defaultPaymentLink: input.defaultPaymentLink,
+            brandAccentColor: input.brandAccentColor,
+            invoiceNumberPrefix: input.invoiceNumberPrefix || 'INV-',
+            updatedAt: now,
+          })
+          .where(
+            ctx.scoped.whereOrg(
+              schema.businessProfiles,
+              eq(schema.businessProfiles.id, existing.id)
+            )
           )
-        )
-        .returning();
-      savedRow = updated;
-    } else {
-      const [inserted] = await db
-        .insert(schema.businessProfiles)
-        .values({
-          organizationId: ctx.organization.id,
-          name: input.name,
-          ownerName: input.ownerName,
-          email: input.email,
-          phone: input.phone,
-          website: input.website,
-          address: input.address,
-          taxId: input.taxId,
-          defaultCurrency: currencyCode,
-          defaultCurrencySymbol: currencySymbol,
-          defaultTaxRateBps: taxRateBps,
-          defaultPaymentTerms: input.defaultPaymentTerms,
-          defaultNotes: input.defaultNotes,
-          defaultTerms: input.defaultTerms,
-          defaultTemplateStyle: input.defaultTemplateStyle,
-          defaultInvoiceLanguage: input.defaultInvoiceLanguage,
-          defaultPaymentLink: input.defaultPaymentLink,
-          brandAccentColor: input.brandAccentColor,
-          invoiceNumberPrefix: input.invoiceNumberPrefix || 'INV-',
-          emailVerified: matchesSignedInEmail,
-          isDefault: true,
-        })
-        .returning();
-      savedRow = inserted;
-    }
+          .returning();
+        row = updated;
+      } else {
+        const [inserted] = await tx
+          .insert(schema.businessProfiles)
+          .values({
+            organizationId: ctx.organization.id,
+            name: input.name,
+            ownerName: input.ownerName,
+            email: input.email,
+            phone: input.phone,
+            website: input.website,
+            address: input.address,
+            taxId: input.taxId,
+            defaultCurrency: currencyCode,
+            defaultCurrencySymbol: currencySymbol,
+            defaultTaxRateBps: taxRateBps,
+            defaultPaymentTerms: input.defaultPaymentTerms,
+            defaultNotes: input.defaultNotes,
+            defaultTerms: input.defaultTerms,
+            defaultTemplateStyle: input.defaultTemplateStyle,
+            defaultInvoiceLanguage: input.defaultInvoiceLanguage,
+            defaultPaymentLink: input.defaultPaymentLink,
+            brandAccentColor: input.brandAccentColor,
+            invoiceNumberPrefix: input.invoiceNumberPrefix || 'INV-',
+            emailVerified: matchesSignedInEmail,
+            isDefault: true,
+          })
+          .returning();
+        row = inserted;
+      }
 
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: 'profile.updated',
+          entityType: 'business_profile',
+          entityId: row.id,
+          diff: {
+            emailChanged: Boolean(emailChanged),
+            brandAccentChanged: requestedAccent !== existingAccent,
+            prefixChanged: requestedPrefix !== existingPrefix,
+            clearedLogo: Boolean(input.clearLogo),
+          },
+          req,
+        },
+        tx
+      );
+
+      return row;
+    });
+
+    // External object-storage cleanup runs AFTER commit so tx rollback never orphans a logo.
     if (previousLogoToDelete) {
       await getObjectStorage()
         .delete(previousLogoToDelete)
         .catch((err) => console.error('[profile] failed deleting cleared logo:', err));
     }
-
-    await writeAuditLog({
-      organizationId: ctx.organization.id,
-      actorUserId: ctx.user.id,
-      actorType: 'user',
-      actorRole: ctx.role,
-      action: 'profile.updated',
-      entityType: 'business_profile',
-      entityId: savedRow.id,
-      diff: {
-        emailChanged: Boolean(emailChanged),
-        brandAccentChanged: requestedAccent !== existingAccent,
-        prefixChanged: requestedPrefix !== existingPrefix,
-        clearedLogo: Boolean(input.clearLogo),
-      },
-      req,
-    });
 
     return jsonNoStore({ profile: serializeProfile(savedRow) });
   } catch (err) {
@@ -194,7 +203,7 @@ export async function DELETE(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin']);
+    assertPermission(ctx, 'profile:write');
 
     const db = getDb();
     const existing = await ctx.scoped.getDefaultProfile();
@@ -231,48 +240,56 @@ export async function DELETE(req: Request) {
       updatedAt: now,
     };
 
-    let savedRow: typeof schema.businessProfiles.$inferSelect;
-    if (existing) {
-      const [updated] = await db
-        .update(schema.businessProfiles)
-        .set(resetValues)
-        .where(
-          ctx.scoped.whereOrg(
-            schema.businessProfiles,
-            eq(schema.businessProfiles.id, existing.id)
+    const savedRow = await db.transaction(async (tx) => {
+      let row: typeof schema.businessProfiles.$inferSelect;
+      if (existing) {
+        const [updated] = await tx
+          .update(schema.businessProfiles)
+          .set(resetValues)
+          .where(
+            ctx.scoped.whereOrg(
+              schema.businessProfiles,
+              eq(schema.businessProfiles.id, existing.id)
+            )
           )
-        )
-        .returning();
-      savedRow = updated;
-    } else {
-      const [inserted] = await db
-        .insert(schema.businessProfiles)
-        .values({
-          organizationId: ctx.organization.id,
-          ...resetValues,
-          isDefault: true,
-        })
-        .returning();
-      savedRow = inserted;
-    }
+          .returning();
+        row = updated;
+      } else {
+        const [inserted] = await tx
+          .insert(schema.businessProfiles)
+          .values({
+            organizationId: ctx.organization.id,
+            ...resetValues,
+            isDefault: true,
+          })
+          .returning();
+        row = inserted;
+      }
 
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: 'profile.reset',
+          entityType: 'business_profile',
+          entityId: row.id,
+          diff: { clearedLogo: Boolean(previousLogoKey) },
+          req,
+        },
+        tx
+      );
+
+      return row;
+    });
+
+    // External object-storage cleanup runs AFTER commit so tx rollback never orphans a logo.
     if (previousLogoKey) {
       await getObjectStorage()
         .delete(previousLogoKey)
         .catch((err) => console.error('[profile] failed deleting logo on reset:', err));
     }
-
-    await writeAuditLog({
-      organizationId: ctx.organization.id,
-      actorUserId: ctx.user.id,
-      actorType: 'user',
-      actorRole: ctx.role,
-      action: 'profile.reset',
-      entityType: 'business_profile',
-      entityId: savedRow.id,
-      diff: { clearedLogo: Boolean(previousLogoKey) },
-      req,
-    });
 
     return jsonNoStore({ profile: serializeProfile(savedRow) });
   } catch (err) {

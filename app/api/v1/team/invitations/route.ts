@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, count, eq, gt } from 'drizzle-orm';
+import { and, count, eq, gt, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { getEffectivePlan } from '../../../../../lib/entitlements';
 import { writeAuditLog } from '../../../../../lib/server/audit';
@@ -15,15 +15,21 @@ import {
   parseJsonBody,
   resolveAppOrigin,
 } from '../../../../../lib/server/http';
+import {
+  assertPermission,
+  INVITABLE_ROLES,
+  isFreeSeatRole,
+  PAID_SEAT_ROLES,
+} from '../../../../../lib/server/permissions';
 import { enforceRateLimit } from '../../../../../lib/server/rateLimit';
-import { assertOrgRole, requireOrgContext } from '../../../../../lib/server/session';
+import { requireOrgContext } from '../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const CreateInviteSchema = z.object({
   email: z.string().trim().toLowerCase().email('Please enter a valid email address.'),
-  role: z.enum(['admin', 'member', 'viewer']).default('member'),
+  role: z.enum(INVITABLE_ROLES).default('member'),
 });
 
 const INVITE_TTL_DAYS = 7;
@@ -32,7 +38,7 @@ export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin']);
+    assertPermission(ctx, 'team:manage');
     await enforceRateLimit({
       key: `invite:${ctx.organization.id}`,
       limit: 15,
@@ -41,12 +47,8 @@ export async function POST(req: Request) {
     });
 
     const input = await parseJsonBody(req, CreateInviteSchema, 8_000);
-    if (ctx.role === 'admin' && input.role === 'admin') {
-      throw new ApiError(
-        403,
-        'forbidden',
-        'Only the workspace owner can invite new admins.'
-      );
+    if (input.role === 'admin') {
+      assertPermission(ctx, 'team:manage_admin');
     }
     const db = getDb();
     const now = new Date();
@@ -110,37 +112,46 @@ export async function POST(req: Request) {
         );
       }
 
-      // Enforce seat cap atomically: active members + pending unexpired invitations
-      const [memberCountRow] = await tx
-        .select({ total: count() })
-        .from(schema.member)
-        .where(eq(schema.member.organizationId, lockedOrg.id));
-      const [inviteCountRow] = await tx
-        .select({ total: count() })
-        .from(schema.invitation)
-        .where(
-          and(
-            eq(schema.invitation.organizationId, lockedOrg.id),
-            eq(schema.invitation.status, 'pending'),
-            gt(schema.invitation.expiresAt, now)
-          )
-        );
+      // Enforce paid seat cap atomically ONLY for paid-seat roles.
+      // Accountant and Approver are free seats and do not consume seatsPurchased.
+      if (!isFreeSeatRole(input.role)) {
+        const [memberCountRow] = await tx
+          .select({ total: count() })
+          .from(schema.member)
+          .where(
+            and(
+              eq(schema.member.organizationId, lockedOrg.id),
+              inArray(schema.member.role, [...PAID_SEAT_ROLES])
+            )
+          );
+        const [inviteCountRow] = await tx
+          .select({ total: count() })
+          .from(schema.invitation)
+          .where(
+            and(
+              eq(schema.invitation.organizationId, lockedOrg.id),
+              eq(schema.invitation.status, 'pending'),
+              gt(schema.invitation.expiresAt, now),
+              inArray(schema.invitation.role, [...PAID_SEAT_ROLES])
+            )
+          );
 
-      const activeMembers = Number(memberCountRow?.total ?? 0);
-      const pendingInvites = Number(inviteCountRow?.total ?? 0);
-      const usedSeats = activeMembers + pendingInvites;
+        const activeMembers = Number(memberCountRow?.total ?? 0);
+        const pendingInvites = Number(inviteCountRow?.total ?? 0);
+        const usedSeats = activeMembers + pendingInvites;
 
-      if (usedSeats >= lockedOrg.seatsPurchased) {
-        throw new ApiError(
-          402,
-          'seat_limit_reached',
-          `All ${lockedOrg.seatsPurchased} team seats are currently used (${activeMembers} active, ${pendingInvites} pending). Add another seat to invite more teammates.`,
-          {
-            seatsPurchased: lockedOrg.seatsPurchased,
-            activeMembers,
-            pendingInvites,
-          }
-        );
+        if (usedSeats >= lockedOrg.seatsPurchased) {
+          throw new ApiError(
+            402,
+            'seat_limit_reached',
+            `All ${lockedOrg.seatsPurchased} team seats are currently used (${activeMembers} active, ${pendingInvites} pending). Add another seat to invite more teammates.`,
+            {
+              seatsPurchased: lockedOrg.seatsPurchased,
+              activeMembers,
+              pendingInvites,
+            }
+          );
+        }
       }
 
       // 160-bit cryptographically random invitation ID/token

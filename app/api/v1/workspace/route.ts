@@ -13,7 +13,8 @@ import {
 } from '../../../../lib/server/http';
 import { clientIp, trialIpHash } from '../../../../lib/server/ip';
 import { nextUtcMonthIso, peekFreeMonthlyUsed } from '../../../../lib/server/monthlyQuota';
-import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
+import { assertPermission } from '../../../../lib/server/permissions';
+import { requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -144,7 +145,7 @@ export async function PATCH(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin']);
+    assertPermission(ctx, 'profile:write');
 
     const { name } = await parseJsonBody(req, RenameWorkspaceSchema, 4_000);
     const db = getDb();

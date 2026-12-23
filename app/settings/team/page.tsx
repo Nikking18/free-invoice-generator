@@ -40,6 +40,11 @@ import {
 } from '../../../lib/billing/promo';
 import { trackBeginCheckout } from '../../../lib/analytics';
 import { formatSafeDate } from '../../../lib/invoiceDefaults';
+import {
+  ROLE_LABELS,
+  type InvitableRole,
+  type OrgRole,
+} from '../../../lib/roles';
 import type { WorkspaceApiResponse, WorkspaceSummary } from '../../../lib/repo/types';
 import { SiteFooter } from '../../../components/SiteFooter';
 
@@ -49,7 +54,7 @@ interface TeamMember {
   name: string;
   email: string;
   image: string | null;
-  role: 'owner' | 'admin' | 'member' | 'viewer';
+  role: OrgRole;
   createdAt: string;
   isSelf: boolean;
 }
@@ -74,7 +79,7 @@ interface TeamResponse {
     seatsPurchased: number;
     hasActiveSubscription: boolean;
   };
-  role: 'owner' | 'admin' | 'member' | 'viewer';
+  role: OrgRole;
   currentUserId: string;
   effectivePlan: 'free' | 'pro' | 'business';
   canManageTeam: boolean;
@@ -85,6 +90,10 @@ interface TeamResponse {
     pendingInvites: number;
     used: number;
     available: number;
+    freeSeats?: {
+      active: number;
+      pending: number;
+    };
   };
   members: TeamMember[];
   invitations: TeamInvitation[];
@@ -97,15 +106,23 @@ const ROLE_DESCRIPTIONS = [
   },
   {
     role: 'Admin',
-    desc: 'Manages invoices, clients, business profile, logo, and Member/Viewer invitations.',
+    desc: 'Manages invoices, clients, business profile, logo, and team invitations (except Admins).',
+  },
+  {
+    role: 'Accountant (Free Seat)',
+    desc: 'Creates/edits/voids invoices, marks Paid, manages tax rates, and views audit logs. No billing or team access.',
+  },
+  {
+    role: 'Approver (Free Seat)',
+    desc: 'Read-only access plus invoice approval permission. Does not count toward paid seats.',
   },
   {
     role: 'Member',
-    desc: 'Creates, edits, and downloads invoices, clients, and items. Cannot edit business settings or billing.',
+    desc: 'Creates, edits, sends, and downloads invoices, clients, and items. Deletes own drafts only.',
   },
   {
-    role: 'Viewer (Accountant)',
-    desc: 'Read-only access to browse invoices, verify totals, download PDFs, and export 1-click CSV ledgers.',
+    role: 'Viewer',
+    desc: 'Read-only access to browse invoices, verify totals, download PDFs, and export CSV ledgers.',
   },
 ];
 
@@ -124,7 +141,7 @@ export default function TeamSettingsPage() {
   const [savingName, setSavingName] = useState<boolean>(false);
 
   const [inviteEmail, setInviteEmail] = useState<string>('');
-  const [inviteRole, setInviteRole] = useState<'admin' | 'member' | 'viewer'>('member');
+  const [inviteRole, setInviteRole] = useState<InvitableRole>('member');
   const [inviting, setInviting] = useState<boolean>(false);
   const [seatLimitHit, setSeatLimitHit] = useState<boolean>(false);
 
@@ -412,7 +429,7 @@ export default function TeamSettingsPage() {
     }
   };
 
-  const handleRoleChange = async (memberId: string, role: 'admin' | 'member' | 'viewer') => {
+  const handleRoleChange = async (memberId: string, role: InvitableRole) => {
     setFeedback(null);
     try {
       const res = await fetch(`/api/v1/team/members/${memberId}`, {
@@ -808,7 +825,7 @@ export default function TeamSettingsPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-slate-100">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-4 border-t border-slate-100">
               {ROLE_DESCRIPTIONS.map((item) => (
                 <div
                   key={item.role}
@@ -930,6 +947,13 @@ export default function TeamSettingsPage() {
                     {team.seats.pendingInvites} pending).
                   </p>
                 )}
+                {team.seats.freeSeats &&
+                  (team.seats.freeSeats.active > 0 || team.seats.freeSeats.pending > 0) && (
+                    <p className="text-[11px] text-emerald-700 font-medium tabular-nums">
+                      Free roles (excluded from billing): {team.seats.freeSeats.active} active,{' '}
+                      {team.seats.freeSeats.pending} pending.
+                    </p>
+                  )}
               </div>
             </div>
 
@@ -958,13 +982,15 @@ export default function TeamSettingsPage() {
                   <select
                     value={inviteRole}
                     onChange={(e) =>
-                      setInviteRole(e.target.value as 'admin' | 'member' | 'viewer')
+                      setInviteRole(e.target.value as InvitableRole)
                     }
                     aria-label="Member role"
                     className="px-3 py-2.5 text-xs border border-slate-300 rounded-lg bg-white font-semibold text-slate-800"
                   >
                     <option value="member">Member (Create &amp; Edit)</option>
-                    <option value="viewer">Viewer (Read-only Accountant)</option>
+                    <option value="accountant">{ROLE_LABELS.accountant}</option>
+                    <option value="approver">{ROLE_LABELS.approver}</option>
+                    <option value="viewer">Viewer (Read-only)</option>
                     {team.role === 'owner' && <option value="admin">Admin (Manage Team)</option>}
                   </select>
                   <button
@@ -1043,18 +1069,20 @@ export default function TeamSettingsPage() {
                           onChange={(e) =>
                             void handleRoleChange(
                               m.id,
-                              e.target.value as 'admin' | 'member' | 'viewer'
+                              e.target.value as InvitableRole
                             )
                           }
                           className="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white text-slate-800"
                         >
                           <option value="member">Member</option>
+                          <option value="accountant">{ROLE_LABELS.accountant}</option>
+                          <option value="approver">{ROLE_LABELS.approver}</option>
                           <option value="viewer">Viewer</option>
                           {team.role === 'owner' && <option value="admin">Admin</option>}
                         </select>
                       ) : (
-                        <span className="px-2.5 py-1 text-[11px] font-semibold capitalize bg-slate-100 text-slate-700 border border-slate-200 rounded-full">
-                          {m.role}
+                        <span className="px-2.5 py-1 text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 rounded-full">
+                          {ROLE_LABELS[m.role] ?? m.role}
                         </span>
                       )}
 
@@ -1097,8 +1125,13 @@ export default function TeamSettingsPage() {
                     <div>
                       <p className="font-semibold text-slate-900">{inv.email}</p>
                       <p className="text-slate-500">
-                        Role: <span className="capitalize font-semibold">{inv.role}</span> · Expires{' '}
-                        {formatSafeDate(inv.expiresAt, '—')}
+                        Role:{' '}
+                        <span className="font-semibold">
+                          {inv.role in ROLE_LABELS
+                            ? ROLE_LABELS[inv.role as OrgRole]
+                            : inv.role}
+                        </span>{' '}
+                        · Expires {formatSafeDate(inv.expiresAt, '—')}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1145,7 +1178,7 @@ export default function TeamSettingsPage() {
               <Shield className="w-4 h-4 text-slate-600" />
               <h2 className="text-sm font-bold text-slate-900">Workspace Role Permissions</h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {ROLE_DESCRIPTIONS.map((item) => (
                 <div
                   key={item.role}

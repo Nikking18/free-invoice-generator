@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { syncOrgFromCheckoutSession } from '../../../../lib/billing/sync';
 import { getEffectivePlan } from '../../../../lib/entitlements';
-import { writeAuditLog } from '../../../../lib/server/audit';
 import {
   ApiError,
   assertSameOrigin,
@@ -9,8 +8,9 @@ import {
   jsonNoStore,
   parseJsonBody,
 } from '../../../../lib/server/http';
+import { assertPermission } from '../../../../lib/server/permissions';
 import { enforceRateLimit } from '../../../../lib/server/rateLimit';
-import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
+import { requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner']);
+    assertPermission(ctx, 'billing:manage');
     await enforceRateLimit({
       key: `billing:${ctx.user.id}`,
       limit: 20,
@@ -32,7 +32,9 @@ export async function POST(req: Request) {
     });
     const { sessionId } = await parseJsonBody(req, SyncSchema, 8_000);
 
-    const updated = await syncOrgFromCheckoutSession(ctx.organization.id, sessionId);
+    const updated = await syncOrgFromCheckoutSession(ctx.organization.id, sessionId, {
+      audit: { actorUserId: ctx.user.id, actorRole: ctx.role, req },
+    });
     if (!updated) {
       throw new ApiError(
         404,
@@ -53,22 +55,6 @@ export async function POST(req: Request) {
         currentPeriodEnd: updated.currentPeriodEnd?.toISOString() ?? null,
       });
     }
-
-    await writeAuditLog({
-      organizationId: ctx.organization.id,
-      actorUserId: ctx.user.id,
-      actorType: 'user',
-      actorRole: ctx.role,
-      action: 'billing.synced',
-      entityType: 'organization',
-      entityId: ctx.organization.id,
-      diff: {
-        sessionIdPrefix: sessionId.slice(0, 12),
-        plan: updated.plan,
-        subscriptionStatus: updated.subscriptionStatus,
-      },
-      req,
-    });
 
     return jsonNoStore({
       synced: true,

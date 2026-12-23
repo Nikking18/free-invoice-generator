@@ -17,6 +17,7 @@ import { trackPdfGenerated } from '../lib/analytics';
 import { flushDraftInvoice } from '../lib/draft';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
+import { isReadOnlyRole } from '../lib/roles';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { QuotaBanner } from './QuotaBanner';
 import { CloudCapAlert, CloudUsagePill, NearFreeLimitBanner } from './CloudCapBanner';
@@ -76,7 +77,7 @@ export function SavedInvoices({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [sendTargetInvoice, setSendTargetInvoice] = useState<Invoice | null>(null);
 
-  const isReadOnlyViewer = mode === 'cloud' && planInfo.role === 'viewer';
+  const isReadOnlyViewer = mode === 'cloud' && isReadOnlyRole(planInfo.role);
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [exportError, setExportError] = useState<{ message: string; showSignUp?: boolean } | null>(null);
   const [csvNotice, setCsvNotice] = useState<string | null>(null);

@@ -1,6 +1,13 @@
 import { eq } from 'drizzle-orm';
+import { writeAuditLog } from '../server/audit';
 import { getDb, type DbOrTx } from '../server/db';
 import * as schema from '../server/db/schema';
+import {
+  claimWebhookEvent,
+  finalizeWebhookEvent,
+  getLastProcessedEventTimestamp,
+  isStaleEventTimestamp,
+} from '../server/webhooks';
 import { BILLING_GRACE_PERIOD_DAYS, BUSINESS_INCLUDED_SEATS } from './plans';
 import { recordTrialClaim } from './retention';
 import type {
@@ -140,6 +147,7 @@ export async function applySubscriptionSnapshot(
 export interface ProcessBillingEventResult {
   processed: boolean;
   duplicate: boolean;
+  stale?: boolean;
   organizationId: string | null;
 }
 
@@ -170,7 +178,26 @@ export async function processBillingEvent(
       });
     }
 
-    // 2. Atomic idempotency claim via primary key insert
+    // 2. Durable webhook_events idempotency claim (survives Redis outages & logs attempts)
+    const claim = await claimWebhookEvent(
+      {
+        provider: event.provider,
+        providerEventId: event.id,
+        eventType: event.type,
+        organizationId: org?.id ?? null,
+        eventTimestamp: event.eventTimestamp ?? null,
+        signatureValid: true,
+        payloadSummary: event.rawSummary ?? null,
+        now,
+      },
+      tx
+    );
+
+    if (!claim.claimed) {
+      return { processed: false, duplicate: true, organizationId: org?.id ?? null };
+    }
+
+    // 3. Keep legacy billing_events table intact for backward compatibility
     const inserted = await tx
       .insert(schema.billingEvents)
       .values({
@@ -179,16 +206,28 @@ export async function processBillingEvent(
         type: event.type,
         organizationId: org?.id ?? null,
         processedAt: now,
-        payloadSummary: event.rawSummary ?? null,
+        payloadSummary: claim.event.payloadSummary ?? null,
       })
       .onConflictDoNothing({ target: schema.billingEvents.id })
       .returning({ id: schema.billingEvents.id });
 
     if (inserted.length === 0) {
+      await finalizeWebhookEvent(
+        claim.event.id,
+        'ignored_dup',
+        { organizationId: org?.id ?? null, processedAt: now },
+        tx
+      );
       return { processed: false, duplicate: true, organizationId: org?.id ?? null };
     }
 
     if (!org || event.kind === 'ignored') {
+      await finalizeWebhookEvent(
+        claim.event.id,
+        'processed',
+        { organizationId: org?.id ?? null, processedAt: now },
+        tx
+      );
       return { processed: true, duplicate: false, organizationId: org?.id ?? null };
     }
 
@@ -200,11 +239,55 @@ export async function processBillingEvent(
       .for('update');
 
     if (!lockedOrg) {
+      await finalizeWebhookEvent(
+        claim.event.id,
+        'processed',
+        { organizationId: null, processedAt: now },
+        tx
+      );
       return { processed: true, duplicate: false, organizationId: null };
     }
 
+    let isStale = false;
+
     if (event.kind === 'subscription_sync') {
-      await applySubscriptionSnapshot(tx, lockedOrg, event.snapshot, now);
+      const subId = event.snapshot.sourceSubscriptionId ?? event.snapshot.subscriptionId;
+      if (event.eventTimestamp && subId) {
+        const lastProcessedTs = await getLastProcessedEventTimestamp(
+          {
+            provider: event.provider,
+            excludeEventId: claim.event.id,
+            organizationId: lockedOrg.id,
+            eventTypePrefix: 'subscription.',
+            summaryKey: 'subscriptionId',
+            summaryValue: subId,
+          },
+          tx
+        );
+        if (isStaleEventTimestamp(event.eventTimestamp, lastProcessedTs)) {
+          isStale = true;
+        }
+      }
+
+      if (!isStale) {
+        const incomingSubId = event.snapshot.sourceSubscriptionId ?? event.snapshot.subscriptionId;
+        const isNonActive =
+          event.snapshot.subscriptionStatus === 'canceled' ||
+          event.snapshot.plan === 'free' ||
+          event.snapshot.subscriptionStatus === 'past_due';
+        if (
+          isNonActive &&
+          lockedOrg.billingSubscriptionId &&
+          incomingSubId &&
+          incomingSubId !== lockedOrg.billingSubscriptionId
+        ) {
+          isStale = true;
+        }
+      }
+
+      if (!isStale) {
+        await applySubscriptionSnapshot(tx, lockedOrg, event.snapshot, now);
+      }
     } else if (event.kind === 'payment_failed') {
       if (
         lockedOrg.billingSubscriptionId &&
@@ -216,7 +299,25 @@ export async function processBillingEvent(
           activeSubscriptionId: lockedOrg.billingSubscriptionId,
           incomingSubscriptionId: event.subscriptionId,
         });
-      } else {
+        isStale = true;
+      } else if (event.eventTimestamp && event.subscriptionId) {
+        const lastPaymentTs = await getLastProcessedEventTimestamp(
+          {
+            provider: event.provider,
+            excludeEventId: claim.event.id,
+            organizationId: lockedOrg.id,
+            eventTypePrefix: 'payment.',
+            summaryKey: 'subscriptionId',
+            summaryValue: event.subscriptionId,
+          },
+          tx
+        );
+        if (isStaleEventTimestamp(event.eventTimestamp, lastPaymentTs)) {
+          isStale = true;
+        }
+      }
+
+      if (!isStale) {
         // 7-day grace period on failed renewals (preserved if already started)
         const graceEnd =
           lockedOrg.gracePeriodEndsAt ??
@@ -241,7 +342,25 @@ export async function processBillingEvent(
           activeSubscriptionId: lockedOrg.billingSubscriptionId,
           incomingSubscriptionId: event.subscriptionId,
         });
-      } else if (lockedOrg.plan !== 'free') {
+        isStale = true;
+      } else if (event.eventTimestamp && event.subscriptionId) {
+        const lastPaymentTs = await getLastProcessedEventTimestamp(
+          {
+            provider: event.provider,
+            excludeEventId: claim.event.id,
+            organizationId: lockedOrg.id,
+            eventTypePrefix: 'payment.',
+            summaryKey: 'subscriptionId',
+            summaryValue: event.subscriptionId,
+          },
+          tx
+        );
+        if (isStaleEventTimestamp(event.eventTimestamp, lastPaymentTs)) {
+          isStale = true;
+        }
+      }
+
+      if (!isStale && lockedOrg.plan !== 'free') {
         await tx
           .update(schema.organization)
           .set({
@@ -251,6 +370,17 @@ export async function processBillingEvent(
           })
           .where(eq(schema.organization.id, lockedOrg.id));
       }
+    }
+
+    await finalizeWebhookEvent(
+      claim.event.id,
+      isStale ? 'ignored_stale' : 'processed',
+      { organizationId: lockedOrg.id, processedAt: now },
+      tx
+    );
+
+    if (isStale) {
+      return { processed: false, duplicate: false, stale: true, organizationId: lockedOrg.id };
     }
 
     return { processed: true, duplicate: false, organizationId: lockedOrg.id };
@@ -265,9 +395,14 @@ export type SyncOrgCheckoutResult =
   | (typeof schema.organization.$inferSelect & { syncPending?: boolean })
   | null;
 
+export interface SyncOrgCheckoutOptions {
+  audit?: { actorUserId: string; actorRole: string; req?: Request };
+}
+
 export async function syncOrgFromCheckoutSession(
   organizationId: string,
-  sessionId: string
+  sessionId: string,
+  options?: SyncOrgCheckoutOptions
 ): Promise<SyncOrgCheckoutResult> {
   const provider = getBillingProvider();
   const snapshot = await provider.retrieveCheckoutSession(sessionId);
@@ -289,6 +424,28 @@ export async function syncOrgFromCheckoutSession(
     if (snapshot.subscriptionStatus === 'pending') {
       return { ...lockedOrg, syncPending: true };
     }
-    return applySubscriptionSnapshot(tx, lockedOrg, snapshot);
+    const updated = await applySubscriptionSnapshot(tx, lockedOrg, snapshot);
+    if (options?.audit) {
+      await writeAuditLog(
+        {
+          organizationId,
+          actorUserId: options.audit.actorUserId,
+          actorType: 'user',
+          actorRole: options.audit.actorRole,
+          action: 'billing.checkout_synced',
+          entityType: 'organization',
+          entityId: organizationId,
+          diff: {
+            plan: updated.plan,
+            subscriptionStatus: updated.subscriptionStatus,
+            billingInterval: updated.billingInterval,
+            seatsPurchased: updated.seatsPurchased,
+          },
+          req: options.audit.req,
+        },
+        tx
+      );
+    }
+    return updated;
   });
 }

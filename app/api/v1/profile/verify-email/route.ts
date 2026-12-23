@@ -13,8 +13,9 @@ import {
   resolveAppOrigin,
 } from '../../../../../lib/server/http';
 import { clientIp, dailyIpHash } from '../../../../../lib/server/ip';
+import { assertPermission } from '../../../../../lib/server/permissions';
 import { enforceRateLimit } from '../../../../../lib/server/rateLimit';
-import { assertOrgRole, requireOrgContext } from '../../../../../lib/server/session';
+import { requireOrgContext } from '../../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin']);
+    assertPermission(ctx, 'profile:write');
     await enforceRateLimit({
       key: `verify-email:${ctx.organization.id}`,
       limit: 5,

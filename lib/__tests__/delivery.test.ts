@@ -199,10 +199,16 @@ describe('Stage 4 Delivery: WhatsApp, Resend webhooks, daily caps & hosted links
     });
 
     // Deliver webhook -> status transitions to delivered
+    const ts = String(Math.floor(Date.now() / 1000));
     const deliveredRes = await resendWebhookPost(
       new Request('https://www.freeinvoice.live/api/webhooks/resend', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'svix-id': 'msg_delivery_test_1',
+          'svix-timestamp': ts,
+          'svix-signature': 'v1,dev-unsigned',
+        },
         body: JSON.stringify({
           type: 'email.delivered',
           data: { email_id: 're_msg_999' },
@@ -221,7 +227,12 @@ describe('Stage 4 Delivery: WhatsApp, Resend webhooks, daily caps & hosted links
     const complaintRes = await resendWebhookPost(
       new Request('https://www.freeinvoice.live/api/webhooks/resend', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'svix-id': 'msg_delivery_test_2',
+          'svix-timestamp': ts,
+          'svix-signature': 'v1,dev-unsigned',
+        },
         body: JSON.stringify({
           type: 'email.complained',
           data: { email_id: 're_msg_999' },

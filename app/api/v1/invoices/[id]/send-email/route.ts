@@ -30,7 +30,8 @@ import {
   serializeInvoice,
   serializeProfile,
 } from '../../../../../../lib/server/serializers';
-import { assertOrgRole, requireOrgContext } from '../../../../../../lib/server/session';
+import { assertPermission } from '../../../../../../lib/server/permissions';
+import { requireOrgContext } from '../../../../../../lib/server/session';
 import { getObjectStorage } from '../../../../../../lib/server/storage';
 
 export const runtime = 'nodejs';
@@ -48,7 +49,7 @@ export async function POST(
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'invoice:send');
     await enforceRateLimit({
       key: `send-email-burst:${ctx.organization.id}`,
       limit: 30,

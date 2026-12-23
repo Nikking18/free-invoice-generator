@@ -9,3 +9,4 @@ coverage/
 .vercel
 .local-storage/
 .local-pgdata/
+*.tsbuildinfo

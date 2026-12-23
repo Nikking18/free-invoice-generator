@@ -1,3 +1,4 @@
+import type { OrgRole } from '../roles';
 import type { BusinessProfile, Client, ReusableItem, Invoice, BackupData } from '../types';
 import type { CloudLimits, Plan, TrialInfo } from '../entitlements';
 import type { PdfQuotaState } from '../pdfClient';
@@ -54,7 +55,7 @@ export interface WorkspacePlanInfo {
   hasUsedTrial: boolean;
   orgId: string | null;
   orgName: string | null;
-  role: 'guest' | 'owner' | 'admin' | 'member' | 'viewer';
+  role: 'guest' | OrgRole;
   isAdmin: boolean;
   seatsPurchased: number;
   hasActiveSubscription: boolean;

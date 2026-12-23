@@ -11,6 +11,9 @@ import {
   parseJsonBody,
   planLimitError,
 } from '../../../../lib/server/http';
+import { validateInvoiceStatusAndPayment } from '../../../../lib/server/invoiceStatus';
+import { toMinorUnits } from '../../../../lib/server/money';
+import { assertPermission } from '../../../../lib/server/permissions';
 import { InvoiceWriteSchema } from '../../../../lib/server/schemas';
 import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 import {
@@ -18,7 +21,7 @@ import {
   generatePublicToken,
   serializeInvoice,
 } from '../../../../lib/server/serializers';
-import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
+import { requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -59,7 +62,7 @@ export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'invoice:write_draft');
     await enforceRateLimit({
       key: `crud-write:${ctx.organization.id}`,
       limit: 120,
@@ -73,7 +76,7 @@ export async function POST(req: Request) {
       input.status === 'Cancelled' ||
       input.amountPaid > 0
     ) {
-      assertOrgRole(ctx, ['owner', 'admin']);
+      assertPermission(ctx, 'invoice:privileged_state');
     }
     const db = getDb();
 
@@ -96,10 +99,24 @@ export async function POST(req: Request) {
         verifiedClientId,
       });
 
+      const validatedState = validateInvoiceStatusAndPayment({
+        currentStatus: null,
+        requestedStatus: input.status,
+        grandTotalMu: encoded.invoiceValues.grandTotalMu ?? 0,
+        currentAmountPaidMu: 0,
+        requestedAmountPaidMu: toMinorUnits(
+          input.amountPaid,
+          encoded.invoiceValues.currencyCode || 'USD'
+        ),
+      });
+
       const [insertedInv] = await tx
         .insert(schema.invoices)
         .values({
           ...encoded.invoiceValues,
+          status: validatedState.status,
+          amountPaidMu: validatedState.amountPaidMu,
+          balanceDueMu: validatedState.balanceDueMu,
           organizationId: ctx.organization.id,
           createdByUserId: ctx.user.id,
           publicToken: generatePublicToken(),

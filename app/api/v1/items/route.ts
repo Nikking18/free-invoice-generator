@@ -10,10 +10,11 @@ import {
   planLimitError,
 } from '../../../../lib/server/http';
 import { toMinorUnits } from '../../../../lib/server/money';
+import { assertPermission } from '../../../../lib/server/permissions';
 import { ItemWriteSchema } from '../../../../lib/server/schemas';
 import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 import { serializeItem } from '../../../../lib/server/serializers';
-import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
+import { requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner', 'admin', 'member']);
+    assertPermission(ctx, 'item:write');
     await enforceRateLimit({
       key: `crud-write:${ctx.organization.id}`,
       limit: 120,

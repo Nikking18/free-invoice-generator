@@ -23,6 +23,7 @@ import {
   markOrgMigrated,
 } from '../lib/localDataDetect';
 import { fetchPdfQuota, PdfQuotaState, QuotaInfo } from '../lib/pdfClient';
+import { isOrgRole } from '../lib/roles';
 import { LocalRepository } from '../lib/repo/localRepository';
 import { CloudRepository } from '../lib/repo/cloudRepository';
 import {
@@ -38,13 +39,7 @@ import {
 } from '../lib/repo/types';
 
 function workspaceToPlanInfo(ws: WorkspaceApiResponse): WorkspacePlanInfo {
-  const normalizedRole =
-    ws.role === 'owner' ||
-    ws.role === 'admin' ||
-    ws.role === 'member' ||
-    ws.role === 'viewer'
-      ? ws.role
-      : 'member';
+  const normalizedRole = isOrgRole(ws.role) ? ws.role : 'viewer';
 
   return {
     mode: 'cloud',

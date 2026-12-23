@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, count, eq } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { getEffectivePlan } from '../../../../../../../lib/entitlements';
 import { ensureDbReady } from '../../../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../../../lib/server/db/orgScope';
@@ -10,6 +10,11 @@ import {
   handleApiError,
   jsonNoStore,
 } from '../../../../../../../lib/server/http';
+import {
+  isFreeSeatRole,
+  isInvitableRole,
+  PAID_SEAT_ROLES,
+} from '../../../../../../../lib/server/permissions';
 import { enforceRateLimit, ipRateLimitIdentifier } from '../../../../../../../lib/server/rateLimit';
 import { getAuthenticatedIdentity } from '../../../../../../../lib/server/session';
 
@@ -96,22 +101,29 @@ export async function POST(
         .limit(1);
 
       if (!existing) {
-        const [memberCountRow] = await tx
-          .select({ total: count() })
-          .from(schema.member)
-          .where(eq(schema.member.organizationId, lockedOrg.id));
+        const role = isInvitableRole(inv.role) ? inv.role : 'member';
 
-        const activeMembers = Number(memberCountRow?.total ?? 0);
-        if (activeMembers >= lockedOrg.seatsPurchased) {
-          throw new ApiError(
-            402,
-            'seat_limit_reached',
-            'This workspace has reached its paid seat limit. Ask the workspace owner to add a seat.'
-          );
+        // Accountant & Approver are free seats and never consume seatsPurchased.
+        if (!isFreeSeatRole(role)) {
+          const [memberCountRow] = await tx
+            .select({ total: count() })
+            .from(schema.member)
+            .where(
+              and(
+                eq(schema.member.organizationId, lockedOrg.id),
+                inArray(schema.member.role, [...PAID_SEAT_ROLES])
+              )
+            );
+
+          const activeMembers = Number(memberCountRow?.total ?? 0);
+          if (activeMembers >= lockedOrg.seatsPurchased) {
+            throw new ApiError(
+              402,
+              'seat_limit_reached',
+              'This workspace has reached its paid seat limit. Ask the workspace owner to add a seat.'
+            );
+          }
         }
-
-        const role =
-          inv.role === 'admin' || inv.role === 'viewer' ? inv.role : 'member';
 
         await tx.insert(schema.member).values({
           id: `mem_${randomBytes(12).toString('hex')}`,

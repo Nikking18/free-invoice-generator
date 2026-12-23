@@ -1,4 +1,4 @@
-import { and, count, eq } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { BUSINESS_INCLUDED_SEATS, MAX_BUSINESS_SEATS } from '../../../../../lib/billing/plans';
 import { requireAdminContext } from '../../../../../lib/server/admin';
@@ -13,6 +13,7 @@ import {
   parseJsonBody,
 } from '../../../../../lib/server/http';
 import { utcMonth } from '../../../../../lib/server/monthlyQuota';
+import { PAID_SEAT_ROLES } from '../../../../../lib/server/permissions';
 import { enforceRateLimit } from '../../../../../lib/server/rateLimit';
 
 export const runtime = 'nodejs';
@@ -68,7 +69,12 @@ export async function PATCH(
       const [memberCountRow] = await db
         .select({ total: count() })
         .from(schema.member)
-        .where(eq(schema.member.organizationId, id));
+        .where(
+          and(
+            eq(schema.member.organizationId, id),
+            inArray(schema.member.role, [...PAID_SEAT_ROLES])
+          )
+        );
       const activeMembers = Number(memberCountRow?.total ?? 1);
 
       const isTrialGrant = Boolean(input.trialDays && input.trialDays > 0 && input.plan !== 'free');
@@ -81,7 +87,7 @@ export async function PATCH(
         throw new ApiError(
           400,
           'seats_below_members',
-          `This workspace currently has ${activeMembers} active members. Set seats to at least ${activeMembers} or remove members first.`
+          `This workspace currently has ${activeMembers} active paid members. Set seats to at least ${activeMembers} or remove members first.`
         );
       }
 
@@ -89,56 +95,61 @@ export async function PATCH(
       const nextStatus =
         input.plan === 'free' ? 'canceled' : isTrialGrant ? 'trialing' : 'active';
 
-      const [updated] = await db
-        .update(schema.organization)
-        .set({
-          plan: input.plan,
-          type: input.plan === 'business' ? 'team' : existing.type,
-          subscriptionStatus: nextStatus,
-          trialEndsAt: isTrialGrant
-            ? new Date(now.getTime() + input.trialDays! * 86_400_000)
-            : null,
-          gracePeriodEndsAt: null,
-          seatsPurchased: nextSeats,
-          ...(detachBilling
-            ? {
-                billingSubscriptionId: null,
-                billingSeatItemId: null,
-                billingInterval: null,
-                cancelAtPeriodEnd: false,
-                currentPeriodEnd: null,
-              }
-            : {}),
-          updatedAt: now,
-        })
-        .where(eq(schema.organization.id, id))
-        .returning();
+      const { updated, dbAudit } = await db.transaction(async (tx) => {
+        const [orgRow] = await tx
+          .update(schema.organization)
+          .set({
+            plan: input.plan,
+            type: input.plan === 'business' ? 'team' : existing.type,
+            subscriptionStatus: nextStatus,
+            trialEndsAt: isTrialGrant
+              ? new Date(now.getTime() + input.trialDays! * 86_400_000)
+              : null,
+            gracePeriodEndsAt: null,
+            seatsPurchased: nextSeats,
+            ...(detachBilling
+              ? {
+                  billingSubscriptionId: null,
+                  billingSeatItemId: null,
+                  billingInterval: null,
+                  cancelAtPeriodEnd: false,
+                  currentPeriodEnd: null,
+                }
+              : {}),
+            updatedAt: now,
+          })
+          .where(eq(schema.organization.id, id))
+          .returning();
+
+        const auditRow = await writeAuditLog(
+          {
+            organizationId: id,
+            actorUserId: admin.user.id,
+            actorType: 'admin',
+            actorRole: 'super_admin',
+            action: 'admin.set_plan',
+            entityType: 'organization',
+            entityId: id,
+            diff: {
+              previousPlan: existing.plan,
+              nextPlan: input.plan,
+              seatsPurchased: nextSeats,
+              trialDays: input.trialDays ?? 0,
+              detachedBilling: detachBilling,
+            },
+            req,
+          },
+          tx
+        );
+
+        return { updated: orgRow, dbAudit: auditRow };
+      });
 
       const auditSummary = `Set plan to ${input.plan.toUpperCase()}${
         input.plan === 'business' ? ` (${nextSeats} seats)` : ''
       }${isTrialGrant ? ` (${input.trialDays}-day trial)` : ''}${
         detachBilling ? ' [Billing subscription detached]' : ''
       }`;
-      const dbAudit = await writeAuditLog(
-        {
-          organizationId: id,
-          actorUserId: admin.user.id,
-          actorType: 'admin',
-          actorRole: 'super_admin',
-          action: 'admin.set_plan',
-          entityType: 'organization',
-          entityId: id,
-          diff: {
-            previousPlan: existing.plan,
-            nextPlan: input.plan,
-            seatsPurchased: nextSeats,
-            trialDays: input.trialDays ?? 0,
-            detachedBilling: detachBilling,
-          },
-          req,
-        },
-        db
-      );
 
       const auditEvent = {
         id: dbAudit.id,
@@ -181,36 +192,40 @@ export async function PATCH(
     }
 
     if (input.action === 'set_email_pause') {
-      const [updated] = await db
-        .update(schema.organization)
-        .set({
-          emailSendingPaused: input.paused,
-          emailPauseReason: input.paused
-            ? input.reason?.trim() ||
-              'Email sending has been temporarily paused by Free Invoice Support. Please contact support@freeinvoice.live.'
-            : null,
-          updatedAt: now,
-        })
-        .where(eq(schema.organization.id, id))
-        .returning();
+      const { updated, dbAudit } = await db.transaction(async (tx) => {
+        const [orgRow] = await tx
+          .update(schema.organization)
+          .set({
+            emailSendingPaused: input.paused,
+            emailPauseReason: input.paused
+              ? input.reason?.trim() ||
+                'Email sending has been temporarily paused by Free Invoice Support. Please contact support@freeinvoice.live.'
+              : null,
+            updatedAt: now,
+          })
+          .where(eq(schema.organization.id, id))
+          .returning();
 
-      const dbAudit = await writeAuditLog(
-        {
-          organizationId: id,
-          actorUserId: admin.user.id,
-          actorType: 'admin',
-          actorRole: 'super_admin',
-          action: 'admin.set_email_pause',
-          entityType: 'organization',
-          entityId: id,
-          diff: {
-            previousPaused: existing.emailSendingPaused,
-            paused: input.paused,
+        const auditRow = await writeAuditLog(
+          {
+            organizationId: id,
+            actorUserId: admin.user.id,
+            actorType: 'admin',
+            actorRole: 'super_admin',
+            action: 'admin.set_email_pause',
+            entityType: 'organization',
+            entityId: id,
+            diff: {
+              previousPaused: existing.emailSendingPaused,
+              paused: input.paused,
+            },
+            req,
           },
-          req,
-        },
-        db
-      );
+          tx
+        );
+
+        return { updated: orgRow, dbAudit: auditRow };
+      });
 
       const auditEvent = {
         id: dbAudit.id,
@@ -246,30 +261,32 @@ export async function PATCH(
 
     // reset_monthly_quota
     const month = utcMonth(now);
-    await db
-      .update(schema.usageMonthly)
-      .set({ pdfExportsCount: 0, updatedAt: now })
-      .where(
-        and(
-          eq(schema.usageMonthly.organizationId, id),
-          eq(schema.usageMonthly.month, month)
-        )
-      );
+    const dbAudit = await db.transaction(async (tx) => {
+      await tx
+        .update(schema.usageMonthly)
+        .set({ pdfExportsCount: 0, updatedAt: now })
+        .where(
+          and(
+            eq(schema.usageMonthly.organizationId, id),
+            eq(schema.usageMonthly.month, month)
+          )
+        );
 
-    const dbAudit = await writeAuditLog(
-      {
-        organizationId: id,
-        actorUserId: admin.user.id,
-        actorType: 'admin',
-        actorRole: 'super_admin',
-        action: 'admin.reset_monthly_quota',
-        entityType: 'usage_monthly',
-        entityId: `${id}:${month}`,
-        diff: { month, pdfExportsCount: 0 },
-        req,
-      },
-      db
-    );
+      return writeAuditLog(
+        {
+          organizationId: id,
+          actorUserId: admin.user.id,
+          actorType: 'admin',
+          actorRole: 'super_admin',
+          action: 'admin.reset_monthly_quota',
+          entityType: 'usage_monthly',
+          entityId: `${id}:${month}`,
+          diff: { month, pdfExportsCount: 0 },
+          req,
+        },
+        tx
+      );
+    });
 
     const auditEvent = {
       id: dbAudit.id,

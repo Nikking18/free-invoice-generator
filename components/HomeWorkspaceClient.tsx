@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { Client, Invoice, ReusableItem } from '../lib/types';
 import { filterCustomItems, isCustomBusinessProfile } from '../lib/localDataDetect';
+import { isReadOnlyRole, ROLE_LABELS } from '../lib/roles';
 import { Header, TabType } from './Header';
 import { PrivacyModal, PrivacyStrip } from './PrivacyBanner';
 import { MigrationWizard } from './MigrationWizard';
@@ -129,7 +130,7 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
     if (activeTourRef.current?.isActive()) {
       activeTourRef.current.destroy();
     }
-    const isViewer = ws.mode === 'cloud' && ws.planInfo.role === 'viewer';
+    const isViewer = ws.mode === 'cloud' && isReadOnlyRole(ws.planInfo.role);
     trackTourStarted(ws.mode, isViewer);
     setActiveTab('builder');
     const launch = () => {
@@ -293,15 +294,19 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
             />
           )}
 
-        {/* Read-only Viewer (Accountant) role notice */}
-        {ws.mode === 'cloud' && ws.planInfo.role === 'viewer' && (
+        {/* Read-only Viewer / Approver role notice */}
+        {ws.mode === 'cloud' && isReadOnlyRole(ws.planInfo.role) && (
           <div
             role="status"
             className="no-print mb-4 px-4 py-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs flex items-center justify-between gap-3"
           >
             <span>
-              <strong>Read-only Viewer access</strong> in <strong>{ws.planInfo.orgName}</strong> — you can view
-              invoices and download PDFs, while creating or editing records requires Member or Admin permission.
+              <strong>
+                Read-only{' '}
+                {ws.planInfo.role !== 'guest' ? ROLE_LABELS[ws.planInfo.role] : 'Viewer'} access
+              </strong>{' '}
+              in <strong>{ws.planInfo.orgName}</strong> — you can view
+              invoices and download PDFs, while creating or editing records requires Member, Accountant, or Admin permission.
             </span>
           </div>
         )}

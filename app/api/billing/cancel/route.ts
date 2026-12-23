@@ -11,8 +11,9 @@ import {
   jsonNoStore,
   parseJsonBody,
 } from '../../../../lib/server/http';
+import { assertPermission } from '../../../../lib/server/permissions';
 import { enforceRateLimit } from '../../../../lib/server/rateLimit';
-import { assertOrgRole, requireOrgContext } from '../../../../lib/server/session';
+import { requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   try {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
-    assertOrgRole(ctx, ['owner']);
+    assertPermission(ctx, 'billing:manage');
     await enforceRateLimit({
       key: `billing:${ctx.user.id}`,
       limit: 20,
@@ -59,34 +60,41 @@ export async function POST(req: Request) {
     });
 
     const db = getDb();
-    const [updated] = await db
-      .update(schema.organization)
-      .set({
-        cancelAtPeriodEnd: snapshot.cancelAtPeriodEnd,
-        currentPeriodEnd: snapshot.currentPeriodEnd ?? ctx.organization.currentPeriodEnd,
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.organization.id, ctx.organization.id))
-      .returning({
-        plan: schema.organization.plan,
-        subscriptionStatus: schema.organization.subscriptionStatus,
-        cancelAtPeriodEnd: schema.organization.cancelAtPeriodEnd,
-        currentPeriodEnd: schema.organization.currentPeriodEnd,
-      });
+    const updated = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(schema.organization)
+        .set({
+          cancelAtPeriodEnd: snapshot.cancelAtPeriodEnd,
+          currentPeriodEnd: snapshot.currentPeriodEnd ?? ctx.organization.currentPeriodEnd,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.organization.id, ctx.organization.id))
+        .returning({
+          plan: schema.organization.plan,
+          subscriptionStatus: schema.organization.subscriptionStatus,
+          cancelAtPeriodEnd: schema.organization.cancelAtPeriodEnd,
+          currentPeriodEnd: schema.organization.currentPeriodEnd,
+        });
 
-    await writeAuditLog({
-      organizationId: ctx.organization.id,
-      actorUserId: ctx.user.id,
-      actorType: 'user',
-      actorRole: ctx.role,
-      action: input.action === 'cancel' ? 'billing.cancel_scheduled' : 'billing.resumed',
-      entityType: 'organization',
-      entityId: ctx.organization.id,
-      diff: {
-        cancelAtPeriodEnd: updated?.cancelAtPeriodEnd ?? cancelAtPeriodEnd,
-        feedback: input.feedback ?? null,
-      },
-      req,
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: input.action === 'cancel' ? 'billing.cancel_scheduled' : 'billing.resumed',
+          entityType: 'organization',
+          entityId: ctx.organization.id,
+          diff: {
+            cancelAtPeriodEnd: row?.cancelAtPeriodEnd ?? cancelAtPeriodEnd,
+            feedback: input.feedback ?? null,
+          },
+          req,
+        },
+        tx
+      );
+
+      return row;
     });
 
     return jsonNoStore({
