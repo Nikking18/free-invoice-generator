@@ -68,6 +68,11 @@ const nextConfig: NextConfig = {
         destination: 'https://www.freeinvoice.live/:path*',
         permanent: true,
       },
+      {
+        source: '/tools/freelance-invoice-generator',
+        destination: '/tools/invoice-generator-freelancer',
+        permanent: true,
+      },
     ];
   },
   async headers() {

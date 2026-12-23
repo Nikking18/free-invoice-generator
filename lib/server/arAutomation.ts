@@ -252,6 +252,8 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
     const org = row.org;
     if (!inv.dueDate) continue;
 
+    if (!getEntitlements(getEffectivePlan(org, now)).email) continue;
+
     const bucket = resolveReminderBucket(inv.dueDate, todayIso);
     if (!bucket) continue;
 

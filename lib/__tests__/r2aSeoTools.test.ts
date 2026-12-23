@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import nextConfig from '../../next.config';
+import { COMPARISON_GUIDES } from '../comparisons';
 import {
   TOOL_PRESETS,
   TOOL_PRESETS_LAST_MODIFIED_ISO,
@@ -139,5 +141,24 @@ describe('R2a Track 4: /tools & /tools/[slug] free interactive SEO generators', 
     // Sanity check safeJsonLd escapes breakout sequences in preset strings
     const escaped = safeJsonLd({ name: '</script><script>alert(1)</script>' });
     expect(escaped).not.toContain('</script>');
+  });
+
+  it('redirects /tools/freelance-invoice-generator -> /tools/invoice-generator-freelancer and removes outdated recurring disclaimers in invoice2go-alternative', async () => {
+    const redirects = (await nextConfig.redirects?.()) ?? [];
+    expect(redirects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          source: '/tools/freelance-invoice-generator',
+          destination: '/tools/invoice-generator-freelancer',
+          permanent: true,
+        }),
+      ]),
+    );
+
+    const invoice2goGuide = COMPARISON_GUIDES.find((g) => g.slug === 'invoice2go-alternative');
+    expect(invoice2goGuide).toBeDefined();
+    const serialized = JSON.stringify(invoice2goGuide).toLowerCase();
+    expect(serialized).not.toContain('no automated recurring schedule');
+    expect(serialized).not.toContain('does not include automated recurring invoice schedules');
   });
 });

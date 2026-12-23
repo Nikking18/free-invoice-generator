@@ -814,4 +814,71 @@ describe('R2a Track 2: Migration 0006, payments ledger, credits, estimates, stat
       code: 'billing_unavailable',
     });
   });
+
+  it('excludes deposit_carryover rows from paidLast30DaysMu in GET /api/v1/dashboard/ar-aging', async () => {
+    dbHandle = await createTestDb();
+    const org = await seedWorkspace(dbHandle.db, { email: 'aging-dep@test.local', plan: 'pro' });
+
+    const [estimate] = await dbHandle.db
+      .insert(schema.invoices)
+      .values({
+        organizationId: org.organization.id,
+        createdByUserId: org.user.id,
+        invoiceNumber: 'EST-DEP-30D',
+        publicToken: 'tok_est_dep_30d_0001',
+        status: 'Sent',
+        sentAt: new Date(),
+        issueDate: '2026-12-10',
+        currencyCode: 'USD',
+        currencySymbol: '$',
+        clientSnapshot: { name: 'Deposit Client', email: 'dep@client.test', address: '' },
+        issuerSnapshot: {
+          name: 'Studio',
+          ownerName: '',
+          email: '',
+          phone: '',
+          website: '',
+          address: '',
+          documentType: 'estimate',
+        },
+        subtotalMu: 20000,
+        grandTotalMu: 20000,
+        depositRequiredMu: 5000,
+        amountPaidMu: 0,
+        balanceDueMu: 20000,
+      })
+      .returning();
+
+    // Record $50 (5000 mu) inbound payment on the quote/estimate
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(org);
+    const payRes = await PAYMENTS_POST(
+      jsonReq(`http://localhost:3000/api/v1/invoices/${estimate.id}/payments`, 'POST', {
+        amount: 50,
+        method: 'ach',
+        idempotencyKey: 'est-dep-50',
+        sendReceipt: false,
+      }),
+      { params: Promise.resolve({ id: estimate.id }) }
+    );
+    expect(payRes.status).toBe(201);
+
+    // Convert estimate to invoice (inserts a deposit_carryover payment row on the new invoice)
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(org);
+    const convRes = await CONVERT_POST(
+      jsonReq(`http://localhost:3000/api/v1/invoices/${estimate.id}/convert`, 'POST', {}),
+      { params: Promise.resolve({ id: estimate.id }) }
+    );
+    expect(convRes.status).toBe(201);
+    const convBody = await convRes.json();
+    expect(convBody.depositCarriedMu).toBe(5000);
+
+    // paidLast30DaysMu must count the $50 cash payment once (5000), not 10000
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(org);
+    const agingRes = await AR_AGING_GET(
+      new Request('http://localhost:3000/api/v1/dashboard/ar-aging')
+    );
+    expect(agingRes.status).toBe(200);
+    const aging = await agingRes.json();
+    expect(aging.byCurrency.USD.paidLast30DaysMu).toBe(5000);
+  });
 });

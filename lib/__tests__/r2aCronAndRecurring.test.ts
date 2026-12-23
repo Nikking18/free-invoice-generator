@@ -344,6 +344,49 @@ describe('R2a Track 3 — AR Cron Automation, Reminders & Recurring Invoices', (
       const [notif] = await dbHandle.db.select().from(schema.notifications);
       expect(notif?.status).toBe('suppressed');
     });
+
+    it('skips Free-plan org reminders without inserting notifications rows', async () => {
+      dbHandle = await createTestDb();
+      const now = new Date('2026-12-23T13:00:00Z');
+      const freeOrg = await seedWorkspace(dbHandle.db, {
+        email: 'free-rem@active.test',
+        plan: 'free',
+        now,
+      });
+
+      const [inv] = await dbHandle.db
+        .insert(schema.invoices)
+        .values({
+          organizationId: freeOrg.organization.id,
+          createdByUserId: freeOrg.user.id,
+          invoiceNumber: 'INV-FREE-REM-1',
+          publicToken: 'tok_free_rem_0000001',
+          status: 'Sent',
+          issueDate: '2026-12-01',
+          dueDate: '2026-12-22', // +1d bucket relative to 2026-12-23
+          currencyCode: 'USD',
+          currencySymbol: '$',
+          clientSnapshot: { name: 'Free Client', email: 'free-client@test.local', address: '' },
+          grandTotalMu: 10000,
+          balanceDueMu: 10000,
+          reminderEnabled: true,
+        })
+        .returning();
+
+      const sendSpy = vi
+        .spyOn(remindersEmail, 'sendReminderEmail')
+        .mockResolvedValue({ id: 'should_not_fire_free', delivered: true });
+
+      const result = await runArAutomation(now);
+      expect(result.reminders.sent).toBe(0);
+      expect(sendSpy).not.toHaveBeenCalled();
+
+      const notifs = await dbHandle.db
+        .select()
+        .from(schema.notifications)
+        .where(eq(schema.notifications.invoiceId, inv.id));
+      expect(notifs).toHaveLength(0);
+    });
   });
 
   describe('Part B — Recurring Invoices', () => {
@@ -624,6 +667,82 @@ describe('R2a Track 3 — AR Cron Automation, Reminders & Recurring Invoices', (
         'recurring.schedule_updated',
         'recurring.schedule_deleted',
       ]);
+    });
+
+    it('allows a downgraded Free org to pause an active autoSend: true schedule while blocking autoSend/frequency edits', async () => {
+      dbHandle = await createTestDb();
+      const freeOrg = await seedWorkspace(dbHandle.db, {
+        email: 'downgraded-pause@test.local',
+        plan: 'free',
+      });
+
+      const [srcInv] = await dbHandle.db
+        .insert(schema.invoices)
+        .values({
+          organizationId: freeOrg.organization.id,
+          createdByUserId: freeOrg.user.id,
+          invoiceNumber: 'INV-DOWN-PAUSE-1',
+          publicToken: 'tok_down_pause_00001',
+          status: 'Sent',
+          issueDate: '2026-12-01',
+          currencyCode: 'USD',
+          currencySymbol: '$',
+          clientSnapshot: { name: 'Down Client', email: 'down@client.test', address: '' },
+          grandTotalMu: 15000,
+          balanceDueMu: 15000,
+        })
+        .returning();
+
+      const [sched] = await dbHandle.db
+        .insert(schema.recurringSchedules)
+        .values({
+          organizationId: freeOrg.organization.id,
+          sourceInvoiceId: srcInv.id,
+          frequency: 'monthly',
+          nextRunDate: '2027-01-01',
+          autoSend: true,
+          active: true,
+          createdByUserId: freeOrg.user.id,
+        })
+        .returning();
+
+      // Still blocks autoSend: true on Free
+      vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(freeOrg);
+      const autoSendRes = await RECURRING_PATCH(
+        new Request(`http://localhost:3000/api/v1/recurring/${sched.id}`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
+          body: JSON.stringify({ autoSend: true }),
+        }),
+        { params: Promise.resolve({ id: sched.id }) }
+      );
+      expect(autoSendRes.status).toBe(403);
+
+      // Still blocks frequency changes on an active autoSend: true Free schedule
+      vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(freeOrg);
+      const freqRes = await RECURRING_PATCH(
+        new Request(`http://localhost:3000/api/v1/recurring/${sched.id}`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
+          body: JSON.stringify({ frequency: 'weekly' }),
+        }),
+        { params: Promise.resolve({ id: sched.id }) }
+      );
+      expect(freqRes.status).toBe(403);
+
+      // Allows pausing { active: false } without passing autoSend: false
+      vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(freeOrg);
+      const pauseRes = await RECURRING_PATCH(
+        new Request(`http://localhost:3000/api/v1/recurring/${sched.id}`, {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', origin: 'http://localhost:3000' },
+          body: JSON.stringify({ active: false }),
+        }),
+        { params: Promise.resolve({ id: sched.id }) }
+      );
+      expect(pauseRes.status).toBe(200);
+      const pauseBody = await pauseRes.json();
+      expect(pauseBody.schedule.active).toBe(false);
     });
   });
 });

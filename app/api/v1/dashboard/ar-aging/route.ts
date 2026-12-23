@@ -1,4 +1,4 @@
-import { and, eq, gte } from 'drizzle-orm';
+import { and, eq, gte, notLike } from 'drizzle-orm';
 import { getDb } from '../../../../../lib/server/db';
 import * as schema from '../../../../../lib/server/db/schema';
 import { handleApiError, jsonNoStore } from '../../../../../lib/server/http';
@@ -75,6 +75,7 @@ export async function GET(req: Request) {
               eq(schema.payments.organizationId, ctx.organization.id),
               eq(schema.payments.direction, 'inbound'),
               eq(schema.payments.status, 'succeeded'),
+              notLike(schema.payments.idempotencyKey, 'deposit_carryover:%'),
               gte(schema.payments.paidAt, thirtyDaysAgo)
             )
           ),

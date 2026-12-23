@@ -79,15 +79,17 @@ export async function PATCH(req: Request, context: RouteContext) {
       }
 
       const nextAutoSend = input.autoSend ?? existing.autoSend;
-      if (nextAutoSend && !getEntitlements(getEffectivePlan(lockedOrg)).email) {
+      const nextActive = input.active ?? existing.active;
+      if (
+        (input.autoSend === true || (nextAutoSend && nextActive)) &&
+        !getEntitlements(getEffectivePlan(lockedOrg)).email
+      ) {
         throw new ApiError(
           403,
           'plan_required',
           'Automatic recurring invoice emails require Pro or Business.'
         );
       }
-
-      const nextActive = input.active ?? existing.active;
       const [sourceInv] = await tx
         .select({
           invoiceNumber: schema.invoices.invoiceNumber,

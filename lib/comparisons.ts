@@ -1092,7 +1092,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
       {
         criterion: 'Recurring Invoices & Phone Support',
         freeInvoice:
-          '1-Click Duplicate Invoice (Pro/Business) and email support; no automated recurring schedule or phone support',
+          'Automated recurring invoice schedules + 1-Click Duplicate Invoice (Pro/Business, starting at $10/mo or $96/yr) and email support; no phone support',
         competitor:
           'Recurring invoices and phone support included on Premium ($449.99/yr or $44.99/mo)',
       },
@@ -1112,14 +1112,14 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     chooseCompetitorWhen: [
       'You want built-in credit card acceptance (2.9%–3.5% by tier) and free ACH transfers directly inside your invoicing product without setting up an external payment link.',
       'You need QuickBooks and Xero integration plus advanced reporting (Professional at $119.99/yr or $11.99/mo).',
-      'You depend on automated recurring invoices and phone support (Premium at $449.99/yr or $44.99/mo).',
+      'You depend on live phone support (Premium at $449.99/yr or $44.99/mo) — Free Invoice includes automated recurring invoice schedules on Pro/Business starting at $10/mo ($96/yr), with email support only.',
       'You specifically want a product backed by BILL with an established mobile-app ecosystem and a 30-day money-back guarantee.',
     ],
     honestLimitsOfFreeInvoice: [
       'Free Invoice has no built-in card processing or free ACH checkout — you paste your own external payment link or bank instructions and mark invoices Paid once settled.',
       'Free Invoice has no accounts payable (AP) / vendor bills, no receipt OCR, no double-entry accounting, no live QuickBooks/Xero API sync (CSV export only), and no payroll.',
       'Free Invoice is a responsive web app and does not ship a native iOS/Android mobile app.',
-      'Free Invoice does not include automated recurring invoice schedules or live phone support.',
+      'Free Invoice provides email support and automated recurring invoice schedules on Pro/Business (starting at $10/mo or $96/yr), but does not include live phone support.',
     ],
     faqs: [
       {
