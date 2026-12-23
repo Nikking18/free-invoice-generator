@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getBillingProvider } from '../../../../lib/billing/dodo';
+import { writeAuditLog } from '../../../../lib/server/audit';
 import { getDb } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import {
@@ -72,6 +73,21 @@ export async function POST(req: Request) {
         cancelAtPeriodEnd: schema.organization.cancelAtPeriodEnd,
         currentPeriodEnd: schema.organization.currentPeriodEnd,
       });
+
+    await writeAuditLog({
+      organizationId: ctx.organization.id,
+      actorUserId: ctx.user.id,
+      actorType: 'user',
+      actorRole: ctx.role,
+      action: input.action === 'cancel' ? 'billing.cancel_scheduled' : 'billing.resumed',
+      entityType: 'organization',
+      entityId: ctx.organization.id,
+      diff: {
+        cancelAtPeriodEnd: updated?.cancelAtPeriodEnd ?? cancelAtPeriodEnd,
+        feedback: input.feedback ?? null,
+      },
+      req,
+    });
 
     return jsonNoStore({
       ok: true,

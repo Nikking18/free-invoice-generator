@@ -527,7 +527,7 @@ describe('Tier 2 Polish: Burst Rate Limits, Chunked Migration, Admin Console & C
     };
     expect(planPatchBody.auditEvent.action).toBe('set_plan');
     expect(planPatchBody.auditEvent.orgName).toBe(ws.organization.name);
-    expect(planPatchBody.auditEvent.persistedTo).toBe('vercel_server_logs');
+    expect(planPatchBody.auditEvent.persistedTo).toBe('audit_logs');
     expect(infoSpy).toHaveBeenCalledWith('[admin-audit]', expect.stringContaining('"set_plan"'));
 
     const pausePatchRes = await ADMIN_WORKSPACE_PATCH(
@@ -547,7 +547,7 @@ describe('Tier 2 Polish: Burst Rate Limits, Chunked Migration, Admin Console & C
       auditEvent: { action: string; persistedTo: string };
     };
     expect(pausePatchBody.auditEvent.action).toBe('set_email_pause');
-    expect(pausePatchBody.auditEvent.persistedTo).toBe('vercel_server_logs');
+    expect(pausePatchBody.auditEvent.persistedTo).toBe('audit_logs');
 
     // Fetch /api/admin/activity and verify all 4 structured activity categories + auditLogInfo
     const actRes = await ADMIN_ACTIVITY_GET(
@@ -573,7 +573,7 @@ describe('Tier 2 Polish: Burst Rate Limits, Chunked Migration, Admin Console & C
     expect(actBody.pausedWorkspaces).toHaveLength(1);
     expect(actBody.pausedWorkspaces[0].reason).toBe('Bounce spike investigation');
     expect(actBody.recentUpgrades).toHaveLength(1);
-    expect(actBody.auditLogInfo.storage).toBe('vercel_server_logs');
+    expect(actBody.auditLogInfo.storage).toBe('audit_logs');
     expect(actBody.auditLogInfo.logPrefix).toBe('[admin-audit]');
   });
 

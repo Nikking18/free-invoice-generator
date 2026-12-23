@@ -4,7 +4,7 @@ import { getEffectivePlan, getEntitlements, type Plan } from '../entitlements';
 import type { BusinessProfile, Invoice } from '../types';
 import { ensureDbReady, type DbOrTx } from './db';
 import * as schema from './db/schema';
-import { serializeInvoice, serializeProfile } from './serializers';
+import { applyIssuerSnapshot, serializeInvoice, serializeProfile } from './serializers';
 import { getObjectStorage } from './storage';
 
 /**
@@ -179,18 +179,10 @@ export async function loadPublicInvoiceByToken(
 
   const entitlements = getEntitlements(effectivePlan);
   const invoice = serializeInvoice(row.invoice, lineRows);
-  const profile = serializeProfile(profileRow);
-
-  // Use frozen issuer snapshot if present on invoice
-  if (row.invoice.issuerSnapshot) {
-    profile.name = row.invoice.issuerSnapshot.name || profile.name;
-    profile.ownerName = row.invoice.issuerSnapshot.ownerName || profile.ownerName;
-    profile.email = row.invoice.issuerSnapshot.email || profile.email;
-    profile.phone = row.invoice.issuerSnapshot.phone || profile.phone;
-    profile.website = row.invoice.issuerSnapshot.website || profile.website;
-    profile.address = row.invoice.issuerSnapshot.address || profile.address;
-    profile.taxId = row.invoice.issuerSnapshot.taxId || profile.taxId;
-  }
+  const profile = applyIssuerSnapshot(
+    serializeProfile(profileRow),
+    row.invoice.issuerSnapshot
+  );
 
   let logoBase64 = '';
   if (entitlements.logoOnExport && profileRow?.logoStorageKey) {

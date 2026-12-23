@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { writeAuditLog } from '../../../../../../lib/server/audit';
 import { getDb } from '../../../../../../lib/server/db';
 import * as schema from '../../../../../../lib/server/db/schema';
 import {
@@ -59,11 +60,33 @@ export async function PATCH(
       );
     }
 
-    const [updated] = await db
-      .update(schema.member)
-      .set({ role: nextRole })
-      .where(eq(schema.member.id, target.id))
-      .returning();
+    const [updated] = await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(schema.member)
+        .set({ role: nextRole })
+        .where(eq(schema.member.id, target.id))
+        .returning();
+
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: 'team.member_role_changed',
+          entityType: 'member',
+          entityId: target.id,
+          diff: {
+            targetUserId: target.userId,
+            previousRole: target.role,
+            nextRole,
+          },
+          req,
+        },
+        tx
+      );
+      return rows;
+    });
 
     return jsonNoStore({
       member: {
@@ -134,6 +157,20 @@ export async function DELETE(
             eq(schema.session.activeOrganizationId, ctx.organization.id)
           )
         );
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: isSelfLeave ? 'team.member_left' : 'team.member_removed',
+          entityType: 'member',
+          entityId: target.id,
+          diff: { targetUserId: target.userId, previousRole: target.role },
+          req,
+        },
+        tx
+      );
     });
 
     return jsonNoStore({ ok: true, id: target.id });

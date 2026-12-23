@@ -131,6 +131,8 @@ function toMockRows(encoded: ReturnType<typeof encodeInvoiceWrite>): { row: Invo
     cachedPdfStorageKey: null,
     pdfContentHash: null,
     lastViewedAt: null,
+    voidedAt: null,
+    voidReason: null,
     createdAt: now,
     updatedAt: now,
   };

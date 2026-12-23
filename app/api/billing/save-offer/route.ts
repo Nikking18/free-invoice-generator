@@ -5,6 +5,7 @@ import {
   lockSaveOfferAllocation,
   SAVE_OFFER_GLOBAL_CAP,
 } from '../../../../lib/billing/retention';
+import { writeAuditLog } from '../../../../lib/server/audit';
 import { getDb } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import {
@@ -133,6 +134,25 @@ export async function POST(req: Request) {
           updatedAt: now,
         })
         .where(eq(schema.organization.id, ctx.organization.id));
+
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: 'billing.save_offer_claimed',
+          entityType: 'organization',
+          entityId: ctx.organization.id,
+          diff: {
+            code: spec.code,
+            discountPercent: spec.discountPercent,
+            cycles: spec.cycles,
+          },
+          req,
+        },
+        tx
+      );
 
       return {
         spotsRemaining: Math.max(0, SAVE_OFFER_GLOBAL_CAP - (totalClaimed + 1)),

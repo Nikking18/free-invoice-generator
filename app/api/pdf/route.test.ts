@@ -62,6 +62,7 @@ function request(
     headers: {
       'content-type': 'application/json',
       'content-length': String(Buffer.byteLength(body)),
+      origin: 'http://localhost',
       'x-vercel-forwarded-for': ip,
       'user-agent': userAgent,
     },
@@ -132,6 +133,7 @@ describe('POST /api/pdf (guest)', () => {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
+        origin: 'http://localhost',
         'x-vercel-forwarded-for': '198.51.100.4',
       },
       body: JSON.stringify({ invoice: { invoiceNumber: '' }, profile: {} }),

@@ -167,13 +167,13 @@ export function withOrgScope(organizationId: string, executor: DbOrTx = getDb())
       }));
     },
 
-    async getInvoiceWithItems(id: string) {
+    async getInvoiceWithItems(id: string, opts?: { forUpdate?: boolean }) {
       if (!UUID_REGEX.test(id)) return null;
-      const [inv] = await executor
+      const baseQuery = executor
         .select()
         .from(invoices)
-        .where(whereOrg(invoices, eq(invoices.id, id)))
-        .limit(1);
+        .where(whereOrg(invoices, eq(invoices.id, id)));
+      const [inv] = await (opts?.forUpdate ? baseQuery.for('update') : baseQuery).limit(1);
       if (!inv) return null;
 
       const lines = await executor

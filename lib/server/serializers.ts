@@ -240,6 +240,8 @@ export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invo
     terms: row.terms,
     sentAt: row.sentAt ? row.sentAt.toISOString() : null,
     lastViewedAt: row.lastViewedAt ? row.lastViewedAt.toISOString() : null,
+    ...(row.voidedAt ? { voidedAt: row.voidedAt.toISOString() } : {}),
+    ...(row.voidReason ? { voidReason: row.voidReason } : {}),
     subtotal: fromMinorUnits(row.subtotalMu, currencyCode),
     discountTotal: fromMinorUnits(row.discountTotalMu, currencyCode),
     taxableSubtotal,
@@ -260,6 +262,34 @@ export function resolveCurrencySymbol(
   if (explicitSymbol && explicitSymbol.trim()) return explicitSymbol.trim();
   const matched = CURRENCIES.find((c) => c.code === currencyCode);
   return matched?.symbol || fallbackSymbol || '$';
+}
+
+export function applyIssuerSnapshot(
+  profile: BusinessProfile,
+  snapshot: schema.IssuerSnapshot | null | undefined
+): BusinessProfile {
+  if (!snapshot) return profile;
+  const hasIssuerIdentity =
+    Boolean(
+      snapshot.name ||
+        snapshot.ownerName ||
+        snapshot.email ||
+        snapshot.phone ||
+        snapshot.website ||
+        snapshot.address
+    ) || snapshot.taxId !== undefined;
+  if (!hasIssuerIdentity) return profile;
+
+  return {
+    ...profile,
+    name: snapshot.name ?? profile.name,
+    ownerName: snapshot.ownerName ?? profile.ownerName,
+    email: snapshot.email ?? profile.email,
+    phone: snapshot.phone ?? profile.phone,
+    website: snapshot.website ?? profile.website,
+    address: snapshot.address ?? profile.address,
+    taxId: 'taxId' in snapshot ? (snapshot.taxId ?? '') : profile.taxId,
+  };
 }
 
 export function buildIssuerSnapshot(
@@ -288,7 +318,7 @@ export function buildIssuerSnapshot(
     phone: profile.phone,
     website: profile.website,
     address: profile.address,
-    taxId: profile.taxId || undefined,
+    taxId: profile.taxId ?? '',
     ...v17,
   };
 }

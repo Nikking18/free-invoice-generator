@@ -2,6 +2,7 @@ import { and, count, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { BUSINESS_INCLUDED_SEATS, MAX_BUSINESS_SEATS } from '../../../../../lib/billing/plans';
 import { requireAdminContext } from '../../../../../lib/server/admin';
+import { writeAuditLog } from '../../../../../lib/server/audit';
 import { ensureDbReady } from '../../../../../lib/server/db';
 import * as schema from '../../../../../lib/server/db/schema';
 import {
@@ -118,15 +119,36 @@ export async function PATCH(
       }${isTrialGrant ? ` (${input.trialDays}-day trial)` : ''}${
         detachBilling ? ' [Billing subscription detached]' : ''
       }`;
+      const dbAudit = await writeAuditLog(
+        {
+          organizationId: id,
+          actorUserId: admin.user.id,
+          actorType: 'admin',
+          actorRole: 'super_admin',
+          action: 'admin.set_plan',
+          entityType: 'organization',
+          entityId: id,
+          diff: {
+            previousPlan: existing.plan,
+            nextPlan: input.plan,
+            seatsPurchased: nextSeats,
+            trialDays: input.trialDays ?? 0,
+            detachedBilling: detachBilling,
+          },
+          req,
+        },
+        db
+      );
+
       const auditEvent = {
-        id: `audit_${now.getTime()}_${id.slice(0, 8)}`,
+        id: dbAudit.id,
         action: input.action,
         adminEmail: admin.user.email,
         orgId: id,
         orgName: existing.name,
         summary: auditSummary,
         timestamp: now.toISOString(),
-        persistedTo: 'vercel_server_logs' as const,
+        persistedTo: 'audit_logs' as const,
       };
 
       console.info(
@@ -172,8 +194,26 @@ export async function PATCH(
         .where(eq(schema.organization.id, id))
         .returning();
 
+      const dbAudit = await writeAuditLog(
+        {
+          organizationId: id,
+          actorUserId: admin.user.id,
+          actorType: 'admin',
+          actorRole: 'super_admin',
+          action: 'admin.set_email_pause',
+          entityType: 'organization',
+          entityId: id,
+          diff: {
+            previousPaused: existing.emailSendingPaused,
+            paused: input.paused,
+          },
+          req,
+        },
+        db
+      );
+
       const auditEvent = {
-        id: `audit_${now.getTime()}_${id.slice(0, 8)}`,
+        id: dbAudit.id,
         action: input.action,
         adminEmail: admin.user.email,
         orgId: id,
@@ -182,7 +222,7 @@ export async function PATCH(
           ? `Paused email sending (${updated.emailPauseReason || 'default support notice'})`
           : 'Resumed email sending',
         timestamp: now.toISOString(),
-        persistedTo: 'vercel_server_logs' as const,
+        persistedTo: 'audit_logs' as const,
       };
 
       console.info(
@@ -216,15 +256,30 @@ export async function PATCH(
         )
       );
 
+    const dbAudit = await writeAuditLog(
+      {
+        organizationId: id,
+        actorUserId: admin.user.id,
+        actorType: 'admin',
+        actorRole: 'super_admin',
+        action: 'admin.reset_monthly_quota',
+        entityType: 'usage_monthly',
+        entityId: `${id}:${month}`,
+        diff: { month, pdfExportsCount: 0 },
+        req,
+      },
+      db
+    );
+
     const auditEvent = {
-      id: `audit_${now.getTime()}_${id.slice(0, 8)}`,
+      id: dbAudit.id,
       action: input.action,
       adminEmail: admin.user.email,
       orgId: id,
       orgName: existing.name,
       summary: `Reset ${month} monthly PDF export counter to 0`,
       timestamp: now.toISOString(),
-      persistedTo: 'vercel_server_logs' as const,
+      persistedTo: 'audit_logs' as const,
     };
 
     console.info(

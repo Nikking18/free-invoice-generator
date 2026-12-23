@@ -68,6 +68,13 @@ export async function POST(req: Request) {
     });
 
     const input = await parseJsonBody(req, InvoiceWriteSchema, 512_000);
+    if (
+      input.status === 'Paid' ||
+      input.status === 'Cancelled' ||
+      input.amountPaid > 0
+    ) {
+      assertOrgRole(ctx, ['owner', 'admin']);
+    }
     const db = getDb();
 
     const created = await db.transaction(async (tx) => {
