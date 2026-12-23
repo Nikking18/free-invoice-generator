@@ -1015,7 +1015,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     lastUpdatedIso: '2026-12-23',
     priceCheckedDate: 'December 23, 2026',
     competitorPricingSummary:
-      'Invoice2go (from BILL, verified on https://invoice.2go.com/about/ and https://invoice.2go.com/pricing/, accessed 2026-12-23, USD default): Starter $79.99/yr (30 invoices/yr) or $7.99/mo (2 invoices/mo) with 3.5% card fee; Professional $119.99/yr (100 invoices/yr) or $11.99/mo (5 invoices/mo) with 3.0% card fee; Premium $449.99/yr or $44.99/mo (unlimited invoices) with 2.9% card fee. Includes a 30-day free trial (credit card required up front; 30-day money-back guarantee) and no permanent free plan. Note: the live page footer shows "Copyright © 2023 Invoice2go, LLC."; pricing was verified directly on invoice.2go.com/pricing/ on December 23, 2026.',
+      'Invoice2go (from BILL, verified on https://invoice.2go.com/about/ and https://invoice.2go.com/pricing/, accessed 2026-12-23, USD default): Starter $79.99/yr (30 invoices/yr) or $7.99/mo (2 invoices/mo) with 3.5% card fee; Professional $119.99/yr (100 invoices/yr) or $11.99/mo (5 invoices/mo) with 3.0% card fee; Premium $449.99/yr or $44.99/mo (unlimited invoices) with 2.9% card fee. PayPal checkout fee is 2.9% + $0.30. Includes a 30-day free trial (credit card required up front; 30-day money-back guarantee) and no permanent free plan. Live public check (2026-12-23) also found /invoice-generator/ now 308-redirects to / (static .docx/.xlsx templates only), /small-business-banking/ returns 404 (Invoice2go Money uses TransPecos Banks with 7-tier risk limits), and team access exposes only 2 coarse roles ("Access to everything" vs "Limited access"; ownership transfer requires a support ticket). Note: the live page footer shows "Copyright © 2023 Invoice2go, LLC."; pricing was verified directly on invoice.2go.com/pricing/ on December 23, 2026.',
     nonAffiliationNote:
       'Independent comparison. Free Invoice is not affiliated with, endorsed by, or sponsored by BILL Operations, LLC or Invoice2go, LLC. Trademarks belong to their respective owners.',
     sources: [
@@ -1038,7 +1038,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
         freeInvoice:
           'Yes — $0 Guest Mode (no signup, 2 watermarked PDFs/day) + $0 Free Account (10 clean PDFs/mo, no credit card)',
         competitor:
-          'No permanent free plan; 30-day free trial (credit card required up front; 30-day money-back guarantee)',
+          'No permanent free plan; 30-day free trial (credit card required up front; 30-day money-back guarantee). /invoice-generator/ now 308-redirects to / (static .docx/.xlsx templates only)',
       },
       {
         criterion: 'Entry Paid Tier & Invoice Cap',
@@ -1066,7 +1066,21 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
         freeInvoice:
           '0% platform fee on all plans — bring your own payment link or bank instructions (no built-in card processing)',
         competitor:
-          'Built-in card processing: 3.5% (Starter), 3.0% (Professional), 2.9% (Premium); free ACH transfers',
+          'Built-in card processing: 3.5% (Starter), 3.0% (Professional), 2.9% (Premium); PayPal fee 2.9% + $0.30; free ACH transfers',
+      },
+      {
+        criterion: 'Team Roles & Ownership Transfer',
+        freeInvoice:
+          '6 granular roles on Business ($19.99/mo incl. 3 paid seats + up to 5 free Accountant and Approver seats)',
+        competitor:
+          'Only 2 coarse roles ("Access to everything" vs "Limited access"); ownership transfer requires a support ticket',
+      },
+      {
+        criterion: 'Banking / Money Product Status',
+        freeInvoice:
+          'No banking or corporate card account — you keep funds directly in your own bank, Wise, UPI, or PayPal',
+        competitor:
+          '/small-business-banking/ returns 404 (checked 2026-12-23); Invoice2go Money uses TransPecos Banks with 7-tier risk limits',
       },
       {
         criterion: 'After Trial / Cancellation Access',
@@ -1078,7 +1092,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
       {
         criterion: 'Recurring Invoices & Phone Support',
         freeInvoice:
-          '1-Click Duplicate Invoice (Pro/Business) and email support; no automated recurring schedule or phone support',
+          'Automated recurring invoice schedules + 1-Click Duplicate Invoice (Pro/Business, starting at $10/mo or $96/yr) and email support; no phone support',
         competitor:
           'Recurring invoices and phone support included on Premium ($449.99/yr or $44.99/mo)',
       },
@@ -1098,14 +1112,14 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     chooseCompetitorWhen: [
       'You want built-in credit card acceptance (2.9%–3.5% by tier) and free ACH transfers directly inside your invoicing product without setting up an external payment link.',
       'You need QuickBooks and Xero integration plus advanced reporting (Professional at $119.99/yr or $11.99/mo).',
-      'You depend on automated recurring invoices and phone support (Premium at $449.99/yr or $44.99/mo).',
+      'You depend on live phone support (Premium at $449.99/yr or $44.99/mo) — Free Invoice includes automated recurring invoice schedules on Pro/Business starting at $10/mo ($96/yr), with email support only.',
       'You specifically want a product backed by BILL with an established mobile-app ecosystem and a 30-day money-back guarantee.',
     ],
     honestLimitsOfFreeInvoice: [
       'Free Invoice has no built-in card processing or free ACH checkout — you paste your own external payment link or bank instructions and mark invoices Paid once settled.',
       'Free Invoice has no accounts payable (AP) / vendor bills, no receipt OCR, no double-entry accounting, no live QuickBooks/Xero API sync (CSV export only), and no payroll.',
       'Free Invoice is a responsive web app and does not ship a native iOS/Android mobile app.',
-      'Free Invoice does not include automated recurring invoice schedules or live phone support.',
+      'Free Invoice provides email support and automated recurring invoice schedules on Pro/Business (starting at $10/mo or $96/yr), but does not include live phone support.',
     ],
     faqs: [
       {

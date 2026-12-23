@@ -43,6 +43,13 @@
       "when": 1798018500957,
       "tag": "0005_r1b_tax_rates_and_webhooks",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798020915141,
+      "tag": "0006_r2a_ar_automation",
+      "breakpoints": true
     }
   ]
 }

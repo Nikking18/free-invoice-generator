@@ -3,9 +3,13 @@ import { getDb, type DbOrTx } from './index';
 import {
   businessProfiles,
   clients,
+  creditNotes,
   invoiceLineItems,
   invoices,
+  notifications,
   organization,
+  payments,
+  recurringSchedules,
   reusableItems,
 } from './schema';
 
@@ -14,7 +18,11 @@ type OrgScopedTable =
   | typeof clients
   | typeof reusableItems
   | typeof invoices
-  | typeof invoiceLineItems;
+  | typeof invoiceLineItems
+  | typeof payments
+  | typeof creditNotes
+  | typeof recurringSchedules
+  | typeof notifications;
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/ar-automation",
+      "schedule": "0 13 * * *"
+    }
+  ]
+}

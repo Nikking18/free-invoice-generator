@@ -1,0 +1,207 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowLeft, ArrowRight, FileText, Printer, ShieldCheck } from 'lucide-react';
+import { TOOL_PRESETS, TOOL_PRESETS_LAST_MODIFIED_ISO } from '../../lib/toolPresets';
+import { SiteFooter } from '../../components/SiteFooter';
+import { safeJsonLd } from '../../lib/safeJsonLd';
+
+export const metadata: Metadata = {
+  title: 'Free Invoice, Receipt & Purchase Order Generators | Free Invoice',
+  description:
+    'Six free, zero-signup document generators for contractors, freelancers, consultants, auto repair shops, payment receipts, and purchase orders. Print or save as PDF.',
+  openGraph: {
+    title: 'Free Invoice, Receipt & Purchase Order Generators | Free Invoice',
+    description:
+      'Edit directly in your browser with zero signup and print or save as PDF. Built by Free Invoice for contractors, freelancers, consultants, and small shops.',
+    url: 'https://www.freeinvoice.live/tools',
+    siteName: 'Free Invoice',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Free Invoice, Receipt & Purchase Order Generators',
+    description:
+      'Six browser-only, zero-signup PDF document generators for invoices, payment receipts, and purchase orders.',
+  },
+  alternates: {
+    canonical: 'https://www.freeinvoice.live/tools',
+  },
+};
+
+export default function ToolsHubPage() {
+  const baseUrl = 'https://www.freeinvoice.live';
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl },
+      { '@type': 'ListItem', position: 2, name: 'Free Tools', item: `${baseUrl}/tools` },
+    ],
+  };
+
+  const collectionJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Free Invoice, Receipt & Purchase Order Generators',
+    url: `${baseUrl}/tools`,
+    dateModified: `${TOOL_PRESETS_LAST_MODIFIED_ISO}T00:00:00.000Z`,
+    description:
+      'Six free zero-signup browser tools for creating printable invoices, payment receipts, and purchase orders.',
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: TOOL_PRESETS.map((preset, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: preset.title,
+        url: `${baseUrl}/tools/${preset.slug}`,
+      })),
+    },
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(collectionJsonLd) }}
+      />
+
+      <header className="no-print bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Back to Invoice Builder</span>
+          </Link>
+          <div className="flex items-center gap-3 text-xs font-semibold">
+            <Link href="/pricing" className="text-slate-600 hover:text-slate-950">
+              Pricing
+            </Link>
+            <Link
+              href="/answers"
+              className="hidden sm:inline text-slate-600 hover:text-slate-950"
+            >
+              Guides
+            </Link>
+            <Link
+              href="/"
+              className="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
+            >
+              Open Full Builder
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main
+        id="main-content"
+        className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12"
+      >
+        <nav
+          aria-label="Breadcrumb"
+          className="no-print flex items-center gap-2 text-xs text-slate-500 font-medium"
+        >
+          <Link href="/" className="hover:text-slate-900 transition-colors">
+            Free Invoice
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" className="text-slate-900 font-semibold">
+            Free Tools
+          </span>
+        </nav>
+
+        <section className="space-y-4 max-w-3xl">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+            Free Browser Generators · Zero Signup
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight leading-tight">
+            Free Invoice, Receipt &amp; Purchase Order Generators
+          </h1>
+          <p className="text-base text-slate-700 leading-relaxed">
+            Pick a preset pre-loaded with realistic line items, terms, and tax math. Every tool
+            runs strictly inside your browser with zero login wall — edit the fields and print or
+            save a clean PDF immediately.
+          </p>
+          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-semibold text-slate-700">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+              <span>Local-only state (no signup)</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Printer className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+              <span>1-click Print / Save as PDF</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <FileText className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+              <span>18 ISO currencies</span>
+            </span>
+          </div>
+        </section>
+
+        <section aria-labelledby="tools-grid-heading" className="space-y-5">
+          <h2 id="tools-grid-heading" className="text-xl font-bold text-slate-950 tracking-tight">
+            {TOOL_PRESETS.length} Ready-to-Use Document Generators
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {TOOL_PRESETS.map((preset) => (
+              <Link
+                key={preset.slug}
+                href={`/tools/${preset.slug}`}
+                className="group bg-white border border-slate-200 hover:border-emerald-400 rounded-2xl p-6 flex flex-col justify-between gap-4 shadow-2xs transition-colors"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+                      {preset.category}
+                    </span>
+                    <span className="text-[11px] font-mono font-semibold text-slate-500">
+                      {preset.numberPrefix}1001
+                    </span>
+                  </div>
+                  <h3 className="text-base sm:text-lg font-bold text-slate-950 group-hover:text-emerald-900 leading-snug">
+                    {preset.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {preset.shortDescription}
+                  </p>
+                </div>
+                <span className="text-xs font-semibold text-emerald-800 inline-flex items-center gap-1.5 pt-3 border-t border-slate-100">
+                  <span>Open free generator</span>
+                  <ArrowRight
+                    className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section className="no-print bg-[#0F172A] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 max-w-2xl">
+            <h2 className="text-lg font-bold">Need cloud history, saved clients, or Email &amp; WhatsApp?</h2>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Move into the full Free Invoice builder anytime for saved templates, client lists,
+              CSV/JSON exports, and optional hosted links on paid plans.
+            </p>
+          </div>
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold shrink-0 transition-colors"
+          >
+            <span>Open Full Invoice Builder</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}

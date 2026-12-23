@@ -11,8 +11,10 @@ import {
   jsonNoStore,
 } from '../../../../../../../lib/server/http';
 import {
+  FREE_SEAT_ROLES,
   isFreeSeatRole,
   isInvitableRole,
+  MAX_FREE_OBSERVER_SEATS,
   PAID_SEAT_ROLES,
 } from '../../../../../../../lib/server/permissions';
 import { enforceRateLimit, ipRateLimitIdentifier } from '../../../../../../../lib/server/rateLimit';
@@ -121,6 +123,29 @@ export async function POST(
               402,
               'seat_limit_reached',
               'This workspace has reached its paid seat limit. Ask the workspace owner to add a seat.'
+            );
+          }
+        } else {
+          const [freeMemberCountRow] = await tx
+            .select({ total: count() })
+            .from(schema.member)
+            .where(
+              and(
+                eq(schema.member.organizationId, lockedOrg.id),
+                inArray(schema.member.role, [...FREE_SEAT_ROLES])
+              )
+            );
+
+          const activeFreeMembers = Number(freeMemberCountRow?.total ?? 0);
+          if (activeFreeMembers >= MAX_FREE_OBSERVER_SEATS) {
+            throw new ApiError(
+              402,
+              'seat_limit_reached',
+              `This workspace has reached its limit of ${MAX_FREE_OBSERVER_SEATS} free Accountant & Approver seats. Ask the workspace owner to free a seat before accepting.`,
+              {
+                freeSeatLimit: MAX_FREE_OBSERVER_SEATS,
+                activeFreeMembers,
+              }
             );
           }
         }
