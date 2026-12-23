@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { and, eq } from 'drizzle-orm';
-import { CheckCircle2, Download, ExternalLink, FileText, Lock, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, ExternalLink, FileText, Lock, ShieldCheck, Star } from 'lucide-react';
 import { formatCurrency, formatDate, getInvoiceCurrency } from '../../../lib/calculations';
 import { ensureDbReady } from '../../../lib/server/db';
 import * as schema from '../../../lib/server/db/schema';
@@ -11,6 +11,7 @@ import { loadPublicInvoiceByToken } from '../../../lib/server/delivery';
 import { claimOnce, ipRateLimitIdentifier } from '../../../lib/server/rateLimit';
 import { getAuthenticatedIdentity } from '../../../lib/server/session';
 import { InvoiceTemplateRenderer } from '../../../components/InvoiceTemplateRenderer';
+import { PublicEstimateApproveCard } from '../../../components/PublicEstimateApproveCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,6 +76,17 @@ function getSafePayUrl(raw: string | undefined): string | null {
     return u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'upi:'
       ? trimmed
       : null;
+  } catch {
+    return null;
+  }
+}
+
+function getSafeHttpsUrl(raw: string | null | undefined): string | null {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return null;
+  try {
+    const u = new URL(trimmed);
+    return u.protocol === 'https:' ? trimmed : null;
   } catch {
     return null;
   }
@@ -168,11 +180,26 @@ export default async function PublicInvoicePage(context: {
 
   const { invoice, profile } = bundle;
   const { code, symbol } = getInvoiceCurrency(invoice, profile);
+  const netPayable = invoice.netPayable ?? invoice.grandTotal;
+  const withholdingTaxTotal = invoice.withholdingTaxTotal ?? 0;
   const amountDue = invoice.status === 'Paid' ? 0 : Math.max(0, invoice.balanceDue);
+  const amountPaid = invoice.status === 'Paid'
+    ? netPayable
+    : Math.max(0, invoice.amountPaid || netPayable - amountDue);
   const amountFormatted = formatCurrency(amountDue, code, symbol);
   const totalFormatted = formatCurrency(invoice.grandTotal, code, symbol);
+  const netPayableFormatted = formatCurrency(netPayable, code, symbol);
+  const amountPaidFormatted = formatCurrency(amountPaid, code, symbol);
+  const depositRequired =
+    typeof invoice.depositRequired === 'number' && invoice.depositRequired > 0
+      ? invoice.depositRequired
+      : null;
+  const isOpen = invoice.status !== 'Paid' && invoice.status !== 'Cancelled' && !invoice.voidedAt;
+  const isEstimateLike = invoice.documentType === 'quote' || invoice.documentType === 'estimate';
   const payUrl =
     invoice.status === 'Paid' || amountDue <= 0 ? null : getSafePayUrl(invoice.paymentLink);
+  const reviewLinkUrl =
+    invoice.status === 'Paid' ? getSafeHttpsUrl(bundle.reviewLinkUrl) : null;
   const pdfHref = `/i/${encodeURIComponent(token)}/pdf`;
   const senderName = profile.name || bundle.organizationName;
 
@@ -226,15 +253,20 @@ export default async function PublicInvoicePage(context: {
             </div>
 
             {payUrl && (
-              <a
-                href={payUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl transition-colors shadow-xs"
-              >
-                <span>Pay Now</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              <div className="flex flex-col items-start sm:items-end gap-0.5">
+                <a
+                  href={payUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl transition-colors shadow-xs"
+                >
+                  <span>Pay Now</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                <span className="text-[10px] text-slate-500">
+                  0% platform fee — pays directly via sender&apos;s link
+                </span>
+              </div>
             )}
 
             <a
@@ -251,13 +283,91 @@ export default async function PublicInvoicePage(context: {
       {/* Main Drafting Desk Invoice Canvas */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
         {invoice.status === 'Paid' && (
-          <div className="no-print p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 text-xs flex items-center gap-2.5 shadow-2xs">
-            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-            <span className="font-semibold">
-              This invoice has been marked as Paid. Thank you for your business!
-            </span>
+          <div className="no-print p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span className="font-semibold">
+                This invoice has been marked as Paid. Thank you for your business!
+              </span>
+            </div>
+            {reviewLinkUrl && (
+              <a
+                href={reviewLinkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg transition-colors shrink-0"
+              >
+                <Star className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Leave a Review</span>
+              </a>
+            )}
           </div>
         )}
+
+        {depositRequired !== null && isOpen && (
+          <div className="no-print p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 text-xs flex items-start gap-2.5 shadow-2xs">
+            <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">
+                Deposit Required: {formatCurrency(depositRequired, code, symbol)}
+              </p>
+              <p className="text-amber-900 mt-0.5">
+                A deposit of {formatCurrency(depositRequired, code, symbol)} is requested to start or confirm work.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {isEstimateLike && (
+          <PublicEstimateApproveCard
+            token={token}
+            documentType={invoice.documentType === 'quote' ? 'quote' : 'estimate'}
+            estimateApprovedAt={invoice.estimateApprovedAt}
+            estimateApprovedBy={invoice.estimateApprovedBy}
+            isVoided={Boolean(invoice.voidedAt || invoice.status === 'Cancelled')}
+          />
+        )}
+
+        {/* Remaining Balance Summary */}
+        <section
+          aria-label="Balance summary"
+          className="no-print bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs shadow-2xs"
+        >
+          <div>
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">
+              Invoice Total
+            </p>
+            <p className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+              {totalFormatted}
+            </p>
+          </div>
+          {withholdingTaxTotal > 0 && (
+            <div>
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">
+                Net Payable
+              </p>
+              <p className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+                {netPayableFormatted}
+              </p>
+            </div>
+          )}
+          <div>
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">
+              Amount Paid
+            </p>
+            <p className="text-sm font-bold font-mono tabular-nums text-emerald-700 mt-0.5">
+              {amountPaidFormatted}
+            </p>
+          </div>
+          <div>
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">
+              Remaining Balance
+            </p>
+            <p className="text-sm font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+              {amountFormatted}
+            </p>
+          </div>
+        </section>
 
         <div className="bg-white border border-slate-200/80 rounded-xl shadow-[0_12px_36px_-12px_rgba(15,23,42,0.16)] overflow-hidden">
           <InvoiceTemplateRenderer

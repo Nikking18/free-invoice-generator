@@ -22,6 +22,7 @@ import {
 import { fromMinorUnits, toMinorUnits } from '../../../../../../lib/server/money';
 import {
   PAYMENT_METHODS,
+  computeNetPayableMu,
   ensureLegacyPaymentBackfill,
   formatPaymentMethodLabel,
   recomputeInvoiceSettlement,
@@ -102,6 +103,12 @@ export async function POST(req: Request, context: RouteContext) {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertPermission(ctx, 'invoice:privileged_state');
+    await enforceRateLimit({
+      key: `payments-write:${ctx.organization.id}`,
+      limit: 60,
+      windowSeconds: 60,
+      req,
+    });
 
     const { id } = await context.params;
     const validId = parseUuidParam(id);
@@ -170,7 +177,8 @@ export async function POST(req: Request, context: RouteContext) {
       await ensureLegacyPaymentBackfill(tx, inv);
 
       const settledBefore = await sumInvoiceSettledAmounts(tx, ctx.organization.id, validId);
-      const remainingBeforeMu = Math.max(0, inv.grandTotalMu - settledBefore.totalSettledMu);
+      const netPayableMu = computeNetPayableMu(inv.grandTotalMu, inv.withholdingRateBps);
+      const remainingBeforeMu = Math.max(0, netPayableMu - settledBefore.totalSettledMu);
       if (amountMu > remainingBeforeMu) {
         throw new ApiError(
           400,
@@ -336,8 +344,12 @@ export async function POST(req: Request, context: RouteContext) {
               receiptSkippedReason = 'provider_skipped';
             }
           } catch (emailErr) {
-            receiptSkippedReason = 'send_failed';
-            console.error('[payments] receipt email failed after commit:', emailErr);
+            if (emailErr instanceof ApiError && emailErr.status === 429) {
+              receiptSkippedReason = 'rate_limited';
+            } else {
+              receiptSkippedReason = 'send_failed';
+              console.error('[payments] receipt email failed after commit:', emailErr);
+            }
           }
         }
       }

@@ -14,6 +14,7 @@ import {
 import { sendInvoiceEmail } from '../../../../../../lib/server/email';
 import {
   ApiError,
+  type ApiErrorCode,
   assertSameOrigin,
   handleApiError,
   jsonNoStore,
@@ -214,7 +215,17 @@ export async function POST(
         .catch((cleanupErr) => {
           console.error('[send-email] failed to refund reserved delivery row:', cleanupErr);
         });
-      throw sendErr;
+      if (sendErr instanceof ApiError) {
+        throw sendErr;
+      }
+      const detail = sendErr instanceof Error ? sendErr.message : '';
+      throw new ApiError(
+        502,
+        'email_delivery_failed' as ApiErrorCode,
+        detail
+          ? `Could not deliver invoice email (${detail}). Check your recipient address and verified Reply-To email, then try again.`
+          : 'Could not deliver invoice email right now. Please check your recipient address and try again.'
+      );
     }
 
     const month = utcMonth(now);

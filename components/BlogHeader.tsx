@@ -2,9 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, FileText, Globe, Sparkles } from 'lucide-react';
+import { ArrowLeft, FileText, Sparkles } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
-import { AppLanguage } from '../lib/i18n/translations';
 
 interface BlogHeaderProps {
   backLink?: string;
@@ -19,7 +18,7 @@ export function BlogHeader({
   backTextKey,
   defaultBackText = 'Back to App',
 }: BlogHeaderProps) {
-  const { appLanguage, setAppLanguage, t } = useTranslation();
+  const { t } = useTranslation();
 
   const displayBackText = backTextKey ? t(backTextKey) : backText || defaultBackText;
 
@@ -61,26 +60,6 @@ export function BlogHeader({
             <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
             <span>Pricing</span>
           </Link>
-
-          <div className="flex items-center gap-1 border border-slate-200 bg-slate-50 rounded-lg px-2 py-1.5 min-h-[36px]">
-            <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-            <label htmlFor="blog-interface-language" className="sr-only">
-              Interface Language
-            </label>
-            <select
-              id="blog-interface-language"
-              name="language"
-              value={appLanguage}
-              onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
-              className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
-              aria-label="Interface Language"
-            >
-              <option value="en">EN</option>
-              <option value="es">ES</option>
-              <option value="fr">FR</option>
-              <option value="de">DE</option>
-            </select>
-          </div>
 
           <Link
             href="/"

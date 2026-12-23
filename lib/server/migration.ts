@@ -14,7 +14,8 @@ import {
   makeLogoStorageKey,
   sanitizeLogoBuffer,
 } from './logo';
-import { percentToBps, quantityToMilli, toMinorUnits } from './money';
+import { bpsToPercent, percentToBps, quantityToMilli, toMinorUnits } from './money';
+import { computeNetPayableMu } from './payments';
 import {
   sanitizeSafeUrl,
   type MigrationClientInput,
@@ -752,6 +753,10 @@ export async function runMigrationImport(
             ? Math.min(100, inv.invoiceDiscountValue ?? 0)
             : (inv.invoiceDiscountValue ?? 0);
 
+        const taxMode: 'exclusive' | 'inclusive' =
+          inv.taxMode === 'inclusive' ? 'inclusive' : 'exclusive';
+        const withholdingRateBps = inv.withholdingRateBps ?? 0;
+
         const totals = calculateInvoiceTotals(
           normalizedLines,
           discountType,
@@ -765,13 +770,16 @@ export async function runMigrationImport(
             reverseCharge: inv.reverseCharge,
             smallBusinessExempt: inv.smallBusinessExempt,
             secondaryTaxRate: inv.secondaryTaxRate,
+            taxInclusive: taxMode === 'inclusive',
+            withholdingTaxRate: bpsToPercent(withholdingRateBps),
           }
         );
 
         const grandTotalMu = toMinorUnits(totals.grandTotal, currencyCode);
+        const netPayableMu = computeNetPayableMu(grandTotalMu, withholdingRateBps);
         const amountPaidMu =
           inv.status === 'Paid'
-            ? grandTotalMu
+            ? netPayableMu
             : toMinorUnits(inv.amountPaid ?? 0, currencyCode);
 
         const [insertedInv] = await tx
@@ -827,6 +835,13 @@ export async function runMigrationImport(
             paymentInstructions: inv.paymentInstructions ?? '',
             paymentLink: sanitizeMigrationPaymentLink(inv.paymentLink).value ?? '',
             terms: inv.terms ?? '',
+            taxMode,
+            withholdingRateBps,
+            depositRequiredMu:
+              inv.depositRequired && inv.depositRequired > 0
+                ? toMinorUnits(inv.depositRequired, currencyCode)
+                : null,
+            reminderEnabled: inv.reminderEnabled ?? true,
             createdAt: safeTimestamp(inv.createdAt, now),
             updatedAt: safeTimestamp(inv.updatedAt, now),
           })

@@ -17,10 +17,12 @@ import { trackPdfGenerated } from '../lib/analytics';
 import { flushDraftInvoice } from '../lib/draft';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
-import { isReadOnlyRole } from '../lib/roles';
+import { isReadOnlyRole, hasPermission } from '../lib/roles';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { QuotaBanner } from './QuotaBanner';
 import { CloudCapAlert, CloudUsagePill, NearFreeLimitBanner } from './CloudCapBanner';
+import { PaymentsAndCreditsDrawer } from './PaymentsAndCreditsDrawer';
+import { RecurringScheduleModal } from './RecurringScheduleModal';
 import { SendInvoiceModal } from './SendInvoiceModal';
 import { useTurnstile } from './TurnstileWidget';
 import {
@@ -38,6 +40,9 @@ import {
   DollarSign,
   Send,
   X,
+  Banknote,
+  ArrowRightLeft,
+  CalendarClock,
 } from 'lucide-react';
 
 interface SavedInvoicesProps {
@@ -56,6 +61,7 @@ interface SavedInvoicesProps {
 }
 
 const FILTER_STATUSES = ['All', 'Draft', 'Sent', 'Viewed', 'Paid', 'Overdue', 'Cancelled'] as const;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function SavedInvoices({
   invoices,
@@ -76,8 +82,16 @@ export function SavedInvoices({
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [sendTargetInvoice, setSendTargetInvoice] = useState<Invoice | null>(null);
+  const [drawerInvoiceId, setDrawerInvoiceId] = useState<string | null>(null);
+  const [recurringInvoiceId, setRecurringInvoiceId] = useState<string | null>(null);
+  const [convertingId, setConvertingId] = useState<string | null>(null);
 
   const isReadOnlyViewer = mode === 'cloud' && isReadOnlyRole(planInfo.role);
+  const canManagePayments =
+    mode === 'cloud' && hasPermission(planInfo.role, 'invoice:privileged_state');
+  const canConvert = mode === 'cloud' && hasPermission(planInfo.role, 'invoice:write_draft');
+  const canScheduleRecurring =
+    mode === 'cloud' && hasPermission(planInfo.role, 'invoice:privileged_state');
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [exportError, setExportError] = useState<{ message: string; showSignUp?: boolean } | null>(null);
   const [csvNotice, setCsvNotice] = useState<string | null>(null);
@@ -184,6 +198,46 @@ export function SavedInvoices({
     }
   };
 
+  const handleConvertToInvoice = async (inv: Invoice) => {
+    if (!UUID_RE.test(inv.id) || convertingId) return;
+    setConvertingId(inv.id);
+    setExportError(null);
+    setCapAlert(null);
+    try {
+      const res = await fetch(`/api/v1/invoices/${encodeURIComponent(inv.id)}/convert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({}),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        invoice?: Invoice;
+        message?: string;
+        meta?: { current?: number; limit?: number };
+      };
+      if (!res.ok) {
+        if (res.status === 403 && data.meta?.limit !== undefined) {
+          setCapAlert({ current: data.meta.current, limit: data.meta.limit });
+          return;
+        }
+        throw new Error(data.message || 'Could not convert to invoice.');
+      }
+      await onRefreshInvoices?.();
+      if (data.invoice) {
+        setCsvNotice(`Converted ${inv.invoiceNumber} to invoice ${data.invoice.invoiceNumber}.`);
+        onOpenInvoice(data.invoice);
+      } else {
+        setCsvNotice(`Converted ${inv.invoiceNumber} to invoice.`);
+      }
+    } catch (err) {
+      setExportError({
+        message: err instanceof Error ? err.message : 'Could not convert to invoice.',
+      });
+    } finally {
+      setConvertingId(null);
+    }
+  };
+
   const metrics = useMemo(() => {
     type Bucket = {
       totalInvoiced: number;
@@ -212,10 +266,11 @@ export function SavedInvoices({
         };
 
       const grandTotal = inv.grandTotal || 0;
+      const netPayable = inv.netPayable ?? grandTotal;
       const balance = inv.balanceDue || 0;
 
       b.totalInvoiced += grandTotal;
-      b.totalPaid += Math.max(0, grandTotal - balance);
+      b.totalPaid += inv.status === 'Paid' ? netPayable : Math.max(0, netPayable - balance);
       if (inv.status === 'Sent' || inv.status === 'Overdue' || inv.status === 'Viewed') {
         b.totalOutstanding += balance;
       }
@@ -313,6 +368,13 @@ export function SavedInvoices({
         return 'bg-amber-50 text-amber-800 border-amber-200';
     }
   };
+
+  const drawerInvoice = drawerInvoiceId
+    ? invoices.find((i) => i.id === drawerInvoiceId) ?? null
+    : null;
+  const recurringInvoice = recurringInvoiceId
+    ? invoices.find((i) => i.id === recurringInvoiceId) ?? null
+    : null;
 
   return (
     <div className="space-y-5 font-sans">
@@ -672,6 +734,52 @@ export function SavedInvoices({
                             </button>
                           )}
 
+                          {mode === 'cloud' && UUID_RE.test(inv.id) && (
+                            <button
+                              type="button"
+                              onClick={() => setDrawerInvoiceId(inv.id)}
+                              className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                              title="Payments & Credits"
+                              aria-label={`Payments & Credits for ${inv.invoiceNumber}`}
+                            >
+                              <Banknote className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
+                          {canConvert &&
+                            UUID_RE.test(inv.id) &&
+                            (inv.documentType === 'quote' || inv.documentType === 'estimate') &&
+                            inv.status !== 'Cancelled' &&
+                            !inv.voidedAt && (
+                              <button
+                                type="button"
+                                disabled={convertingId === inv.id}
+                                onClick={() => void handleConvertToInvoice(inv)}
+                                className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-sky-700 hover:text-sky-900 rounded-lg hover:bg-sky-50 transition-colors cursor-pointer disabled:opacity-50"
+                                title="Convert to Invoice"
+                                aria-label={`Convert ${inv.invoiceNumber} to Invoice`}
+                              >
+                                <ArrowRightLeft className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+
+                          {canScheduleRecurring &&
+                            UUID_RE.test(inv.id) &&
+                            inv.documentType !== 'quote' &&
+                            inv.documentType !== 'estimate' &&
+                            inv.status !== 'Cancelled' &&
+                            !inv.voidedAt && (
+                              <button
+                                type="button"
+                                onClick={() => setRecurringInvoiceId(inv.id)}
+                                className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-emerald-700 hover:text-emerald-900 rounded-lg hover:bg-emerald-50 transition-colors cursor-pointer"
+                                title="Make Recurring"
+                                aria-label={`Make ${inv.invoiceNumber} recurring`}
+                              >
+                                <CalendarClock className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+
                           <button
                             type="button"
                             onClick={() => handleDirectPdfExport(inv)}
@@ -785,7 +893,7 @@ export function SavedInvoices({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => onOpenInvoice(inv)}
@@ -813,6 +921,46 @@ export function SavedInvoices({
                         <span>Send</span>
                       </button>
                     )}
+                    {mode === 'cloud' && UUID_RE.test(inv.id) && (
+                      <button
+                        type="button"
+                        onClick={() => setDrawerInvoiceId(inv.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                      >
+                        <Banknote className="w-3.5 h-3.5" />
+                        <span>Payments &amp; Credits</span>
+                      </button>
+                    )}
+                    {canConvert &&
+                      UUID_RE.test(inv.id) &&
+                      (inv.documentType === 'quote' || inv.documentType === 'estimate') &&
+                      inv.status !== 'Cancelled' &&
+                      !inv.voidedAt && (
+                        <button
+                          type="button"
+                          disabled={convertingId === inv.id}
+                          onClick={() => void handleConvertToInvoice(inv)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-900 bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-lg cursor-pointer disabled:opacity-50"
+                        >
+                          <ArrowRightLeft className="w-3.5 h-3.5" />
+                          <span>Convert to Invoice</span>
+                        </button>
+                      )}
+                    {canScheduleRecurring &&
+                      UUID_RE.test(inv.id) &&
+                      inv.documentType !== 'quote' &&
+                      inv.documentType !== 'estimate' &&
+                      inv.status !== 'Cancelled' &&
+                      !inv.voidedAt && (
+                        <button
+                          type="button"
+                          onClick={() => setRecurringInvoiceId(inv.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer"
+                        >
+                          <CalendarClock className="w-3.5 h-3.5" />
+                          <span>Make Recurring</span>
+                        </button>
+                      )}
                   </div>
 
                   {!isReadOnlyViewer && (
@@ -907,6 +1055,49 @@ export function SavedInvoices({
           planInfo={planInfo}
           onClose={() => setSendTargetInvoice(null)}
           onStatusUpdated={() => {
+            void onRefreshInvoices?.();
+          }}
+        />
+      )}
+
+      {drawerInvoice && (() => {
+        const cur = getInvoiceCurrency(drawerInvoice, businessProfile);
+        return (
+          <PaymentsAndCreditsDrawer
+            open={Boolean(drawerInvoice)}
+            onClose={() => setDrawerInvoiceId(null)}
+            canManagePayments={canManagePayments}
+            canConvert={canConvert}
+            invoice={{
+              id: drawerInvoice.id,
+              invoiceNumber: drawerInvoice.invoiceNumber,
+              status: drawerInvoice.status,
+              currencyCode: cur.code,
+              currencySymbol: cur.symbol,
+              grandTotal: drawerInvoice.grandTotal,
+              amountPaid: drawerInvoice.amountPaid,
+              balanceDue: drawerInvoice.balanceDue,
+              clientEmail: drawerInvoice.clientEmail,
+              documentType: drawerInvoice.documentType,
+              voidedAt: drawerInvoice.voidedAt,
+              depositRequired: drawerInvoice.depositRequired,
+              estimateApprovedAt: drawerInvoice.estimateApprovedAt,
+              estimateApprovedBy: drawerInvoice.estimateApprovedBy,
+            }}
+            onUpdated={() => {
+              void onRefreshInvoices?.();
+            }}
+          />
+        );
+      })()}
+
+      {recurringInvoice && (
+        <RecurringScheduleModal
+          open={Boolean(recurringInvoice)}
+          onClose={() => setRecurringInvoiceId(null)}
+          invoice={recurringInvoice}
+          planInfo={planInfo}
+          onCreated={() => {
             void onRefreshInvoices?.();
           }}
         />

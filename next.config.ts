@@ -98,6 +98,13 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/dashboard/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
+      },
+      {
         source: '/settings/:path*',
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },

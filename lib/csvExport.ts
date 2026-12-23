@@ -160,7 +160,10 @@ export function serializeInvoicesToCsv(
     const tax = nonNegativeNumber(inv.taxTotal);
     const shipping = nonNegativeNumber(inv.shippingFee);
     const grandTotal = nonNegativeNumber(inv.grandTotal);
-    const amountPaid = inv.status === 'Paid' ? grandTotal : nonNegativeNumber(inv.amountPaid);
+    const amountPaid =
+      inv.status === 'Paid'
+        ? nonNegativeNumber(inv.netPayable ?? grandTotal)
+        : nonNegativeNumber(inv.amountPaid);
     const balanceDue = inv.status === 'Paid' ? 0 : nonNegativeNumber(inv.balanceDue);
 
     const cells: string[] = [

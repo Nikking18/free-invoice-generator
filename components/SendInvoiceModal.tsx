@@ -85,6 +85,55 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const INPUT_CLS =
   'w-full px-3 py-2 text-xs border border-slate-200 bg-white rounded-lg text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10';
 
+function mapSendEmailErrorMessage(
+  status: number,
+  data: { error?: string; code?: string; message?: string }
+): string {
+  const code = (data.error || data.code || '').toLowerCase();
+  const detail = data.message?.trim();
+
+  if (code === 'email_unverified') {
+    return (
+      detail ||
+      'Verify your business Reply-To email above before sending client invoices.'
+    );
+  }
+  if (code === 'sending_paused') {
+    return (
+      detail ||
+      'Email sending is paused for this workspace due to recent bounces or spam complaints.'
+    );
+  }
+  if (code === 'daily_send_limit') {
+    return (
+      detail ||
+      "You have reached today's workspace email sending limit. Try again tomorrow or share the hosted link."
+    );
+  }
+  if (code === 'quota' || status === 429) {
+    return (
+      detail ||
+      'Too many send requests right now (rate limit reached). Please wait a moment and try again.'
+    );
+  }
+  if (code === 'email_delivery_failed' || status === 502) {
+    return (
+      detail ||
+      'Email provider could not deliver this invoice right now. Verify the recipient address and your Reply-To email, then try again.'
+    );
+  }
+  if (code === 'already_voided' || status === 409) {
+    return detail || 'Voided or cancelled invoices cannot be emailed to clients.';
+  }
+  if (code === 'validation_error' || status === 400) {
+    return detail || 'Please enter a valid recipient email address and note.';
+  }
+  if (code === 'plan_required' || status === 403) {
+    return detail || 'Direct invoice emailing requires an active Pro or Business plan.';
+  }
+  return detail || `Could not deliver invoice email (HTTP ${status}). Please verify the recipient email and retry.`;
+}
+
 export function SendInvoiceModal({
   open,
   invoice,
@@ -285,14 +334,27 @@ export function SendInvoiceModal({
           }),
         }
       );
-      const data = await res.json().catch(() => ({}));
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        code?: string;
+        message?: string;
+        newStatus?: string;
+        delivery?: { createdAt?: string };
+      };
       if (!res.ok) {
-        setFeedback({ kind: 'err', text: data.message || 'Failed to send invoice email.' });
+        setFeedback({
+          kind: 'err',
+          text: mapSendEmailErrorMessage(res.status, data),
+        });
       } else {
         setPersonalNote('');
+        const sentTime = formatSafeDateTime(
+          data.delivery?.createdAt || new Date().toISOString(),
+          'just now'
+        );
         setFeedback({
           kind: 'ok',
-          text: `Invoice ${resolvedInvoice.invoiceNumber} emailed to ${recipientEmail.trim()} with PDF attached!`,
+          text: `Invoice ${resolvedInvoice.invoiceNumber} emailed to ${recipientEmail.trim()} with PDF attached (${sentTime}).`,
         });
         if (data.newStatus === 'Sent' && resolvedInvoice.status === 'Draft') {
           onStatusUpdated?.(resolvedInvoice.id, 'Sent');

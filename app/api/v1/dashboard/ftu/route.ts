@@ -32,6 +32,21 @@ const FtuUpdateSchema = z
     { message: 'Provide dismissed or reviewLinkUrl.' }
   );
 
+export async function GET(req: Request) {
+  try {
+    const ctx = await requireOrgContext(req);
+    return jsonNoStore({
+      dismissed: Boolean(ctx.organization.ftuChecklistDismissedAt),
+      dismissedAt: ctx.organization.ftuChecklistDismissedAt
+        ? ctx.organization.ftuChecklistDismissedAt.toISOString()
+        : null,
+      reviewLinkUrl: ctx.organization.reviewLinkUrl ?? null,
+    });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}
+
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req);

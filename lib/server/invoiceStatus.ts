@@ -1,5 +1,6 @@
 import type { InvoiceStatus } from '../types';
 import { ApiError } from './http';
+import { computeNetPayableMu } from './payments';
 
 /**
  * Allowed invoice lifecycle transitions for standard CRUD endpoints (POST/PUT/PATCH).
@@ -23,6 +24,7 @@ export interface ValidateInvoiceStatusAndPaymentInput {
   currentStatus: InvoiceStatus | null;
   requestedStatus?: InvoiceStatus;
   grandTotalMu: number;
+  withholdingRateBps?: number;
   currentAmountPaidMu: number;
   requestedAmountPaidMu?: number;
   allowVoidEndpoint?: boolean;
@@ -52,11 +54,13 @@ export function validateInvoiceStatusAndPayment(
     currentStatus,
     requestedStatus,
     grandTotalMu,
+    withholdingRateBps = 0,
     currentAmountPaidMu,
     requestedAmountPaidMu,
     allowVoidEndpoint = false,
   } = input;
 
+  const payableTotalMu = computeNetPayableMu(grandTotalMu, withholdingRateBps);
   const hasExplicitStatus = requestedStatus !== undefined;
   const hasExplicitAmountPaid = requestedAmountPaidMu !== undefined;
 
@@ -94,18 +98,18 @@ export function validateInvoiceStatusAndPayment(
   let nextStatus: InvoiceStatus = requestedStatus ?? currentStatus ?? 'Draft';
   let nextAmountPaidMu = requestedAmountPaidMu ?? currentAmountPaidMu;
 
-  // PATCH { status: 'Paid' } with amountPaid omitted auto-fills payment to the invoice total.
+  // PATCH { status: 'Paid' } with amountPaid omitted auto-fills payment to the payable total.
   if (hasExplicitStatus && requestedStatus === 'Paid' && !hasExplicitAmountPaid) {
-    nextAmountPaidMu = Math.max(0, grandTotalMu);
+    nextAmountPaidMu = Math.max(0, payableTotalMu);
   }
 
-  // Reject explicit Paid when recorded payment does not cover grand total.
+  // Reject explicit Paid when recorded payment does not cover payable total or exceeds it.
   if (
     hasExplicitStatus &&
     requestedStatus === 'Paid' &&
     hasExplicitAmountPaid &&
-    grandTotalMu > 0 &&
-    nextAmountPaidMu < grandTotalMu
+    payableTotalMu > 0 &&
+    nextAmountPaidMu < payableTotalMu
   ) {
     throw new ApiError(
       400,
@@ -114,13 +118,26 @@ export function validateInvoiceStatusAndPayment(
     );
   }
 
-  // Reject explicit non-Paid status when recorded payment covers the full grand total.
+  if (
+    hasExplicitStatus &&
+    requestedStatus === 'Paid' &&
+    hasExplicitAmountPaid &&
+    nextAmountPaidMu > payableTotalMu
+  ) {
+    throw new ApiError(
+      400,
+      'validation_error',
+      'Amount paid cannot exceed the net payable invoice total.'
+    );
+  }
+
+  // Reject explicit non-Paid status when recorded payment covers the full payable total.
   // Applies even if amountPaid is omitted (e.g. PATCH { status: 'Draft' } on a Paid invoice).
   if (
     hasExplicitStatus &&
     requestedStatus !== 'Paid' &&
-    grandTotalMu > 0 &&
-    nextAmountPaidMu >= grandTotalMu
+    payableTotalMu > 0 &&
+    nextAmountPaidMu >= payableTotalMu
   ) {
     throw new ApiError(
       400,
@@ -129,13 +146,13 @@ export function validateInvoiceStatusAndPayment(
     );
   }
 
-  // PATCH { amountPaid: grandTotal } with status omitted auto-flips non-Cancelled invoices to Paid.
+  // PATCH { amountPaid: netPayable } with status omitted auto-flips non-Cancelled invoices to Paid.
   if (
     !hasExplicitStatus &&
     hasExplicitAmountPaid &&
     nextStatus !== 'Cancelled' &&
-    grandTotalMu > 0 &&
-    nextAmountPaidMu >= grandTotalMu
+    payableTotalMu > 0 &&
+    nextAmountPaidMu >= payableTotalMu
   ) {
     nextStatus = 'Paid';
   }
@@ -143,7 +160,7 @@ export function validateInvoiceStatusAndPayment(
   const balanceDueMu =
     nextStatus === 'Paid' || nextStatus === 'Cancelled'
       ? 0
-      : Math.max(0, grandTotalMu - nextAmountPaidMu);
+      : Math.max(0, payableTotalMu - nextAmountPaidMu);
 
   return {
     status: nextStatus,

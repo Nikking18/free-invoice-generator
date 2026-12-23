@@ -14,6 +14,7 @@ import {
   planLimitError,
 } from '../../../../../../lib/server/http';
 import {
+  computeNetPayableMu,
   computeNextCreditNoteNumber,
   ensureLegacyPaymentBackfill,
   recomputeInvoiceSettlement,
@@ -96,9 +97,13 @@ export async function POST(req: Request, context: RouteContext) {
 
       await ensureLegacyPaymentBackfill(tx, source);
       const sourceSettled = await sumInvoiceSettledAmounts(tx, ctx.organization.id, source.id);
-      const depositCashMu = Math.min(source.grandTotalMu, Math.max(0, sourceSettled.paymentNetMu));
+      const sourceNetPayableMu = computeNetPayableMu(
+        source.grandTotalMu,
+        source.withholdingRateBps
+      );
+      const depositCashMu = Math.min(sourceNetPayableMu, Math.max(0, sourceSettled.paymentNetMu));
       const creditCarryMu = Math.min(
-        Math.max(0, source.grandTotalMu - depositCashMu),
+        Math.max(0, sourceNetPayableMu - depositCashMu),
         Math.max(0, sourceSettled.creditAppliedMu)
       );
       const depositCarriedMu = depositCashMu + creditCarryMu;
@@ -179,7 +184,7 @@ export async function POST(req: Request, context: RouteContext) {
           taxTotalMu: source.taxTotalMu,
           grandTotalMu: source.grandTotalMu,
           amountPaidMu: 0,
-          balanceDueMu: source.grandTotalMu,
+          balanceDueMu: sourceNetPayableMu,
           notes: source.notes,
           paymentInstructions: source.paymentInstructions,
           paymentLink: source.paymentLink,

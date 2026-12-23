@@ -42,6 +42,8 @@ export async function renderInvoicePdf(invoice: Invoice, profile: BusinessProfil
       reverseCharge: invoice.reverseCharge,
       smallBusinessExempt: invoice.smallBusinessExempt,
       secondaryTaxRate: invoice.secondaryTaxRate,
+      taxInclusive: invoice.taxMode === 'inclusive',
+      withholdingTaxRate: (invoice.withholdingRateBps ?? 0) / 100,
     }
   );
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { AppLanguage, APP_TRANSLATIONS } from './translations';
 
 const LANGUAGE_KEY = 'fig_app_language';
@@ -18,12 +18,12 @@ const LanguageContext = createContext<LanguageContextType>({
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [appLanguage, setAppLanguageState] = useState<AppLanguage>(() => {
+  const [appLanguage] = useState<AppLanguage>(() => {
     if (typeof window !== 'undefined') {
       try {
-        const saved = localStorage.getItem(LANGUAGE_KEY) as AppLanguage | null;
-        if (saved && (saved === 'en' || saved === 'es' || saved === 'fr' || saved === 'de')) {
-          return saved;
+        const saved = localStorage.getItem(LANGUAGE_KEY);
+        if (saved === 'en') {
+          return 'en';
         }
       } catch (err) {
         console.error('Failed to read app language setting:', err);
@@ -32,20 +32,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return 'en';
   });
 
-  const setAppLanguage = (lang: AppLanguage) => {
-    setAppLanguageState(lang);
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(LANGUAGE_KEY, lang);
-      } catch (err) {
-        console.error('Failed to save app language setting:', err);
-      }
-    }
+  const setAppLanguage: LanguageContextType['setAppLanguage'] = () => {
+    // UI is locked to English ('en'); keep signature as a safe no-op for existing callers.
   };
 
   const t = (key: string): string => {
-    const dict = APP_TRANSLATIONS[appLanguage] || APP_TRANSLATIONS.en;
-    return dict[key] || APP_TRANSLATIONS.en[key] || key;
+    return APP_TRANSLATIONS.en[key] || key;
   };
 
   return (

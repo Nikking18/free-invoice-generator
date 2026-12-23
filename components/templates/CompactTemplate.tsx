@@ -58,6 +58,8 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
         reverseCharge: invoice.reverseCharge,
         smallBusinessExempt: invoice.smallBusinessExempt,
         secondaryTaxRate: invoice.secondaryTaxRate,
+        taxInclusive: invoice.taxMode === 'inclusive',
+        withholdingTaxRate: (invoice.withholdingRateBps ?? 0) / 100,
       }
     );
   }, [
@@ -72,10 +74,17 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
     invoice.reverseCharge,
     invoice.smallBusinessExempt,
     invoice.secondaryTaxRate,
+    invoice.taxMode,
+    invoice.withholdingRateBps,
   ]);
   const secondaryTaxTotal = totals.secondaryTaxTotal ?? 0;
+  const withholdingTaxTotal = totals.withholdingTaxTotal ?? 0;
+  const netPayable = totals.netPayable ?? totals.grandTotal;
+  const withholdingPctLabel = ((invoice.withholdingRateBps ?? 0) / 100)
+    .toFixed(2)
+    .replace(/\.00$/, '');
 
-  const paidAmount = Math.max(0, totals.grandTotal - totals.balanceDue);
+  const paidAmount = Math.max(0, netPayable - totals.balanceDue);
 
   return (
     <div
@@ -373,6 +382,7 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
                   <div className="flex justify-between text-slate-600">
                     <span>
                       {labels.tax} ({invoice.taxRate}%)
+                      {invoice.taxMode === 'inclusive' ? ' (Tax Included)' : ''}
                     </span>
                     <span className="font-mono tabular-nums text-slate-900">
                       {formatCurrency(totals.taxTotal, currencyCode, currencySymbol)}
@@ -383,6 +393,7 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
                   <div className="flex justify-between text-slate-600">
                     <span>
                       {getSecondaryTaxLabel(invoice.secondaryTaxLabel)} ({invoice.secondaryTaxRate}%)
+                      {invoice.taxMode === 'inclusive' ? ' (Tax Included)' : ''}
                     </span>
                     <span className="font-mono tabular-nums text-slate-900">
                       {formatCurrency(secondaryTaxTotal, currencyCode, currencySymbol)}
@@ -408,6 +419,23 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
               </span>
             </div>
 
+            {withholdingTaxTotal > 0 && (
+              <>
+                <div className="flex justify-between text-slate-600 text-[11px]">
+                  <span>Withholding Tax ({withholdingPctLabel}%)</span>
+                  <span className="font-mono tabular-nums">
+                    -{formatCurrency(withholdingTaxTotal, currencyCode, currencySymbol)}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-slate-300 flex justify-between items-baseline font-bold text-sm text-slate-900">
+                  <span>Net Payable</span>
+                  <span className="font-mono tabular-nums">
+                    {formatCurrency(netPayable, currencyCode, currencySymbol)}
+                  </span>
+                </div>
+              </>
+            )}
+
             {paidAmount > 0 && (
               <div className="flex justify-between text-slate-600 text-[11px]">
                 <span>{labels.amountPaid}</span>
@@ -417,7 +445,7 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
               </div>
             )}
 
-            {totals.balanceDue !== totals.grandTotal && (
+            {totals.balanceDue !== netPayable && (
               <div className="pt-2 border-t border-slate-300 flex justify-between items-baseline font-bold text-sm text-slate-900">
                 <span>{labels.balanceDue}</span>
                 <span className="font-mono tabular-nums">

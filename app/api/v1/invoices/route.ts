@@ -103,6 +103,7 @@ export async function POST(req: Request) {
         currentStatus: null,
         requestedStatus: input.status,
         grandTotalMu: encoded.invoiceValues.grandTotalMu ?? 0,
+        withholdingRateBps: encoded.invoiceValues.withholdingRateBps ?? 0,
         currentAmountPaidMu: 0,
         requestedAmountPaidMu: toMinorUnits(
           input.amountPaid,

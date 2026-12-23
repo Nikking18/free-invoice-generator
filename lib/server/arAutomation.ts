@@ -8,6 +8,7 @@ import { withOrgScope } from './db/orgScope';
 import * as schema from './db/schema';
 import { countEmailsSentToday, getDailyEmailLimit } from './delivery';
 import { fromMinorUnits } from './money';
+import { computeNetPayableMu } from './payments';
 import {
   sendRecurringInvoiceNoticeEmail,
   sendReminderEmail,
@@ -147,6 +148,19 @@ function resolveAppBaseUrl(): string {
 function buildErrorMessage(err: unknown): string {
   if (err instanceof Error) return err.message.slice(0, 500);
   return String(err).slice(0, 500);
+}
+
+export function sanitizeErrorForLog(err: unknown): string {
+  const raw = buildErrorMessage(err);
+  return raw
+    .replace(/([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)[^@\s/]+@/g, '$1[redacted]@')
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]')
+    .replace(
+      /\b(api[_-]?key|token|secret|password)\s*[:=]\s*['"]?[^\s,;'"&]+['"]?/gi,
+      '$1=[redacted]'
+    )
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+    .slice(0, 300);
 }
 
 /**
@@ -541,7 +555,10 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
             taxTotalMu: source.invoice.taxTotalMu,
             grandTotalMu: source.invoice.grandTotalMu,
             amountPaidMu: 0,
-            balanceDueMu: source.invoice.grandTotalMu,
+            balanceDueMu: computeNetPayableMu(
+              source.invoice.grandTotalMu,
+              source.invoice.withholdingRateBps
+            ),
             notes: source.invoice.notes,
             paymentInstructions: source.invoice.paymentInstructions,
             terms: source.invoice.terms,
@@ -676,7 +693,7 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
           const bizMeta = await getBusinessMeta(outcome.org.id, outcome.org.name);
           const currencyCode = outcome.clonedInvoice.currencyCode.trim() || 'USD';
           const amountFormatted = formatCurrency(
-            fromMinorUnits(outcome.clonedInvoice.grandTotalMu, currencyCode),
+            fromMinorUnits(outcome.clonedInvoice.balanceDueMu, currencyCode),
             currencyCode,
             outcome.clonedInvoice.currencySymbol || '$'
           );
@@ -742,7 +759,12 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
           emptyResult.recurring.failed += 1;
         }
       }
-    } catch {
+    } catch (err) {
+      console.error(
+        '[ar-automation] recurring schedule processing failed:',
+        candidate.id,
+        sanitizeErrorForLog(err)
+      );
       emptyResult.recurring.failed += 1;
     }
   }

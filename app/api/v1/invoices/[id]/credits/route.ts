@@ -14,6 +14,7 @@ import {
 } from '../../../../../../lib/server/http';
 import { toMinorUnits } from '../../../../../../lib/server/money';
 import {
+  computeNetPayableMu,
   computeNextCreditNoteNumber,
   ensureLegacyPaymentBackfill,
   recomputeInvoiceSettlement,
@@ -83,7 +84,8 @@ export async function POST(req: Request, context: RouteContext) {
       await ensureLegacyPaymentBackfill(tx, inv);
 
       const settledBefore = await sumInvoiceSettledAmounts(tx, ctx.organization.id, validId);
-      const remainingBeforeMu = Math.max(0, inv.grandTotalMu - settledBefore.totalSettledMu);
+      const netPayableMu = computeNetPayableMu(inv.grandTotalMu, inv.withholdingRateBps);
+      const remainingBeforeMu = Math.max(0, netPayableMu - settledBefore.totalSettledMu);
       if (amountMu > remainingBeforeMu) {
         throw new ApiError(
           400,

@@ -187,7 +187,17 @@ export function createBlankInvoice(
   ];
 
   const taxRate = profile.defaultTaxRate || 0;
-  const totals = calculateInvoiceTotals(lineItems, 'flat', 0, taxRate, 0, 0, 'Draft');
+  const totals = calculateInvoiceTotals(
+    lineItems,
+    'flat',
+    0,
+    taxRate,
+    0,
+    0,
+    'Draft',
+    currencyCode,
+    { taxInclusive: false, withholdingTaxRate: 0 }
+  );
 
   return {
     id: `inv-${stamp}`,
@@ -212,6 +222,9 @@ export function createBlankInvoice(
     taxRate,
     shippingFee: 0,
     amountPaid: 0,
+    taxMode: 'exclusive',
+    withholdingRateBps: 0,
+    reminderEnabled: true,
     notes: profile.defaultNotes || '',
     paymentInstructions: '',
     paymentLink: profile.defaultPaymentLink || '',
@@ -569,6 +582,24 @@ export function sanitizeBackupPayload(raw: unknown): BackupSanitizationResult {
           strippedPaymentLinkCount += 1;
         }
 
+        const taxMode: 'exclusive' | 'inclusive' =
+          entry.taxMode === 'inclusive' ? 'inclusive' : 'exclusive';
+        const withholdingRateBps =
+          typeof entry.withholdingRateBps === 'number' &&
+          Number.isFinite(entry.withholdingRateBps) &&
+          entry.withholdingRateBps >= 0 &&
+          entry.withholdingRateBps <= 10_000
+            ? Math.round(entry.withholdingRateBps)
+            : 0;
+        const depositRequired =
+          entry.depositRequired === null
+            ? null
+            : isFiniteNonNeg(entry.depositRequired) && entry.depositRequired > 0
+              ? entry.depositRequired
+              : undefined;
+        const reminderEnabled =
+          typeof entry.reminderEnabled === 'boolean' ? entry.reminderEnabled : true;
+
         const totals = calculateInvoiceTotals(
           cappedLines,
           discountType,
@@ -578,7 +609,13 @@ export function sanitizeBackupPayload(raw: unknown): BackupSanitizationResult {
           amountPaid,
           status,
           currencyCode,
-          { reverseCharge, smallBusinessExempt, secondaryTaxRate }
+          {
+            reverseCharge,
+            smallBusinessExempt,
+            secondaryTaxRate,
+            taxInclusive: taxMode === 'inclusive',
+            withholdingTaxRate: withholdingRateBps / 100,
+          }
         );
 
         cleanInvoices.push({
@@ -612,7 +649,11 @@ export function sanitizeBackupPayload(raw: unknown): BackupSanitizationResult {
           invoiceDiscountValue: clampedDiscount,
           taxRate,
           shippingFee,
-          amountPaid: status === 'Paid' ? totals.grandTotal : amountPaid,
+          amountPaid: status === 'Paid' ? (totals.netPayable ?? totals.grandTotal) : amountPaid,
+          taxMode,
+          withholdingRateBps,
+          ...(depositRequired !== undefined ? { depositRequired } : {}),
+          reminderEnabled,
           notes: safeStr(entry.notes, 3000),
           paymentInstructions: safeStr(entry.paymentInstructions, 3000),
           paymentLink: payLinkCheck.value,

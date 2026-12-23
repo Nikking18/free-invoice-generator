@@ -79,7 +79,30 @@ export function BusinessSettings({
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [reviewLinkUrl, setReviewLinkUrl] = useState<string>('');
+  const [reviewLinkDirty, setReviewLinkDirty] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (mode !== 'cloud') return;
+    let alive = true;
+    fetch('/api/v1/dashboard/ftu', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { reviewLinkUrl?: string | null } | null) => {
+        if (!alive || !data) return;
+        setReviewLinkUrl(data.reviewLinkUrl ?? '');
+        setReviewLinkDirty(false);
+      })
+      .catch(() => {
+        /* non-fatal */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [mode, planInfo.orgId]);
 
   useEffect(() => {
     if (!showClearConfirm) return;
@@ -236,9 +259,39 @@ export function BusinessSettings({
       }
     }
 
+    const trimmedReviewUrl = reviewLinkUrl.trim();
+    if (mode === 'cloud' && canEditOrgSettings && trimmedReviewUrl) {
+      let isValidHttps = false;
+      try {
+        isValidHttps = new URL(trimmedReviewUrl).protocol === 'https:';
+      } catch {
+        isValidHttps = false;
+      }
+      if (!isValidHttps) {
+        setNotification({
+          type: 'error',
+          message: 'Client Review Link must be a valid https:// URL.',
+        });
+        return;
+      }
+    }
+
     setIsSaving(true);
     try {
       await onSaveProfile(formData);
+      if (mode === 'cloud' && canEditOrgSettings && reviewLinkDirty) {
+        const ftuRes = await fetch('/api/v1/dashboard/ftu', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ reviewLinkUrl: trimmedReviewUrl || null }),
+        });
+        if (!ftuRes.ok) {
+          const ftuData = (await ftuRes.json().catch(() => ({}))) as { message?: string };
+          throw new Error(ftuData.message || 'Could not save Client Review Link.');
+        }
+        setReviewLinkDirty(false);
+      }
       setNotification({
         type: 'success',
         message: mode === 'cloud' ? t('msgSaveSuccessCloud') : t('msgSaveSuccess'),
@@ -249,7 +302,9 @@ export function BusinessSettings({
         message:
           err instanceof RepoError
             ? err.userMessage
-            : 'Could not save business settings. Please try again.',
+            : err instanceof Error
+              ? err.message
+              : 'Could not save business settings. Please try again.',
       });
     } finally {
       setIsSaving(false);
@@ -878,6 +933,30 @@ export function BusinessSettings({
                 Pre-filled on new invoices and shown as a clickable Pay Now button on hosted invoice pages &amp; PDFs.
               </p>
             </div>
+
+            {mode === 'cloud' && (
+              <div className="sm:col-span-2 md:col-span-4">
+                <label htmlFor="settings-review-link-url" className={LABEL_CLS}>
+                  Client Review Link (Optional HTTPS)
+                </label>
+                <input
+                  id="settings-review-link-url"
+                  name="reviewLinkUrl"
+                  type="url"
+                  autoComplete="url"
+                  value={reviewLinkUrl}
+                  onChange={(e) => {
+                    setReviewLinkUrl(e.target.value);
+                    setReviewLinkDirty(true);
+                  }}
+                  placeholder="https://g.page/r/your-business/review"
+                  className={INPUT_CLS}
+                />
+                <p className="text-[11px] text-slate-500 mt-1.5">
+                  Shown as a &ldquo;Leave a Review&rdquo; button on hosted invoice pages after an invoice is marked Paid.
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2">

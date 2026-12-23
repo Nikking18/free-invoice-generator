@@ -169,6 +169,17 @@ export interface Invoice {
   grandTotal: number;
   balanceDue: number;
 
+  // R2a tax mode, withholding, deposit, reminders & estimate/conversion metadata
+  taxMode?: 'exclusive' | 'inclusive';
+  withholdingRateBps?: number;
+  withholdingTaxTotal?: number;
+  netPayable?: number;
+  depositRequired?: number | null;
+  reminderEnabled?: boolean;
+  estimateApprovedAt?: string | null;
+  estimateApprovedBy?: string | null;
+  convertedFromId?: string | null;
+
   createdAt: string;
   updatedAt: string;
 }
