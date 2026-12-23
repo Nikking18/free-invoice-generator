@@ -344,14 +344,37 @@ export async function runMigrationImport(
         }
         const nextDefaultPaymentLink =
           paymentLinkCheck.value ?? defaultProfile?.defaultPaymentLink ?? '';
-        const nextBrandAccentColor =
+        const currentAccent = (defaultProfile?.brandAccentColor ?? '#111827').toLowerCase();
+        const currentPrefix = defaultProfile?.invoiceNumberPrefix ?? 'INV-';
+        const candidateAccent =
           sanitizeProfileAccentColor(readOptionalProfileString(p, 'brandAccentColor')) ??
-          defaultProfile?.brandAccentColor ??
-          '#111827';
-        const nextInvoiceNumberPrefix =
+          currentAccent;
+        const candidatePrefix =
           sanitizeProfileInvoicePrefix(readOptionalProfileString(p, 'invoiceNumberPrefix')) ??
-          defaultProfile?.invoiceNumberPrefix ??
-          'INV-';
+          currentPrefix;
+
+        let nextBrandAccentColor = candidateAccent;
+        let nextInvoiceNumberPrefix = candidatePrefix;
+        // Enforce same Free-tier grandfather gate as PUT /api/v1/profile so backup import cannot bypass it.
+        if (effectivePlan === 'free') {
+          const isNewAccent =
+            candidateAccent.toLowerCase() !== '#111827' &&
+            candidateAccent.toLowerCase() !== currentAccent;
+          if (isNewAccent) {
+            nextBrandAccentColor = currentAccent;
+            warnings.push(
+              'Skipped custom brandAccentColor on Free plan; upgrade to Pro or Business to change brand colors.'
+            );
+          }
+          const isNewPrefix =
+            candidatePrefix !== 'INV-' && candidatePrefix !== currentPrefix;
+          if (isNewPrefix) {
+            nextInvoiceNumberPrefix = currentPrefix;
+            warnings.push(
+              'Skipped custom invoiceNumberPrefix on Free plan; upgrade to Pro or Business to change invoice prefixes.'
+            );
+          }
+        }
 
         const nextLogoKey = uploadedLogoKey ?? defaultProfile?.logoStorageKey ?? null;
         const nextLogoContentType = uploadedLogoKey

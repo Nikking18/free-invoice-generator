@@ -57,7 +57,11 @@ export async function POST(
 
     const db = getDb();
     const [inv] = await db
-      .select({ id: schema.invoices.id, status: schema.invoices.status })
+      .select({
+        id: schema.invoices.id,
+        status: schema.invoices.status,
+        voidedAt: schema.invoices.voidedAt,
+      })
       .from(schema.invoices)
       .where(
         and(
@@ -69,6 +73,13 @@ export async function POST(
 
     if (!inv) {
       throw new ApiError(404, 'not_found', 'Invoice not found.');
+    }
+    if (inv.voidedAt) {
+      throw new ApiError(
+        409,
+        'already_voided',
+        'Voided invoices cannot be shared with clients.'
+      );
     }
 
     const now = new Date();

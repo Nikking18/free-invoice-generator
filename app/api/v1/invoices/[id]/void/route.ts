@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { writeAuditLog } from '../../../../../../lib/server/audit';
 import { getDb } from '../../../../../../lib/server/db';
@@ -43,7 +43,7 @@ export async function POST(
 
     const updated = await db.transaction(async (tx) => {
       const scoped = withOrgScope(ctx.organization.id, tx);
-      const record = await scoped.getInvoiceWithItems(validId);
+      const record = await scoped.getInvoiceWithItems(validId, { forUpdate: true });
       if (!record) {
         throw new ApiError(404, 'not_found', 'Invoice not found.');
       }
@@ -60,8 +60,18 @@ export async function POST(
           balanceDueMu: 0,
           updatedAt: now,
         })
-        .where(scoped.whereOrg(schema.invoices, eq(schema.invoices.id, validId)))
+        .where(
+          scoped.whereOrg(
+            schema.invoices,
+            eq(schema.invoices.id, validId),
+            isNull(schema.invoices.voidedAt)
+          )
+        )
         .returning();
+
+      if (!voided) {
+        throw new ApiError(409, 'already_voided', 'This invoice has already been voided.');
+      }
 
       await writeAuditLog(
         {

@@ -269,15 +269,26 @@ export function applyIssuerSnapshot(
   snapshot: schema.IssuerSnapshot | null | undefined
 ): BusinessProfile {
   if (!snapshot) return profile;
+  const hasIssuerIdentity =
+    Boolean(
+      snapshot.name ||
+        snapshot.ownerName ||
+        snapshot.email ||
+        snapshot.phone ||
+        snapshot.website ||
+        snapshot.address
+    ) || snapshot.taxId !== undefined;
+  if (!hasIssuerIdentity) return profile;
+
   return {
     ...profile,
-    name: snapshot.name || profile.name,
-    ownerName: snapshot.ownerName || profile.ownerName,
-    email: snapshot.email || profile.email,
-    phone: snapshot.phone || profile.phone,
-    website: snapshot.website || profile.website,
-    address: snapshot.address || profile.address,
-    taxId: snapshot.taxId || profile.taxId,
+    name: snapshot.name ?? profile.name,
+    ownerName: snapshot.ownerName ?? profile.ownerName,
+    email: snapshot.email ?? profile.email,
+    phone: snapshot.phone ?? profile.phone,
+    website: snapshot.website ?? profile.website,
+    address: snapshot.address ?? profile.address,
+    taxId: 'taxId' in snapshot ? (snapshot.taxId ?? '') : profile.taxId,
   };
 }
 
@@ -307,7 +318,7 @@ export function buildIssuerSnapshot(
     phone: profile.phone,
     website: profile.website,
     address: profile.address,
-    taxId: profile.taxId || undefined,
+    taxId: profile.taxId ?? '',
     ...v17,
   };
 }

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 import { writeAuditLog } from '../../../../../lib/server/audit';
 import { getDb } from '../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../lib/server/db/orgScope';
@@ -54,9 +54,29 @@ export async function PUT(req: Request, context: RouteContext) {
 
     const updated = await db.transaction(async (tx) => {
       const scoped = withOrgScope(ctx.organization.id, tx);
-      const existing = await scoped.getInvoiceWithItems(validId);
+      const existing = await scoped.getInvoiceWithItems(validId, { forUpdate: true });
       if (!existing) {
         throw new ApiError(404, 'not_found', 'Invoice not found.');
+      }
+      if (existing.invoice.voidedAt) {
+        throw new ApiError(
+          409,
+          'already_voided',
+          'Voided invoices cannot be modified. Create a new invoice instead.'
+        );
+      }
+
+      const existingCurrency = existing.invoice.currencyCode.trim() || 'USD';
+      const incomingAmountPaidMu = toMinorUnits(input.amountPaid, input.currencyCode || existingCurrency);
+      const touchesPrivilegedState =
+        existing.invoice.status === 'Paid' ||
+        existing.invoice.status === 'Cancelled' ||
+        input.status === 'Paid' ||
+        input.status === 'Cancelled' ||
+        (existing.invoice.status !== 'Draft' && input.status === 'Draft') ||
+        incomingAmountPaidMu !== existing.invoice.amountPaidMu;
+      if (touchesPrivilegedState) {
+        assertOrgRole(ctx, ['owner', 'admin']);
       }
 
       const verifiedClientId = await scoped.assertClientBelongsToOrg(input.clientId);
@@ -66,16 +86,44 @@ export async function PUT(req: Request, context: RouteContext) {
         verifiedClientId,
       });
 
+      // Preserve frozen issuer identity fields on already-issued invoices.
+      const prevSnap = existing.invoice.issuerSnapshot;
+      const nextSnap = encoded.invoiceValues.issuerSnapshot;
+      const preservedIssuerSnapshot =
+        existing.invoice.status !== 'Draft' && prevSnap
+          ? {
+              ...nextSnap,
+              name: prevSnap.name,
+              ownerName: prevSnap.ownerName,
+              email: prevSnap.email,
+              phone: prevSnap.phone,
+              website: prevSnap.website,
+              address: prevSnap.address,
+              ...('taxId' in prevSnap ? { taxId: prevSnap.taxId ?? '' } : {}),
+            }
+          : nextSnap;
+
       const [updatedInv] = await tx
         .update(schema.invoices)
         .set({
           ...encoded.invoiceValues,
+          issuerSnapshot: preservedIssuerSnapshot,
           cachedPdfStorageKey: null,
           pdfContentHash: null,
           updatedAt: new Date(),
         })
-        .where(scoped.whereOrg(schema.invoices, eq(schema.invoices.id, validId)))
+        .where(
+          scoped.whereOrg(
+            schema.invoices,
+            eq(schema.invoices.id, validId),
+            isNull(schema.invoices.voidedAt)
+          )
+        )
         .returning();
+
+      if (!updatedInv) {
+        throw new ApiError(409, 'already_voided', 'This invoice can no longer be edited.');
+      }
 
       await tx
         .delete(schema.invoiceLineItems)
@@ -99,6 +147,29 @@ export async function PUT(req: Request, context: RouteContext) {
           )
           .returning();
       }
+
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: 'invoice.updated',
+          entityType: 'invoice',
+          entityId: validId,
+          diff: {
+            invoiceNumber: updatedInv.invoiceNumber,
+            previousStatus: existing.invoice.status,
+            nextStatus: updatedInv.status,
+            previousGrandTotalMu: existing.invoice.grandTotalMu,
+            nextGrandTotalMu: updatedInv.grandTotalMu,
+            previousAmountPaidMu: existing.invoice.amountPaidMu,
+            nextAmountPaidMu: updatedInv.amountPaidMu,
+          },
+          req,
+        },
+        tx
+      );
 
       return { invoice: updatedInv, lineItems: newLines };
     });
@@ -131,55 +202,57 @@ export async function PATCH(req: Request, context: RouteContext) {
     const input = await parseJsonBody(req, InvoicePatchSchema, 32_000);
     const db = getDb();
 
-    const record = await ctx.scoped.getInvoiceWithItems(validId);
-    if (!record) {
-      throw new ApiError(404, 'not_found', 'Invoice not found.');
-    }
-
-    const existing = record.invoice;
-    if (existing.voidedAt) {
-      throw new ApiError(
-        409,
-        'already_voided',
-        'Voided invoices cannot be modified. Create a new invoice instead.'
-      );
-    }
-
-    const touchesPaymentState =
-      input.amountPaid !== undefined ||
-      input.status === 'Paid' ||
-      existing.status === 'Paid' ||
-      input.status === 'Cancelled';
-    if (touchesPaymentState) {
-      assertOrgRole(ctx, ['owner', 'admin']);
-    }
-
-    const currencyCode = existing.currencyCode.trim() || 'USD';
-    let nextStatus = input.status ?? existing.status;
-
-    let nextAmountPaidMu = existing.amountPaidMu;
-    if (nextStatus === 'Paid' && input.amountPaid === undefined) {
-      nextAmountPaidMu = existing.grandTotalMu;
-    } else if (input.amountPaid !== undefined) {
-      nextAmountPaidMu = toMinorUnits(input.amountPaid, currencyCode);
-    }
-
-    // Auto-flip to Paid when recorded payments cover the invoice total (non-Cancelled).
-    if (
-      nextStatus !== 'Cancelled' &&
-      existing.grandTotalMu > 0 &&
-      nextAmountPaidMu >= existing.grandTotalMu
-    ) {
-      nextStatus = 'Paid';
-    }
-
-    const nextBalanceDueMu =
-      nextStatus === 'Paid'
-        ? 0
-        : Math.max(0, existing.grandTotalMu - nextAmountPaidMu);
-
-    const updatedInv = await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const scoped = withOrgScope(ctx.organization.id, tx);
+      const record = await scoped.getInvoiceWithItems(validId, { forUpdate: true });
+      if (!record) {
+        throw new ApiError(404, 'not_found', 'Invoice not found.');
+      }
+
+      const existing = record.invoice;
+      if (existing.voidedAt) {
+        throw new ApiError(
+          409,
+          'already_voided',
+          'Voided invoices cannot be modified. Create a new invoice instead.'
+        );
+      }
+
+      const touchesPrivilegedState =
+        input.amountPaid !== undefined ||
+        input.status === 'Paid' ||
+        existing.status === 'Paid' ||
+        input.status === 'Cancelled' ||
+        existing.status === 'Cancelled' ||
+        (input.status === 'Draft' && existing.status !== 'Draft');
+      if (touchesPrivilegedState) {
+        assertOrgRole(ctx, ['owner', 'admin']);
+      }
+
+      const currencyCode = existing.currencyCode.trim() || 'USD';
+      let nextStatus = input.status ?? existing.status;
+
+      let nextAmountPaidMu = existing.amountPaidMu;
+      if (nextStatus === 'Paid' && input.amountPaid === undefined) {
+        nextAmountPaidMu = existing.grandTotalMu;
+      } else if (input.amountPaid !== undefined) {
+        nextAmountPaidMu = toMinorUnits(input.amountPaid, currencyCode);
+      }
+
+      // Auto-flip to Paid when recorded payments cover the invoice total (non-Cancelled).
+      if (
+        nextStatus !== 'Cancelled' &&
+        existing.grandTotalMu > 0 &&
+        nextAmountPaidMu >= existing.grandTotalMu
+      ) {
+        nextStatus = 'Paid';
+      }
+
+      const nextBalanceDueMu =
+        nextStatus === 'Paid'
+          ? 0
+          : Math.max(0, existing.grandTotalMu - nextAmountPaidMu);
+
       const [row] = await tx
         .update(schema.invoices)
         .set({
@@ -188,11 +261,17 @@ export async function PATCH(req: Request, context: RouteContext) {
           balanceDueMu: nextBalanceDueMu,
           updatedAt: new Date(),
         })
-        .where(scoped.whereOrg(schema.invoices, eq(schema.invoices.id, validId)))
+        .where(
+          scoped.whereOrg(
+            schema.invoices,
+            eq(schema.invoices.id, validId),
+            isNull(schema.invoices.voidedAt)
+          )
+        )
         .returning();
 
       if (!row) {
-        throw new ApiError(404, 'not_found', 'Invoice not found.');
+        throw new ApiError(409, 'already_voided', 'This invoice can no longer be edited.');
       }
 
       await writeAuditLog(
@@ -224,11 +303,11 @@ export async function PATCH(req: Request, context: RouteContext) {
         tx
       );
 
-      return row;
+      return { invoice: row, lineItems: record.lineItems };
     });
 
     return jsonNoStore({
-      invoice: serializeInvoice(updatedInv, record.lineItems),
+      invoice: serializeInvoice(result.invoice, result.lineItems),
     });
   } catch (err) {
     return handleApiError(err);
@@ -247,7 +326,7 @@ export async function DELETE(req: Request, context: RouteContext) {
 
     await db.transaction(async (tx) => {
       const scoped = withOrgScope(ctx.organization.id, tx);
-      const existing = await scoped.getInvoiceWithItems(validId);
+      const existing = await scoped.getInvoiceWithItems(validId, { forUpdate: true });
       if (!existing) {
         throw new ApiError(404, 'not_found', 'Invoice not found.');
       }
@@ -273,11 +352,22 @@ export async function DELETE(req: Request, context: RouteContext) {
 
       const deleted = await tx
         .delete(schema.invoices)
-        .where(scoped.whereOrg(schema.invoices, eq(schema.invoices.id, validId)))
+        .where(
+          scoped.whereOrg(
+            schema.invoices,
+            eq(schema.invoices.id, validId),
+            eq(schema.invoices.status, 'Draft'),
+            isNull(schema.invoices.voidedAt)
+          )
+        )
         .returning({ id: schema.invoices.id });
 
       if (deleted.length === 0) {
-        throw new ApiError(404, 'not_found', 'Invoice not found.');
+        throw new ApiError(
+          409,
+          'cannot_delete_issued',
+          'Only Draft invoices can be permanently deleted.'
+        );
       }
 
       await writeAuditLog(

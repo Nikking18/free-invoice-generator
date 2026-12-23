@@ -86,6 +86,13 @@ export async function POST(
     if (!record) {
       throw new ApiError(404, 'not_found', 'Invoice not found.');
     }
+    if (record.invoice.voidedAt) {
+      throw new ApiError(
+        409,
+        'already_voided',
+        'Voided invoices cannot be emailed to clients.'
+      );
+    }
 
     // Verified Reply-To guardrail:
     // Business email must either be explicitly verified OR match the signed-in user's verified login email.
