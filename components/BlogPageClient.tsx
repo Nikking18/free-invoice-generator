@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { BlogHeader } from './BlogHeader';
 import { BlogSection } from './BlogSection';
 import { FeedbackWidget } from './FeedbackWidget';

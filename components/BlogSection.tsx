@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Clock, ArrowRight, Calendar, Search, BookOpen, FileText } from 'lucide-react';
 import { getBlogPosts } from '../lib/blogs';

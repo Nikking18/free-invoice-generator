@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import React from 'react';
 import { BLOG_POSTS } from '../../lib/blogs';
 import { BlogPageClient } from '../../components/BlogPageClient';
 import { safeJsonLd } from '../../lib/safeJsonLd';

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   Invoice,
@@ -10,7 +10,6 @@ import {
   LineItem,
   InvoiceStatus,
   PdfTemplateStyle,
-  InvoiceLanguage,
   DocumentType,
   UNIT_TYPES,
   PAYMENT_TERMS_OPTIONS,
@@ -75,9 +74,7 @@ import {
   Save,
   RotateCcw,
   UserPlus,
-  AlertCircle,
-  Globe,
-  Send,
+  AlertCircle,  Send,
   Eye,
   PenLine,
   Lock,
@@ -533,10 +530,6 @@ export function InvoiceBuilder({
 
   const handleStyleChange = (style: PdfTemplateStyle) => {
     setInvoice((prev) => ({ ...prev, templateStyle: style }));
-  };
-
-  const handleInvoiceLanguageChange = (lang: InvoiceLanguage) => {
-    setInvoice((prev) => ({ ...prev, invoiceLanguage: lang }));
   };
 
   const handleCurrencyChange = (code: string) => {
@@ -2208,25 +2201,6 @@ export function InvoiceBuilder({
                       {c.name}
                     </option>
                   ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="builder-invoice-language" className={`${LABEL_CLS} flex items-center gap-1.5`}>
-                  <Globe className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{t('lblInvoiceLanguage')}</span>
-                </label>
-                <select
-                  id="builder-invoice-language"
-                  name="invoiceLanguage"
-                  value={invoice.invoiceLanguage || 'en'}
-                  onChange={(e) => handleInvoiceLanguageChange(e.target.value as InvoiceLanguage)}
-                  className={`${INPUT_CLS} font-medium`}
-                >
-                  <option value="en">English (EN)</option>
-                  <option value="es">Español (ES)</option>
-                  <option value="fr">Français (FR)</option>
-                  <option value="de">Deutsch (DE)</option>
                 </select>
               </div>
 

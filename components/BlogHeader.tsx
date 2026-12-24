@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, FileText, Sparkles } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';

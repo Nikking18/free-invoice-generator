@@ -74,8 +74,28 @@ export function TaxRatesManager({
   }, [mode]);
 
   useEffect(() => {
-    void fetchRates();
-  }, [fetchRates]);
+    if (mode !== 'cloud') return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/v1/tax-rates', { cache: 'no-store' });
+        const data = await res.json();
+        if (!active) return;
+        if (!res.ok) {
+          throw new Error(data?.message || 'Failed to load tax rates.');
+        }
+        setRates(Array.isArray(data.taxRates) ? data.taxRates : []);
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Failed to load tax rates.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [mode]);
 
   const handleAddPreset = async (preset: TaxRatePreset) => {
     if (!editable) return;

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import React from 'react';
 import { notFound } from 'next/navigation';
 import { BLOG_POSTS, getBlogPostBySlug } from '../../../lib/blogs';
 import { BlogPostClient } from '../../../components/BlogPostClient';

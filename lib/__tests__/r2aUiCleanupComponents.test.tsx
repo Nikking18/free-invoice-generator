@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AccountMenu } from '../../components/AccountMenu';
 import { BusinessSettings } from '../../components/BusinessSettings';
 import { Header } from '../../components/Header';
 import { InvoiceBuilder } from '../../components/InvoiceBuilder';
@@ -164,6 +163,15 @@ describe('R2a UI Cleanup — Milestone C Component & Portal Contracts', () => {
     expect(collapsedHtml).toContain('Advanced / EU Compliance');
     expect(collapsedHtml).not.toContain('§19 UStG');
     expect(collapsedHtml).not.toContain('XRechnung XML');
+    // English-only UI: no invoice language picker, full multi-currency options retained
+    expect(collapsedHtml).not.toContain('builder-invoice-language');
+    expect(collapsedHtml).not.toContain('Deutsch (DE)');
+    expect(collapsedHtml).toContain('builder-currency');
+    expect(collapsedHtml).toContain('USD');
+    expect(collapsedHtml).toContain('CAD');
+    expect(collapsedHtml).toContain('GBP');
+    expect(collapsedHtml).toContain('AUD');
+    expect(collapsedHtml).toContain('EUR');
 
     // AR controls: inclusive/exclusive taxMode, withholding rate, deposit required, automated reminders
     expect(collapsedHtml).toMatch(/Tax Mode|Tax Inclusive|Inclusive/i);
@@ -276,5 +284,13 @@ describe('R2a UI Cleanup — Milestone C Component & Portal Contracts', () => {
 
     expect(html).toMatch(/Review Link|reviewLinkUrl|https:\/\//i);
     expect(html).toMatch(/Leave a Review|Client Review Link/i);
+    // English-only UI: no PDF language dropdown in settings, multi-currency selector retained
+    expect(html).not.toContain('settings-default-language');
+    expect(html).not.toContain('Deutsch (DE)');
+    expect(html).toContain('USD');
+    expect(html).toContain('CAD');
+    expect(html).toContain('GBP');
+    expect(html).toContain('AUD');
+    expect(html).toContain('EUR');
   });
 });

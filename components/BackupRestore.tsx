@@ -35,9 +35,7 @@ import {
   BACKUP_SCHEMA_VERSION,
 } from '../lib/autoBackup';
 import {
-  Download,
-  Upload,
-  Trash2,
+  Download,  Trash2,
   ShieldCheck,
   HardDrive,
   AlertTriangle,

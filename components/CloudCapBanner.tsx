@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, X } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';

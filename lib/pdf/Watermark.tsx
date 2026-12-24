@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link, Text, View } from '@react-pdf/renderer';
 
 export const WATERMARK_TEXT = 'freeinvoice.live';

@@ -108,6 +108,20 @@ export function PaymentsAndCreditsDrawer({
 
   const [creditAmount, setCreditAmount] = useState<string>('');
   const [creditReason, setCreditReason] = useState<string>('');
+  const [prevOpenKey, setPrevOpenKey] = useState<string>('');
+
+  const openKey = open ? `${invoice.id}:${invoice.balanceDue}:${invoice.clientEmail ?? ''}` : '';
+  if (open && openKey !== prevOpenKey) {
+    setPrevOpenKey(openKey);
+    setPaymentAmount(invoice.balanceDue > 0 ? String(invoice.balanceDue) : '');
+    setSendReceipt(Boolean(invoice.clientEmail));
+    setIdempotencyKey(makeIdempotencyKey());
+    setError(null);
+    setSuccess(null);
+    setLoadingLedger(true);
+  } else if (!open && prevOpenKey !== '') {
+    setPrevOpenKey('');
+  }
 
   const loadLedger = useCallback(async () => {
     setLoadingLedger(true);
@@ -140,13 +154,41 @@ export function PaymentsAndCreditsDrawer({
 
   useEffect(() => {
     if (!open) return;
-    setPaymentAmount(invoice.balanceDue > 0 ? String(invoice.balanceDue) : '');
-    setSendReceipt(Boolean(invoice.clientEmail));
-    setIdempotencyKey(makeIdempotencyKey());
-    setError(null);
-    setSuccess(null);
-    void loadLedger();
-  }, [open, invoice.id, invoice.balanceDue, invoice.clientEmail, loadLedger]);
+    let active = true;
+    (async () => {
+      try {
+        const [payRes, creditsRes] = await Promise.all([
+          fetch(`/api/v1/invoices/${invoice.id}/payments`, { cache: 'no-store' }),
+          fetch('/api/v1/credits', { cache: 'no-store' }),
+        ]);
+        if (!active) return;
+        if (!payRes.ok) {
+          const body = (await payRes.json().catch(() => ({}))) as { message?: string };
+          throw new Error(body.message || 'Could not load payment history.');
+        }
+        const payData = (await payRes.json()) as { payments?: PaymentLedgerEntry[] };
+        if (!active) return;
+        setPayments(Array.isArray(payData.payments) ? payData.payments : []);
+
+        if (creditsRes.ok) {
+          const creditsData = (await creditsRes.json()) as { credits?: CreditNoteEntry[] };
+          if (!active) return;
+          const allCredits = Array.isArray(creditsData.credits) ? creditsData.credits : [];
+          setCredits(allCredits.filter((cn) => cn.invoiceId === invoice.id));
+        } else {
+          setCredits([]);
+        }
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Unable to load payment history.');
+      } finally {
+        if (active) setLoadingLedger(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [open, invoice.id]);
 
   useEffect(() => {
     if (!open) return;

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import type { ToolPreset, ToolPresetLineItem } from '../lib/toolPresets';

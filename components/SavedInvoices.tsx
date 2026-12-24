@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { Invoice, InvoiceStatus, BusinessProfile } from '../lib/types';
 import { formatCurrency, getInvoiceCurrency, parseLocalDate } from '../lib/calculations';

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode } from 'react';
 import { AppLanguage, APP_TRANSLATIONS } from './translations';
 
 const LANGUAGE_KEY = 'fig_app_language';

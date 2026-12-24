@@ -1,13 +1,12 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   BusinessProfile,
   CURRENCIES,
   PAYMENT_TERMS_OPTIONS,
   PdfTemplateStyle,
-  InvoiceLanguage,
   ALL_TEMPLATE_STYLES,
   getProfileLogoSrc,
 } from '../lib/types';
@@ -25,7 +24,6 @@ import {
   ShieldCheck,
   AlertCircle,
   Layout,
-  Globe,
   Cloud,
   Loader2,
   Sparkles,
@@ -778,27 +776,6 @@ export function BusinessSettings({
                     </option>
                   );
                 })}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="settings-default-language" className={`${LABEL_CLS} flex items-center gap-1.5`}>
-                <Globe className="w-3.5 h-3.5 text-slate-400" />
-                <span>Default PDF Language</span>
-              </label>
-              <select
-                id="settings-default-language"
-                name="defaultInvoiceLanguage"
-                value={formData.defaultInvoiceLanguage || 'en'}
-                onChange={(e) =>
-                  setFormData({ ...formData, defaultInvoiceLanguage: e.target.value as InvoiceLanguage })
-                }
-                className={`${INPUT_CLS} font-medium`}
-              >
-                <option value="en">English (EN)</option>
-                <option value="es">Español (ES)</option>
-                <option value="fr">Français (FR)</option>
-                <option value="de">Deutsch (DE)</option>
               </select>
             </div>
 
