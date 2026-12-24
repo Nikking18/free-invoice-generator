@@ -8,6 +8,7 @@ import {
   ChevronDown,
   CreditCard,
   Database,
+  LayoutDashboard,
   LogIn,
   LogOut,
   ShieldCheck,
@@ -315,6 +316,15 @@ export function AccountMenu({
 
           {/* 5. Quick Workspace Navigation */}
           <div className="py-1.5 px-1.5">
+            <Link
+              href="/dashboard"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="w-full px-2.5 py-2 rounded-lg text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Dashboard</span>
+            </Link>
             {onNavigateTab && (
               <>
                 <button

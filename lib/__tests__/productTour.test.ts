@@ -128,7 +128,7 @@ describe('productTour (Driver.js guided tour)', () => {
     expect(guestSteps[6].popover?.description).not.toBe(cloudSteps[6].popover?.description);
   });
 
-  it('includes every tour translation key across all 4 app languages (en, es, fr, de)', () => {
+  it('includes every tour translation key for English UI (en)', () => {
     const requiredKeys = [
       'btnGuide',
       'btnTakeTour',
@@ -154,10 +154,8 @@ describe('productTour (Driver.js guided tour)', () => {
       'tourStep7CloudDesc',
     ];
 
-    for (const lang of ['en', 'es', 'fr', 'de'] as const) {
-      for (const key of requiredKeys) {
-        expect(APP_TRANSLATIONS[lang][key], `Missing ${lang}.${key}`).toBeTruthy();
-      }
+    for (const key of requiredKeys) {
+      expect(APP_TRANSLATIONS.en[key], `Missing en.${key}`).toBeTruthy();
     }
   });
 

@@ -19,7 +19,7 @@ import {
   getProfileLogoSrc,
 } from '../lib/types';
 import { DEFAULT_BUSINESS_PROFILE, saveStoredBusinessProfile } from '../lib/storage';
-import { isReadOnlyRole } from '../lib/roles';
+import { hasPermission, isReadOnlyRole } from '../lib/roles';
 import { getAllInvoices } from '../lib/db';
 import { isCustomBusinessProfile } from '../lib/localDataDetect';
 import { InvoicePreview } from './InvoicePreview';
@@ -56,11 +56,14 @@ import {
 } from '../lib/pdfClient';
 import { flushDraftInvoice } from '../lib/draft';
 import { canExportXRechnung, downloadXRechnungXml } from '../lib/xrechnung';
+import { currencyFactor } from '../lib/server/money';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { getSanitizedClientName } from '../lib/utils';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { QuotaBanner } from './QuotaBanner';
 import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
+import { PaymentsAndCreditsDrawer } from './PaymentsAndCreditsDrawer';
+import { RecurringScheduleModal } from './RecurringScheduleModal';
 import { SendInvoiceModal } from './SendInvoiceModal';
 import { useTurnstile } from './TurnstileWidget';
 import {
@@ -88,9 +91,14 @@ import {
   Compass,
   Printer,
   FileCode2,
+  Banknote,
+  ArrowRightLeft,
+  CalendarClock,
+  Shield,
 } from 'lucide-react';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface InvoiceBuilderProps {
   initialInvoice: Invoice;
@@ -185,6 +193,15 @@ function makeLocalId(prefix: string, suffix = ''): string {
   return `${prefix}-${Date.now()}${suffix}`;
 }
 
+function roundCurrencyAmount(amount: number, currencyCode = 'USD'): number {
+  const factor = currencyFactor(currencyCode);
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const scaled =
+    (safe + Math.sign(safe) * Number.EPSILON * Math.max(1, Math.abs(safe))) * factor;
+  const rounded = Math.round(scaled) / factor;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
 const DOC_TYPE_PREFIX: Record<DocumentType, string> = {
   invoice: 'INV',
   quote: 'QTE',
@@ -261,6 +278,9 @@ export function InvoiceBuilder({
   const [showSecondaryTax, setShowSecondaryTax] = useState<boolean>(() =>
     Boolean(initialInvoice.secondaryTaxLabel?.trim() || (initialInvoice.secondaryTaxRate ?? 0) > 0)
   );
+  const [showAdvancedCompliance, setShowAdvancedCompliance] = useState<boolean>(() =>
+    Boolean(initialInvoice.reverseCharge || initialInvoice.smallBusinessExempt)
+  );
   const [saveManualClient, setSaveManualClient] = useState<boolean>(false);
   const [selectedClientId, setSelectedClientId] = useState<string>(initialInvoice.clientId || '');
   const [selectedPresetId, setSelectedPresetId] = useState<string>('');
@@ -270,6 +290,9 @@ export function InvoiceBuilder({
   const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
   const [showPostPdfCard, setShowPostPdfCard] = useState<boolean>(false);
   const [showSendModal, setShowSendModal] = useState<boolean>(false);
+  const [showPaymentsDrawer, setShowPaymentsDrawer] = useState<boolean>(false);
+  const [showRecurringModal, setShowRecurringModal] = useState<boolean>(false);
+  const [isConvertingEstimate, setIsConvertingEstimate] = useState<boolean>(false);
   const [notification, setNotification] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -393,6 +416,8 @@ export function InvoiceBuilder({
         reverseCharge: Boolean(invoice.reverseCharge),
         smallBusinessExempt: Boolean(invoice.smallBusinessExempt),
         secondaryTaxRate: invoice.secondaryTaxRate ?? 0,
+        taxInclusive: invoice.taxMode === 'inclusive',
+        withholdingTaxRate: (invoice.withholdingRateBps ?? 0) / 100,
       }
     );
   }, [
@@ -406,6 +431,8 @@ export function InvoiceBuilder({
     invoice.reverseCharge,
     invoice.smallBusinessExempt,
     invoice.secondaryTaxRate,
+    invoice.taxMode,
+    invoice.withholdingRateBps,
     activeCurrencyCode,
   ]);
 
@@ -435,6 +462,9 @@ export function InvoiceBuilder({
     setShowSecondaryTax(
       Boolean(initialInvoice.secondaryTaxLabel?.trim() || (initialInvoice.secondaryTaxRate ?? 0) > 0)
     );
+    setShowAdvancedCompliance(
+      Boolean(initialInvoice.reverseCharge || initialInvoice.smallBusinessExempt)
+    );
     setSelectedClientId(initialInvoice.clientId || '');
     setShowPostPdfCard(false);
   }
@@ -442,6 +472,13 @@ export function InvoiceBuilder({
   const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, localProfile);
   const entitlements = getEntitlements(planInfo.effectivePlan);
   const isReadOnlyViewer = mode === 'cloud' && isReadOnlyRole(planInfo.role);
+  const isSavedCloudInvoice = mode === 'cloud' && UUID_RE.test(invoice.id);
+  const canManagePayments =
+    mode === 'cloud' && hasPermission(planInfo.role, 'invoice:privileged_state');
+  const canConvertEstimate =
+    mode === 'cloud' && hasPermission(planInfo.role, 'invoice:write_draft');
+  const canScheduleRecurring =
+    mode === 'cloud' && hasPermission(planInfo.role, 'invoice:privileged_state');
   const isSendLocked = mode !== 'cloud' || !entitlements.email || isReadOnlyViewer;
   const isGuestMode = mode === 'guest' || planInfo.effectivePlan === 'guest';
   const isGuestOrFree = isGuestMode || (planInfo.effectivePlan === 'free' && !planInfo.isTrial);
@@ -672,6 +709,12 @@ export function InvoiceBuilder({
     }
     if (invoice.shippingFee < 0) errors.push('Shipping fee must be ≥ 0.');
     if (invoice.amountPaid < 0) errors.push('Amount paid must be ≥ 0.');
+    if ((invoice.withholdingRateBps ?? 0) < 0 || (invoice.withholdingRateBps ?? 0) > 10_000) {
+      errors.push('Withholding tax rate must be between 0% and 100%.');
+    }
+    if (invoice.depositRequired != null && invoice.depositRequired < 0) {
+      errors.push('Deposit required must be ≥ 0.');
+    }
 
     setValidationErrors(errors);
     return errors.length === 0;
@@ -727,6 +770,10 @@ export function InvoiceBuilder({
         }
       }
 
+      const resolvedNetPayable = roundCurrencyAmount(
+        computedTotals.netPayable ?? computedTotals.grandTotal,
+        currencyCode
+      );
       const updatedInvoice: Invoice = {
         ...invoice,
         clientId: linkedClientId,
@@ -737,7 +784,10 @@ export function InvoiceBuilder({
         taxableSubtotal: computedTotals.taxableSubtotal,
         taxTotal: computedTotals.taxTotal,
         secondaryTaxTotal: computedTotals.secondaryTaxTotal ?? 0,
+        withholdingTaxTotal: computedTotals.withholdingTaxTotal ?? 0,
+        netPayable: resolvedNetPayable,
         grandTotal: computedTotals.grandTotal,
+        amountPaid: invoice.status === 'Paid' ? resolvedNetPayable : invoice.amountPaid,
         balanceDue: computedTotals.balanceDue,
         updatedAt: new Date().toISOString(),
       };
@@ -845,9 +895,12 @@ export function InvoiceBuilder({
           reverseCharge: Boolean(invoice.reverseCharge),
           smallBusinessExempt: Boolean(invoice.smallBusinessExempt),
           secondaryTaxRate: invoice.secondaryTaxRate ?? 0,
+          taxInclusive: invoice.taxMode === 'inclusive',
+          withholdingTaxRate: (invoice.withholdingRateBps ?? 0) / 100,
         }
       );
 
+      const netPayable = roundCurrencyAmount(totals.netPayable ?? totals.grandTotal, currencyCode);
       const updated: Invoice = {
         ...invoice,
         clientId: linkedClientId,
@@ -859,8 +912,10 @@ export function InvoiceBuilder({
         taxableSubtotal: totals.taxableSubtotal,
         taxTotal: totals.taxTotal,
         secondaryTaxTotal: totals.secondaryTaxTotal ?? 0,
+        withholdingTaxTotal: totals.withholdingTaxTotal ?? 0,
+        netPayable,
         grandTotal: totals.grandTotal,
-        amountPaid: totals.grandTotal,
+        amountPaid: netPayable,
         balanceDue: 0,
         updatedAt: new Date().toISOString(),
       };
@@ -917,6 +972,8 @@ export function InvoiceBuilder({
         reverseCharge: Boolean(invoice.reverseCharge),
         smallBusinessExempt: Boolean(invoice.smallBusinessExempt),
         secondaryTaxRate: invoice.secondaryTaxRate ?? 0,
+        taxInclusive: invoice.taxMode === 'inclusive',
+        withholdingTaxRate: (invoice.withholdingRateBps ?? 0) / 100,
       }
     );
 
@@ -936,12 +993,16 @@ export function InvoiceBuilder({
       }
     }
 
+    const dupNetPayable = totals.netPayable ?? totals.grandTotal;
     const buildDuplicate = (dupNum: string): Invoice => ({
       ...invoice,
       id: `inv-${Date.now()}`,
       publicToken: undefined,
       sentAt: null,
       lastViewedAt: null,
+      estimateApprovedAt: null,
+      estimateApprovedBy: null,
+      convertedFromId: null,
       invoiceNumber: dupNum,
       date: sanitizeISODate(invoice.date, localToday()) || localToday(),
       dueDate: sanitizeISODate(invoice.dueDate, ''),
@@ -955,8 +1016,10 @@ export function InvoiceBuilder({
       taxableSubtotal: totals.taxableSubtotal,
       taxTotal: totals.taxTotal,
       secondaryTaxTotal: totals.secondaryTaxTotal ?? 0,
+      withholdingTaxTotal: totals.withholdingTaxTotal ?? 0,
+      netPayable: dupNetPayable,
       grandTotal: totals.grandTotal,
-      balanceDue: totals.grandTotal,
+      balanceDue: dupNetPayable,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
@@ -1054,8 +1117,18 @@ export function InvoiceBuilder({
 
     try {
       const token = mode === 'guest' ? await turnstile.getToken() : undefined;
+      const resolvedNetPayable = roundCurrencyAmount(
+        computedTotals.netPayable ?? computedTotals.grandTotal,
+        currencyCode
+      );
       const result = await downloadInvoicePdf({
-        invoice: { ...invoice, ...computedTotals, currencyCode, currencySymbol },
+        invoice: {
+          ...invoice,
+          ...computedTotals,
+          amountPaid: invoice.status === 'Paid' ? resolvedNetPayable : invoice.amountPaid,
+          currencyCode,
+          currencySymbol,
+        },
         profile: localProfile,
         turnstileToken: token,
         mode,
@@ -1096,6 +1169,10 @@ export function InvoiceBuilder({
 
   const ensureSavedForSend = async (): Promise<Invoice | null> => {
     try {
+      const resolvedNetPayable = roundCurrencyAmount(
+        computedTotals.netPayable ?? computedTotals.grandTotal,
+        currencyCode
+      );
       const updatedInvoice: Invoice = {
         ...invoice,
         currencyCode,
@@ -1105,7 +1182,10 @@ export function InvoiceBuilder({
         taxableSubtotal: computedTotals.taxableSubtotal,
         taxTotal: computedTotals.taxTotal,
         secondaryTaxTotal: computedTotals.secondaryTaxTotal ?? 0,
+        withholdingTaxTotal: computedTotals.withholdingTaxTotal ?? 0,
+        netPayable: resolvedNetPayable,
         grandTotal: computedTotals.grandTotal,
+        amountPaid: invoice.status === 'Paid' ? resolvedNetPayable : invoice.amountPaid,
         balanceDue: computedTotals.balanceDue,
         updatedAt: new Date().toISOString(),
       };
@@ -1114,6 +1194,68 @@ export function InvoiceBuilder({
       return saved;
     } catch {
       return null;
+    }
+  };
+
+  const refreshSavedCloudInvoice = async (invoiceId: string) => {
+    try {
+      const res = await fetch(`/api/v1/invoices/${encodeURIComponent(invoiceId)}`, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { invoice?: Invoice };
+        if (data.invoice) {
+          setInvoice(data.invoice);
+        }
+      }
+    } catch {
+      /* non-fatal refresh error */
+    }
+  };
+
+  const handleConvertEstimate = async () => {
+    if (!isSavedCloudInvoice || isConvertingEstimate) return;
+    setIsConvertingEstimate(true);
+    setNotification(null);
+    setCapAlert(null);
+    try {
+      const res = await fetch(`/api/v1/invoices/${encodeURIComponent(invoice.id)}/convert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({}),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        invoice?: Invoice;
+        message?: string;
+        meta?: { current?: number; limit?: number };
+      };
+      if (!res.ok) {
+        if (res.status === 403 && data.meta?.limit !== undefined) {
+          setCapAlert({
+            resource: 'invoices',
+            current: data.meta.current,
+            limit: data.meta.limit,
+          });
+          return;
+        }
+        throw new Error(data.message || 'Could not convert to invoice.');
+      }
+      if (data.invoice) {
+        setInvoice(data.invoice);
+        setNotification({
+          type: 'success',
+          message: `Converted to invoice #${data.invoice.invoiceNumber}!`,
+        });
+      }
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to convert to invoice.',
+      });
+    } finally {
+      setIsConvertingEstimate(false);
     }
   };
 
@@ -1284,6 +1426,63 @@ export function InvoiceBuilder({
           </p>
         )}
       </div>
+
+      {/* Cloud AR Actions Bar (Payments & Credits, Convert Estimate, Make Recurring) */}
+      {isSavedCloudInvoice && (
+        <div className="no-print bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <span className="font-semibold text-slate-800">Receivables &amp; Actions</span>
+            {invoice.estimateApprovedAt && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                <CheckCircle className="w-3 h-3" aria-hidden="true" />
+                <span>
+                  Approved{invoice.estimateApprovedBy ? ` by ${invoice.estimateApprovedBy}` : ''}
+                </span>
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPaymentsDrawer(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Banknote className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+              <span>Payments &amp; Credits</span>
+            </button>
+
+            {canConvertEstimate &&
+              (activeDocType === 'quote' || activeDocType === 'estimate') &&
+              invoice.status !== 'Cancelled' &&
+              !invoice.voidedAt && (
+                <button
+                  type="button"
+                  disabled={isConvertingEstimate}
+                  onClick={() => void handleConvertEstimate()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  <ArrowRightLeft className="w-3.5 h-3.5 text-sky-700 shrink-0" aria-hidden="true" />
+                  <span>{isConvertingEstimate ? 'Converting...' : 'Convert to Invoice'}</span>
+                </button>
+              )}
+
+            {canScheduleRecurring &&
+              activeDocType !== 'quote' &&
+              activeDocType !== 'estimate' &&
+              invoice.status !== 'Cancelled' &&
+              !invoice.voidedAt && (
+                <button
+                  type="button"
+                  onClick={() => setShowRecurringModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <CalendarClock className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                  <span>Make Recurring</span>
+                </button>
+              )}
+          </div>
+        </div>
+      )}
 
       {/* Plan-aware PDF allowance & trial banner — always visible so remaining daily/monthly PDFs are never hidden */}
       <QuotaBanner
@@ -2399,54 +2598,10 @@ export function InvoiceBuilder({
               </div>
             </div>
 
-            {/* EU/UK Reverse Charge, German §19 UStG & Optional Collapsible 2nd Tax (PST/QST) */}
+            {/* Optional Collapsible 2nd Tax (PST/QST) — front-and-center */}
             <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <label
-                    htmlFor="builder-reverse-charge"
-                    className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer min-h-[32px]"
-                  >
-                    <input
-                      id="builder-reverse-charge"
-                      name="reverseCharge"
-                      type="checkbox"
-                      checked={Boolean(invoice.reverseCharge)}
-                      onChange={(e) =>
-                        setInvoice({
-                          ...invoice,
-                          reverseCharge: e.target.checked,
-                          ...(e.target.checked ? { smallBusinessExempt: false } : {}),
-                        })
-                      }
-                      className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                    />
-                    <span>{t('lblReverseCharge')}</span>
-                  </label>
-
-                  <label
-                    htmlFor="builder-small-business-exempt"
-                    className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer min-h-[32px]"
-                  >
-                    <input
-                      id="builder-small-business-exempt"
-                      name="smallBusinessExempt"
-                      type="checkbox"
-                      checked={Boolean(invoice.smallBusinessExempt)}
-                      onChange={(e) =>
-                        setInvoice({
-                          ...invoice,
-                          smallBusinessExempt: e.target.checked,
-                          ...(e.target.checked ? { reverseCharge: false } : {}),
-                        })
-                      }
-                      className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                    />
-                    <span>{t('lblSmallBusinessExempt')}</span>
-                  </label>
-                </div>
-
-                {!isSecondaryTaxOpen && !isTaxExempt && (
+              {!isSecondaryTaxOpen && !isTaxExempt && (
+                <div className="flex items-center justify-end text-xs">
                   <button
                     type="button"
                     onClick={() => setShowSecondaryTax(true)}
@@ -2454,19 +2609,7 @@ export function InvoiceBuilder({
                   >
                     {t('btnAddSecondaryTax')}
                   </button>
-                )}
-              </div>
-
-              {invoice.reverseCharge && (
-                <p className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug">
-                  {t('lblReverseChargeHint')}
-                </p>
-              )}
-
-              {!invoice.reverseCharge && invoice.smallBusinessExempt && (
-                <p className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug">
-                  {t('lblSmallBusinessExemptHint')}
-                </p>
+                </div>
               )}
 
               {isSecondaryTaxOpen && (
@@ -2536,6 +2679,97 @@ export function InvoiceBuilder({
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* Tax Mode, Withholding Tax, Deposit Required & Automated Reminders */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs items-end">
+              <div>
+                <label htmlFor="builder-tax-mode" className={LABEL_CLS}>
+                  Tax Mode
+                </label>
+                <select
+                  id="builder-tax-mode"
+                  name="taxMode"
+                  value={invoice.taxMode || 'exclusive'}
+                  onChange={(e) =>
+                    setInvoice({
+                      ...invoice,
+                      taxMode: e.target.value === 'inclusive' ? 'inclusive' : 'exclusive',
+                    })
+                  }
+                  className={INPUT_CLS}
+                >
+                  <option value="exclusive">Tax Exclusive (added on top)</option>
+                  <option value="inclusive">Tax Inclusive (included in prices)</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="builder-withholding-rate" className={LABEL_CLS}>
+                  Withholding Tax (%)
+                </label>
+                <input
+                  id="builder-withholding-rate"
+                  name="withholdingRate"
+                  type="number"
+                  step="any"
+                  min="0"
+                  max="100"
+                  value={(invoice.withholdingRateBps ?? 0) === 0 ? '' : (invoice.withholdingRateBps ?? 0) / 100}
+                  onChange={(e) => {
+                    const raw = e.target.value === '' ? 0 : parseFloat(e.target.value) || 0;
+                    const bps = Math.min(10_000, Math.max(0, Math.round(raw * 100)));
+                    setInvoice({ ...invoice, withholdingRateBps: bps });
+                  }}
+                  onFocus={(e) => e.target.select()}
+                  placeholder="0.00"
+                  className={`${INPUT_CLS} text-right font-mono tabular-nums`}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="builder-deposit-required" className={LABEL_CLS}>
+                  Deposit Required ({currencySymbol})
+                </label>
+                <input
+                  id="builder-deposit-required"
+                  name="depositRequired"
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={invoice.depositRequired && invoice.depositRequired > 0 ? invoice.depositRequired : ''}
+                  onChange={(e) => {
+                    const raw = e.target.value.trim();
+                    const parsed = raw === '' ? null : Math.max(0, parseFloat(raw) || 0);
+                    setInvoice({
+                      ...invoice,
+                      depositRequired: parsed && parsed > 0 ? parsed : null,
+                    });
+                  }}
+                  onFocus={(e) => e.target.select()}
+                  placeholder="0.00 (optional)"
+                  className={`${INPUT_CLS} text-right font-mono tabular-nums`}
+                />
+              </div>
+
+              <div className="flex items-center min-h-[36px]">
+                <label
+                  htmlFor="builder-reminder-enabled"
+                  className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer"
+                >
+                  <input
+                    id="builder-reminder-enabled"
+                    name="reminderEnabled"
+                    type="checkbox"
+                    checked={invoice.reminderEnabled !== false}
+                    onChange={(e) =>
+                      setInvoice({ ...invoice, reminderEnabled: e.target.checked })
+                    }
+                    className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                  />
+                  <span>Automated Reminders</span>
+                </label>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs items-end">
@@ -2620,7 +2854,10 @@ export function InvoiceBuilder({
                 <>
                   {invoice.taxRate > 0 && (
                     <div className="flex justify-between text-slate-600">
-                      <span>Tax ({invoice.taxRate}%)</span>
+                      <span>
+                        Tax ({invoice.taxRate}%)
+                        {invoice.taxMode === 'inclusive' ? ' (Tax Included)' : ''}
+                      </span>
                       <span className="font-mono tabular-nums font-medium text-slate-900">
                         {formatCurrency(computedTotals.taxTotal, currencyCode, currencySymbol)}
                       </span>
@@ -2630,6 +2867,7 @@ export function InvoiceBuilder({
                     <div className="flex justify-between text-slate-600">
                       <span>
                         {getSecondaryTaxLabel(invoice.secondaryTaxLabel)} ({invoice.secondaryTaxRate}%)
+                        {invoice.taxMode === 'inclusive' ? ' (Tax Included)' : ''}
                       </span>
                       <span className="font-mono tabular-nums font-medium text-slate-900">
                         {formatCurrency(
@@ -2648,7 +2886,25 @@ export function InvoiceBuilder({
                   {formatCurrency(computedTotals.grandTotal, currencyCode, currencySymbol)}
                 </span>
               </div>
-              {computedTotals.balanceDue !== computedTotals.grandTotal && (
+              {(computedTotals.withholdingTaxTotal ?? 0) > 0 && (
+                <>
+                  <div className="flex justify-between text-slate-600">
+                    <span>
+                      Withholding Tax ({((invoice.withholdingRateBps ?? 0) / 100).toFixed(2).replace(/\.00$/, '')}%)
+                    </span>
+                    <span className="font-mono tabular-nums font-medium text-slate-900">
+                      -{formatCurrency(computedTotals.withholdingTaxTotal ?? 0, currencyCode, currencySymbol)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-baseline font-bold text-slate-900">
+                    <span>Net Payable</span>
+                    <span className="font-mono tabular-nums text-sm">
+                      {formatCurrency(computedTotals.netPayable ?? computedTotals.grandTotal, currencyCode, currencySymbol)}
+                    </span>
+                  </div>
+                </>
+              )}
+              {computedTotals.balanceDue !== (computedTotals.netPayable ?? computedTotals.grandTotal) && (
                 <div className="flex justify-between items-baseline font-semibold text-emerald-800">
                   <span>Balance Due</span>
                   <span className="font-mono tabular-nums">
@@ -2658,9 +2914,9 @@ export function InvoiceBuilder({
               )}
             </div>
 
-            {/* Browser-Local Exports (zero server upload) */}
-            <div className="pt-2 border-t border-slate-100 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
+            {/* Browser-Local Print Export + Collapsed Advanced / EU Compliance Disclosure */}
+            <div className="pt-2 border-t border-slate-100 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -2673,36 +2929,115 @@ export function InvoiceBuilder({
 
                 <button
                   type="button"
-                  disabled={!xRechnungAllowed}
-                  onClick={() => {
-                    if (!xRechnungAllowed) return;
-                    try {
-                      const { filename } = downloadXRechnungXml(
-                        { ...invoice, ...computedTotals, currencyCode, currencySymbol },
-                        localProfile
-                      );
-                      setNotification({
-                        type: 'success',
-                        message: `Downloaded ${filename} (local EN 16931 / XRechnung 3.0 XML).`,
-                      });
-                    } catch (err) {
-                      setNotification({
-                        type: 'error',
-                        message:
-                          err instanceof Error ? err.message : 'Failed to generate XRechnung XML.',
-                      });
-                    }
-                  }}
-                  title={xRechnungAllowed ? t('titleXRechnungXml') : t('titleXRechnungInvoiceOnly')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  onClick={() => setShowAdvancedCompliance((prev) => !prev)}
+                  aria-expanded={showAdvancedCompliance}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
                 >
-                  <FileCode2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
-                  <span>{t('btnXRechnungXml')}</span>
+                  <Shield className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                  <span>Advanced / EU Compliance</span>
+                  {showAdvancedCompliance ? (
+                    <ChevronUp className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                  )}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-500 leading-snug">
-                {t('hintXRechnungDraft')}
-              </p>
+
+              {showAdvancedCompliance && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                    <label
+                      htmlFor="builder-reverse-charge"
+                      className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer min-h-[32px]"
+                    >
+                      <input
+                        id="builder-reverse-charge"
+                        name="reverseCharge"
+                        type="checkbox"
+                        checked={Boolean(invoice.reverseCharge)}
+                        onChange={(e) =>
+                          setInvoice({
+                            ...invoice,
+                            reverseCharge: e.target.checked,
+                            ...(e.target.checked ? { smallBusinessExempt: false } : {}),
+                          })
+                        }
+                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                      />
+                      <span>{t('lblReverseCharge')}</span>
+                    </label>
+
+                    <label
+                      htmlFor="builder-small-business-exempt"
+                      className="inline-flex items-center gap-2 text-slate-700 font-medium cursor-pointer min-h-[32px]"
+                    >
+                      <input
+                        id="builder-small-business-exempt"
+                        name="smallBusinessExempt"
+                        type="checkbox"
+                        checked={Boolean(invoice.smallBusinessExempt)}
+                        onChange={(e) =>
+                          setInvoice({
+                            ...invoice,
+                            smallBusinessExempt: e.target.checked,
+                            ...(e.target.checked ? { reverseCharge: false } : {}),
+                          })
+                        }
+                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                      />
+                      <span>{t('lblSmallBusinessExempt')}</span>
+                    </label>
+                  </div>
+
+                  {invoice.reverseCharge && (
+                    <p className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug">
+                      {t('lblReverseChargeHint')}
+                    </p>
+                  )}
+
+                  {!invoice.reverseCharge && invoice.smallBusinessExempt && (
+                    <p className="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-snug">
+                      {t('lblSmallBusinessExemptHint')}
+                    </p>
+                  )}
+
+                  <div className="space-y-1.5 pt-1 border-t border-slate-200/80">
+                    <button
+                      type="button"
+                      disabled={!xRechnungAllowed}
+                      onClick={() => {
+                        if (!xRechnungAllowed) return;
+                        try {
+                          const { filename } = downloadXRechnungXml(
+                            { ...invoice, ...computedTotals, currencyCode, currencySymbol },
+                            localProfile
+                          );
+                          setNotification({
+                            type: 'success',
+                            message: `Downloaded ${filename} (local EN 16931 / XRechnung 3.0 XML).`,
+                          });
+                        } catch (err) {
+                          setNotification({
+                            type: 'error',
+                            message:
+                              err instanceof Error
+                                ? err.message
+                                : 'Failed to generate XRechnung XML.',
+                          });
+                        }
+                      }}
+                      title={xRechnungAllowed ? t('titleXRechnungXml') : t('titleXRechnungInvoiceOnly')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <FileCode2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                      <span>{t('btnXRechnungXml')}</span>
+                    </button>
+                    <p className="text-[11px] text-slate-500 leading-snug">
+                      {t('hintXRechnungDraft')}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 
@@ -3066,6 +3401,49 @@ export function InvoiceBuilder({
           setInvoice((prev) => ({ ...prev, status: nextStatus }));
         }}
       />
+
+      {isSavedCloudInvoice && (
+        <>
+          <PaymentsAndCreditsDrawer
+            open={showPaymentsDrawer}
+            onClose={() => setShowPaymentsDrawer(false)}
+            canManagePayments={canManagePayments}
+            canConvert={canConvertEstimate}
+            invoice={{
+              id: invoice.id,
+              invoiceNumber: invoice.invoiceNumber,
+              status: invoice.status,
+              currencyCode,
+              currencySymbol,
+              grandTotal: computedTotals.grandTotal,
+              amountPaid: invoice.amountPaid,
+              balanceDue: computedTotals.balanceDue,
+              clientEmail: invoice.clientEmail,
+              documentType: invoice.documentType,
+              voidedAt: invoice.voidedAt,
+              depositRequired: invoice.depositRequired,
+              estimateApprovedAt: invoice.estimateApprovedAt,
+              estimateApprovedBy: invoice.estimateApprovedBy,
+            }}
+            onUpdated={() => {
+              void refreshSavedCloudInvoice(invoice.id);
+            }}
+          />
+
+          <RecurringScheduleModal
+            open={showRecurringModal}
+            onClose={() => setShowRecurringModal(false)}
+            invoice={invoice}
+            planInfo={planInfo}
+            onCreated={() => {
+              setNotification({
+                type: 'success',
+                message: `Recurring schedule created for #${invoice.invoiceNumber}. Manage schedules anytime in Dashboard.`,
+              });
+            }}
+          />
+        </>
+      )}
 
       {mode === 'guest' && turnstile.widget}
     </div>

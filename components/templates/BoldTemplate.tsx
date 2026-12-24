@@ -63,6 +63,8 @@ export const BoldTemplate = memo(function BoldTemplate({ invoice, businessProfil
         reverseCharge: invoice.reverseCharge,
         smallBusinessExempt: invoice.smallBusinessExempt,
         secondaryTaxRate: invoice.secondaryTaxRate,
+        taxInclusive: invoice.taxMode === 'inclusive',
+        withholdingTaxRate: (invoice.withholdingRateBps ?? 0) / 100,
       }
     );
   }, [
@@ -77,10 +79,17 @@ export const BoldTemplate = memo(function BoldTemplate({ invoice, businessProfil
     invoice.reverseCharge,
     invoice.smallBusinessExempt,
     invoice.secondaryTaxRate,
+    invoice.taxMode,
+    invoice.withholdingRateBps,
   ]);
   const secondaryTaxTotal = totals.secondaryTaxTotal ?? 0;
+  const withholdingTaxTotal = totals.withholdingTaxTotal ?? 0;
+  const netPayable = totals.netPayable ?? totals.grandTotal;
+  const withholdingPctLabel = ((invoice.withholdingRateBps ?? 0) / 100)
+    .toFixed(2)
+    .replace(/\.00$/, '');
 
-  const paidAmount = Math.max(0, totals.grandTotal - totals.balanceDue);
+  const paidAmount = Math.max(0, netPayable - totals.balanceDue);
 
   return (
     <div
@@ -376,6 +385,7 @@ export const BoldTemplate = memo(function BoldTemplate({ invoice, businessProfil
                   <div className="flex justify-between text-white/75 text-xs">
                     <span>
                       {labels.tax} ({invoice.taxRate}%)
+                      {invoice.taxMode === 'inclusive' ? ' (Tax Included)' : ''}
                     </span>
                     <span className="font-mono tabular-nums font-semibold text-white">
                       {formatCurrency(totals.taxTotal, currencyCode, currencySymbol)}
@@ -386,6 +396,7 @@ export const BoldTemplate = memo(function BoldTemplate({ invoice, businessProfil
                   <div className="flex justify-between text-white/75 text-xs">
                     <span>
                       {getSecondaryTaxLabel(invoice.secondaryTaxLabel)} ({invoice.secondaryTaxRate}%)
+                      {invoice.taxMode === 'inclusive' ? ' (Tax Included)' : ''}
                     </span>
                     <span className="font-mono tabular-nums font-semibold text-white">
                       {formatCurrency(secondaryTaxTotal, currencyCode, currencySymbol)}
@@ -411,6 +422,23 @@ export const BoldTemplate = memo(function BoldTemplate({ invoice, businessProfil
               </span>
             </div>
 
+            {withholdingTaxTotal > 0 && (
+              <>
+                <div className="flex justify-between text-white/75 text-xs pt-1">
+                  <span>Withholding Tax ({withholdingPctLabel}%)</span>
+                  <span className="font-mono tabular-nums text-white">
+                    -{formatCurrency(withholdingTaxTotal, currencyCode, currencySymbol)}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-white/15 flex justify-between items-baseline font-bold text-sm text-white">
+                  <span>Net Payable</span>
+                  <span className="font-mono tabular-nums text-emerald-300">
+                    {formatCurrency(netPayable, currencyCode, currencySymbol)}
+                  </span>
+                </div>
+              </>
+            )}
+
             {paidAmount > 0 && (
               <div className="flex justify-between text-white/75 text-xs pt-1">
                 <span>{labels.amountPaid}</span>
@@ -420,7 +448,7 @@ export const BoldTemplate = memo(function BoldTemplate({ invoice, businessProfil
               </div>
             )}
 
-            {totals.balanceDue !== totals.grandTotal && (
+            {totals.balanceDue !== netPayable && (
               <div className="pt-2 border-t border-white/15 flex justify-between items-baseline font-bold text-sm text-white">
                 <span>{labels.balanceDue}</span>
                 <span className="font-mono tabular-nums text-emerald-300">

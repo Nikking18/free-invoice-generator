@@ -29,6 +29,17 @@ const METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = {
   other: 'Other',
 };
 
+export function computeNetPayableMu(
+  grandTotalMu: number,
+  withholdingRateBps = 0
+): number {
+  const safeGrand = Math.max(0, Math.round(grandTotalMu || 0));
+  const safeBps = Math.min(10_000, Math.max(0, Math.round(withholdingRateBps || 0)));
+  const withholdingMu =
+    safeBps === 0 ? 0 : Math.round((safeGrand * safeBps) / 10_000);
+  return Math.max(0, safeGrand - withholdingMu);
+}
+
 export function formatPaymentMethodLabel(method: string): string {
   return (METHOD_LABELS as Record<string, string>)[method] ?? 'Other';
 }
@@ -230,9 +241,10 @@ export async function recomputeInvoiceSettlement(
     invoiceId
   );
 
-  const balanceDueMu = Math.max(0, inv.grandTotalMu - totalSettledMu);
+  const netPayableMu = computeNetPayableMu(inv.grandTotalMu, inv.withholdingRateBps);
+  const balanceDueMu = Math.max(0, netPayableMu - totalSettledMu);
   let nextStatus = inv.status;
-  if (balanceDueMu === 0 && (inv.grandTotalMu > 0 || totalSettledMu > 0)) {
+  if (balanceDueMu === 0 && (netPayableMu > 0 || inv.grandTotalMu > 0 || totalSettledMu > 0)) {
     nextStatus = 'Paid';
   } else if (inv.status === 'Paid' && balanceDueMu > 0) {
     nextStatus = 'Sent';

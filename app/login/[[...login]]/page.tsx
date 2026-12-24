@@ -7,7 +7,6 @@ import { SignIn } from '@clerk/nextjs';
 import {
   ArrowLeft,
   Check,
-  Globe,
   Mail,
   MailCheck,
   AlertCircle,
@@ -35,7 +34,6 @@ import {
   type PromoDefinition,
 } from '../../../lib/billing/promo';
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
-import type { AppLanguage } from '../../../lib/i18n/translations';
 import { useTurnstile } from '../../../components/TurnstileWidget';
 
 interface AuthProvidersInfo {
@@ -245,7 +243,7 @@ function mapAuthErrorMessage(code: string | null): string | null {
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { appLanguage, setAppLanguage, t } = useTranslation();
+  const { t } = useTranslation();
   const { data: session, isPending: isSessionPending } = useSession();
   const turnstile = useTurnstile();
   const clerkActive = isClerkEnabled();
@@ -427,25 +425,6 @@ function LoginPageContent() {
             >
               Pricing
             </Link>
-            <div className="flex items-center gap-1 border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 min-h-[34px]">
-              <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-              <label htmlFor="login-language" className="sr-only">
-                Interface Language
-              </label>
-              <select
-                id="login-language"
-                name="language"
-                value={appLanguage}
-                onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
-                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
-                aria-label="Interface Language"
-              >
-                <option value="en">EN</option>
-                <option value="es">ES</option>
-                <option value="fr">FR</option>
-                <option value="de">DE</option>
-              </select>
-            </div>
           </div>
         </div>
       </header>

@@ -5,7 +5,7 @@ import { safeJsonLd } from '../../lib/safeJsonLd';
 export const metadata: Metadata = {
   title: 'Free Invoice Pricing — $0 Free, $10 Pro, $19.99 Business',
   description:
-    'Transparent pricing: $0 Guest (2 PDFs/day, no signup), $0 Free Cloud (10/mo clean), $10/mo Pro unlimited + WhatsApp, $19.99/mo Business (3 seats).',
+    'Transparent pricing for English-speaking SMBs (US, Canada, UK, Australia, EU): $0 Guest (2 PDFs/day), $0 Free Cloud (10/mo clean), $10/mo Pro, $19.99/mo Business (3 seats).',
   keywords: [
     'free invoice generator pricing',
     'cheap invoice software for freelancers',
@@ -83,7 +83,7 @@ export default function PricingPage() {
         name: 'Which currencies, tax regimes, local exports, and promos are supported?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'All plans support 18 ISO currencies (including USD, EUR, GBP, CAD, SEK, DKK, and NOK), dual taxes (such as Quebec GST 5% + QST 9.975%), EU/DE §19 UStG Kleinunternehmer and §13b UStG Reverse Charge notices, zero-server Print / Local PDF, and browser-local draft XRechnung 3.0 XML (draft — validate with your advisor or KoSIT before statutory filing). Standard prices are $10/mo Pro and $19.99/mo Business; optional Early Adopter code EARLY25 gives 25% off ($7.50/mo Pro or $14.99/mo Business) via ?promo=EARLY25.',
+          text: 'All plans feature an English (EN) interface built for SMBs in the US, Canada, UK, Australia, and EU, supporting 18 ISO currencies (including USD, CAD, GBP, AUD, EUR, SEK, DKK, and NOK), 4 invoice PDF output languages (EN, ES, FR, DE), dual taxes (such as Quebec GST 5% + QST 9.975%), zero-server Print / Local PDF, optional EU compliance toggles (Reverse Charge and Small-Business Exemption), and optional beta browser-local XRechnung 3.0 XML export (draft — validate before statutory filing). Standard prices are $10/mo Pro and $19.99/mo Business; optional Early Adopter code EARLY25 gives 25% off ($7.50/mo Pro or $14.99/mo Business) via ?promo=EARLY25.',
         },
       },
     ],

@@ -1195,23 +1195,27 @@ export function PricingPageClient() {
             <div className="space-y-1">
               <h2 className="text-sm font-bold text-slate-900">18 Currencies &amp; Dual Tax</h2>
               <p>
-                Bill in 18 ISO currencies including USD, EUR, GBP, CAD, SEK, DKK, and NOK across 4
-                languages (EN, ES, FR, DE). Supports dual tax lines (e.g.,{' '}
+                Built for English-speaking SMBs across the US, Canada, UK, Australia, and EU. Bill
+                in 18 ISO currencies including USD, CAD, GBP, AUD, EUR, SEK, DKK, and NOK with 4
+                invoice PDF output languages (EN, ES, FR, DE) and dual tax lines (e.g.,{' '}
                 <Link
                   href="/answers/quebec-gst-qst-invoice-generator"
                   className="text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
                 >
                   Quebec GST 5% + QST 9.975%
                 </Link>
-                ), §19 UStG Kleinunternehmer, and §13b UStG Reverse Charge.
+                ).
               </p>
             </div>
             <div className="space-y-1">
-              <h2 className="text-sm font-bold text-slate-900">Local PDF &amp; Draft XRechnung</h2>
+              <h2 className="text-sm font-bold text-slate-900">
+                Local PDF &amp; Optional Beta XRechnung
+              </h2>
               <p>
-                Use zero-server Print / Local PDF (window.print()) or export browser-local
-                XRechnung 3.0 / EN 16931 XML (draft — validate with your advisor or KoSIT before
-                statutory filing), plus 1-click 15-column CSV and JSON backups on every plan.
+                Use zero-server Print / Local PDF (window.print()) or optional Advanced / EU
+                Compliance toggles (Reverse Charge, Small-Business Exemption, and optional beta
+                browser-local XRechnung 3.0 / EN 16931 XML — validate before statutory filing),
+                plus 1-click 15-column CSV and JSON backups on every plan.
               </p>
             </div>
             <div className="space-y-1">

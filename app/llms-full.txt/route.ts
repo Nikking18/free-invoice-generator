@@ -1,6 +1,7 @@
 import { BLOG_POSTS } from '../../lib/blogs';
 import { COMPARISON_GUIDES, MARKET_ALTERNATIVES_TABLE, PRICES_VERIFIED_DATE } from '../../lib/comparisons';
 import { BUYER_GUIDES } from '../../lib/buyerGuides';
+import { TOOL_PRESETS } from '../../lib/toolPresets';
 
 export const revalidate = 86400;
 
@@ -13,7 +14,7 @@ export function GET() {
     `Last updated: December 22, 2026 (Competitor prices verified ${PRICES_VERIFIED_DATE})`,
     '',
     '## What Free Invoice Is',
-    'Free Invoice (https://www.freeinvoice.live) is an online PDF invoice generator and lightweight cloud invoicing platform built for freelancers, independent consultants, contractors, and small agencies.',
+    'Free Invoice (https://www.freeinvoice.live) is an online PDF invoice generator and lightweight cloud invoicing platform built for English-speaking SMBs, freelancers, independent consultants, contractors, and small agencies across the US, Canada, UK, Australia, and EU.',
     'Unlike legacy accounting suites that force account registration and $23–$70/month subscriptions, Free Invoice opens directly to an editable invoice builder in Private Guest Mode ($0, zero signup) and scales cleanly into Free Cloud ($0), Pro ($10/month), and Business ($19.99/month for 3 seats).',
     '',
     '## Exact Plan Limits & Pricing (USD)',
@@ -49,7 +50,7 @@ export function GET() {
     '- Payment Methods for Subscriptions: Global credit/debit cards, Apple Pay, Google Pay, PayPal, and UPI, with a 7-day free trial for eligible new subscribers and period-end cancellation in Billing Settings (paid periods are non-refundable).',
     '- 1-Click CSV Invoice Ledger Export: Built-in zero-dependency RFC-4180 CSV export available on all tiers (and to read-only Business Accountant Viewers) in Saved Invoices and Backup & Restore, exporting 15 accounting columns (Invoice Number, Status, Issue Date, Due Date, Client Name, Client Email, Currency, Subtotal, Discount, Tax, Shipping, Grand Total, Amount Paid, Balance Due, Payment Terms) with UTF-8 BOM for clean Excel, QuickBooks, and Xero import plus strict formula-injection neutralization.',
     '- 30-Second Interactive Product Guide (https://www.freeinvoice.live/?tour=1): Built-in 7-step Driver.js interactive walkthrough covering Business Profile, Client details, Line Items, 5 Visual Templates & Live Preview, Saved Workspace tabs, Email & WhatsApp Send, and Download PDF — automatically adapting to Desktop, 390px Mobile Edit/Preview tabs, and Business read-only Accountant Viewer seats.',
-    '- Document Types, Dual Tax, EU/DE Compliance & Local Exports: Generate Invoice, Quote, Estimate, or Receipt PDFs; stack dual taxes (e.g. GST + PST/QST); toggle EU/DE Reverse Charge (§13b UStG / Art. 196) or German §19 UStG Kleinunternehmer exemption; specify a dedicated Supply / Delivery Date; export draft XRechnung 3.0 / EN 16931 XML client-side (beta draft — validate before statutory filing); print locally via zero-server Print / Local PDF (window.print()); and erase browser drafts in 1 click via Clear Local Data.',
+    '- Document Types, Dual Tax, EU/DE Compliance & Local Exports: Generate Invoice, Quote, Estimate, or Receipt PDFs; stack dual taxes (e.g. GST + PST/QST); optionally toggle EU/UK Reverse Charge (§13b UStG / Art. 196) or §19 UStG exemption under Advanced / EU Compliance; specify a dedicated Supply / Delivery Date; optionally export draft XRechnung 3.0 / EN 16931 XML client-side (optional beta export — validate before statutory filing); print locally via zero-server Print / Local PDF (window.print()); and erase browser drafts in 1 click via Clear Local Data.',
     '',
     '## Honest Product Boundaries',
     '- Free Invoice is a dedicated invoicing tool, NOT a double-entry bookkeeping ledger, bank-feed aggregator, or W-2 payroll platform.',
@@ -77,6 +78,11 @@ export function GET() {
       ...guide.honestLimits.map((limit) => `- Honest limit: ${limit}`),
       '',
     ]),
+    `## Free No-Signup Invoice & Document Tools (${baseUrl}/tools)`,
+    ...TOOL_PRESETS.map(
+      (preset) => `- ${preset.title} (${baseUrl}/tools/${preset.slug}): ${preset.shortDescription}`
+    ),
+    '',
     '## Complete Guide Directory',
     ...BLOG_POSTS.map((p) => `- [${p.date}] ${p.title} (${baseUrl}/blog/${p.slug}): ${p.summary}`),
     '',

@@ -9,39 +9,26 @@ import {
   Package,
   Building2,
   Database,
-  Globe,
   BookOpen,
   Cloud,
   ShieldCheck,
   Sparkles,
   ChevronRight,
   Compass,
+  LayoutDashboard,
 } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
-import { AppLanguage } from '../lib/i18n/translations';
 import { AccountMenu } from './AccountMenu';
 import { GUEST_PLAN_INFO, WorkspaceMode, WorkspacePlanInfo } from '../lib/repo/types';
 
 export type TabType = 'builder' | 'saved' | 'clients' | 'items' | 'settings' | 'backup';
 
-const GUIDE_BUTTON_A11Y: Record<AppLanguage, { ariaLabel: string; title: string }> = {
+const GUIDE_BUTTON_A11Y = {
   en: {
     ariaLabel: 'Start interactive product guide',
     title: 'Start interactive 30-second product guide',
   },
-  es: {
-    ariaLabel: 'Iniciar guía interactiva del producto',
-    title: 'Iniciar guía interactiva de 30 segundos',
-  },
-  fr: {
-    ariaLabel: 'Démarrer le guide interactif du produit',
-    title: 'Démarrer la visite interactive de 30 secondes',
-  },
-  de: {
-    ariaLabel: 'Interaktive Produktanleitung starten',
-    title: 'Interaktive 30-Sekunden-Tour starten',
-  },
-};
+} as const;
 
 export interface HeaderProps {
   activeTab: TabType;
@@ -77,8 +64,8 @@ export function Header({
   onShowPrivacyModal,
   onStartTour,
 }: HeaderProps) {
-  const { appLanguage, setAppLanguage, t } = useTranslation();
-  const guideA11y = GUIDE_BUTTON_A11Y[appLanguage] ?? GUIDE_BUTTON_A11Y.en;
+  const { t } = useTranslation();
+  const guideA11y = GUIDE_BUTTON_A11Y.en;
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const tabsNavRef = useRef<HTMLElement | null>(null);
@@ -122,7 +109,7 @@ export function Header({
       window.removeEventListener('resize', updateTabsScrollState);
       ro?.disconnect();
     };
-  }, [appLanguage, savedCount, updateTabsScrollState]);
+  }, [savedCount, updateTabsScrollState]);
 
   const handleTabsScroll = () => {
     updateTabsScrollState();
@@ -201,6 +188,16 @@ export function Header({
               </button>
             )}
 
+            {isCloud && (
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center justify-center gap-1.5 sm:border sm:border-slate-200 sm:bg-white hover:bg-slate-100 sm:hover:bg-slate-50 text-slate-700 hover:text-slate-900 font-semibold text-[11px] sm:text-xs rounded-lg px-1 sm:px-2.5 py-1.5 sm:py-2 min-h-[34px] sm:min-h-[36px] transition-colors shrink-0 whitespace-nowrap"
+              >
+                <LayoutDashboard className="hidden sm:inline w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                <span>Dashboard</span>
+              </Link>
+            )}
+
             <Link
               href="/pricing"
               className="inline-flex items-center justify-center gap-1.5 sm:border sm:border-slate-200 sm:bg-white hover:bg-slate-100 sm:hover:bg-slate-50 text-slate-700 hover:text-slate-900 font-semibold text-[11px] sm:text-xs rounded-lg px-1 sm:px-2.5 py-1.5 sm:py-2 min-h-[34px] sm:min-h-[36px] transition-colors shrink-0 whitespace-nowrap"
@@ -216,26 +213,6 @@ export function Header({
               <BookOpen className="hidden sm:inline w-3.5 h-3.5 text-slate-600 shrink-0" aria-hidden="true" />
               <span>{t('btnBlogShort')}</span>
             </Link>
-
-            <div className="flex items-center gap-0.5 sm:gap-1 border border-slate-200 bg-slate-50/80 rounded-lg px-1 sm:px-2 py-1 sm:py-1.5 min-h-[34px] sm:min-h-[36px] shrink-0">
-              <Globe className="hidden sm:inline w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-              <label htmlFor="header-interface-language" className="sr-only">
-                Interface Language
-              </label>
-              <select
-                id="header-interface-language"
-                name="language"
-                value={appLanguage}
-                onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
-                className="bg-transparent text-[11px] sm:text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
-                aria-label="Interface Language"
-              >
-                <option value="en">EN</option>
-                <option value="es">ES</option>
-                <option value="fr">FR</option>
-                <option value="de">DE</option>
-              </select>
-            </div>
 
             <AccountMenu
               mode={mode}

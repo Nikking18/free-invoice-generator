@@ -93,6 +93,11 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/tools" className="hover:text-slate-900 transition-colors">
+                  Free Invoice Tools
+                </Link>
+              </li>
+              <li>
                 <Link href="/alternatives" className="hover:text-slate-900 transition-colors">
                   Compare Alternatives (2026)
                 </Link>

@@ -417,13 +417,20 @@ export function useRepository() {
 
   const duplicateInvoice = useCallback(
     async (inv: Invoice): Promise<Invoice> => {
+      const payable = inv.netPayable ?? inv.grandTotal;
       const dup: Invoice = {
         ...inv,
         id: `inv-${Date.now()}`,
+        publicToken: undefined,
+        sentAt: null,
+        lastViewedAt: null,
+        estimateApprovedAt: null,
+        estimateApprovedBy: null,
+        convertedFromId: null,
         invoiceNumber: uniqueCopyInvoiceNumber(inv.invoiceNumber, invoices),
         status: 'Draft',
         amountPaid: 0,
-        balanceDue: inv.grandTotal,
+        balanceDue: payable,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -440,10 +447,11 @@ export function useRepository() {
       const inv = invoices.find((i) => i.id === id);
       if (!inv) return;
 
+      const payable = inv.netPayable ?? inv.grandTotal;
       const updated: Invoice = {
         ...inv,
         status: 'Paid',
-        amountPaid: inv.grandTotal,
+        amountPaid: payable,
         balanceDue: 0,
         updatedAt: new Date().toISOString(),
       };

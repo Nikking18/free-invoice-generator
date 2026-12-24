@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useMemo, useSyncExternalStore } from 'react
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SignUp } from '@clerk/nextjs';
-import { AlertCircle, ArrowLeft, Check, Globe, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { isClerkEnabled, useSession } from '../../../lib/auth-client';
 import {
   clampBusinessSeats,
@@ -23,7 +23,6 @@ import {
   type PromoDefinition,
 } from '../../../lib/billing/promo';
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
-import type { AppLanguage } from '../../../lib/i18n/translations';
 import { markPendingSignUpFlow } from '../../../lib/analytics';
 
 interface UpgradeContext {
@@ -210,7 +209,7 @@ function parseUpgradeContext(
 function SignUpContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { appLanguage, setAppLanguage, t } = useTranslation();
+  const { t } = useTranslation();
   const { data: session, isPending: isSessionPending } = useSession();
   const clerkActive = isClerkEnabled();
   const storedPromoCode = useSyncExternalStore(
@@ -300,25 +299,6 @@ function SignUpContent() {
             >
               Pricing
             </Link>
-            <div className="flex items-center gap-1 border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 min-h-[34px]">
-              <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-              <label htmlFor="signup-language" className="sr-only">
-                Interface Language
-              </label>
-              <select
-                id="signup-language"
-                name="language"
-                value={appLanguage}
-                onChange={(e) => setAppLanguage(e.target.value as AppLanguage)}
-                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
-                aria-label="Interface Language"
-              >
-                <option value="en">EN</option>
-                <option value="es">ES</option>
-                <option value="fr">FR</option>
-                <option value="de">DE</option>
-              </select>
-            </div>
           </div>
         </div>
       </header>

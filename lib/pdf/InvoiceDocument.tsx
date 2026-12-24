@@ -125,10 +125,12 @@ export function InvoiceDocument({
   const labels = INVOICE_LABELS[invoiceLang] || INVOICE_LABELS.en;
   const docLabels = getDocumentLabels(invoice.documentType, invoiceLang, labels);
   const secondaryTaxTotal = totals.secondaryTaxTotal ?? 0;
+  const withholdingTaxTotal = totals.withholdingTaxTotal ?? 0;
+  const netPayable = totals.netPayable ?? totals.grandTotal;
   const money = (n: number) => formatCurrency(n, currency.code, currency.symbol);
   const clientName = getSanitizedClientName(invoice.clientName);
   const logo = showLogo && isEmbeddableImage(profile.logoBase64) ? profile.logoBase64 : null;
-  const paid = Math.max(0, totals.grandTotal - totals.balanceDue);
+  const paid = Math.max(0, netPayable - totals.balanceDue);
   const safePayLink = (() => {
     const raw = (invoice.paymentLink || '').trim();
     if (!raw) return null;
@@ -546,6 +548,7 @@ export function InvoiceDocument({
                       <View style={s.totRow}>
                         <Text style={s.totLabel}>
                           {labels.tax} ({invoice.taxRate}%)
+                          {invoice.taxMode === 'inclusive' ? ' (Tax Included)' : ''}
                         </Text>
                         <Text style={s.totValue}>{money(totals.taxTotal)}</Text>
                       </View>
@@ -554,6 +557,7 @@ export function InvoiceDocument({
                       <View style={s.totRow}>
                         <Text style={s.totLabel}>
                           {getSecondaryTaxLabel(invoice.secondaryTaxLabel)} ({invoice.secondaryTaxRate}%)
+                          {invoice.taxMode === 'inclusive' ? ' (Tax Included)' : ''}
                         </Text>
                         <Text style={s.totValue}>{money(secondaryTaxTotal)}</Text>
                       </View>
@@ -570,6 +574,20 @@ export function InvoiceDocument({
                   <Text style={s.grandText}>{labels.total}</Text>
                   <Text style={s.grandAmount}>{money(totals.grandTotal)}</Text>
                 </View>
+                {withholdingTaxTotal > 0 ? (
+                  <>
+                    <View style={s.totRow}>
+                      <Text style={s.totLabel}>
+                        Withholding Tax ({((invoice.withholdingRateBps ?? 0) / 100).toFixed(2).replace(/\.00$/, '')}%)
+                      </Text>
+                      <Text style={s.totValue}>-{money(withholdingTaxTotal)}</Text>
+                    </View>
+                    <View style={[s.grand, { borderTopWidth: 0.75 }]}>
+                      <Text style={s.grandText}>Net Payable</Text>
+                      <Text style={s.grandAmount}>{money(netPayable)}</Text>
+                    </View>
+                  </>
+                ) : null}
                 {paid > 0 ? (
                   <>
                     <View style={s.totRow}>

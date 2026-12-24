@@ -22,6 +22,7 @@ import {
   quantityToMilli,
   toMinorUnits,
 } from './money';
+import { computeNetPayableMu } from './payments';
 import type { InvoiceWriteInput } from './schemas';
 
 export type ProfileRow = typeof schema.businessProfiles.$inferSelect;
@@ -192,14 +193,35 @@ export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invo
       ? bpsToPercent(row.discountValue)
       : fromMinorUnits(row.discountValue, currencyCode);
 
+  const taxMode: 'exclusive' | 'inclusive' =
+    row.taxMode === 'inclusive' ? 'inclusive' : 'exclusive';
+  const withholdingRateBps = row.withholdingRateBps ?? 0;
+  const safeGrandMu = Math.max(0, row.grandTotalMu);
+  const netPayableMu = computeNetPayableMu(safeGrandMu, withholdingRateBps);
+  const withholdingMu = Math.max(0, safeGrandMu - netPayableMu);
+
   const taxableSubtotal = fromMinorUnits(row.taxableSubtotalMu, currencyCode);
-  const secondaryTaxTotal =
-    v17.reverseCharge || v17.smallBusinessExempt || !v17.secondaryTaxRate
-      ? 0
-      : fromMinorUnits(
-          toMinorUnits((taxableSubtotal * v17.secondaryTaxRate) / 100, currencyCode),
-          currencyCode
-        );
+  let secondaryTaxTotal = 0;
+  if (!v17.reverseCharge && !v17.smallBusinessExempt && v17.secondaryTaxRate) {
+    const computed = calculateInvoiceTotals(
+      lineItems,
+      row.discountType,
+      invoiceDiscountValue,
+      bpsToPercent(row.taxRateBps),
+      fromMinorUnits(row.shippingFeeMu, currencyCode),
+      fromMinorUnits(row.amountPaidMu, currencyCode),
+      status,
+      currencyCode,
+      {
+        reverseCharge: v17.reverseCharge,
+        smallBusinessExempt: v17.smallBusinessExempt,
+        secondaryTaxRate: v17.secondaryTaxRate,
+        taxInclusive: taxMode === 'inclusive',
+        withholdingTaxRate: bpsToPercent(withholdingRateBps),
+      }
+    );
+    secondaryTaxTotal = computed.secondaryTaxTotal ?? 0;
+  }
 
   return {
     id: row.id,
@@ -249,6 +271,18 @@ export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invo
     secondaryTaxTotal,
     grandTotal: fromMinorUnits(row.grandTotalMu, currencyCode),
     balanceDue: fromMinorUnits(row.balanceDueMu, currencyCode),
+    taxMode,
+    withholdingRateBps,
+    withholdingTaxTotal: fromMinorUnits(withholdingMu, currencyCode),
+    netPayable: fromMinorUnits(netPayableMu, currencyCode),
+    depositRequired:
+      row.depositRequiredMu !== null && row.depositRequiredMu !== undefined
+        ? fromMinorUnits(row.depositRequiredMu, currencyCode)
+        : null,
+    reminderEnabled: row.reminderEnabled ?? true,
+    estimateApprovedAt: row.estimateApprovedAt ? row.estimateApprovedAt.toISOString() : null,
+    estimateApprovedBy: row.estimateApprovedBy ?? null,
+    convertedFromId: row.convertedFromId ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -365,6 +399,10 @@ export function encodeInvoiceWrite(
     taxable: li.taxable,
   }));
 
+  const taxMode: 'exclusive' | 'inclusive' =
+    input.taxMode === 'inclusive' ? 'inclusive' : 'exclusive';
+  const withholdingRateBps = input.withholdingRateBps ?? 0;
+
   const totals = calculateInvoiceTotals(
     normalizedLines,
     input.invoiceDiscountType,
@@ -378,6 +416,8 @@ export function encodeInvoiceWrite(
       reverseCharge: input.reverseCharge,
       smallBusinessExempt: input.smallBusinessExempt,
       secondaryTaxRate: input.secondaryTaxRate,
+      taxInclusive: taxMode === 'inclusive',
+      withholdingTaxRate: bpsToPercent(withholdingRateBps),
     }
   );
 
@@ -387,9 +427,10 @@ export function encodeInvoiceWrite(
       : toMinorUnits(input.invoiceDiscountValue, currencyCode);
 
   const grandTotalMu = toMinorUnits(totals.grandTotal, currencyCode);
+  const netPayableMu = computeNetPayableMu(grandTotalMu, withholdingRateBps);
   const amountPaidMu =
     input.status === 'Paid'
-      ? grandTotalMu
+      ? netPayableMu
       : toMinorUnits(input.amountPaid, currencyCode);
   const balanceDueMu = toMinorUnits(totals.balanceDue, currencyCode);
 
@@ -447,6 +488,13 @@ export function encodeInvoiceWrite(
       paymentInstructions: input.paymentInstructions,
       paymentLink: input.paymentLink ?? '',
       terms: input.terms,
+      taxMode,
+      withholdingRateBps,
+      depositRequiredMu:
+        input.depositRequired && input.depositRequired > 0
+          ? toMinorUnits(input.depositRequired, currencyCode)
+          : null,
+      reminderEnabled: input.reminderEnabled ?? true,
     },
     lineItemValues: normalizedLines.map((li, position) => ({
       position,

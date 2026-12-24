@@ -1,6 +1,7 @@
-import { eq, isNull } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { and, count, eq, isNull } from 'drizzle-orm';
 import { writeAuditLog } from '../../../../../lib/server/audit';
-import { getDb } from '../../../../../lib/server/db';
+import { getDb, type DbOrTx } from '../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../lib/server/db/orgScope';
 import * as schema from '../../../../../lib/server/db/schema';
 import {
@@ -14,6 +15,11 @@ import {
 } from '../../../../../lib/server/http';
 import { validateInvoiceStatusAndPayment } from '../../../../../lib/server/invoiceStatus';
 import { toMinorUnits } from '../../../../../lib/server/money';
+import {
+  computeNetPayableMu,
+  recomputeInvoiceSettlement,
+  sumInvoiceSettledAmounts,
+} from '../../../../../lib/server/payments';
 import { assertPermission } from '../../../../../lib/server/permissions';
 import { InvoicePatchSchema, InvoiceWriteSchema } from '../../../../../lib/server/schemas';
 import { encodeInvoiceWrite, serializeInvoice } from '../../../../../lib/server/serializers';
@@ -23,6 +29,34 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+async function hasLedgerRows(
+  tx: DbOrTx,
+  organizationId: string,
+  invoiceId: string
+): Promise<boolean> {
+  const [payRow] = await tx
+    .select({ total: count() })
+    .from(schema.payments)
+    .where(
+      and(
+        eq(schema.payments.organizationId, organizationId),
+        eq(schema.payments.invoiceId, invoiceId)
+      )
+    );
+  if (Number(payRow?.total ?? 0) > 0) return true;
+
+  const [cnRow] = await tx
+    .select({ total: count() })
+    .from(schema.creditNotes)
+    .where(
+      and(
+        eq(schema.creditNotes.organizationId, organizationId),
+        eq(schema.creditNotes.invoiceId, invoiceId)
+      )
+    );
+  return Number(cnRow?.total ?? 0) > 0;
+}
 
 export async function GET(req: Request, context: RouteContext) {
   try {
@@ -88,16 +122,75 @@ export async function PUT(req: Request, context: RouteContext) {
         verifiedClientId,
       });
 
-      const validatedState = validateInvoiceStatusAndPayment({
-        currentStatus: existing.invoice.status,
-        requestedStatus: input.status,
-        grandTotalMu: encoded.invoiceValues.grandTotalMu ?? 0,
-        currentAmountPaidMu: existing.invoice.amountPaidMu,
-        requestedAmountPaidMu: toMinorUnits(
-          input.amountPaid,
-          encoded.invoiceValues.currencyCode || existing.invoice.currencyCode.trim() || 'USD'
-        ),
-      });
+      const targetCurrency =
+        encoded.invoiceValues.currencyCode || existingCurrency;
+      const requestedAmountPaidMu = toMinorUnits(input.amountPaid, targetCurrency);
+      const nextGrandTotalMu = encoded.invoiceValues.grandTotalMu ?? 0;
+      const nextWithholdingBps = encoded.invoiceValues.withholdingRateBps ?? 0;
+      const nextNetPayableMu = computeNetPayableMu(nextGrandTotalMu, nextWithholdingBps);
+      const ledgerExists = await hasLedgerRows(tx, ctx.organization.id, validId);
+
+      let targetStatus = input.status;
+      let targetAmountPaidMu = existing.invoice.amountPaidMu;
+      let targetBalanceDueMu = existing.invoice.balanceDueMu;
+      let settledBeforeMu = 0;
+
+      if (!ledgerExists) {
+        const validatedState = validateInvoiceStatusAndPayment({
+          currentStatus: existing.invoice.status,
+          requestedStatus: input.status,
+          grandTotalMu: nextGrandTotalMu,
+          withholdingRateBps: nextWithholdingBps,
+          currentAmountPaidMu: existing.invoice.amountPaidMu,
+          requestedAmountPaidMu,
+        });
+        targetStatus = validatedState.status;
+        targetAmountPaidMu = validatedState.amountPaidMu;
+        targetBalanceDueMu = validatedState.balanceDueMu;
+      } else {
+        if (
+          input.status !== 'Paid' &&
+          requestedAmountPaidMu > 0 &&
+          requestedAmountPaidMu !== existing.invoice.amountPaidMu
+        ) {
+          throw new ApiError(
+            400,
+            'validation_error',
+            'Cannot edit amount paid directly when payments or credit notes exist. Use the Payments & Credits drawer instead.'
+          );
+        }
+
+        const settled = await sumInvoiceSettledAmounts(tx, ctx.organization.id, validId);
+        settledBeforeMu = settled.totalSettledMu;
+
+        if (
+          input.status === 'Paid' &&
+          requestedAmountPaidMu > 0 &&
+          requestedAmountPaidMu !== nextNetPayableMu &&
+          requestedAmountPaidMu !== settledBeforeMu
+        ) {
+          throw new ApiError(
+            400,
+            'validation_error',
+            'Cannot set a mismatched amountPaid when payments or credit notes exist. Omit amountPaid to settle the remaining balance via the Payments & Credits ledger.'
+          );
+        }
+
+        const bypassSettledRejection =
+          input.status !== 'Paid' && nextNetPayableMu <= settledBeforeMu;
+
+        const validatedState = validateInvoiceStatusAndPayment({
+          currentStatus: existing.invoice.status,
+          requestedStatus: input.status,
+          grandTotalMu: nextGrandTotalMu,
+          withholdingRateBps: nextWithholdingBps,
+          currentAmountPaidMu: settledBeforeMu,
+          requestedAmountPaidMu: bypassSettledRejection ? 0 : undefined,
+        });
+        targetStatus = validatedState.status;
+        targetAmountPaidMu = settledBeforeMu;
+        targetBalanceDueMu = Math.max(0, nextNetPayableMu - settledBeforeMu);
+      }
 
       // Preserve frozen issuer identity fields on already-issued invoices.
       const prevSnap = existing.invoice.issuerSnapshot;
@@ -120,9 +213,9 @@ export async function PUT(req: Request, context: RouteContext) {
         .update(schema.invoices)
         .set({
           ...encoded.invoiceValues,
-          status: validatedState.status,
-          amountPaidMu: validatedState.amountPaidMu,
-          balanceDueMu: validatedState.balanceDueMu,
+          status: targetStatus,
+          amountPaidMu: targetAmountPaidMu,
+          balanceDueMu: targetBalanceDueMu,
           issuerSnapshot: preservedIssuerSnapshot,
           cachedPdfStorageKey: null,
           pdfContentHash: null,
@@ -139,6 +232,34 @@ export async function PUT(req: Request, context: RouteContext) {
 
       if (!updatedInv) {
         throw new ApiError(409, 'already_voided', 'This invoice can no longer be edited.');
+      }
+
+      let finalInv = updatedInv;
+      if (ledgerExists) {
+        if (input.status === 'Paid' && settledBeforeMu < nextNetPayableMu) {
+          await tx.insert(schema.payments).values({
+            organizationId: ctx.organization.id,
+            direction: 'inbound',
+            invoiceId: validId,
+            provider: 'manual',
+            providerPaymentId: null,
+            idempotencyKey: `manual_settle:${validId}:${randomUUID()}`,
+            amountMu: nextNetPayableMu - settledBeforeMu,
+            refundedMu: 0,
+            currencyCode: targetCurrency,
+            method: 'other',
+            reference: 'Marked Paid',
+            status: 'succeeded',
+            evidenceType: 'manual_recorded',
+            recordedByUserId: ctx.user.id,
+            notes: 'Manual settlement recorded via invoice update.',
+            paidAt: new Date(),
+          });
+        }
+        const recomputed = await recomputeInvoiceSettlement(tx, ctx.organization.id, validId);
+        if (recomputed) {
+          finalInv = recomputed.invoice;
+        }
       }
 
       await tx
@@ -174,20 +295,20 @@ export async function PUT(req: Request, context: RouteContext) {
           entityType: 'invoice',
           entityId: validId,
           diff: {
-            invoiceNumber: updatedInv.invoiceNumber,
+            invoiceNumber: finalInv.invoiceNumber,
             previousStatus: existing.invoice.status,
-            nextStatus: updatedInv.status,
+            nextStatus: finalInv.status,
             previousGrandTotalMu: existing.invoice.grandTotalMu,
-            nextGrandTotalMu: updatedInv.grandTotalMu,
+            nextGrandTotalMu: finalInv.grandTotalMu,
             previousAmountPaidMu: existing.invoice.amountPaidMu,
-            nextAmountPaidMu: updatedInv.amountPaidMu,
+            nextAmountPaidMu: finalInv.amountPaidMu,
           },
           req,
         },
         tx
       );
 
-      return { invoice: updatedInv, lineItems: newLines };
+      return { invoice: finalInv, lineItems: newLines };
     });
 
     return jsonNoStore({
@@ -246,40 +367,121 @@ export async function PATCH(req: Request, context: RouteContext) {
       }
 
       const currencyCode = existing.currencyCode.trim() || 'USD';
-      const validatedState = validateInvoiceStatusAndPayment({
-        currentStatus: existing.status,
-        requestedStatus: input.status,
-        grandTotalMu: existing.grandTotalMu,
-        currentAmountPaidMu: existing.amountPaidMu,
-        requestedAmountPaidMu:
-          input.amountPaid !== undefined
-            ? toMinorUnits(input.amountPaid, currencyCode)
-            : undefined,
-      });
-      const nextStatus = validatedState.status;
-      const nextAmountPaidMu = validatedState.amountPaidMu;
-      const nextBalanceDueMu = validatedState.balanceDueMu;
+      const ledgerExists = await hasLedgerRows(tx, ctx.organization.id, validId);
+      let row: typeof schema.invoices.$inferSelect | undefined;
 
-      const [row] = await tx
-        .update(schema.invoices)
-        .set({
-          status: nextStatus,
-          amountPaidMu: nextAmountPaidMu,
-          balanceDueMu: nextBalanceDueMu,
-          updatedAt: new Date(),
-        })
-        .where(
-          scoped.whereOrg(
-            schema.invoices,
-            eq(schema.invoices.id, validId),
-            isNull(schema.invoices.voidedAt)
+      if (!ledgerExists) {
+        const validatedState = validateInvoiceStatusAndPayment({
+          currentStatus: existing.status,
+          requestedStatus: input.status,
+          grandTotalMu: existing.grandTotalMu,
+          withholdingRateBps: existing.withholdingRateBps,
+          currentAmountPaidMu: existing.amountPaidMu,
+          requestedAmountPaidMu:
+            input.amountPaid !== undefined
+              ? toMinorUnits(input.amountPaid, currencyCode)
+              : undefined,
+        });
+
+        const [updatedRow] = await tx
+          .update(schema.invoices)
+          .set({
+            status: validatedState.status,
+            amountPaidMu: validatedState.amountPaidMu,
+            balanceDueMu: validatedState.balanceDueMu,
+            updatedAt: new Date(),
+          })
+          .where(
+            scoped.whereOrg(
+              schema.invoices,
+              eq(schema.invoices.id, validId),
+              isNull(schema.invoices.voidedAt)
+            )
           )
-        )
-        .returning();
+          .returning();
+        row = updatedRow;
+      } else {
+        if (input.amountPaid !== undefined && input.status !== 'Paid') {
+          throw new ApiError(
+            400,
+            'validation_error',
+            'Cannot edit amount paid directly when payments or credit notes exist. Use the Payments & Credits drawer instead.'
+          );
+        }
+
+        const netPayableMu = computeNetPayableMu(
+          existing.grandTotalMu,
+          existing.withholdingRateBps
+        );
+        const settled = await sumInvoiceSettledAmounts(tx, ctx.organization.id, validId);
+        if (input.status === 'Paid' && input.amountPaid !== undefined) {
+          const explicitPaidMu = toMinorUnits(input.amountPaid, currencyCode);
+          if (explicitPaidMu !== netPayableMu && explicitPaidMu !== settled.totalSettledMu) {
+            throw new ApiError(
+              400,
+              'validation_error',
+              'Cannot set a mismatched amountPaid when payments or credit notes exist. Omit amountPaid to settle the remaining balance via the Payments & Credits ledger.'
+            );
+          }
+        }
+        const validatedState = validateInvoiceStatusAndPayment({
+          currentStatus: existing.status,
+          requestedStatus: input.status,
+          grandTotalMu: existing.grandTotalMu,
+          withholdingRateBps: existing.withholdingRateBps,
+          currentAmountPaidMu: settled.totalSettledMu,
+          requestedAmountPaidMu: undefined,
+        });
+
+        if (input.status === 'Paid' && settled.totalSettledMu < netPayableMu) {
+          await tx.insert(schema.payments).values({
+            organizationId: ctx.organization.id,
+            direction: 'inbound',
+            invoiceId: validId,
+            provider: 'manual',
+            providerPaymentId: null,
+            idempotencyKey: `manual_settle:${validId}:${randomUUID()}`,
+            amountMu: netPayableMu - settled.totalSettledMu,
+            refundedMu: 0,
+            currencyCode,
+            method: 'other',
+            reference: 'Marked Paid',
+            status: 'succeeded',
+            evidenceType: 'manual_recorded',
+            recordedByUserId: ctx.user.id,
+            notes: input.reason || 'Manual settlement recorded via status update.',
+            paidAt: new Date(),
+          });
+          const recomputed = await recomputeInvoiceSettlement(tx, ctx.organization.id, validId);
+          row = recomputed?.invoice;
+        } else {
+          const [updatedRow] = await tx
+            .update(schema.invoices)
+            .set({
+              status: validatedState.status,
+              amountPaidMu: settled.totalSettledMu,
+              balanceDueMu: Math.max(0, netPayableMu - settled.totalSettledMu),
+              updatedAt: new Date(),
+            })
+            .where(
+              scoped.whereOrg(
+                schema.invoices,
+                eq(schema.invoices.id, validId),
+                isNull(schema.invoices.voidedAt)
+              )
+            )
+            .returning();
+          row = updatedRow;
+        }
+      }
 
       if (!row) {
         throw new ApiError(409, 'already_voided', 'This invoice can no longer be edited.');
       }
+
+      const nextStatus = row.status;
+      const nextAmountPaidMu = row.amountPaidMu;
+      const nextBalanceDueMu = row.balanceDueMu;
 
       await writeAuditLog(
         {

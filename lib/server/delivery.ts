@@ -5,6 +5,7 @@ import type { BusinessProfile, Invoice } from '../types';
 import { ensureDbReady, type DbOrTx } from './db';
 import * as schema from './db/schema';
 import { applyIssuerSnapshot, serializeInvoice, serializeProfile } from './serializers';
+import { sanitizeSafeUrl } from './schemas';
 import { getObjectStorage } from './storage';
 
 /**
@@ -129,6 +130,7 @@ export interface PublicInvoiceBundle {
   sentAt: string | null;
   logoBase64: string;
   allowLogoOnExport: boolean;
+  reviewLinkUrl: string | null;
 }
 
 export async function loadPublicInvoiceByToken(
@@ -214,5 +216,6 @@ export async function loadPublicInvoiceByToken(
     sentAt: row.invoice.sentAt ? row.invoice.sentAt.toISOString() : null,
     logoBase64,
     allowLogoOnExport: entitlements.logoOnExport,
+    reviewLinkUrl: sanitizeSafeUrl(row.org.reviewLinkUrl, ['https:']) || null,
   };
 }

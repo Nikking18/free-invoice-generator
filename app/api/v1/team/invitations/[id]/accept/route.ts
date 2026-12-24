@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import { getEffectivePlan } from '../../../../../../../lib/entitlements';
+import { writeAuditLog } from '../../../../../../../lib/server/audit';
 import { ensureDbReady } from '../../../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../../../lib/server/db/orgScope';
 import * as schema from '../../../../../../../lib/server/db/schema';
@@ -102,9 +103,10 @@ export async function POST(
         )
         .limit(1);
 
-      if (!existing) {
-        const role = isInvitableRole(inv.role) ? inv.role : 'member';
+      const role = isInvitableRole(inv.role) ? inv.role : 'member';
+      const alreadyMember = Boolean(existing);
 
+      if (!existing) {
         // Accountant & Approver are free seats and never consume seatsPurchased.
         if (!isFreeSeatRole(role)) {
           const [memberCountRow] = await tx
@@ -180,6 +182,24 @@ export async function POST(
           })
           .where(eq(schema.session.id, identity.sessionId));
       }
+
+      await writeAuditLog(
+        {
+          organizationId: lockedOrg.id,
+          actorUserId: identity.user.id,
+          actorType: 'user',
+          actorRole: role,
+          action: 'team.invitation_accepted',
+          entityType: 'invitation',
+          entityId: inv.id,
+          diff: {
+            role,
+            alreadyMember,
+          },
+          req,
+        },
+        tx
+      );
 
       return {
         organizationId: lockedOrg.id,
