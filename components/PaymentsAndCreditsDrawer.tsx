@@ -108,19 +108,27 @@ export function PaymentsAndCreditsDrawer({
 
   const [creditAmount, setCreditAmount] = useState<string>('');
   const [creditReason, setCreditReason] = useState<string>('');
-  const [prevOpenKey, setPrevOpenKey] = useState<string>('');
+  const [prevSessionKey, setPrevSessionKey] = useState<string>('');
+  const [prevFormKey, setPrevFormKey] = useState<string>('');
 
-  const openKey = open ? `${invoice.id}:${invoice.balanceDue}:${invoice.clientEmail ?? ''}` : '';
-  if (open && openKey !== prevOpenKey) {
-    setPrevOpenKey(openKey);
-    setPaymentAmount(invoice.balanceDue > 0 ? String(invoice.balanceDue) : '');
-    setSendReceipt(Boolean(invoice.clientEmail));
-    setIdempotencyKey(makeIdempotencyKey());
-    setError(null);
-    setSuccess(null);
-    setLoadingLedger(true);
-  } else if (!open && prevOpenKey !== '') {
-    setPrevOpenKey('');
+  const sessionKey = open ? invoice.id : '';
+  if (sessionKey !== prevSessionKey) {
+    setPrevSessionKey(sessionKey);
+    if (open) {
+      setError(null);
+      setSuccess(null);
+      setLoadingLedger(true);
+    }
+  }
+
+  const formKey = open ? `${invoice.id}:${invoice.balanceDue}:${invoice.clientEmail ?? ''}` : '';
+  if (formKey !== prevFormKey) {
+    setPrevFormKey(formKey);
+    if (open) {
+      setPaymentAmount(invoice.balanceDue > 0 ? String(invoice.balanceDue) : '');
+      setSendReceipt(Boolean(invoice.clientEmail));
+      setIdempotencyKey(makeIdempotencyKey());
+    }
   }
 
   const loadLedger = useCallback(async () => {

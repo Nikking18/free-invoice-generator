@@ -205,7 +205,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Fill in your business name, client billing details, sequential invoice number, payment terms (Due on Receipt, Net 7, Net 15, Net 30, Net 60, or custom date), currency, and itemized rates. Totals, discounts, and taxes calculate automatically.',
       },
       {
-        title: 'Select a template and invoice language',
+        title: 'Select a clean English invoice template',
         detail:
           'Pick Classic, Minimal, or Compact in clean English formatting so the invoice matches your brand.',
       },
@@ -657,7 +657,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     totalTimeIso: 'PT2M',
     steps: [
       {
-        title: 'Choose the settlement currency and invoice language',
+        title: 'Choose the settlement currency (18 ISO options)',
         detail:
           'In Free Invoice (www.freeinvoice.live), select your client billing currency from the 18 supported ISO currencies (including USD $, CAD CA$, GBP £, AUD A$, NZD NZ$, EUR €, INR ₹, and more).',
       },
@@ -879,7 +879,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     totalTimeIso: 'PT2M',
     steps: [
       {
-        title: 'Open Free Invoice with zero signup and pick currency & language',
+        title: 'Open Free Invoice with zero signup and pick your billing currency',
         detail:
           'Go to www.freeinvoice.live in Private Guest Mode (or sign into your Free/Pro/Business workspace) and pick the billing currency from 18 built-in ISO currencies (such as USD $, CAD CA$, GBP £, AUD A$, NZD NZ$, EUR €, INR ₹, or AED).',
       },
@@ -901,7 +901,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     ],
     table: {
       heading: 'Multi-currency VAT & GST invoice generators compared (December 2026)',
-      columns: ['Platform', 'No-Signup Tax Invoice?', 'Currencies & Languages', 'Tax IDs, Custom Rates & Pricing'],
+      columns: ['Platform', 'No-Signup Tax Invoice?', 'Currencies & Formatting', 'Tax IDs, Custom Rates & Pricing'],
       rows: [
         [
           'Free Invoice (freeinvoice.live)',
@@ -942,7 +942,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'How do I format a 0% EU or UK B2B Reverse Charge VAT invoice on Free Invoice?',
         answer:
-          'Enter both your business VAT ID and your client VAT ID, set the invoice tax rate to 0%, select EUR or GBP (and EN, ES, FR, or DE labels), and include "VAT Reverse Charge — recipient to account for VAT" in the Notes or Terms box before exporting your PDF.',
+          'Enter both your business VAT ID and your client VAT ID, set the invoice tax rate to 0%, select EUR or GBP (or any of the 18 ISO currencies), and include "VAT Reverse Charge — recipient to account for VAT" in the Notes or Terms box before exporting your PDF.',
       },
       {
         question: 'Can I mix taxable services and tax-exempt reimbursable expenses on one invoice?',
@@ -1002,7 +1002,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Fill in freelance sender details, client address, and Tax/VAT ID',
         detail:
-          'Enter your business or freelance name, address, optional Tax/VAT/GST ID, sequential invoice number, payment terms (Due on Receipt through Net 60), billing currency (18 ISO currencies), and invoice PDF language (EN, ES, FR, DE).',
+          'Enter your business or freelance name, address, optional Tax/VAT/GST ID, sequential invoice number, payment terms (Due on Receipt through Net 60), and billing currency (18 ISO currencies in clean English formatting).',
       },
       {
         title: 'Add itemized deliverables, tax/discounts, and your 0%-fee Payment Link',

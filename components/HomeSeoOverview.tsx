@@ -89,8 +89,8 @@ export function HomeSeoOverview() {
               </div>
               <p className="text-slate-600 leading-relaxed">
                 2 PDF downloads per day per network (small footer watermark), 3 templates (Classic,
-                Minimal, Compact), multi-currency &amp; 4 languages (EN, ES, FR, DE). Drafts stay
-                private in your browser.
+                Minimal, Compact), and 18 ISO currency options in clean English formatting. Drafts
+                stay private in your browser.
               </p>
             </div>
 
