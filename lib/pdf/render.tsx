@@ -2,8 +2,10 @@ import { renderToBuffer } from '@react-pdf/renderer';
 import type { BusinessProfile, Invoice } from '../types';
 import { calculateInvoiceTotals, getInvoiceCurrency } from '../calculations';
 import { getEntitlements, resolveTemplate, type Plan } from '../entitlements';
+import type { PublicStatementBundle } from '../server/statements';
 import { registerPdfFonts } from './fonts';
 import { InvoiceDocument } from './InvoiceDocument';
+import { StatementDocument } from './StatementDocument';
 
 export interface RenderPolicy {
   plan: Plan;
@@ -55,6 +57,39 @@ export async function renderInvoicePdf(invoice: Invoice, profile: BusinessProfil
       totals={totals}
       templateStyle={resolveTemplate(policy.plan, invoice.templateStyle)}
       currency={currency}
+      watermark={policy.watermark}
+      showLogo={policy.logoOnExport}
+    />
+  );
+}
+
+/**
+ * Render a client statement PDF summarizing open & partial invoices grouped by currency.
+ */
+export async function renderStatementPdf(
+  bundle: Pick<
+    PublicStatementBundle,
+    | 'profile'
+    | 'client'
+    | 'openInvoices'
+    | 'openBalanceByCurrency'
+    | 'effectivePlan'
+  >,
+  generatedAtIso: string = new Date().toISOString()
+): Promise<Buffer> {
+  registerPdfFonts();
+  const policy = policyFor(bundle.effectivePlan);
+  const safeProfile: BusinessProfile = policy.logoOnExport
+    ? bundle.profile
+    : { ...bundle.profile, logoBase64: '' };
+
+  return renderToBuffer(
+    <StatementDocument
+      profile={safeProfile}
+      client={bundle.client}
+      openInvoices={bundle.openInvoices}
+      openBalanceByCurrency={bundle.openBalanceByCurrency}
+      generatedAtIso={generatedAtIso}
       watermark={policy.watermark}
       showLogo={policy.logoOnExport}
     />

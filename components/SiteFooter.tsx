@@ -60,7 +60,7 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
             <h2 className="text-xs font-semibold text-slate-900">Product</h2>
             <ul className="space-y-2 text-xs text-slate-600">
               <li>
-                <Link href="/" className="hover:text-slate-900 transition-colors">
+                <Link href="/builder" className="hover:text-slate-900 transition-colors">
                   Invoice Builder
                 </Link>
               </li>

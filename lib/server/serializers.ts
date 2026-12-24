@@ -7,6 +7,7 @@ import {
   type Client,
   type DocumentType,
   type Invoice,
+  type InvoiceAttachment,
   type InvoiceLanguage,
   type InvoiceStatus,
   type LineItem,
@@ -28,8 +29,26 @@ import type { InvoiceWriteInput } from './schemas';
 export type ProfileRow = typeof schema.businessProfiles.$inferSelect;
 export type ClientRow = typeof schema.clients.$inferSelect;
 export type ItemRow = typeof schema.reusableItems.$inferSelect;
-export type InvoiceRow = typeof schema.invoices.$inferSelect;
+export type InvoiceRow = Omit<
+  typeof schema.invoices.$inferSelect,
+  | 'estimateSignatureType'
+  | 'estimateSignatureData'
+  | 'estimateSignerTitle'
+  | 'estimateSignerEmail'
+  | 'estimateSignedIpHash'
+> &
+  Partial<
+    Pick<
+      typeof schema.invoices.$inferSelect,
+      | 'estimateSignatureType'
+      | 'estimateSignatureData'
+      | 'estimateSignerTitle'
+      | 'estimateSignerEmail'
+      | 'estimateSignedIpHash'
+    >
+  >;
 export type LineItemRow = typeof schema.invoiceLineItems.$inferSelect;
+export type AttachmentRow = typeof schema.invoiceAttachments.$inferSelect;
 
 export function normalizePhoneE164(raw: string | undefined | null): string | null {
   if (!raw) return null;
@@ -115,8 +134,19 @@ export function serializeClient(row: ClientRow): Client {
     taxId: row.taxId,
     address: row.address,
     notes: row.notes,
+    statementToken: row.statementToken ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function serializeAttachment(row: AttachmentRow): InvoiceAttachment {
+  return {
+    id: row.id,
+    fileName: row.fileName,
+    contentType: row.contentType,
+    sizeBytes: row.sizeBytes,
+    createdAt: row.createdAt.toISOString(),
   };
 }
 
@@ -170,7 +200,11 @@ function normalizeV17Meta(meta?: InvoiceV17Meta): InvoiceV17Meta {
   return out;
 }
 
-export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invoice {
+export function serializeInvoice(
+  row: InvoiceRow,
+  lineRows: LineItemRow[],
+  attachmentRows?: AttachmentRow[]
+): Invoice {
   const currencyCode = row.currencyCode.trim() || 'USD';
   const invoiceLanguage = (row.invoiceLanguage.trim() || 'en') as InvoiceLanguage;
   const status: InvoiceStatus = row.status as InvoiceStatus;
@@ -282,6 +316,14 @@ export function serializeInvoice(row: InvoiceRow, lineRows: LineItemRow[]): Invo
     reminderEnabled: row.reminderEnabled ?? true,
     estimateApprovedAt: row.estimateApprovedAt ? row.estimateApprovedAt.toISOString() : null,
     estimateApprovedBy: row.estimateApprovedBy ?? null,
+    estimateSignatureType:
+      row.estimateSignatureType === 'typed' || row.estimateSignatureType === 'drawn'
+        ? row.estimateSignatureType
+        : null,
+    estimateSignatureData: row.estimateSignatureData ?? null,
+    estimateSignerTitle: row.estimateSignerTitle ?? null,
+    estimateSignerEmail: row.estimateSignerEmail ?? null,
+    ...(attachmentRows ? { attachments: attachmentRows.map(serializeAttachment) } : {}),
     convertedFromId: row.convertedFromId ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

@@ -499,6 +499,8 @@ export async function sendPaymentReceiptEmail(params: {
   methodLabel: string;
   reference?: string;
   hostedUrl?: string;
+  pdfFilename?: string;
+  pdfBuffer?: Buffer;
 }): Promise<{ delivered: boolean; skipped: boolean; id: string | null }> {
   const apiKey = process.env.RESEND_API_KEY;
   const safeBizDisplay = sanitizeDisplayName(params.businessName);
@@ -602,6 +604,16 @@ export async function sendPaymentReceiptEmail(params: {
         </p>
       </div>
     `,
+    ...(params.pdfFilename && params.pdfBuffer && params.pdfBuffer.length > 0
+      ? {
+          attachments: [
+            {
+              filename: params.pdfFilename,
+              content: params.pdfBuffer,
+            },
+          ],
+        }
+      : {}),
   });
 
   if (error) {

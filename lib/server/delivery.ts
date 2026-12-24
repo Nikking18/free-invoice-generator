@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
-import { and, count, eq, gte, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray } from 'drizzle-orm';
 import { getEffectivePlan, getEntitlements, type Plan } from '../entitlements';
-import type { BusinessProfile, Invoice } from '../types';
+import type { BusinessProfile, Invoice, InvoiceAttachment } from '../types';
 import { ensureDbReady, type DbOrTx } from './db';
 import * as schema from './db/schema';
 import { applyIssuerSnapshot, serializeInvoice, serializeProfile } from './serializers';
@@ -131,6 +131,11 @@ export interface PublicInvoiceBundle {
   logoBase64: string;
   allowLogoOnExport: boolean;
   reviewLinkUrl: string | null;
+  attachments: InvoiceAttachment[];
+  stripeConnectChargesEnabled: boolean;
+  onlinePayEnabled: boolean;
+  /** Internal server-only identifier for checkout session creation; do not pass to client components. */
+  stripeConnectAccountId: string | null;
 }
 
 export async function loadPublicInvoiceByToken(
@@ -161,7 +166,7 @@ export async function loadPublicInvoiceByToken(
     return null;
   }
 
-  const [lineRows, profileRow] = await Promise.all([
+  const [lineRows, profileRow, attachmentRows] = await Promise.all([
     db
       .select()
       .from(schema.invoiceLineItems)
@@ -178,10 +183,23 @@ export async function loadPublicInvoiceByToken(
       )
       .limit(1)
       .then((rows) => rows[0] ?? null),
+    db
+      .select()
+      .from(schema.invoiceAttachments)
+      .where(
+        and(
+          eq(schema.invoiceAttachments.organizationId, row.org.id),
+          eq(schema.invoiceAttachments.invoiceId, row.invoice.id)
+        )
+      )
+      .orderBy(asc(schema.invoiceAttachments.createdAt)),
   ]);
 
   const entitlements = getEntitlements(effectivePlan);
-  const invoice = serializeInvoice(row.invoice, lineRows);
+  const invoice = serializeInvoice(row.invoice, lineRows, attachmentRows);
+  // Never expose signer email PII or internal IP hash on public client invoice portals
+  invoice.estimateSignerEmail = null;
+  const attachments = invoice.attachments ?? [];
   const profile = applyIssuerSnapshot(
     serializeProfile(profileRow),
     row.invoice.issuerSnapshot
@@ -207,6 +225,13 @@ export async function loadPublicInvoiceByToken(
   profile.defaultPaymentLink = '';
   profile.emailVerified = undefined;
 
+  const stripeConnectChargesEnabled = Boolean(row.org.stripeConnectChargesEnabled);
+  const stripeConnectAccountId = row.org.stripeConnectAccountId?.trim() || null;
+  const onlinePayEnabled =
+    (effectivePlan === 'pro' || effectivePlan === 'business') &&
+    Boolean(stripeConnectAccountId) &&
+    stripeConnectChargesEnabled;
+
   return {
     invoice,
     profile,
@@ -217,5 +242,9 @@ export async function loadPublicInvoiceByToken(
     logoBase64,
     allowLogoOnExport: entitlements.logoOnExport,
     reviewLinkUrl: sanitizeSafeUrl(row.org.reviewLinkUrl, ['https:']) || null,
+    attachments,
+    stripeConnectChargesEnabled,
+    onlinePayEnabled,
+    stripeConnectAccountId,
   };
 }

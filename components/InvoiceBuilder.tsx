@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect, useRef, useCallback, useSyncExternalStore
 import Link from 'next/link';
 import {
   Invoice,
+  InvoiceAttachment,
   Client,
   ReusableItem,
   BusinessProfile,
@@ -93,10 +94,23 @@ import {
   ArrowRightLeft,
   CalendarClock,
   Shield,
+  Paperclip,
+  Upload,
+  FileText,
+  Loader2,
 } from 'lucide-react';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+const MAX_ATTACHMENTS_PER_INVOICE = 5;
+
+function formatAttachmentSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 interface InvoiceBuilderProps {
   initialInvoice: Invoice;
@@ -291,6 +305,13 @@ export function InvoiceBuilder({
   const [showPaymentsDrawer, setShowPaymentsDrawer] = useState<boolean>(false);
   const [showRecurringModal, setShowRecurringModal] = useState<boolean>(false);
   const [isConvertingEstimate, setIsConvertingEstimate] = useState<boolean>(false);
+  const [attachments, setAttachments] = useState<InvoiceAttachment[]>(
+    () => initialInvoice.attachments ?? []
+  );
+  const [attachmentsLoading, setAttachmentsLoading] = useState<boolean>(false);
+  const [attachmentUploading, setAttachmentUploading] = useState<boolean>(false);
+  const [attachmentDeletingId, setAttachmentDeletingId] = useState<string | null>(null);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [notification, setNotification] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -465,12 +486,48 @@ export function InvoiceBuilder({
     );
     setSelectedClientId(initialInvoice.clientId || '');
     setShowPostPdfCard(false);
+    setAttachments(initialInvoice.attachments ?? []);
+    setAttachmentError(null);
   }
 
   const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, localProfile);
   const entitlements = getEntitlements(planInfo.effectivePlan);
   const isReadOnlyViewer = mode === 'cloud' && isReadOnlyRole(planInfo.role);
   const isSavedCloudInvoice = mode === 'cloud' && UUID_RE.test(invoice.id);
+  const isVoidedOrCancelled = Boolean(invoice.voidedAt) || invoice.status === 'Cancelled';
+
+  useEffect(() => {
+    if (mode !== 'cloud' || !UUID_RE.test(invoice.id)) {
+      return;
+    }
+    const controller = new AbortController();
+    let active = true;
+    setAttachmentsLoading(true);
+    fetch(`/api/v1/invoices/${encodeURIComponent(invoice.id)}/attachments`, {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as { attachments?: InvoiceAttachment[] };
+      })
+      .then((data) => {
+        if (!active || !data?.attachments) return;
+        setAttachments(data.attachments);
+      })
+      .catch(() => {
+        /* ignore abort or non-fatal attachment list fetch failure */
+      })
+      .finally(() => {
+        if (active) setAttachmentsLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [mode, invoice.id]);
   const canManagePayments =
     mode === 'cloud' && hasPermission(planInfo.role, 'invoice:privileged_state');
   const canConvertEstimate =
@@ -787,7 +844,9 @@ export function InvoiceBuilder({
       };
 
       const saved = await onSaveInvoice(updatedInvoice);
-      setInvoice(saved);
+      const nextAttachments = saved.attachments ?? attachments;
+      setAttachments(nextAttachments);
+      setInvoice({ ...saved, attachments: nextAttachments });
       setNotification({
         type: 'success',
         message: mode === 'cloud' ? t('msgSaveSuccessCloud') : t('msgSaveSuccess'),
@@ -918,7 +977,9 @@ export function InvoiceBuilder({
       onChangeInvoice?.(updated);
       const saved = await onSaveInvoice(updated);
       knownInvoiceNumbersRef.current.add(saved.invoiceNumber);
-      setInvoice(saved);
+      const nextAttachments = saved.attachments ?? attachments;
+      setAttachments(nextAttachments);
+      setInvoice({ ...saved, attachments: nextAttachments });
       setNotification({ type: 'success', message: 'Invoice marked as Paid!' });
     } catch (err) {
       if (err instanceof RepoError) {
@@ -996,6 +1057,11 @@ export function InvoiceBuilder({
       lastViewedAt: null,
       estimateApprovedAt: null,
       estimateApprovedBy: null,
+      estimateSignatureType: null,
+      estimateSignatureData: null,
+      estimateSignerTitle: null,
+      estimateSignerEmail: null,
+      attachments: [],
       convertedFromId: null,
       invoiceNumber: dupNum,
       date: sanitizeISODate(invoice.date, localToday()) || localToday(),
@@ -1053,7 +1119,9 @@ export function InvoiceBuilder({
         }
       }
       knownInvoiceNumbersRef.current.add(saved.invoiceNumber);
-      setInvoice(saved);
+      setAttachments([]);
+      setAttachmentError(null);
+      setInvoice({ ...saved, attachments: [] });
       setNotification({ type: 'success', message: `Duplicated invoice draft #${saved.invoiceNumber}!` });
     } catch (err) {
       if (err instanceof RepoError && err.code === 'PLAN_LIMIT_REACHED') {
@@ -1237,6 +1305,8 @@ export function InvoiceBuilder({
         throw new Error(data.message || 'Could not convert to invoice.');
       }
       if (data.invoice) {
+        setAttachments(data.invoice.attachments ?? []);
+        setAttachmentError(null);
         setInvoice(data.invoice);
         setNotification({
           type: 'success',
@@ -1250,6 +1320,80 @@ export function InvoiceBuilder({
       });
     } finally {
       setIsConvertingEstimate(false);
+    }
+  };
+
+  const handleUploadAttachment = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !isSavedCloudInvoice || isReadOnlyViewer || isVoidedOrCancelled) return;
+
+    setAttachmentError(null);
+    if (attachments.length >= MAX_ATTACHMENTS_PER_INVOICE) {
+      setAttachmentError(`Maximum of ${MAX_ATTACHMENTS_PER_INVOICE} attachments per invoice reached.`);
+      return;
+    }
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      setAttachmentError('Attachment file must be 5 MB or smaller.');
+      return;
+    }
+
+    setAttachmentUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(
+        `/api/v1/invoices/${encodeURIComponent(invoice.id)}/attachments`,
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: formData,
+        }
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        attachment?: InvoiceAttachment;
+        message?: string;
+      };
+      if (!res.ok || !data.attachment) {
+        throw new Error(data.message || 'Failed to upload attachment.');
+      }
+      const next = [...attachments.filter((a) => a.id !== data.attachment!.id), data.attachment];
+      setAttachments(next);
+      setInvoice((prev) => ({ ...prev, attachments: next }));
+    } catch (err) {
+      setAttachmentError(
+        err instanceof Error ? err.message : 'Failed to upload attachment.'
+      );
+    } finally {
+      setAttachmentUploading(false);
+    }
+  };
+
+  const handleDeleteAttachment = async (attachmentId: string) => {
+    if (!isSavedCloudInvoice || isReadOnlyViewer || isVoidedOrCancelled) return;
+    setAttachmentError(null);
+    setAttachmentDeletingId(attachmentId);
+    try {
+      const res = await fetch(
+        `/api/v1/invoices/${encodeURIComponent(invoice.id)}/attachments/${encodeURIComponent(attachmentId)}`,
+        {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        }
+      );
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        throw new Error(data.message || 'Failed to delete attachment.');
+      }
+      const next = attachments.filter((a) => a.id !== attachmentId);
+      setAttachments(next);
+      setInvoice((prev) => ({ ...prev, attachments: next }));
+    } catch (err) {
+      setAttachmentError(
+        err instanceof Error ? err.message : 'Failed to delete attachment.'
+      );
+    } finally {
+      setAttachmentDeletingId(null);
     }
   };
 
@@ -3090,6 +3234,136 @@ export function InvoiceBuilder({
               </div>
             </div>
           </section>
+
+          {mode === 'cloud' && (
+            <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 inline-flex items-center justify-center shrink-0">
+                    <Paperclip className="w-3.5 h-3.5" aria-hidden="true" />
+                  </span>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Attachments (PDF, PNG, JPG, WebP · max 5 MB)
+                  </h3>
+                </div>
+                {isSavedCloudInvoice && (
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500">
+                    {attachments.length}/{MAX_ATTACHMENTS_PER_INVOICE}
+                  </span>
+                )}
+              </div>
+
+              {!isSavedCloudInvoice ? (
+                <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 leading-relaxed">
+                  Save this invoice to your cloud workspace first before attaching supporting files.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {attachmentError && (
+                    <div
+                      role="alert"
+                      className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2"
+                    >
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{attachmentError}</span>
+                    </div>
+                  )}
+
+                  {isVoidedOrCancelled ? (
+                    <p className="text-xs text-slate-500">
+                      Attachments are locked on voided or cancelled invoices.
+                    </p>
+                  ) : !isReadOnlyViewer ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label
+                        htmlFor="builder-attachment-upload"
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors ${
+                          attachmentUploading || attachments.length >= MAX_ATTACHMENTS_PER_INVOICE
+                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                            : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300 cursor-pointer'
+                        }`}
+                      >
+                        {attachmentUploading ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                        )}
+                        <span>
+                          {attachmentUploading
+                            ? 'Uploading...'
+                            : attachments.length >= MAX_ATTACHMENTS_PER_INVOICE
+                              ? `Max ${MAX_ATTACHMENTS_PER_INVOICE} files attached`
+                              : 'Attach File'}
+                        </span>
+                        <input
+                          id="builder-attachment-upload"
+                          type="file"
+                          accept="application/pdf,image/png,image/jpeg,image/webp,.pdf,.png,.jpg,.jpeg,.webp"
+                          disabled={
+                            attachmentUploading ||
+                            attachments.length >= MAX_ATTACHMENTS_PER_INVOICE
+                          }
+                          onChange={(e) => void handleUploadAttachment(e)}
+                          className="sr-only"
+                        />
+                      </label>
+                      <span className="text-[11px] text-slate-500">
+                        Recipients can download attachments on the hosted invoice link.
+                      </span>
+                    </div>
+                  ) : null}
+
+                  {attachmentsLoading && attachments.length === 0 ? (
+                    <p className="text-xs text-slate-500">Loading attachments...</p>
+                  ) : attachments.length > 0 ? (
+                    <ul className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
+                      {attachments.map((att) => (
+                        <li
+                          key={att.id}
+                          className="flex items-center justify-between gap-2.5 px-3 py-2 bg-slate-50/70 text-xs"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                            <div className="min-w-0">
+                              <p className="font-semibold text-slate-900 truncate">{att.fileName}</p>
+                              <p className="text-[10px] font-mono tabular-nums text-slate-500">
+                                {formatAttachmentSize(att.sizeBytes)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <a
+                              href={`/api/v1/invoices/${encodeURIComponent(invoice.id)}/attachments/${encodeURIComponent(att.id)}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-md transition-colors"
+                            >
+                              <Download className="w-3 h-3" aria-hidden="true" />
+                              <span>Download</span>
+                            </a>
+                            {!isReadOnlyViewer && !isVoidedOrCancelled && (
+                              <button
+                                type="button"
+                                disabled={attachmentDeletingId === att.id}
+                                onClick={() => void handleDeleteAttachment(att.id)}
+                                aria-label={`Delete ${att.fileName}`}
+                                className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                              >
+                                {attachmentDeletingId === att.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              )}
+            </section>
+          )}
           </fieldset>
         </div>
 

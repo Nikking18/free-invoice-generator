@@ -385,7 +385,7 @@ export function PricingPageClient() {
       <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link
-            href="/"
+            href="/builder"
             className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -650,7 +650,7 @@ export function PricingPageClient() {
             </div>
 
             <Link
-              href="/"
+              href="/builder"
               className="w-full py-2.5 px-4 text-center border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl transition-colors min-h-[40px] inline-flex items-center justify-center"
             >
               Use as Guest
@@ -692,7 +692,7 @@ export function PricingPageClient() {
 
             {session?.user ? (
               <Link
-                href="/"
+                href="/builder"
                 className="w-full py-2.5 px-4 text-center border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold rounded-xl min-h-[40px] inline-flex items-center justify-center transition-colors"
               >
                 {effectivePlan === 'free' ? 'Current Plan' : 'Open Workspace'}

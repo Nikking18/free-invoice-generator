@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import {
   BusinessProfile,
   CURRENCIES,
@@ -29,6 +30,10 @@ import {
   Sparkles,
   Check,
   X,
+  CreditCard,
+  ExternalLink,
+  RefreshCw,
+  Unlink,
 } from 'lucide-react';
 
 const ALLOWED_LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -79,6 +84,27 @@ export function BusinessSettings({
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [reviewLinkUrl, setReviewLinkUrl] = useState<string>('');
   const [reviewLinkDirty, setReviewLinkDirty] = useState<boolean>(false);
+  const [connectStatus, setConnectStatus] = useState<{
+    loaded: boolean;
+    configured: boolean;
+    eligiblePlan: boolean;
+    connected: boolean;
+    accountId: string | null;
+    chargesEnabled: boolean;
+    payoutsEnabled: boolean;
+    detailsSubmitted: boolean;
+  }>({
+    loaded: false,
+    configured: false,
+    eligiblePlan: planInfo.effectivePlan === 'pro' || planInfo.effectivePlan === 'business',
+    connected: false,
+    accountId: null,
+    chargesEnabled: false,
+    payoutsEnabled: false,
+    detailsSubmitted: false,
+  });
+  const [connectBusy, setConnectBusy] = useState<'onboard' | 'sync' | 'disconnect' | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -101,6 +127,85 @@ export function BusinessSettings({
       alive = false;
     };
   }, [mode, planInfo.orgId]);
+
+  useEffect(() => {
+    if (mode !== 'cloud' || (planInfo.role !== 'owner' && planInfo.role !== 'admin')) return;
+    let alive = true;
+    fetch('/api/v1/payments/connect', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        async (
+          data: {
+            configured?: boolean;
+            eligiblePlan?: boolean;
+            connected?: boolean;
+            accountId?: string | null;
+            chargesEnabled?: boolean;
+            payoutsEnabled?: boolean;
+            detailsSubmitted?: boolean;
+          } | null
+        ) => {
+          if (!alive || !data) return;
+          const nextState = {
+            loaded: true,
+            configured: Boolean(data.configured),
+            eligiblePlan: Boolean(data.eligiblePlan),
+            connected: Boolean(data.connected),
+            accountId: data.accountId ?? null,
+            chargesEnabled: Boolean(data.chargesEnabled),
+            payoutsEnabled: Boolean(data.payoutsEnabled),
+            detailsSubmitted: Boolean(data.detailsSubmitted),
+          };
+          setConnectStatus(nextState);
+
+          if (
+            typeof window !== 'undefined' &&
+            planInfo.role === 'owner' &&
+            nextState.connected &&
+            nextState.configured &&
+            nextState.eligiblePlan
+          ) {
+            const connectParam = new URLSearchParams(window.location.search).get('connect');
+            if (connectParam === 'return' || connectParam === 'refresh') {
+              try {
+                const syncRes = await fetch('/api/v1/payments/connect', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'same-origin',
+                  body: JSON.stringify({ action: 'sync' }),
+                });
+                if (syncRes.ok && alive) {
+                  const synced = (await syncRes.json()) as typeof data;
+                  setConnectStatus({
+                    loaded: true,
+                    configured: Boolean(synced.configured),
+                    eligiblePlan: Boolean(synced.eligiblePlan),
+                    connected: Boolean(synced.connected),
+                    accountId: synced.accountId ?? null,
+                    chargesEnabled: Boolean(synced.chargesEnabled),
+                    payoutsEnabled: Boolean(synced.payoutsEnabled),
+                    detailsSubmitted: Boolean(synced.detailsSubmitted),
+                  });
+                }
+              } catch {
+                /* non-fatal */
+              }
+            }
+          }
+        }
+      )
+      .catch(() => {
+        if (alive) {
+          setConnectStatus((prev) => ({ ...prev, loaded: true }));
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [mode, planInfo.orgId, planInfo.role]);
 
   useEffect(() => {
     if (!showClearConfirm) return;
@@ -324,6 +429,60 @@ export function BusinessSettings({
       });
     } finally {
       setIsResetting(false);
+    }
+  };
+
+  const handleConnectAction = async (action: 'onboard' | 'sync' | 'disconnect') => {
+    setConnectBusy(action);
+    setConnectError(null);
+    try {
+      const res = await fetch('/api/v1/payments/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ action }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        onboardingUrl?: string;
+        configured?: boolean;
+        eligiblePlan?: boolean;
+        connected?: boolean;
+        accountId?: string | null;
+        chargesEnabled?: boolean;
+        payoutsEnabled?: boolean;
+        detailsSubmitted?: boolean;
+        message?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.message || 'Stripe Connect request failed.');
+      }
+
+      if (action === 'onboard' && data.onboardingUrl) {
+        window.location.assign(data.onboardingUrl);
+        return;
+      }
+
+      setConnectStatus((prev) => ({
+        ...prev,
+        loaded: true,
+        configured: data.configured ?? prev.configured,
+        eligiblePlan: data.eligiblePlan ?? prev.eligiblePlan,
+        connected: Boolean(data.connected),
+        accountId: data.accountId ?? null,
+        chargesEnabled: Boolean(data.chargesEnabled),
+        payoutsEnabled: Boolean(data.payoutsEnabled),
+        detailsSubmitted: Boolean(data.detailsSubmitted),
+      }));
+
+      if (action === 'disconnect') {
+        setNotification({ type: 'success', message: 'Stripe Connect account disconnected.' });
+      } else if (action === 'sync') {
+        setNotification({ type: 'success', message: 'Stripe Connect status refreshed.' });
+      }
+    } catch (err) {
+      setConnectError(err instanceof Error ? err.message : 'Stripe Connect request failed.');
+    } finally {
+      setConnectBusy(null);
     }
   };
 
@@ -996,7 +1155,155 @@ export function BusinessSettings({
       </form>
 
       {mode === 'cloud' && (
-        <div className="pt-2">
+        <div className="pt-2 space-y-5">
+          {/* Direct Client Payments (Stripe Connect) */}
+          <section
+            aria-labelledby="stripe-connect-heading"
+            className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                  <CreditCard className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 id="stripe-connect-heading" className="text-sm font-bold text-slate-900">
+                    Direct Client Payments (Stripe Connect)
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Accept Card &amp; ACH bank payments directly to your Stripe account — 0% FreeInvoice platform fee.
+                  </p>
+                </div>
+              </div>
+
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border self-start sm:self-auto ${
+                  !connectStatus.connected
+                    ? 'bg-slate-100 text-slate-700 border-slate-200'
+                    : connectStatus.chargesEnabled
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}
+              >
+                {!connectStatus.connected
+                  ? 'Not Connected'
+                  : connectStatus.chargesEnabled
+                    ? 'Connected — 0% FreeInvoice Fee'
+                    : 'Onboarding Incomplete'}
+              </span>
+            </div>
+
+            {connectError && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-center gap-2"
+              >
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{connectError}</span>
+              </div>
+            )}
+
+            {planInfo.role !== 'owner' ? (
+              <p className="text-xs text-slate-600">
+                Only the Workspace Owner can connect or manage the Stripe Connect payout account.
+              </p>
+            ) : !connectStatus.eligiblePlan ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs">
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-slate-900">
+                    Pro or Business Plan Required
+                  </p>
+                  <p className="text-slate-600">
+                    Upgrade to Pro or Business to accept direct Card &amp; ACH payments on hosted invoices.
+                    Bring-your-own payment links remain free on all plans.
+                  </p>
+                </div>
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition-colors shrink-0"
+                >
+                  <span>View Plans</span>
+                </Link>
+              </div>
+            ) : connectStatus.loaded && !connectStatus.configured ? (
+              <p className="text-xs text-slate-600">
+                Stripe Connect is not configured in this environment. You can still use your Default Pay Now Link above.
+              </p>
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs text-slate-600 space-y-1">
+                  {connectStatus.connected ? (
+                    <>
+                      <p>
+                        Account ID:{' '}
+                        <span className="font-mono font-semibold text-slate-900">
+                          {connectStatus.accountId}
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Charges: {connectStatus.chargesEnabled ? 'Enabled' : 'Pending'} · Payouts:{' '}
+                        {connectStatus.payoutsEnabled ? 'Enabled' : 'Pending'}
+                      </p>
+                    </>
+                  ) : (
+                    <p>
+                      Connect your Express Stripe account in 2 minutes. Client payments settle directly to your
+                      Stripe balance with zero FreeInvoice platform fees.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {(!connectStatus.connected || !connectStatus.chargesEnabled) && (
+                    <button
+                      type="button"
+                      disabled={connectBusy !== null}
+                      onClick={() => void handleConnectAction('onboard')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#047857] hover:bg-[#065F46] rounded-lg shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
+                    >
+                      {connectBusy === 'onboard' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {connectStatus.connected
+                          ? 'Complete Onboarding'
+                          : 'Connect Stripe Account'}
+                      </span>
+                    </button>
+                  )}
+
+                  {connectStatus.connected && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={connectBusy !== null}
+                        onClick={() => void handleConnectAction('sync')}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
+                      >
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 ${connectBusy === 'sync' ? 'animate-spin' : ''}`}
+                        />
+                        <span>Refresh Status</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={connectBusy !== null}
+                        onClick={() => void handleConnectAction('disconnect')}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
+                      >
+                        <Unlink className="w-3.5 h-3.5" />
+                        <span>Disconnect</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
           <TaxRatesManager mode="cloud" role={planInfo.role} />
         </div>
       )}

@@ -12,7 +12,7 @@ interface BlogHeaderProps {
 }
 
 export function BlogHeader({
-  backLink = '/',
+  backLink = '/builder',
   backText,
   backTextKey,
   defaultBackText = 'Back to App',
@@ -61,7 +61,7 @@ export function BlogHeader({
           </Link>
 
           <Link
-            href="/"
+            href="/builder"
             aria-label={t('lblCreateInvoice')}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[36px] bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs"
           >

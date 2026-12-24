@@ -5,6 +5,7 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CURRENCY_CODE_RE = /^[A-Z]{3}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/;
+export const SAFE_PNG_DATA_URI_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/i;
 
 export function sanitizeSafeUrl(
   raw: string | undefined | null,
@@ -276,6 +277,43 @@ export const InvoicePatchSchema = z
   });
 
 export type InvoicePatchInput = z.infer<typeof InvoicePatchSchema>;
+
+export const EstimateApproveSchema = z
+  .object({
+    approverName: z
+      .string()
+      .trim()
+      .min(1, 'Please enter your name to approve this estimate.')
+      .max(120),
+    signatureType: z.enum(['typed', 'drawn']).optional().default('typed'),
+    signatureData: z.string().trim().max(220_000).optional(),
+    signerTitle: z.string().trim().max(120).optional(),
+    signerEmail: z
+      .string()
+      .trim()
+      .max(320)
+      .optional()
+      .refine((v) => !v || EMAIL_RE.test(v), 'Invalid signer email address'),
+  })
+  .superRefine((val, ctx) => {
+    if (val.signatureType === 'drawn') {
+      if (!val.signatureData || !SAFE_PNG_DATA_URI_RE.test(val.signatureData)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['signatureData'],
+          message: 'Drawn signature must be a valid PNG data URI.',
+        });
+      }
+    } else if (val.signatureData !== undefined && val.signatureData.length > 120) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['signatureData'],
+        message: 'Typed signature must be 120 characters or fewer.',
+      });
+    }
+  });
+
+export type EstimateApproveInput = z.infer<typeof EstimateApproveSchema>;
 
 // ============================================================================
 // Lenient Migration / JSON Backup Import Schemas

@@ -119,7 +119,7 @@ export async function GET(req: Request) {
   const token = searchParams.get('token')?.trim() || '';
 
   if (!token || token.length < 16) {
-    return NextResponse.redirect(`${origin}/?email_verify=invalid`);
+    return NextResponse.redirect(`${origin}/builder?email_verify=invalid`);
   }
 
   const db = await ensureDbReady();
@@ -137,7 +137,7 @@ export async function GET(req: Request) {
     !profile.emailVerifyExpiresAt ||
     profile.emailVerifyExpiresAt.getTime() <= now.getTime()
   ) {
-    return NextResponse.redirect(`${origin}/?email_verify=expired`);
+    return NextResponse.redirect(`${origin}/builder?email_verify=expired`);
   }
 
   await db
@@ -152,5 +152,5 @@ export async function GET(req: Request) {
     })
     .where(eq(schema.businessProfiles.id, profile.id));
 
-  return NextResponse.redirect(`${origin}/?email_verify=verified`);
+  return NextResponse.redirect(`${origin}/builder?email_verify=verified`);
 }

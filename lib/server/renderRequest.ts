@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ALL_TEMPLATE_STYLES } from '../types';
-import { sanitizeSafeUrl } from './schemas';
+import { SAFE_PNG_DATA_URI_RE, sanitizeSafeUrl } from './schemas';
 
 const str = (max: number) => z.string().max(max).default('');
 const optStr = (max: number) => z.string().max(max).optional();
@@ -104,8 +104,33 @@ export const InvoiceSchema = z.object({
   secondaryTaxTotal: money.optional(),
   grandTotal: money.default(0),
   balanceDue: money.default(0),
+  estimateApprovedAt: z.string().max(60).nullable().optional(),
+  estimateApprovedBy: z.string().max(120).nullable().optional(),
+  estimateSignatureType: z.enum(['typed', 'drawn']).nullable().optional(),
+  estimateSignatureData: z.string().max(220_000).nullable().optional(),
+  estimateSignerTitle: z.string().max(120).nullable().optional(),
   createdAt: str(40),
   updatedAt: str(40),
+}).superRefine((val, ctx) => {
+  const sig = val.estimateSignatureData;
+  if (!sig) return;
+  if (val.estimateSignatureType === 'drawn') {
+    if (!SAFE_PNG_DATA_URI_RE.test(sig)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['estimateSignatureData'],
+        message: 'Drawn signature must be a valid PNG data URI.',
+      });
+    }
+  } else {
+    if (sig.length > 120 || /^data:/i.test(sig)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['estimateSignatureData'],
+        message: 'Typed signature must be plain text (max 120 characters).',
+      });
+    }
+  }
 });
 
 export const ProfileSchema = z.object({

@@ -87,7 +87,7 @@ export default function AcceptInvitePage() {
       }
       setAccepted(true);
       setTimeout(() => {
-        router.push('/');
+        router.push('/builder');
       }, 1000);
     } catch {
       setActionError('Network error accepting invitation. Please try again.');
@@ -117,7 +117,7 @@ export default function AcceptInvitePage() {
           <h1 className="text-lg font-bold text-slate-900">Invitation Unavailable</h1>
           <p className="text-xs text-slate-600 leading-relaxed">{loadError}</p>
           <Link
-            href="/"
+            href="/builder"
             className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors"
           >
             Go to FreeInvoice
@@ -161,7 +161,7 @@ export default function AcceptInvitePage() {
               Ask the workspace owner or admin to send a fresh invite.
             </p>
             <Link
-              href="/"
+              href="/builder"
               className="inline-block mt-1 px-4 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-xl"
             >
               Open FreeInvoice
