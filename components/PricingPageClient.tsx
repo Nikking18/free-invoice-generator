@@ -1195,9 +1195,10 @@ export function PricingPageClient() {
             <div className="space-y-1">
               <h2 className="text-sm font-bold text-slate-900">18 Currencies &amp; Dual Tax</h2>
               <p>
-                Built for English-speaking SMBs across the US, Canada, UK, Australia, and EU. Bill
-                in 18 ISO currencies including USD, CAD, GBP, AUD, EUR, SEK, DKK, and NOK with 4
-                invoice PDF output languages (EN, ES, FR, DE) and dual tax lines (e.g.,{' '}
+                Built for small businesses across English-speaking markets (US, Canada, UK,
+                Australia, New Zealand, and Ireland). Bill in 18 ISO currencies including USD, CAD,
+                GBP, AUD, NZD, EUR, SEK, DKK, and NOK in clean English PDFs with dual tax lines
+                (e.g.,{' '}
                 <Link
                   href="/answers/quebec-gst-qst-invoice-generator"
                   className="text-emerald-800 underline underline-offset-2 hover:text-emerald-950"

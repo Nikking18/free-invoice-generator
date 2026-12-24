@@ -329,7 +329,7 @@ export default function AnswersHubPage() {
                 <tr>
                   <td className="py-3 px-4 font-semibold text-slate-900">Multi-currency + own payment link</td>
                   <td className="py-3 px-4 text-slate-700">All Plans (0% fee)</td>
-                  <td className="py-3 px-4 text-slate-700">18 currencies, 4 languages, 0% platform transaction fees</td>
+                  <td className="py-3 px-4 text-slate-700">18 ISO currencies (English), 0% platform transaction fees</td>
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/multi-currency-invoice-zero-payment-fees"
@@ -368,7 +368,7 @@ export default function AnswersHubPage() {
                 <tr>
                   <td className="py-3 px-4 font-semibold text-slate-900">Multi-currency VAT / GST tax invoice</td>
                   <td className="py-3 px-4 text-slate-700">All Plans (No Signup)</td>
-                  <td className="py-3 px-4 text-slate-700">18 currencies, 4 languages (EN/ES/FR/DE), Tax/VAT/GST IDs</td>
+                  <td className="py-3 px-4 text-slate-700">18 ISO currencies (English), Tax/VAT/GST IDs</td>
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/invoice-generator-global-tax-vat-gst"

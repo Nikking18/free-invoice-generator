@@ -239,8 +239,8 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
         competitor: 'No native WhatsApp invoice dispatch (email & web link only)',
       },
       {
-        criterion: 'Global Multi-Currency & Languages',
-        freeInvoice: 'All major currencies + 4 invoice languages (EN, ES, FR, DE); worldwide availability',
+        criterion: 'Global Multi-Currency Billing',
+        freeInvoice: '18 ISO currencies in clean English PDFs; worldwide availability',
         competitor: 'Primarily built for US & Canadian businesses (new signups restricted in several regions)',
       },
       {
@@ -251,7 +251,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     ],
     chooseFreeInvoiceWhen: [
       'You want to build and download a PDF invoice in under 60 seconds without creating an account.',
-      'You operate outside the US/Canada or bill international clients in multiple currencies and languages.',
+      'You operate across the US, Canada, UK, Australia, New Zealand, or Ireland and bill international clients in multiple currencies.',
       'Your clients respond faster on WhatsApp than email and you want instant Viewed-status tracking.',
       'You want a clean $10/mo Pro plan or $19.99/mo 3-seat Business workspace (with read-only Accountant Viewer access) instead of paying $19/mo for bookkeeping modules you do not use.',
     ],
@@ -647,7 +647,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
       {
         criterion: 'Multi-Currency & Direct WhatsApp Delivery',
         freeInvoice:
-          '18 currencies & 4 languages on all plans + direct WhatsApp & Hosted Viewed Link on Pro ($10/mo)',
+          '18 ISO currencies (English) on all plans + direct WhatsApp & Hosted Viewed Link on Pro ($10/mo)',
         competitor:
           'Multi-currency requires Essentials (~$65–$75/mo) or higher; no native WhatsApp dispatch',
       },
@@ -661,7 +661,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     chooseFreeInvoiceWhen: [
       'You primarily need to create, brand, and send client invoices and hand a clean CSV ledger to your accountant — saving $320–$700+/year compared to QuickBooks Online.',
       'You run a 2–5 person studio or agency and want $19.99/month Business (3 seats included) instead of paying ~$65–$75/month for QuickBooks Essentials just to add teammates.',
-      'You bill international clients in 18 currencies and 4 languages (EN, ES, FR, DE) without upgrading to a $65+/month multi-currency accounting tier.',
+      'You bill international clients in 18 ISO currencies (USD, CAD, GBP, AUD, EUR, and more) without upgrading to a $65+/month multi-currency accounting tier.',
       'You want instant zero-signup invoicing, WhatsApp delivery with Viewed tracking, and 0% platform transaction fees via PayPal, Wise, UPI, IBAN, or your hosted payment link.',
     ],
     chooseCompetitorWhen: [
@@ -757,7 +757,7 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
     chooseFreeInvoiceWhen: [
       'You send $1,000–$20,000+ B2B freelance, consulting, or agency invoices via ACH, SEPA/IBAN, Wise, or UPI and want 0% platform fees instead of losing ~2.9%–3.5% per payment.',
       'You want to generate a crisp PDF in under 60 seconds with zero merchant-account onboarding, or run the 30-second interactive guided tour (/?tour=1).',
-      'You need 1-click 15-column CSV ledger exports (Excel, QuickBooks, and Xero ready), 18 currencies, 4 invoice languages (EN/ES/FR/DE), and direct WhatsApp sharing with live Viewed status.',
+      'You need 1-click 15-column CSV ledger exports (Excel, QuickBooks, and Xero ready), 18 ISO currencies in clean English PDFs, and direct WhatsApp sharing with live Viewed status.',
       'You want unlimited custom-branded invoices for $10/month ($96/year) or a 3-seat Business workspace for $19.99/month instead of paying ~$20/month for Square Invoices Plus.',
     ],
     chooseCompetitorWhen: [
@@ -824,9 +824,9 @@ export const COMPARISON_GUIDES: ComparisonGuide[] = [
           '~$47/mo Xero Growing (~$564/yr) for unlimited invoices · ~$80/mo Established (~$960/yr) for multi-currency',
       },
       {
-        criterion: 'Multi-Currency & Invoice Languages',
+        criterion: 'Multi-Currency Billing (18 Currencies)',
         freeInvoice:
-          '18 ISO currencies & 4 PDF languages (EN, ES, FR, DE) included on ALL plans including $0 Free',
+          '18 ISO currencies in clean English PDFs included on ALL plans including $0 Free',
         competitor:
           'Multi-currency invoicing requires Xero Established (~$80/month standard list)',
       },

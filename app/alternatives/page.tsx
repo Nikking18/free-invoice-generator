@@ -67,7 +67,7 @@ const HUB_FAQS = [
   },
   {
     q: 'When should I choose Wave, FreshBooks, QuickBooks, Xero, Square Invoices, or PayPal Invoicing instead of Free Invoice?',
-    a: 'Choose Wave (US/Canada), FreshBooks, QuickBooks Online, or Xero if you need full double-entry bookkeeping, automated bank feed reconciliation, receipt OCR, inventory, or payroll inside your invoicing app. Choose Square Invoices if you need physical POS hardware or in-person tap/chip card readers, or PayPal Invoicing if your clients insist on 1-click PayPal wallet or Venmo checkout directly inside the invoice. Choose Free Invoice if you want fast, 0%-fee invoicing, multi-currency/4-language PDFs, WhatsApp delivery, 1-click CSV exports, and affordable team seats without accounting bloat.',
+    a: 'Choose Wave (US/Canada), FreshBooks, QuickBooks Online, or Xero if you need full double-entry bookkeeping, automated bank feed reconciliation, receipt OCR, inventory, or payroll inside your invoicing app. Choose Square Invoices if you need physical POS hardware or in-person tap/chip card readers, or PayPal Invoicing if your clients insist on 1-click PayPal wallet or Venmo checkout directly inside the invoice. Choose Free Invoice if you want fast, 0%-fee invoicing, 18-currency English PDFs, WhatsApp delivery, 1-click CSV exports, and affordable team seats without accounting bloat.',
   },
 ];
 
