@@ -89,8 +89,8 @@ export function HomeSeoOverview() {
               </div>
               <p className="text-slate-600 leading-relaxed">
                 2 PDF downloads per day per network (small footer watermark), 3 templates (Classic,
-                Minimal, Compact), multi-currency &amp; 4 languages (EN, ES, FR, DE). Drafts stay
-                private in your browser.
+                Minimal, Compact), and 18 ISO currency options in clean English formatting. Drafts
+                stay private in your browser.
               </p>
             </div>
 
@@ -157,12 +157,12 @@ export function HomeSeoOverview() {
           <div className="flex items-start gap-3 bg-white border border-slate-200 rounded-xl p-4">
             <Users className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
             <div>
-              <h3 className="font-bold text-slate-900">Built for Global Freelancers &amp; Teams</h3>
+              <h3 className="font-bold text-slate-900">Built for Small Businesses &amp; Teams</h3>
               <p className="text-slate-600 mt-0.5 leading-relaxed">
-                18 ISO currencies (incl. CAD, SEK, DKK, NOK), dual tax (GST + QST/PST), EU/DE §19
-                UStG &amp; §13b UStG, zero-server Print / Local PDF, and draft XRechnung 3.0 XML
-                (validate with your advisor or KoSIT before statutory filing). Optional code EARLY25
-                takes 25% off Pro ($7.50/mo) or Business ($14.99/mo) via Dodo Payments.
+                English-first invoicing with 18 ISO currency options (USD, CAD, GBP, AUD, NZD, EUR,
+                and more), split dual taxes (GST + QST/PST), automated payment reminders, recurring
+                schedules, and zero-server Print / Local PDF. Optional code EARLY25 takes 25% off
+                Pro ($7.50/mo) or Business ($14.99/mo) via Dodo Payments.
               </p>
             </div>
           </div>

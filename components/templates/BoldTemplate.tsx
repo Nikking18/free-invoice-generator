@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import React, { useMemo, memo } from 'react';
+import { useMemo, memo } from 'react';
 import { Invoice, BusinessProfile, getProfileLogoSrc } from '../../lib/types';
 import {
   formatCurrency,

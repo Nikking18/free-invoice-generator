@@ -1,4 +1,3 @@
-import React from 'react';
 import { renderToBuffer } from '@react-pdf/renderer';
 import type { BusinessProfile, Invoice } from '../types';
 import { calculateInvoiceTotals, getInvoiceCurrency } from '../calculations';

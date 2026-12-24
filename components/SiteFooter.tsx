@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Linkedin, Lock, Mail } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';

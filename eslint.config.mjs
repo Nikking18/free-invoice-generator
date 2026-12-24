@@ -14,8 +14,8 @@ export default defineConfig([
   },
   reactPlugin.configs.flat.recommended,
   reactPlugin.configs.flat["jsx-runtime"],
-  reactHooksPlugin.configs["recommended-latest"],
-  nextPlugin.flatConfig.coreWebVitals,
+  (reactHooksPlugin.configs.flat?.["recommended-latest"] ?? reactHooksPlugin.configs["recommended-latest"]),
+  (nextPlugin.flatConfig?.coreWebVitals ?? nextPlugin.configs?.["core-web-vitals"]),
   ...tsPlugin.configs["flat/recommended"],
   {
     plugins: {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, HardDrive, Cloud, Download, Trash2, X } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';

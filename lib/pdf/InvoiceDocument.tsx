@@ -1,4 +1,3 @@
-import React from 'react';
 import { Document, Image, Link as PdfLink, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { BusinessProfile, Invoice, PdfTemplateStyle } from '../types';
 import type { InvoiceCalculations } from '../calculations';

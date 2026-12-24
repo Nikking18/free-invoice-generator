@@ -1,6 +1,6 @@
 'use client';
 
-import React, { memo, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import Link from 'next/link';
 import { Invoice, BusinessProfile, PdfTemplateStyle, getProfileLogoSrc } from '../lib/types';
 import { sanitizeISODate } from '../lib/invoiceDefaults';

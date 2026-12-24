@@ -5,7 +5,7 @@ import { DEFAULT_BUSINESS_PROFILE } from '../storage';
 import { getAuth } from '../auth';
 import { getAdminEmails, isAdminEmail, requireAdminContext, SUPER_ADMIN_EMAIL } from '../server/admin';
 import * as schema from '../server/db/schema';
-import { getDevMagicLink, sendInvoiceEmail, sendMagicLinkEmail } from '../server/email';
+import { getDevMagicLink, sendInvoiceEmail } from '../server/email';
 import { ApiError, assertSameOrigin, handleApiError, resolveAppOrigin } from '../server/http';
 import {
   enforceRateLimit,

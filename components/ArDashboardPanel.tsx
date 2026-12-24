@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -180,8 +180,52 @@ export function ArDashboardPanel() {
   }, []);
 
   useEffect(() => {
-    void loadDashboard();
-  }, [loadDashboard]);
+    let active = true;
+    (async () => {
+      try {
+        const [agingRes, recRes] = await Promise.all([
+          fetch('/api/v1/dashboard/ar-aging', { cache: 'no-store' }),
+          fetch('/api/v1/recurring', { cache: 'no-store' }),
+        ]);
+        if (!active) return;
+
+        if (agingRes.status === 401 || recRes.status === 401) {
+          setRequiresAuth(true);
+          setLoading(false);
+          return;
+        }
+
+        if (!agingRes.ok && !recRes.ok) {
+          throw new Error('Could not load dashboard metrics right now.');
+        }
+
+        if (agingRes.ok) {
+          const agingJson = (await agingRes.json()) as ArAgingResponse;
+          if (!active) return;
+          setAging(agingJson);
+          setFtuDismissed(Boolean(agingJson.ftu?.dismissed));
+        } else {
+          setAging(null);
+        }
+
+        if (recRes.ok) {
+          const recJson = (await recRes.json()) as { schedules?: RecurringScheduleItem[] };
+          if (!active) return;
+          setSchedules(Array.isArray(recJson.schedules) ? recJson.schedules : []);
+        } else {
+          setSchedules([]);
+        }
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Unable to load AR dashboard.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleDismissFtu = async () => {
     setDismissingFtu(true);

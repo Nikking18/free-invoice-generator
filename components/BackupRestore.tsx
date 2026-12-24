@@ -36,7 +36,6 @@ import {
 } from '../lib/autoBackup';
 import {
   Download,
-  Upload,
   Trash2,
   ShieldCheck,
   HardDrive,

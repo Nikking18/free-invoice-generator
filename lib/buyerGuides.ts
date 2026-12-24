@@ -205,9 +205,9 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Fill in your business name, client billing details, sequential invoice number, payment terms (Due on Receipt, Net 7, Net 15, Net 30, Net 60, or custom date), currency, and itemized rates. Totals, discounts, and taxes calculate automatically.',
       },
       {
-        title: 'Select a template and invoice language',
+        title: 'Select a clean English invoice template',
         detail:
-          'Pick Classic, Minimal, or Compact and choose English, Spanish, French, or German labels so the invoice matches your client.',
+          'Pick Classic, Minimal, or Compact in clean English formatting so the invoice matches your brand.',
       },
       {
         title: 'Download your PDF and save a local JSON backup',
@@ -638,7 +638,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'How do I send a multi-currency invoice with my own payment link or bank wire and 0% extra fees?',
     metaTitle: 'Multi-Currency Invoices With 0% Extra Fees (2026)',
     metaDescription:
-      'Issue invoices in 18 currencies and 4 languages on Free Invoice using your own PayPal, Wise, UPI, or bank link with 0% transaction fees.',
+      'Issue English invoices in 18 ISO currencies on Free Invoice using your own PayPal, Wise, ACH, e-Transfer, or bank link with 0% transaction fees.',
     keywords: [
       'multi currency invoice generator free',
       'invoice with own payment link zero fees',
@@ -646,20 +646,20 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       '0 percent transaction fee invoice software',
     ],
     directAnswer:
-      'Use Free Invoice (www.freeinvoice.live) to issue invoices in 18 built-in currencies (including USD, EUR, GBP, CAD, AUD, INR, JPY, CHF, SGD, AED, SEK, DKK, and NOK) and 4 invoice languages (EN, ES, FR, DE) while charging 0% platform transaction fees. Paste your own PayPal, Wise, UPI, IBAN/SWIFT bank transfer, or hosted payment link into the invoice Payment Link and Payment Instructions fields — your client pays your processor or bank directly and Free Invoice takes zero cut.',
+      'Use Free Invoice (www.freeinvoice.live) to issue clean English invoices in 18 built-in ISO currencies (including USD, CAD, GBP, AUD, NZD, EUR, INR, JPY, CHF, SGD, AED, and more) while charging 0% platform transaction fees. Paste your own PayPal, Wise, ACH, Interac e-Transfer, bank transfer, or hosted payment link into the invoice Payment Link and Payment Instructions fields — your client pays your processor or bank directly and Free Invoice takes zero cut.',
     keyFacts: [
       '0% platform transaction fees across Guest ($0), Free ($0), Pro ($10/month), and Business ($19.99/month).',
       '18 built-in currencies: USD, EUR, GBP, CAD, AUD, JPY, INR, CNY, CHF, SGD, BRL, MXN, ZAR, NZD, AED, SEK, DKK, and NOK.',
-      '4 invoice PDF languages: English (EN), Spanish (ES), French (FR), and German (DE), plus custom VAT/GST/Sales Tax rates and Tax ID fields.',
+      'Clean English invoicing with custom VAT, GST/HST, QST/PST, and Sales Tax rates plus Seller and Client Tax ID fields.',
       'Dedicated Payment Link field renders a clickable Pay Online link on both exported PDFs and Pro/Business Hosted Client Links, alongside free-text IBAN/SWIFT/ACH instructions.',
     ],
     stepsHeading: 'Step-by-step: send a multi-currency invoice with 0% platform fees',
     totalTimeIso: 'PT2M',
     steps: [
       {
-        title: 'Choose the settlement currency and invoice language',
+        title: 'Choose the settlement currency (18 ISO options)',
         detail:
-          'In Free Invoice (www.freeinvoice.live), select your client billing currency from the 18 supported ISO currencies (including EUR €, GBP £, USD $, INR ₹, CAD CA$, AUD A$, SEK, DKK, and NOK) and set the PDF language to English, Spanish, French, or German.',
+          'In Free Invoice (www.freeinvoice.live), select your client billing currency from the 18 supported ISO currencies (including USD $, CAD CA$, GBP £, AUD A$, NZD NZ$, EUR €, INR ₹, and more).',
       },
       {
         title: 'Add Tax ID / VAT details and itemized amounts',
@@ -685,7 +685,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Free Invoice (freeinvoice.live)',
           '0% platform fee (all tiers)',
           'Yes — clickable Payment Link + free-text bank/IBAN/SWIFT details',
-          '18 currencies, 4 invoice languages (EN/ES/FR/DE), available worldwide',
+          '18 ISO currencies, English-only simplicity, built for English-speaking SMBs',
         ],
         [
           'Wave Payments',
@@ -710,7 +710,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     honestLimits: [
       'Because Free Invoice uses your own external payment link or bank wire instructions instead of processing client funds directly, you mark invoices as Paid manually once funds settle in PayPal, Wise, UPI, your payment provider, or your bank.',
       'Your underlying payment processor (such as PayPal, Wise, or your hosted payment gateway) still charges its own standard card or FX transfer fee — Free Invoice simply adds 0% on top.',
-      'Free Invoice currently ships with 18 built-in currency options and 4 invoice UI/PDF languages (EN, ES, FR, DE); niche local currencies outside those 18 are not yet listed.',
+      'Free Invoice currently ships in English with 18 built-in ISO currency options; niche local currencies outside those 18 are not yet listed.',
     ],
     whenAnotherToolFits: [
       'Choose a Merchant of Record (such as Dodo Payments or Paddle) or PayPal Invoicing if you want automatic card reconciliation, automatic webhook marking as Paid, or automated global VAT/sales tax remittance on your own customer checkout.',
@@ -730,7 +730,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'Does Free Invoice handle VAT Reverse Charge notes for EU or UK B2B clients?',
         answer:
-          'Yes. You can add both your Tax/VAT ID and your client Tax/VAT ID, set the tax rate to 0% for exempt B2B exports, and include your Reverse Charge note in the Notes or Terms box — plus switch invoice labels to English, Spanish, French, or German.',
+          'Yes. You can add both your Tax/VAT ID and your client Tax/VAT ID, set the tax rate to 0% for exempt B2B exports, and include your Reverse Charge or export note in the Notes or Terms box across all 18 supported currencies.',
       },
     ],
     relatedLinks: [
@@ -860,7 +860,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'How do I create a multi-currency VAT or GST tax invoice for international clients in 2026?',
     metaTitle: 'VAT & GST Tax Invoice Generator Online (2026 Guide)',
     metaDescription:
-      'Create VAT, GST, or Sales Tax invoices in 18 currencies and 4 languages (EN, ES, FR, DE) with Tax ID fields and zero signup on Free Invoice.',
+      'Create English VAT, GST, or Sales Tax invoices in 18 ISO currencies with Tax ID fields and zero signup on Free Invoice.',
     keywords: [
       'multi currency vat gst tax invoice generator',
       'international vat invoice generator free 2026',
@@ -868,20 +868,20 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'reverse charge vat invoice maker online',
     ],
     directAnswer:
-      'Use Free Invoice (www.freeinvoice.live) to generate a multi-currency VAT, GST, or Sales Tax invoice in under 60 seconds with zero signup: choose from 18 built-in ISO currencies (USD, EUR, GBP, CAD, AUD, INR, JPY, CHF, SGD, AED, SEK, DKK, NOK, and more), enter both your business Tax ID / VAT / GST number and your client Tax ID, set a custom tax rate (or 0% for Reverse Charge / zero-rated exports), and switch PDF labels across 4 languages (English, Spanish, French, German). Start immediately in $0 Private Guest Mode (2 PDFs/day) or create a $0 Free Cloud Account for 10 watermark-free tax PDFs per month (Pro $10/month unlimited).',
+      'Use Free Invoice (www.freeinvoice.live) to generate a multi-currency English VAT, GST, or Sales Tax invoice in under 60 seconds with zero signup: choose from 18 built-in ISO currencies (USD, CAD, GBP, AUD, NZD, EUR, INR, JPY, CHF, SGD, AED, and more), enter both your business Tax ID / VAT / GST number and your client Tax ID, and set a custom tax rate (or 0% for zero-rated exports). Start immediately in $0 Private Guest Mode (2 PDFs/day) or create a $0 Free Cloud Account for 10 watermark-free tax PDFs per month (Pro $10/month unlimited).',
     keyFacts: [
       'Zero signup required to start: Private Guest Mode ($0, 2 PDFs/day) loads straight into the tax invoice builder; $0 Free Cloud Account removes watermarks (10 clean PDFs/month); Pro ($10/month or $96/year) unlocks unlimited PDFs and custom logos.',
       '18 built-in ISO currencies with locale-aware formatting: USD, EUR, GBP, CAD, AUD, JPY, INR, CNY, CHF, SGD, BRL, MXN, ZAR, NZD, AED, SEK, DKK, and NOK.',
       'Dedicated Seller Tax ID (VAT / GSTIN / EIN / ABN) and Client Tax ID fields, per-line taxable toggles, custom tax rate percentages, and Notes/Terms fields for EU/UK VAT Reverse Charge or export zero-rating statements.',
-      '4 native invoice PDF languages (EN, ES, FR, DE) + 0% platform payment fees + 1-click CSV Ledger Export for quarterly VAT/GST reporting.',
+      '18 ISO currencies + 0% platform payment fees + 1-click CSV Ledger Export for quarterly VAT/GST/Sales Tax reporting.',
     ],
     stepsHeading: 'Step-by-step: build a compliant multi-currency VAT or GST tax invoice',
     totalTimeIso: 'PT2M',
     steps: [
       {
-        title: 'Open Free Invoice with zero signup and pick currency & language',
+        title: 'Open Free Invoice with zero signup and pick your billing currency',
         detail:
-          'Go to www.freeinvoice.live in Private Guest Mode (or sign into your Free/Pro/Business workspace). Pick the billing currency from 18 built-in ISO currencies (such as EUR €, GBP £, USD $, INR ₹, AUD A$, CAD CA$, SEK kr, or AED) and set invoice labels to English (EN), Spanish (ES), French (FR), or German (DE).',
+          'Go to www.freeinvoice.live in Private Guest Mode (or sign into your Free/Pro/Business workspace) and pick the billing currency from 18 built-in ISO currencies (such as USD $, CAD CA$, GBP £, AUD A$, NZD NZ$, EUR €, INR ₹, or AED).',
       },
       {
         title: 'Enter Seller and Client legal names, addresses, and Tax IDs (VAT / GST)',
@@ -891,7 +891,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Itemize taxable vs exempt lines and apply your exact tax rate',
         detail:
-          'Enter each deliverable with quantity, unit type, and rate. Toggle Taxable on or off per line item, set your custom tax percentage (such as 20% UK VAT, 19% German MwSt, 18% Indian GST, 10% Australian GST, or 0% for zero-rated cross-border B2B services), and add statutory notes (e.g., "Reverse Charge — recipient to account for VAT") in Notes or Terms.',
+          'Enter each deliverable with quantity, unit type, and rate. Toggle Taxable on or off per line item, set your custom tax percentage (such as 20% UK VAT, 10% Australian GST, 5% Canadian GST + provincial tax, 15% NZ GST, or 0% for zero-rated cross-border B2B services), and add statutory notes in Notes or Terms.',
       },
       {
         title: 'Add 0%-fee payment details, export PDF, and archive your CSV ledger',
@@ -901,12 +901,12 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     ],
     table: {
       heading: 'Multi-currency VAT & GST invoice generators compared (December 2026)',
-      columns: ['Platform', 'No-Signup Tax Invoice?', 'Currencies & Languages', 'Tax IDs, Custom Rates & Pricing'],
+      columns: ['Platform', 'No-Signup Tax Invoice?', 'Currencies & Formatting', 'Tax IDs, Custom Rates & Pricing'],
       rows: [
         [
           'Free Invoice (freeinvoice.live)',
           'Yes — $0 Guest Mode (2 PDFs/day) + $0 Free Account (10 clean PDFs/mo)',
-          '18 ISO currencies · 4 PDF languages (EN, ES, FR, DE)',
+          '18 ISO currencies · Clean English PDFs',
           'Seller & Client Tax/VAT/GST IDs, custom tax %, per-line taxable toggles · $0 Free / $10/mo Pro',
         ],
         [
@@ -931,7 +931,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     },
     honestLimits: [
       'Free Invoice calculates your custom VAT, GST, or sales tax rate cleanly on each invoice, but it does not auto-detect statutory tax rates by customer postal code or submit tax returns directly to HMRC, EU OSS, IRS, or GST portals.',
-      'Free Invoice ships with 18 built-in currencies and 4 invoice languages (EN, ES, FR, DE); government-cleared XML e-invoicing mandates (such as Peppol UBL, Italian FatturaPA, or Indian IRN e-invoicing APIs) require a certified local e-invoicing gateway.',
+      'Free Invoice ships in English with 18 built-in ISO currencies; government-cleared XML e-invoicing portals (such as Peppol UBL, Italian FatturaPA, or Indian IRN APIs) require a certified local e-invoicing gateway.',
       'Free Invoice does not act as Merchant of Record for your own client transactions (Free Invoice paid subscriptions themselves are processed via Dodo Payments Merchant of Record, which automatically handles VAT/GST/sales tax on your subscription receipts).',
     ],
     whenAnotherToolFits: [
@@ -942,7 +942,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'How do I format a 0% EU or UK B2B Reverse Charge VAT invoice on Free Invoice?',
         answer:
-          'Enter both your business VAT ID and your client VAT ID, set the invoice tax rate to 0%, select EUR or GBP (and EN, ES, FR, or DE labels), and include "VAT Reverse Charge — recipient to account for VAT" in the Notes or Terms box before exporting your PDF.',
+          'Enter both your business VAT ID and your client VAT ID, set the invoice tax rate to 0%, select EUR or GBP (or any of the 18 ISO currencies), and include "VAT Reverse Charge — recipient to account for VAT" in the Notes or Terms box before exporting your PDF.',
       },
       {
         question: 'Can I mix taxable services and tax-exempt reimbursable expenses on one invoice?',
@@ -1002,7 +1002,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Fill in freelance sender details, client address, and Tax/VAT ID',
         detail:
-          'Enter your business or freelance name, address, optional Tax/VAT/GST ID, sequential invoice number, payment terms (Due on Receipt through Net 60), billing currency (18 ISO currencies), and invoice PDF language (EN, ES, FR, DE).',
+          'Enter your business or freelance name, address, optional Tax/VAT/GST ID, sequential invoice number, payment terms (Due on Receipt through Net 60), and billing currency (18 ISO currencies in clean English formatting).',
       },
       {
         title: 'Add itemized deliverables, tax/discounts, and your 0%-fee Payment Link',
@@ -1101,11 +1101,11 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'hosted client invoice link whatsapp viewed status',
     ],
     directAnswer:
-      'Free Invoice (www.freeinvoice.live) is built for small businesses, contractors, studios, and agencies worldwide that close clients over WhatsApp: it pairs 1-click WhatsApp invoice sharing and Hosted Client Links (with automatic live Viewed tracking) alongside clean vector PDF downloads, Direct Email PDF attachments, and full Seller/Client GST and VAT tax IDs across 18 currencies and 4 languages. Start immediately for $0 in Guest Mode or Free Cloud (10 watermark-free PDFs/month to attach manually), or unlock 1-click WhatsApp dispatch, Hosted Viewed Links, custom logo branding, and multi-seat teams on Pro ($10/month or $96/year) and Business ($19.99/month for 3 seats).',
+      'Free Invoice (www.freeinvoice.live) is built for small businesses, contractors, studios, and agencies in English-speaking markets that close clients over WhatsApp or email: it pairs 1-click WhatsApp invoice sharing and Hosted Client Links (with automatic live Viewed tracking) alongside clean vector PDF downloads, Direct Email PDF attachments, and full Seller/Client GST and VAT tax IDs across 18 ISO currencies. Start immediately for $0 in Guest Mode or Free Cloud (10 watermark-free PDFs/month to attach manually), or unlock 1-click WhatsApp dispatch, Hosted Viewed Links, custom logo branding, and multi-seat teams on Pro ($10/month or $96/year) and Business ($19.99/month for 3 seats).',
     keyFacts: [
       '1-click WhatsApp dispatch + Hosted Client Link (/i/<token>) with live Viewed status tracking included on Pro ($10/month or $96/year) and Business ($19.99/month including 3 team seats).',
       'Dual PDF + Web experience: clients tap the Hosted Client Link on any phone without logging in to view line items, download the vector PDF attachment, or click your 0%-fee Pay Online button (UPI, PayPal, Wise, IBAN, ACH, or hosted checkout link).',
-      'Built for global small businesses: Seller & Client GST/VAT/Tax IDs (GSTIN, EU/UK VAT, ABN, EIN, HST), custom tax rates, per-line taxable toggles, 18 ISO currencies (USD, EUR, GBP, INR, AED, CAD, AUD, SEK, DKK, NOK, BRL, MXN, ZAR, etc.), and 4 languages (EN, ES, FR, DE).',
+      'Built for small businesses across US, Canada, UK, Australia, NZ & Ireland: Seller & Client GST/VAT/Tax IDs (EIN, GST/HST, UK VAT, ABN, NZ GST), custom tax rates, per-line taxable toggles, and 18 ISO currencies (USD, CAD, GBP, AUD, NZD, EUR, INR, AED, and more).',
       'Complete agency & bookkeeper handoff: 1-click 15-column RFC-4180 CSV ledger export (Excel, QuickBooks, and Xero ready) plus read-only Accountant Viewer seats on Business ($19.99/month).',
     ],
     stepsHeading: 'Step-by-step: create and share a small-business GST/VAT invoice on WhatsApp',
@@ -1140,13 +1140,13 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Free Invoice Pro / Business',
           '$10/mo Pro ($96/yr) · $19.99/mo Business (3 seats)',
           '1-click pre-filled WhatsApp + Hosted Client Link with live Viewed timestamp + PDF download & Email PDF attachment',
-          'Seller/Client GST & VAT IDs, 18 currencies, 4 languages, 0% payment fees, Owner/Admin/Member/Viewer roles + CSV export',
+          'Seller/Client GST & VAT IDs, 18 ISO currencies, 0% payment fees, 6 roles (5 free Accountant/Approver seats) + CSV export',
         ],
         [
           'Free Invoice $0 Guest / Free Cloud',
           '$0 (Guest 2/day · Free Cloud 10 clean PDFs/mo)',
           'Download crisp vector PDF and attach manually in WhatsApp (no automated Viewed tracking)',
-          'Full GST/VAT IDs, 18 currencies, 4 languages & 1-click CSV export included at $0',
+          'Full GST/VAT IDs, 18 ISO currencies & 1-click CSV export included at $0',
         ],
         [
           'Square Invoices / PayPal Invoicing',
@@ -1180,7 +1180,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'Can contractors and studios include GSTIN, EU/UK VAT, or UAE VAT on WhatsApp invoices?',
         answer:
-          'Yes. Free Invoice includes dedicated Seller Tax ID and Client Tax ID fields, custom tax rates, per-line taxable toggles, 18 built-in ISO currencies (including USD, EUR, GBP, INR, AED, CAD, AUD, SGD, SEK, DKK, NOK, ZAR, BRL, and MXN), and 4 PDF languages (EN, ES, FR, DE).',
+          'Yes. Free Invoice includes dedicated Seller Tax ID and Client Tax ID fields, custom tax rates, per-line taxable toggles, and 18 built-in ISO currencies (including USD, CAD, GBP, AUD, NZD, EUR, INR, AED, SGD, ZAR, BRL, and MXN) in clean English PDFs.',
       },
       {
         question: 'Can my studio team and accountant see which WhatsApp invoices were viewed and paid?',
@@ -1234,7 +1234,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Add hourly, daily, or milestone line items with automatic tax',
         detail:
-          'Enter client details and line items (hours, days, or fixed project milestones). Mark taxable vs exempt items, apply flat or percentage discounts, and set your Sales Tax, VAT, or GST rate — totals update live across 18 ISO currencies and 4 PDF languages (EN, ES, FR, DE).',
+          'Enter client details and line items (hours, days, or fixed project milestones). Mark taxable vs exempt items, apply flat or percentage discounts, and set your Sales Tax, VAT, or GST rate — totals update live across 18 ISO currencies.',
       },
       {
         title: 'Attach a 0%-fee Pay Now link (PayPal, Wise, UPI, or bank transfer)',
@@ -1334,15 +1334,15 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'Dual-tax flexibility across Canada: enable + Add 2nd Tax for Quebec (GST 5% + QST 9.975%), British Columbia (GST 5% + PST 7%), Saskatchewan (GST 5% + PST 6%), or Manitoba (GST 5% + RST 7%), or leave 1 single tax line for Ontario HST (13%) and Atlantic HST (14%–15%).',
       'Quote-to-invoice prefix workflow: create a client quote as QTE-0001, then duplicate/switch Document Type to Invoice and swap the sequential prefix to INV-0001 while preserving all CAD line items and separate GST/QST rows.',
       'Exact export fidelity: secondary tax labels and totals persist across vector PDF exports, zero-server Print / Local PDF, 1-click 15-column RFC-4180 CSV ledgers (Excel/QuickBooks/Xero ready), and JSON backup/restore.',
-      '18 built-in ISO currencies (including CAD and USD), 4 UI & PDF languages (English and French ready for bilingual Quebec clients), and 0% payment link fees when sharing Interac e-Transfer, Wise, or PayPal instructions.',
+      '18 built-in ISO currencies (including CAD and USD), clean English invoices with dual GST + QST/PST tax lines, and 0% payment link fees when sharing Interac e-Transfer, Wise, or PayPal instructions.',
     ],
     stepsHeading: 'Step-by-step: build a Quebec GST + QST PDF invoice in under 60 seconds',
     totalTimeIso: 'PT1M',
     steps: [
       {
-        title: 'Choose CAD currency and English or French PDF labels',
+        title: 'Choose CAD currency and enter your Tax IDs',
         detail:
-          'Open www.freeinvoice.live (no login required), pick CAD (CA$) from the 18 ISO currencies, and optionally switch the invoice PDF language to French (FR) for Francophone Quebec clients.',
+          'Open www.freeinvoice.live (no login required), pick CAD (CA$) from the 18 ISO currencies, and add your GST/HST and QST registration numbers cleanly on the invoice.',
       },
       {
         title: 'Enter Seller & Client details plus your GST/HST and QST numbers',

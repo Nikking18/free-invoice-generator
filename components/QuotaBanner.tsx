@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Info, AlertTriangle, Sparkles, ArrowRight, ShieldCheck, X } from 'lucide-react';
 import { computePlanCostCents, formatUsdCents } from '../lib/billing/plans';

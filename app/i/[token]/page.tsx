@@ -1,4 +1,4 @@
-import React, { cache } from 'react';
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { headers } from 'next/headers';
