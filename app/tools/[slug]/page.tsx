@@ -32,11 +32,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: pageUrl,
       siteName: 'Free Invoice',
       type: 'website',
+      images: [
+        {
+          url: 'https://www.freeinvoice.live/opengraph-image',
+          width: 1200,
+          height: 630,
+          alt: preset.metaTitle,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title: preset.metaTitle,
       description: preset.metaDescription,
+      images: ['https://www.freeinvoice.live/twitter-image'],
     },
     alternates: {
       canonical: pageUrl,

@@ -16,12 +16,21 @@ export const metadata: Metadata = {
     url: 'https://www.freeinvoice.live/tools',
     siteName: 'Free Invoice',
     type: 'website',
+    images: [
+      {
+        url: 'https://www.freeinvoice.live/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Free Invoice — Free Invoice, Receipt & Purchase Order Generators',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Invoice, Receipt & Purchase Order Generators',
     description:
       'Six browser-only, zero-signup PDF document generators for invoices, payment receipts, and purchase orders.',
+    images: ['https://www.freeinvoice.live/twitter-image'],
   },
   alternates: {
     canonical: 'https://www.freeinvoice.live/tools',
