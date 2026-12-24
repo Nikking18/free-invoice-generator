@@ -38,10 +38,10 @@ interface UpgradeContext {
 }
 
 function sanitizeNextPath(raw: string | null): string {
-  if (!raw) return '/';
+  if (!raw) return '/builder';
   const trimmed = raw.trim();
-  if (!trimmed.startsWith('/')) return '/';
-  if (trimmed.startsWith('//') || trimmed.includes('\\') || trimmed.includes('://')) return '/';
+  if (!trimmed.startsWith('/')) return '/builder';
+  if (trimmed.startsWith('//') || trimmed.includes('\\') || trimmed.includes('://')) return '/builder';
   return trimmed;
 }
 
@@ -254,15 +254,15 @@ function SignUpContent() {
     [reason, safeNext, upgradeContext, activePromo]
   );
   const effectiveNext = useMemo(() => {
-    if (safeNext !== '/') return safeNext;
-    if (!upgradeContext) return '/';
+    if (safeNext !== '/builder') return safeNext;
+    if (!upgradeContext) return '/builder';
     return `/pricing?plan=${upgradeContext.plan}&interval=${upgradeContext.interval}${
       upgradeContext.plan === 'business' ? `&seats=${upgradeContext.seats}` : ''
     }`;
   }, [safeNext, upgradeContext]);
   const signInHref = useMemo(() => {
     const params = new URLSearchParams();
-    if (effectiveNext !== '/') params.set('next', effectiveNext);
+    if (effectiveNext !== '/builder') params.set('next', effectiveNext);
     if (reason) params.set('reason', reason);
     const urlPromo =
       searchParams.get('promo') ??
@@ -285,7 +285,7 @@ function SignUpContent() {
       <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link
-            href="/"
+            href="/builder"
             className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -456,7 +456,7 @@ function SignUpContent() {
                 <span>Prefer not to create an account?</span>
               </div>
               <Link
-                href="/"
+                href="/builder"
                 className="w-full py-2.5 px-4 border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />

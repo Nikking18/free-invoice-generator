@@ -1,10 +1,22 @@
+/* eslint-disable @next/next/no-img-element */
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { and, eq } from 'drizzle-orm';
-import { AlertCircle, CheckCircle2, Download, ExternalLink, FileText, Lock, ShieldCheck, Star } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  FileText,
+  Lock,
+  Paperclip,
+  ShieldCheck,
+  Star,
+} from 'lucide-react';
 import { formatCurrency, formatDate, getInvoiceCurrency } from '../../../lib/calculations';
+import { formatSafeDateTime } from '../../../lib/invoiceDefaults';
 import { ensureDbReady } from '../../../lib/server/db';
 import * as schema from '../../../lib/server/db/schema';
 import { loadPublicInvoiceByToken } from '../../../lib/server/delivery';
@@ -12,6 +24,7 @@ import { claimOnce, ipRateLimitIdentifier } from '../../../lib/server/rateLimit'
 import { getAuthenticatedIdentity } from '../../../lib/server/session';
 import { InvoiceTemplateRenderer } from '../../../components/InvoiceTemplateRenderer';
 import { PublicEstimateApproveCard } from '../../../components/PublicEstimateApproveCard';
+import { PublicPayOnlineButton } from '../../../components/PublicPayOnlineButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,10 +105,21 @@ function getSafeHttpsUrl(raw: string | null | undefined): string | null {
   }
 }
 
+const SAFE_PNG_DATA_URI_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/i;
+
+function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 export default async function PublicInvoicePage(context: {
   params: Promise<{ token: string }>;
+  searchParams?: Promise<{ pay?: string }>;
 }) {
   const { token } = await context.params;
+  const query = context.searchParams ? await context.searchParams : {};
   const bundle = await getCachedPublicInvoice(token);
 
   if (!bundle) {
@@ -196,12 +220,20 @@ export default async function PublicInvoicePage(context: {
       : null;
   const isOpen = invoice.status !== 'Paid' && invoice.status !== 'Cancelled' && !invoice.voidedAt;
   const isEstimateLike = invoice.documentType === 'quote' || invoice.documentType === 'estimate';
+  const remainingDeposit =
+    depositRequired !== null
+      ? Math.max(0, Math.min(amountDue, depositRequired - amountPaid))
+      : 0;
+  const canPayDeposit = remainingDeposit > 0 && remainingDeposit < amountDue;
+  const canShowOnlinePay =
+    isOpen && !isEstimateLike && bundle.onlinePayEnabled && amountDue > 0;
   const payUrl =
-    invoice.status === 'Paid' || amountDue <= 0 ? null : getSafePayUrl(invoice.paymentLink);
+    !isOpen || amountDue <= 0 ? null : getSafePayUrl(invoice.paymentLink);
   const reviewLinkUrl =
     invoice.status === 'Paid' ? getSafeHttpsUrl(bundle.reviewLinkUrl) : null;
   const pdfHref = `/i/${encodeURIComponent(token)}/pdf`;
   const senderName = profile.name || bundle.organizationName;
+  const attachments = bundle.attachments ?? [];
 
   const statusTone =
     invoice.status === 'Paid'
@@ -252,15 +284,30 @@ export default async function PublicInvoicePage(context: {
               )}
             </div>
 
+            {canShowOnlinePay && (
+              <PublicPayOnlineButton
+                token={token}
+                amountDueFormatted={amountFormatted}
+                depositFormatted={
+                  canPayDeposit ? formatCurrency(remainingDeposit, code, symbol) : null
+                }
+                canPayDeposit={canPayDeposit}
+              />
+            )}
+
             {payUrl && (
               <div className="flex flex-col items-start sm:items-end gap-0.5">
                 <a
                   href={payUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl transition-colors shadow-xs"
+                  className={
+                    canShowOnlinePay
+                      ? 'inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[40px] bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold rounded-xl transition-colors shadow-2xs'
+                      : 'inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl transition-colors shadow-xs'
+                  }
                 >
-                  <span>Pay Now</span>
+                  <span>{canShowOnlinePay ? 'Pay via Sender Link' : 'Pay Now'}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
                 <span className="text-[10px] text-slate-500">
@@ -282,6 +329,21 @@ export default async function PublicInvoicePage(context: {
 
       {/* Main Drafting Desk Invoice Canvas */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
+        {query.pay === 'success' && invoice.status !== 'Paid' && (
+          <div className="no-print p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 text-xs flex items-center gap-2.5 shadow-2xs">
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+            <span className="font-semibold">
+              Thank you! Your payment was submitted and will reflect on this invoice once settlement completes.
+            </span>
+          </div>
+        )}
+
+        {query.pay === 'cancel' && (
+          <div className="no-print p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-950 text-xs shadow-2xs">
+            Online checkout was cancelled before completion. No charge was made.
+          </div>
+        )}
+
         {invoice.status === 'Paid' && (
           <div className="no-print p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
             <div className="flex items-center gap-2.5">
@@ -318,15 +380,57 @@ export default async function PublicInvoicePage(context: {
           </div>
         )}
 
-        {isEstimateLike && (
+        {isEstimateLike ? (
           <PublicEstimateApproveCard
             token={token}
             documentType={invoice.documentType === 'quote' ? 'quote' : 'estimate'}
             estimateApprovedAt={invoice.estimateApprovedAt}
             estimateApprovedBy={invoice.estimateApprovedBy}
+            estimateSignatureType={invoice.estimateSignatureType}
+            estimateSignatureData={invoice.estimateSignatureData}
+            estimateSignerTitle={invoice.estimateSignerTitle}
             isVoided={Boolean(invoice.voidedAt || invoice.status === 'Cancelled')}
           />
-        )}
+        ) : invoice.estimateApprovedAt ? (
+          <section
+            aria-label="Approved & Signed summary"
+            className="no-print p-4 sm:p-5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+          >
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <div>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-[10px] uppercase tracking-wider mr-2">
+                    Approved &amp; Signed
+                  </span>
+                  <span className="font-semibold">
+                    Signed by {invoice.estimateApprovedBy || 'Client'}
+                    {invoice.estimateSignerTitle ? ` (${invoice.estimateSignerTitle})` : ''}
+                  </span>
+                  <span className="text-emerald-800 ml-1">
+                    · {formatSafeDateTime(invoice.estimateApprovedAt, 'recorded')}
+                  </span>
+                </div>
+
+                {invoice.estimateSignatureType === 'drawn' &&
+                invoice.estimateSignatureData &&
+                SAFE_PNG_DATA_URI_RE.test(invoice.estimateSignatureData) ? (
+                  <div className="pt-1">
+                    <img
+                      src={invoice.estimateSignatureData}
+                      alt="Client signature"
+                      className="max-h-14 max-w-[240px] object-contain bg-white border border-emerald-200 rounded-lg px-2 py-1"
+                    />
+                  </div>
+                ) : invoice.estimateSignatureData || invoice.estimateApprovedBy ? (
+                  <p className="text-base font-serif italic text-emerald-950 pt-0.5">
+                    {invoice.estimateSignatureData || invoice.estimateApprovedBy}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </section>
+        ) : null}
 
         {/* Remaining Balance Summary */}
         <section
@@ -382,6 +486,51 @@ export default async function PublicInvoicePage(context: {
             }
           />
         </div>
+
+        {attachments.length > 0 && (
+          <section
+            aria-label="Supporting Attachments"
+            className="no-print bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-2xs space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Paperclip className="w-4 h-4 text-slate-600" aria-hidden="true" />
+                <h2 className="text-xs sm:text-sm font-bold text-slate-900">
+                  Supporting Attachments
+                </h2>
+              </div>
+              <span className="text-[11px] font-mono tabular-nums text-slate-500">
+                {attachments.length} {attachments.length === 1 ? 'file' : 'files'}
+              </span>
+            </div>
+
+            <ul className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
+              {attachments.map((att) => (
+                <li
+                  key={att.id}
+                  className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-slate-50/50 hover:bg-slate-50 text-xs"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <FileText className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 truncate">{att.fileName}</p>
+                      <p className="text-[11px] text-slate-500 font-mono tabular-nums">
+                        {formatFileSize(att.sizeBytes)}
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={`/api/i/${encodeURIComponent(token)}/attachments/${encodeURIComponent(att.id)}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-lg font-semibold text-[11px] transition-colors shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Download</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
 
       <footer className="no-print py-6 px-4 text-center text-xs text-slate-500">

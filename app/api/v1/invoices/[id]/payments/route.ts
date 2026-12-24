@@ -1,14 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { formatCurrency } from '../../../../../../lib/calculations';
-import { getEntitlements } from '../../../../../../lib/entitlements';
 import { writeAuditLog } from '../../../../../../lib/server/audit';
 import { getDb } from '../../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../../lib/server/db/orgScope';
 import * as schema from '../../../../../../lib/server/db/schema';
-import { countEmailsSentToday, getDailyEmailLimit } from '../../../../../../lib/server/delivery';
-import { sendPaymentReceiptEmail } from '../../../../../../lib/server/email';
 import {
   ApiError,
   assertSameOrigin,
@@ -19,18 +15,18 @@ import {
   parseUuidParam,
   resolveAppOrigin,
 } from '../../../../../../lib/server/http';
-import { fromMinorUnits, toMinorUnits } from '../../../../../../lib/server/money';
+import { toMinorUnits } from '../../../../../../lib/server/money';
 import {
   PAYMENT_METHODS,
   computeNetPayableMu,
   ensureLegacyPaymentBackfill,
-  formatPaymentMethodLabel,
   recomputeInvoiceSettlement,
   serializePayment,
   sumInvoiceSettledAmounts,
 } from '../../../../../../lib/server/payments';
 import { assertPermission } from '../../../../../../lib/server/permissions';
 import { enforceRateLimit } from '../../../../../../lib/server/rateLimit';
+import { dispatchPaymentReceiptEmail } from '../../../../../../lib/server/receipts';
 import { serializeInvoice } from '../../../../../../lib/server/serializers';
 import { requireOrgContext } from '../../../../../../lib/server/session';
 
@@ -252,106 +248,26 @@ export async function POST(req: Request, context: RouteContext) {
     let paymentRow = txResult.payment;
     let receiptSent = false;
     let receiptSkippedReason: string | null = null;
-    const clientEmail = txResult.invoice.clientSnapshot?.email?.trim() || '';
 
     // Send receipt email strictly AFTER database transaction commit — honoring plan, pause, rate-limit & warm-up cap
-    if (!txResult.replayed && input.sendReceipt !== false && clientEmail) {
-      const canSendEmail = getEntitlements(ctx.effectivePlan).email;
-      const nowEmail = new Date();
-      if (!canSendEmail) {
-        receiptSkippedReason = 'plan_required';
-      } else if (ctx.organization.emailSendingPaused) {
-        receiptSkippedReason = 'sending_paused';
-      } else {
-        const dailyLimit = getDailyEmailLimit(ctx.organization.createdAt, nowEmail);
-        const sentToday = await countEmailsSentToday(ctx.organization.id, nowEmail, db);
-        if (sentToday >= dailyLimit) {
-          receiptSkippedReason = 'daily_send_limit';
-        } else {
-          try {
-            await enforceRateLimit({
-              key: `receipt-email:${ctx.organization.id}`,
-              limit: 30,
-              windowSeconds: 300,
-              req,
-            });
-            const currencyCode = txResult.invoice.currencyCode.trim() || 'USD';
-            const symbol = txResult.invoice.currencySymbol || '$';
-            const businessName =
-              txResult.invoice.issuerSnapshot?.name?.trim() ||
-              txResult.profile?.name?.trim() ||
-              ctx.organization.name ||
-              'Your Vendor';
-            const replyTo =
-              txResult.profile?.emailVerified && txResult.profile.email
-                ? txResult.profile.email
-                : undefined;
-            const origin = resolveAppOrigin(req);
-            const hostedUrl = txResult.invoice.sentAt
-              ? `${origin}/i/${txResult.invoice.publicToken}`
-              : undefined;
-
-            const emailRes = await sendPaymentReceiptEmail({
-              to: clientEmail,
-              replyTo,
-              businessName,
-              invoiceNumber: txResult.invoice.invoiceNumber,
-              paymentAmountFormatted: formatCurrency(
-                fromMinorUnits(paymentRow.amountMu, currencyCode),
-                currencyCode,
-                symbol
-              ),
-              remainingBalanceFormatted: formatCurrency(
-                fromMinorUnits(txResult.invoice.balanceDueMu, currencyCode),
-                currencyCode,
-                symbol
-              ),
-              paidAtFormatted: paymentRow.paidAt.toISOString().slice(0, 10),
-              methodLabel: formatPaymentMethodLabel(paymentRow.method),
-              reference: paymentRow.reference,
-              hostedUrl,
-            });
-
-            if (emailRes.delivered) {
-              const sentAt = new Date();
-              await db.insert(schema.invoiceDeliveries).values({
-                organizationId: ctx.organization.id,
-                invoiceId: validId,
-                channel: 'email',
-                recipient: clientEmail,
-                providerMessageId: emailRes.id,
-                status: 'sent',
-                note: `Payment receipt (${formatPaymentMethodLabel(paymentRow.method)})`,
-                createdByUserId: ctx.user.id,
-                createdAt: sentAt,
-                updatedAt: sentAt,
-              });
-              const [updatedPayment] = await db
-                .update(schema.payments)
-                .set({ receiptSentAt: sentAt, updatedAt: sentAt })
-                .where(
-                  and(
-                    eq(schema.payments.organizationId, ctx.organization.id),
-                    eq(schema.payments.id, paymentRow.id)
-                  )
-                )
-                .returning();
-              if (updatedPayment) {
-                paymentRow = updatedPayment;
-              }
-              receiptSent = true;
-            } else {
-              receiptSkippedReason = 'provider_skipped';
-            }
-          } catch (emailErr) {
-            if (emailErr instanceof ApiError && emailErr.status === 429) {
-              receiptSkippedReason = 'rate_limited';
-            } else {
-              receiptSkippedReason = 'send_failed';
-              console.error('[payments] receipt email failed after commit:', emailErr);
-            }
-          }
-        }
+    if (!txResult.replayed && input.sendReceipt !== false) {
+      const receiptRes = await dispatchPaymentReceiptEmail({
+        organizationId: ctx.organization.id,
+        invoiceId: validId,
+        paymentId: paymentRow.id,
+        origin: resolveAppOrigin(req),
+        actorUserId: ctx.user.id,
+        req,
+        organization: ctx.organization,
+        invoice: txResult.invoice,
+        payment: paymentRow,
+        profile: txResult.profile,
+        db,
+      });
+      receiptSent = receiptRes.receiptSent;
+      receiptSkippedReason = receiptRes.receiptSkippedReason;
+      if (receiptRes.payment) {
+        paymentRow = receiptRes.payment;
       }
     }
 

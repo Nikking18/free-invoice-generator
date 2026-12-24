@@ -75,6 +75,8 @@ function persistPrivacyAck(): void {
   }
 }
 
+const VALID_TABS: readonly TabType[] = ['builder', 'saved', 'clients', 'items', 'settings', 'backup'];
+
 export interface HomeWorkspaceClientProps {
   seoOverview?: React.ReactNode;
 }
@@ -99,16 +101,22 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
   );
 
   useEffect(() => {
-    const status = new URLSearchParams(window.location.search).get('email_verify');
-    if (!status) return;
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    const status = params.get('email_verify');
+    const nextTab =
+      tabParam && VALID_TABS.includes(tabParam as TabType) ? (tabParam as TabType) : null;
     const msg =
       status === 'verified'
         ? 'Business Reply-To email verified! You can now send invoices directly by email.'
         : status === 'expired' || status === 'invalid'
           ? 'That email verification link has expired. Open the Send modal to request a fresh one.'
           : null;
-    if (!msg) return;
-    const id = requestAnimationFrame(() => setEmailVerifyNotice(msg));
+    if (!nextTab && !msg) return;
+    const id = requestAnimationFrame(() => {
+      if (nextTab) setActiveTab(nextTab);
+      if (msg) setEmailVerifyNotice(msg);
+    });
     return () => cancelAnimationFrame(id);
   }, []);
 

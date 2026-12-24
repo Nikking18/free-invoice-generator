@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, count, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import { writeAuditLog } from '../../../../../lib/server/audit';
 import { getDb, type DbOrTx } from '../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../lib/server/db/orgScope';
@@ -24,11 +24,36 @@ import { assertPermission } from '../../../../../lib/server/permissions';
 import { InvoicePatchSchema, InvoiceWriteSchema } from '../../../../../lib/server/schemas';
 import { encodeInvoiceWrite, serializeInvoice } from '../../../../../lib/server/serializers';
 import { requireOrgContext } from '../../../../../lib/server/session';
+import { getObjectStorage } from '../../../../../lib/server/storage';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+function haveLineItemsChanged(
+  existingLines: Array<typeof schema.invoiceLineItems.$inferSelect>,
+  nextLines: Array<
+    Omit<typeof schema.invoiceLineItems.$inferInsert, 'id' | 'invoiceId' | 'organizationId'>
+  >
+): boolean {
+  if (existingLines.length !== nextLines.length) return true;
+  for (let i = 0; i < existingLines.length; i += 1) {
+    const a = existingLines[i];
+    const b = nextLines[i];
+    if (
+      a.description !== (b.description ?? '') ||
+      a.quantityMilli !== (b.quantityMilli ?? 1000) ||
+      a.unitType !== (b.unitType ?? 'hour') ||
+      a.unitPriceMu !== (b.unitPriceMu ?? 0) ||
+      a.discountMu !== (b.discountMu ?? 0) ||
+      a.taxable !== Boolean(b.taxable)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 async function hasLedgerRows(
   tx: DbOrTx,
@@ -69,8 +94,19 @@ export async function GET(req: Request, context: RouteContext) {
       throw new ApiError(404, 'not_found', 'Invoice not found.');
     }
 
+    const attachmentRows = await getDb()
+      .select()
+      .from(schema.invoiceAttachments)
+      .where(
+        ctx.scoped.whereOrg(
+          schema.invoiceAttachments,
+          eq(schema.invoiceAttachments.invoiceId, validId)
+        )
+      )
+      .orderBy(asc(schema.invoiceAttachments.createdAt));
+
     return jsonNoStore({
-      invoice: serializeInvoice(record.invoice, record.lineItems),
+      invoice: serializeInvoice(record.invoice, record.lineItems, attachmentRows),
     });
   } catch (err) {
     return handleApiError(err);
@@ -209,6 +245,24 @@ export async function PUT(req: Request, context: RouteContext) {
             }
           : nextSnap;
 
+      const approvalInvalidated =
+        existing.invoice.estimateApprovedAt != null &&
+        (haveLineItemsChanged(existing.lineItems, encoded.lineItemValues) ||
+          (encoded.invoiceValues.grandTotalMu ?? 0) !== existing.invoice.grandTotalMu ||
+          (encoded.invoiceValues.taxRateBps ?? 0) !== existing.invoice.taxRateBps ||
+          (encoded.invoiceValues.discountType ?? 'flat') !== existing.invoice.discountType ||
+          (encoded.invoiceValues.discountValue ?? 0) !== existing.invoice.discountValue ||
+          (encoded.invoiceValues.shippingFeeMu ?? 0) !== existing.invoice.shippingFeeMu ||
+          (encoded.invoiceValues.withholdingRateBps ?? 0) !==
+            (existing.invoice.withholdingRateBps ?? 0) ||
+          (encoded.invoiceValues.depositRequiredMu ?? null) !==
+            (existing.invoice.depositRequiredMu ?? null) ||
+          targetCurrency !== existingCurrency ||
+          (encoded.invoiceValues.terms ?? '') !== (existing.invoice.terms ?? '') ||
+          (encoded.invoiceValues.notes ?? '') !== (existing.invoice.notes ?? '') ||
+          (encoded.invoiceValues.issuerSnapshot?.documentType ?? 'invoice') !==
+            (existing.invoice.issuerSnapshot?.documentType ?? 'invoice'));
+
       const [updatedInv] = await tx
         .update(schema.invoices)
         .set({
@@ -217,6 +271,17 @@ export async function PUT(req: Request, context: RouteContext) {
           amountPaidMu: targetAmountPaidMu,
           balanceDueMu: targetBalanceDueMu,
           issuerSnapshot: preservedIssuerSnapshot,
+          ...(approvalInvalidated
+            ? {
+                estimateApprovedAt: null,
+                estimateApprovedBy: null,
+                estimateSignatureType: null,
+                estimateSignatureData: null,
+                estimateSignerTitle: null,
+                estimateSignerEmail: null,
+                estimateSignedIpHash: null,
+              }
+            : {}),
           cachedPdfStorageKey: null,
           pdfContentHash: null,
           updatedAt: new Date(),
@@ -283,6 +348,29 @@ export async function PUT(req: Request, context: RouteContext) {
             }))
           )
           .returning();
+      }
+
+      if (approvalInvalidated) {
+        await writeAuditLog(
+          {
+            organizationId: ctx.organization.id,
+            actorUserId: ctx.user.id,
+            actorType: 'user',
+            actorRole: ctx.role,
+            action: 'estimate.approval_invalidated',
+            entityType: 'invoice',
+            entityId: validId,
+            diff: {
+              invoiceNumber: finalInv.invoiceNumber,
+              previousApprovedBy: existing.invoice.estimateApprovedBy ?? null,
+              previousApprovedAt: existing.invoice.estimateApprovedAt
+                ? existing.invoice.estimateApprovedAt.toISOString()
+                : null,
+            },
+            req,
+          },
+          tx
+        );
       }
 
       await writeAuditLog(
@@ -533,7 +621,7 @@ export async function DELETE(req: Request, context: RouteContext) {
     const validId = parseUuidParam(id);
     const db = getDb();
 
-    await db.transaction(async (tx) => {
+    const attachmentKeys = await db.transaction(async (tx) => {
       const scoped = withOrgScope(ctx.organization.id, tx);
       const existing = await scoped.getInvoiceWithItems(validId, { forUpdate: true });
       if (!existing) {
@@ -558,6 +646,16 @@ export async function DELETE(req: Request, context: RouteContext) {
           'Members can only delete Draft invoices they created.'
         );
       }
+
+      const attachmentRows = await tx
+        .select({ storageKey: schema.invoiceAttachments.storageKey })
+        .from(schema.invoiceAttachments)
+        .where(
+          scoped.whereOrg(
+            schema.invoiceAttachments,
+            eq(schema.invoiceAttachments.invoiceId, validId)
+          )
+        );
 
       const deleted = await tx
         .delete(schema.invoices)
@@ -597,7 +695,20 @@ export async function DELETE(req: Request, context: RouteContext) {
         },
         tx
       );
+
+      return attachmentRows.map((r) => r.storageKey);
     });
+
+    if (attachmentKeys.length > 0) {
+      const storage = getObjectStorage();
+      await Promise.allSettled(
+        attachmentKeys.map((key) =>
+          storage.delete(key).catch((err) => {
+            console.error('[invoices] draft delete attachment cleanup failed:', err);
+          })
+        )
+      );
+    }
 
     return jsonNoStore({ ok: true });
   } catch (err) {

@@ -126,7 +126,7 @@ export default async function ToolPresetDetailPage({ params }: PageProps) {
               Pricing
             </Link>
             <Link
-              href="/"
+              href="/builder"
               className="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
             >
               Open Full Builder
@@ -215,7 +215,7 @@ export default async function ToolPresetDetailPage({ params }: PageProps) {
             </p>
           </div>
           <Link
-            href="/"
+            href="/builder"
             className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold shrink-0 transition-colors"
           >
             <span>Open Full Invoice Builder (Save, Email &amp; WhatsApp)</span>

@@ -16,6 +16,7 @@ import {
 } from '../../lib/calculations';
 import { getSanitizedClientName, formatUnitLabel } from '../../lib/utils';
 import { INVOICE_LABELS } from '../../lib/i18n/translations';
+import { formatSafeDateTime } from '../../lib/invoiceDefaults';
 
 interface TemplateProps {
   invoice: Invoice;
@@ -455,6 +456,34 @@ export const CompactTemplate = memo(function CompactTemplate({ invoice, business
             )}
           </div>
         </div>
+
+        {invoice.estimateApprovedAt && (
+          <div className="mt-4 p-3 border border-emerald-200 bg-emerald-50/70 rounded-lg">
+            <p className="text-[9px] uppercase tracking-wider font-semibold text-emerald-800 mb-1">
+              Approved &amp; Signed
+            </p>
+            {invoice.estimateSignatureType === 'drawn' &&
+            invoice.estimateSignatureData &&
+            /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/i.test(invoice.estimateSignatureData) ? (
+              <img
+                src={invoice.estimateSignatureData}
+                alt="Client Signature"
+                className="max-h-12 max-w-[200px] object-contain my-1"
+              />
+            ) : (
+              (invoice.estimateSignatureData || invoice.estimateApprovedBy) && (
+                <p className="text-sm font-serif italic text-slate-900 my-1">
+                  {invoice.estimateSignatureData || invoice.estimateApprovedBy}
+                </p>
+              )
+            )}
+            <p className="text-[11px] text-slate-700">
+              Signed by <strong>{invoice.estimateApprovedBy || 'Client'}</strong>
+              {invoice.estimateSignerTitle ? ` (${invoice.estimateSignerTitle})` : ''} ·{' '}
+              {formatSafeDateTime(invoice.estimateApprovedAt, invoice.estimateApprovedAt)}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

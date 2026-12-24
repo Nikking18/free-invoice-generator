@@ -1,23 +1,21 @@
 import { eq } from 'drizzle-orm';
-import { z } from 'zod';
 import { getEffectivePlan } from '../../../../../lib/entitlements';
 import { writeAuditLog } from '../../../../../lib/server/audit';
 import { ensureDbReady } from '../../../../../lib/server/db';
 import * as schema from '../../../../../lib/server/db/schema';
-import { sanitizePlainTextNote } from '../../../../../lib/server/delivery';
-import { ApiError, handleApiError, jsonNoStore, parseJsonBody } from '../../../../../lib/server/http';
+import {
+  ApiError,
+  handleApiError,
+  jsonNoStore,
+  parseJsonBody,
+} from '../../../../../lib/server/http';
+import { clientIp, dailyIpHash } from '../../../../../lib/server/ip';
 import { enforceRateLimit, ipRateLimitIdentifier } from '../../../../../lib/server/rateLimit';
+import { EstimateApproveSchema } from '../../../../../lib/server/schemas';
+import { validateAndSanitizeEstimateSignature } from '../../../../../lib/server/signatures';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const ApproveEstimateSchema = z.object({
-  approverName: z
-    .string()
-    .trim()
-    .min(1, 'Please enter your name to approve this estimate.')
-    .max(120),
-});
 
 export async function POST(
   req: Request,
@@ -36,11 +34,9 @@ export async function POST(
       throw new ApiError(404, 'not_found', 'Quote or estimate link not found.');
     }
 
-    const input = await parseJsonBody(req, ApproveEstimateSchema, 8_000);
-    const approverName = sanitizePlainTextNote(input.approverName).slice(0, 120);
-    if (!approverName) {
-      throw new ApiError(400, 'validation_error', 'Please enter a valid approver name.');
-    }
+    const input = await parseJsonBody(req, EstimateApproveSchema, 260_000);
+    const sig = await validateAndSanitizeEstimateSignature(input);
+    const signedIpHash = dailyIpHash(clientIp(req.headers));
 
     const db = await ensureDbReady();
     const now = new Date();
@@ -98,7 +94,12 @@ export async function POST(
         .update(schema.invoices)
         .set({
           estimateApprovedAt: now,
-          estimateApprovedBy: approverName,
+          estimateApprovedBy: sig.approverName,
+          estimateSignatureType: sig.signatureType,
+          estimateSignatureData: sig.signatureData,
+          estimateSignerTitle: sig.signerTitle,
+          estimateSignerEmail: sig.signerEmail,
+          estimateSignedIpHash: signedIpHash,
           updatedAt: now,
         })
         .where(eq(schema.invoices.id, row.invoice.id))
@@ -116,7 +117,9 @@ export async function POST(
           diff: {
             invoiceNumber: row.invoice.invoiceNumber,
             documentType: docType,
-            approverName,
+            approverName: sig.approverName,
+            signatureType: sig.signatureType,
+            ...(sig.signerTitle ? { signerTitle: sig.signerTitle } : {}),
             approvedAt: now.toISOString(),
           },
           req,
@@ -131,7 +134,10 @@ export async function POST(
       ok: true,
       invoiceNumber: approved.invoiceNumber,
       approvedAt: now.toISOString(),
-      approvedBy: approverName,
+      approvedBy: sig.approverName,
+      signatureType: sig.signatureType,
+      signatureData: sig.signatureData,
+      signerTitle: sig.signerTitle,
     });
   } catch (err) {
     return handleApiError(err);

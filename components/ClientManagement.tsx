@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Client } from '../lib/types';
 import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
 import { isReadOnlyRole } from '../lib/roles';
-import { GUEST_PLAN_INFO, RepoError, type WorkspacePlanInfo } from '../lib/repo/types';
+import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { useTranslation } from '../lib/i18n/LanguageContext';
 import { CloudCapAlert, CloudUsagePill } from './CloudCapBanner';
 import {
@@ -21,10 +21,19 @@ import {
   FileText,
   AlertCircle,
   X,
+  FileSpreadsheet,
+  Copy,
+  Check,
+  ExternalLink,
+  Download,
+  RefreshCw,
+  Link2Off,
+  Loader2,
 } from 'lucide-react';
 
 interface ClientManagementProps {
   clients: Client[];
+  mode?: WorkspaceMode;
   planInfo?: WorkspacePlanInfo;
   onSaveClient: (client: Client) => Promise<Client | void>;
   onDeleteClient: (clientId: string) => Promise<void>;
@@ -37,16 +46,23 @@ const LABEL_CLS = 'block text-[11px] font-semibold text-slate-600 mb-1.5';
 
 export function ClientManagement({
   clients,
+  mode,
   planInfo = GUEST_PLAN_INFO,
   onSaveClient,
   onDeleteClient,
   onCreateInvoiceForClient,
 }: ClientManagementProps) {
   const { t } = useTranslation();
+  const isCloudMode = (mode ?? planInfo.mode) === 'cloud';
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Partial<Client> | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [statementClient, setStatementClient] = useState<Client | null>(null);
+  const [statementTokens, setStatementTokens] = useState<Record<string, string | null>>({});
+  const [statementLoading, setStatementLoading] = useState(false);
+  const [statementError, setStatementError] = useState<string | null>(null);
+  const [statementCopied, setStatementCopied] = useState(false);
   const isReadOnlyViewer = isReadOnlyRole(planInfo.role);
   const [modalError, setModalError] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -54,16 +70,17 @@ export function ClientManagement({
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (!isModalOpen && !deleteConfirmId) return;
+    if (!isModalOpen && !deleteConfirmId && !statementClient) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsModalOpen(false);
         setDeleteConfirmId(null);
+        setStatementClient(null);
       }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [isModalOpen, deleteConfirmId]);
+  }, [isModalOpen, deleteConfirmId, statementClient]);
 
   const filteredClients = clients.filter(
     (c) =>
@@ -156,6 +173,115 @@ export function ClientManagement({
       );
     } finally {
       setDeleteConfirmId(null);
+    }
+  };
+
+  const getActiveStatementToken = (client: Client | null): string | null => {
+    if (!client) return null;
+    if (Object.prototype.hasOwnProperty.call(statementTokens, client.id)) {
+      return statementTokens[client.id] ?? null;
+    }
+    return client.statementToken ?? null;
+  };
+
+  const requestStatementShare = async (clientId: string, rotate: boolean) => {
+    setStatementLoading(true);
+    setStatementError(null);
+    try {
+      const res = await fetch(`/api/v1/clients/${encodeURIComponent(clientId)}/statement`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ rotate }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        statementToken?: string | null;
+        message?: string;
+      };
+      if (!res.ok || !data.statementToken) {
+        throw new Error(data.message || 'Could not generate statement link.');
+      }
+      setStatementTokens((prev) => ({ ...prev, [clientId]: data.statementToken ?? null }));
+    } catch (err) {
+      setStatementError(
+        err instanceof Error ? err.message : 'Could not generate statement link.'
+      );
+    } finally {
+      setStatementLoading(false);
+    }
+  };
+
+  const handleOpenStatement = async (client: Client) => {
+    setStatementClient(client);
+    setStatementError(null);
+    setStatementCopied(false);
+    const existingToken = getActiveStatementToken(client);
+    if (existingToken) return;
+
+    if (isReadOnlyViewer) {
+      setStatementLoading(true);
+      try {
+        const res = await fetch(`/api/v1/clients/${encodeURIComponent(client.id)}/statement`, {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          statementToken?: string | null;
+          message?: string;
+        };
+        if (!res.ok) {
+          throw new Error(data.message || 'Could not load statement.');
+        }
+        setStatementTokens((prev) => ({
+          ...prev,
+          [client.id]: data.statementToken ?? null,
+        }));
+      } catch (err) {
+        setStatementError(
+          err instanceof Error ? err.message : 'Could not load statement.'
+        );
+      } finally {
+        setStatementLoading(false);
+      }
+      return;
+    }
+
+    await requestStatementShare(client.id, false);
+  };
+
+  const handleRevokeStatement = async (clientId: string) => {
+    if (isReadOnlyViewer) return;
+    setStatementLoading(true);
+    setStatementError(null);
+    setStatementCopied(false);
+    try {
+      const res = await fetch(`/api/v1/clients/${encodeURIComponent(clientId)}/statement`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        throw new Error(data.message || 'Could not revoke statement link.');
+      }
+      setStatementTokens((prev) => ({ ...prev, [clientId]: null }));
+    } catch (err) {
+      setStatementError(
+        err instanceof Error ? err.message : 'Could not revoke statement link.'
+      );
+    } finally {
+      setStatementLoading(false);
+    }
+  };
+
+  const handleCopyStatementLink = async (path: string) => {
+    const fullUrl =
+      typeof window !== 'undefined' ? `${window.location.origin}${path}` : path;
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setStatementCopied(true);
+      setTimeout(() => setStatementCopied(false), 2000);
+    } catch {
+      setStatementError('Could not copy link automatically. Please copy it from the box.');
     }
   };
 
@@ -337,20 +463,32 @@ export function ClientManagement({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-[11px] text-slate-500 font-mono tabular-nums">
                   Saved {new Date(client.createdAt).toLocaleDateString()}
                 </span>
-                {!isReadOnlyViewer && (
-                  <button
-                    type="button"
-                    onClick={() => onCreateInvoiceForClient(client)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <FilePlus className="w-3.5 h-3.5" />
-                    <span>Create Invoice</span>
-                  </button>
-                )}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {isCloudMode && (
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenStatement(client)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-slate-600" />
+                      <span>Statement</span>
+                    </button>
+                  )}
+                  {!isReadOnlyViewer && (
+                    <button
+                      type="button"
+                      onClick={() => onCreateInvoiceForClient(client)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <FilePlus className="w-3.5 h-3.5" />
+                      <span>Create Invoice</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           ))}
@@ -518,6 +656,164 @@ export function ClientManagement({
           </div>
         </div>
       )}
+
+      {/* Share Payable Statement Modal */}
+      {statementClient && (() => {
+        const activeToken = getActiveStatementToken(statementClient);
+        const relativePath = activeToken ? `/s/${encodeURIComponent(activeToken)}` : null;
+        const pdfPath = activeToken ? `/s/${encodeURIComponent(activeToken)}/pdf` : null;
+        const displayUrl = relativePath
+          ? typeof window !== 'undefined'
+            ? `${window.location.origin}${relativePath}`
+            : relativePath
+          : '';
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="client-statement-modal-title"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setStatementClient(null);
+            }}
+          >
+            <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-6 space-y-4 shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="min-w-0">
+                  <h3 id="client-statement-modal-title" className="text-sm font-bold text-slate-900 truncate">
+                    Share Payable Statement
+                  </h3>
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                    {statementClient.name}
+                    {statementClient.company ? ` · ${statementClient.company}` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStatementClient(null)}
+                  aria-label="Close statement dialog"
+                  className="min-w-[28px] min-h-[28px] inline-flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Share a live summary of all open and partial invoices for this client, with a PDF download and 0% platform fee payment option.
+              </p>
+
+              {statementError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{statementError}</span>
+                </div>
+              )}
+
+              {statementLoading && !activeToken ? (
+                <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Preparing statement link...</span>
+                </div>
+              ) : relativePath && pdfPath ? (
+                <div className="space-y-3.5 text-xs">
+                  <div>
+                    <label htmlFor="client-statement-url" className={LABEL_CLS}>
+                      Public Statement Link
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="client-statement-url"
+                        type="text"
+                        readOnly
+                        value={displayUrl}
+                        onFocus={(e) => e.target.select()}
+                        className={`${INPUT_CLS} font-mono text-[11px] bg-slate-50`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyStatementLink(relativePath)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg shrink-0 cursor-pointer"
+                      >
+                        {statementCopied ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-700" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <a
+                      href={relativePath}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open Statement</span>
+                    </a>
+                    <a
+                      href={pdfPath}
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download Statement PDF</span>
+                    </a>
+                  </div>
+
+                  {!isReadOnlyViewer && (
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        disabled={statementLoading}
+                        onClick={() => void requestStatementShare(statementClient.id, true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg disabled:opacity-50 cursor-pointer"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${statementLoading ? 'animate-spin' : ''}`} />
+                        <span>Rotate Link</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={statementLoading}
+                        onClick={() => void handleRevokeStatement(statementClient.id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg disabled:opacity-50 cursor-pointer"
+                      >
+                        <Link2Off className="w-3.5 h-3.5" />
+                        <span>Revoke Link</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3 text-xs">
+                  <p className="text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    No active share link for this client&apos;s statement.
+                  </p>
+                  {!isReadOnlyViewer && (
+                    <button
+                      type="button"
+                      disabled={statementLoading}
+                      onClick={() => void requestStatementShare(statementClient.id, false)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg disabled:opacity-50 cursor-pointer"
+                    >
+                      {statementLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      <span>Generate Statement Link</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (

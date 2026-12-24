@@ -146,7 +146,7 @@ export function ToolPresetGenerator({ preset }: ToolPresetGeneratorProps) {
         </div>
 
         <Link
-          href="/"
+          href="/builder"
           className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors"
         >
           <span>Open Full Invoice Builder (Save, Email &amp; WhatsApp)</span>

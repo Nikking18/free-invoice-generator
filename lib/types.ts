@@ -73,8 +73,17 @@ export interface Client {
   taxId?: string;
   address: string;
   notes?: string;
+  statementToken?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface InvoiceAttachment {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAt: string;
 }
 
 export interface ReusableItem {
@@ -178,6 +187,11 @@ export interface Invoice {
   reminderEnabled?: boolean;
   estimateApprovedAt?: string | null;
   estimateApprovedBy?: string | null;
+  estimateSignatureType?: 'typed' | 'drawn' | null;
+  estimateSignatureData?: string | null;
+  estimateSignerTitle?: string | null;
+  estimateSignerEmail?: string | null;
+  attachments?: InvoiceAttachment[];
   convertedFromId?: string | null;
 
   createdAt: string;

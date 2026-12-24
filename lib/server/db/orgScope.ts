@@ -4,6 +4,7 @@ import {
   businessProfiles,
   clients,
   creditNotes,
+  invoiceAttachments,
   invoiceLineItems,
   invoices,
   notifications,
@@ -19,6 +20,7 @@ type OrgScopedTable =
   | typeof reusableItems
   | typeof invoices
   | typeof invoiceLineItems
+  | typeof invoiceAttachments
   | typeof payments
   | typeof creditNotes
   | typeof recurringSchedules

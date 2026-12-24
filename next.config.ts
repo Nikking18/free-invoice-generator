@@ -37,12 +37,27 @@ const nextConfig: NextConfig = {
       './node_modules/pdfkit/js/standard-fonts/**/*',
       './node_modules/pdfkit/js/data/**/*',
     ],
+    '/s/[token]/pdf': [
+      './assets/fonts/**/*',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
+    ],
     '/api/v1/invoices/[id]/send-email': [
       './assets/fonts/**/*',
       './node_modules/pdfkit/js/standard-fonts/**/*',
       './node_modules/pdfkit/js/data/**/*',
     ],
     '/api/v1/invoices/[id]/pdf': [
+      './assets/fonts/**/*',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
+    ],
+    '/api/v1/invoices/[id]/payments': [
+      './assets/fonts/**/*',
+      './node_modules/pdfkit/js/standard-fonts/**/*',
+      './node_modules/pdfkit/js/data/**/*',
+    ],
+    '/api/webhooks/stripe-connect': [
       './assets/fonts/**/*',
       './node_modules/pdfkit/js/standard-fonts/**/*',
       './node_modules/pdfkit/js/data/**/*',
@@ -120,6 +135,13 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/i/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
+      },
+      {
+        source: '/s/:path*',
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
           { key: 'Cache-Control', value: 'no-store' },

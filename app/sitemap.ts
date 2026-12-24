@@ -45,9 +45,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: baseUrl,
-      lastModified: new Date('2026-12-22T00:00:00.000Z'),
+      lastModified: new Date('2026-12-24T00:00:00.000Z'),
       changeFrequency: 'weekly',
       priority: 1.0,
+    },
+    {
+      url: `${baseUrl}/builder`,
+      lastModified: new Date('2026-12-24T00:00:00.000Z'),
+      changeFrequency: 'weekly',
+      priority: 0.95,
     },
     {
       url: `${baseUrl}/pricing`,

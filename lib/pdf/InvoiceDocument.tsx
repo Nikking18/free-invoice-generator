@@ -11,6 +11,7 @@ import {
   getSmallBusinessNotice,
 } from '../calculations';
 import { INVOICE_LABELS } from '../i18n/translations';
+import { formatSafeDateTime } from '../invoiceDefaults';
 import { getSanitizedClientName, formatUnitLabel } from '../utils';
 import { Watermark } from './Watermark';
 
@@ -323,6 +324,35 @@ export function InvoiceDocument({
       fontWeight: 700,
       color: theme.darkSummary ? '#6EE7B7' : isModern ? theme.accent : '#0F172A',
     },
+    signatureBlock: {
+      marginTop: 14,
+      padding: 10,
+      borderWidth: 1,
+      borderColor: '#A7F3D0',
+      borderRadius: 4,
+      backgroundColor: '#ECFDF5',
+    },
+    signatureLabel: {
+      fontSize: 7.5,
+      fontWeight: 700,
+      textTransform: 'uppercase',
+      letterSpacing: 0.7,
+      color: '#047857',
+      marginBottom: 4,
+    },
+    signatureTyped: {
+      fontFamily: 'NotoSerif',
+      fontSize: 13,
+      fontWeight: 400,
+      color: '#0F172A',
+      marginTop: 4,
+      marginBottom: 4,
+    },
+    signatureMeta: {
+      fontSize: 8,
+      color: '#334155',
+      lineHeight: 1.4,
+    },
   });
 
   const metaRows: Array<[string, string]> = [[labels.dateIssued, formatDate(invoice.date)]];
@@ -601,6 +631,35 @@ export function InvoiceDocument({
                 ) : null}
               </View>
             </View>
+
+            {invoice.estimateApprovedAt ? (
+              <View style={s.signatureBlock} wrap={false}>
+                <Text style={s.signatureLabel}>Approved &amp; Signed</Text>
+                {invoice.estimateSignatureType === 'drawn' &&
+                isEmbeddableImage(invoice.estimateSignatureData ?? undefined) ? (
+                  // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt prop
+                  <Image
+                    src={invoice.estimateSignatureData as string}
+                    style={{
+                      maxHeight: 46,
+                      maxWidth: 190,
+                      objectFit: 'contain',
+                      marginTop: 4,
+                      marginBottom: 4,
+                    }}
+                  />
+                ) : invoice.estimateSignatureData || invoice.estimateApprovedBy ? (
+                  <Text style={s.signatureTyped}>
+                    {invoice.estimateSignatureData || invoice.estimateApprovedBy}
+                  </Text>
+                ) : null}
+                <Text style={s.signatureMeta}>
+                  Signed by {invoice.estimateApprovedBy || 'Client'}
+                  {invoice.estimateSignerTitle ? ` (${invoice.estimateSignerTitle})` : ''} ·{' '}
+                  {formatSafeDateTime(invoice.estimateApprovedAt, invoice.estimateApprovedAt)}
+                </Text>
+              </View>
+            ) : null}
           </View>
         </View>
 

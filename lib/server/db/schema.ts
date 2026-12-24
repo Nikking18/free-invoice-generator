@@ -147,6 +147,12 @@ export const organization = pgTable('organization', {
   emailPauseReason: text('email_pause_reason'),
   ftuChecklistDismissedAt: timestamp('ftu_checklist_dismissed_at', { withTimezone: true }),
   reviewLinkUrl: text('review_link_url'),
+  // R2b Stripe Connect direct client payments (0% FreeInvoice platform fee)
+  stripeConnectAccountId: text('stripe_connect_account_id').unique(),
+  stripeConnectChargesEnabled: boolean('stripe_connect_charges_enabled').notNull().default(false),
+  stripeConnectPayoutsEnabled: boolean('stripe_connect_payouts_enabled').notNull().default(false),
+  stripeConnectDetailsSubmitted: boolean('stripe_connect_details_submitted').notNull().default(false),
+  stripeConnectConnectedAt: timestamp('stripe_connect_connected_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -256,6 +262,7 @@ export const clients = pgTable(
     taxId: text('tax_id').notNull().default(''),
     address: text('address').notNull().default(''),
     notes: text('notes').notNull().default(''),
+    statementToken: text('statement_token').unique(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -359,6 +366,11 @@ export const invoices = pgTable(
     depositRequiredMu: bigint('deposit_required_mu', { mode: 'number' }),
     estimateApprovedAt: timestamp('estimate_approved_at', { withTimezone: true }),
     estimateApprovedBy: text('estimate_approved_by'),
+    estimateSignatureType: text('estimate_signature_type', { enum: ['typed', 'drawn'] }),
+    estimateSignatureData: text('estimate_signature_data'),
+    estimateSignerTitle: text('estimate_signer_title'),
+    estimateSignerEmail: text('estimate_signer_email'),
+    estimateSignedIpHash: text('estimate_signed_ip_hash'),
     convertedFromId: uuid('converted_from_id'),
     reminderEnabled: boolean('reminder_enabled').notNull().default(true),
     taxMode: text('tax_mode', { enum: ['exclusive', 'inclusive'] })
@@ -661,7 +673,7 @@ export const payments = pgTable(
   (t) => [
     uniqueIndex('payments_org_idempotency_uidx').on(t.organizationId, t.idempotencyKey),
     uniqueIndex('payments_provider_payment_uidx')
-      .on(t.provider, t.providerPaymentId)
+      .on(t.provider, t.providerPaymentId, t.invoiceId)
       .where(sql`${t.providerPaymentId} IS NOT NULL`),
     index('payments_org_invoice_paid_idx').on(t.organizationId, t.invoiceId, t.paidAt),
   ]
@@ -751,4 +763,36 @@ export const notifications = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('notifications_status_scheduled_idx').on(t.status, t.scheduledFor)]
+);
+
+// ============================================================================
+// 13. INVOICE FILE ATTACHMENTS (R2b)
+// ============================================================================
+export const invoiceAttachments = pgTable(
+  'invoice_attachments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    invoiceId: uuid('invoice_id')
+      .notNull()
+      .references(() => invoices.id, { onDelete: 'cascade' }),
+    storageKey: text('storage_key').notNull(),
+    fileName: text('file_name').notNull(),
+    contentType: text('content_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    sha256: text('sha256').notNull(),
+    uploadedByUserId: text('uploaded_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('invoice_attachments_org_invoice_idx').on(
+      t.organizationId,
+      t.invoiceId,
+      t.createdAt
+    ),
+  ]
 );

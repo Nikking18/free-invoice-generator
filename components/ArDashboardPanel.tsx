@@ -82,21 +82,21 @@ export const FTU_TASK_LIST = [
     id: 'hasBusinessProfile',
     title: 'Complete your business profile',
     description: 'Add your business name, address, tax ID, and logo so invoices look ready to send.',
-    href: '/',
+    href: '/builder',
     cta: 'Open Builder',
   },
   {
     id: 'hasInvoice',
     title: 'Save your first invoice',
     description: 'Create an invoice in the builder and save it to your cloud workspace.',
-    href: '/',
+    href: '/builder',
     cta: 'Create Invoice',
   },
   {
     id: 'hasSentOrPaid',
     title: 'Send an invoice or record a payment',
     description: 'Share a hosted invoice link, send by email, or log a manual payment to track AR.',
-    href: '/',
+    href: '/builder',
     cta: 'Manage Invoices',
   },
 ] as const;
@@ -309,7 +309,7 @@ export function ArDashboardPanel() {
             Sign in
           </Link>
           <Link
-            href="/"
+            href="/builder"
             className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-lg transition-colors"
           >
             Back to Invoice Builder
@@ -358,7 +358,7 @@ export function ArDashboardPanel() {
             Billing
           </Link>
           <Link
-            href="/"
+            href="/builder"
             className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[38px] text-xs font-semibold text-white bg-[#047857] hover:bg-[#065F46] rounded-lg transition-colors"
           >
             <FileText className="w-3.5 h-3.5" aria-hidden="true" />
@@ -459,7 +459,7 @@ export function ArDashboardPanel() {
               Send an invoice from the builder to see aging buckets grouped by currency here.
             </p>
             <Link
-              href="/"
+              href="/builder"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:underline"
             >
               Go to Invoice Builder

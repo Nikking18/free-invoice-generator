@@ -50,6 +50,13 @@
       "when": 1798020915141,
       "tag": "0006_r2a_ar_automation",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798102060931,
+      "tag": "0007_r2b_invoice2go_parity",
+      "breakpoints": true
     }
   ]
 }
