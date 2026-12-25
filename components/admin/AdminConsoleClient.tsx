@@ -8,7 +8,10 @@ import {
   ArrowLeft,
   Building2,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
+  Clock,
   CreditCard,
   Database,
   DollarSign,
@@ -30,6 +33,7 @@ import {
   Sparkles,
   Terminal,
   Users,
+  Webhook,
   X,
 } from 'lucide-react';
 import { formatUsdCents } from '../../lib/billing/plans';
@@ -79,6 +83,21 @@ interface OverviewResponse {
     redis: { configured: boolean };
     resend: { configured: boolean; webhookConfigured: boolean; domain: string };
     storage: { configured: boolean; provider: string };
+    turnstile?: {
+      configured: boolean;
+      siteKeyConfigured: boolean;
+      hostnamesConfigured: boolean;
+    };
+    stripeConnect?: {
+      configured: boolean;
+      secretKeyConfigured: boolean;
+      webhookConfigured: boolean;
+      mode: 'live' | 'test' | 'disabled';
+    };
+    arCron?: {
+      configured: boolean;
+      schedule: string;
+    };
   };
 }
 
@@ -112,9 +131,18 @@ interface AdminWorkspaceRow {
   currentPeriodEnd: string | null;
 }
 
+interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
 interface UnifiedActivityEvent {
   id: string;
-  kind: 'signup' | 'upgrade' | 'delivery' | 'pause';
+  kind: 'signup' | 'upgrade' | 'delivery' | 'pause' | 'webhook';
   title: string;
   detail: string;
   organizationName: string;
@@ -122,18 +150,51 @@ interface UnifiedActivityEvent {
   timestamp: string;
 }
 
-interface SessionAuditEntry {
+interface AdminAuditLogEntry {
   id: string;
+  organizationId: string | null;
+  organizationName: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  actorName: string | null;
+  actorType: 'admin' | 'user' | 'system' | 'webhook';
+  actorRole: string;
   action: string;
-  adminEmail: string;
-  orgId: string;
-  orgName: string;
-  summary: string;
-  outcome: 'ok' | 'error';
-  timestamp: string;
+  entityType: string;
+  entityId: string;
+  diffJson: Record<string, unknown> | null;
+  requestId: string | null;
+  createdAt: string;
+}
+
+interface AdminWebhookEventRow {
+  id: string;
+  provider: string;
+  providerEventId: string;
+  eventType: string;
+  organizationId: string | null;
+  organizationName: string;
+  status: 'received' | 'processed' | 'ignored_dup' | 'ignored_stale' | 'failed';
+  signatureValid: boolean;
+  attempts: number;
+  lastError: string | null;
+  receivedAt: string;
+  processedAt: string | null;
+  eventTimestamp: string | null;
+  summary: Record<string, unknown> | null;
 }
 
 interface ActivityResponse {
+  webhookEvents?: AdminWebhookEventRow[];
+  webhookSummary?: {
+    total: number;
+    failed: number;
+    byProvider: {
+      dodo: number;
+      resend: number;
+      stripe_connect: number;
+    };
+  };
   billingEvents: Array<{
     id: string;
     provider: string;
@@ -196,21 +257,35 @@ interface ActivityResponse {
 }
 
 type AdminTab = 'overview' | 'workspaces' | 'activity' | 'billing' | 'deliveries' | 'users';
-type ActivityKindFilter = 'all' | 'signup' | 'upgrade' | 'delivery' | 'pause';
+type ActivityKindFilter = 'all' | 'signup' | 'upgrade' | 'delivery' | 'pause' | 'webhook';
+type AuditActorFilter = 'admin' | 'all' | 'user' | 'webhook' | 'system';
+type WebhookFilter = 'all' | 'failed' | 'dodo' | 'resend' | 'stripe_connect';
 
-const SESSION_AUDIT_STORAGE_KEY = 'fi_admin_session_audit_v1';
+const WORKSPACES_PAGE_SIZE = 25;
+const AUDIT_LOGS_PAGE_SIZE = 25;
 
 interface TelemetryFetchResult {
   authRedirect?: 'unauth' | 'forbidden';
   overview?: OverviewResponse;
   overviewError?: string;
   workspaces?: AdminWorkspaceRow[];
+  workspacesPagination?: PaginationMeta;
   workspacesError?: string | null;
   activity?: ActivityResponse;
   activityError?: string | null;
+  auditLogs?: AdminAuditLogEntry[];
+  auditPagination?: PaginationMeta;
+  auditLogsError?: string | null;
 }
 
-async function fetchTelemetrySnapshot(q = '', filter = 'all'): Promise<TelemetryFetchResult> {
+async function fetchTelemetrySnapshot(
+  q = '',
+  filter = 'all',
+  wsPage = 1,
+  auditActorType: AuditActorFilter = 'admin',
+  auditPage = 1,
+  auditQuery = ''
+): Promise<TelemetryFetchResult> {
   let ovRes: Response;
   try {
     ovRes = await fetch('/api/admin/overview', {
@@ -240,14 +315,28 @@ async function fetchTelemetrySnapshot(q = '', filter = 'all'): Promise<Telemetry
     overview,
     workspacesError: null,
     activityError: null,
+    auditLogsError: null,
   };
 
-  const [wsSettled, actSettled] = await Promise.allSettled([
+  const auditParams = new URLSearchParams({
+    actorType: auditActorType,
+    page: String(auditPage),
+    limit: String(AUDIT_LOGS_PAGE_SIZE),
+  });
+  if (auditQuery.trim()) {
+    auditParams.set('q', auditQuery.trim());
+  }
+
+  const [wsSettled, actSettled, auditSettled] = await Promise.allSettled([
     fetch(
-      `/api/admin/workspaces?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
+      `/api/admin/workspaces?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&page=${wsPage}&limit=${WORKSPACES_PAGE_SIZE}`,
       { cache: 'no-store', credentials: 'same-origin' }
     ),
     fetch('/api/admin/activity', { cache: 'no-store', credentials: 'same-origin' }),
+    fetch(`/api/admin/audit-logs?${auditParams.toString()}`, {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    }),
   ]);
 
   if (wsSettled.status === 'fulfilled') {
@@ -255,8 +344,20 @@ async function fetchTelemetrySnapshot(q = '', filter = 'all'): Promise<Telemetry
     if (wsRes.status === 401) return { authRedirect: 'unauth' };
     if (wsRes.status === 403) return { authRedirect: 'forbidden' };
     if (wsRes.ok) {
-      const wsJson = (await wsRes.json()) as { workspaces: AdminWorkspaceRow[] };
+      const wsJson = (await wsRes.json()) as {
+        workspaces: AdminWorkspaceRow[];
+        total: number;
+        pagination?: PaginationMeta;
+      };
       result.workspaces = wsJson.workspaces;
+      result.workspacesPagination = wsJson.pagination ?? {
+        page: wsPage,
+        limit: WORKSPACES_PAGE_SIZE,
+        total: wsJson.total ?? wsJson.workspaces.length,
+        totalPages: Math.max(1, Math.ceil((wsJson.total ?? wsJson.workspaces.length) / WORKSPACES_PAGE_SIZE)),
+        hasNextPage: false,
+        hasPrevPage: wsPage > 1,
+      };
       result.workspacesError = null;
     } else {
       const errData = await wsRes.json().catch(() => ({}));
@@ -285,6 +386,37 @@ async function fetchTelemetrySnapshot(q = '', filter = 'all'): Promise<Telemetry
   } else {
     result.activityError =
       'Network error while loading activity stream. Check your connection and retry.';
+  }
+
+  if (auditSettled.status === 'fulfilled') {
+    const auditRes = auditSettled.value;
+    if (auditRes.status === 401) return { authRedirect: 'unauth' };
+    if (auditRes.status === 403) return { authRedirect: 'forbidden' };
+    if (auditRes.ok) {
+      const auditJson = (await auditRes.json()) as {
+        auditLogs: AdminAuditLogEntry[];
+        total: number;
+        pagination?: PaginationMeta;
+      };
+      result.auditLogs = auditJson.auditLogs;
+      result.auditPagination = auditJson.pagination ?? {
+        page: auditPage,
+        limit: AUDIT_LOGS_PAGE_SIZE,
+        total: auditJson.total ?? auditJson.auditLogs.length,
+        totalPages: Math.max(1, Math.ceil((auditJson.total ?? auditJson.auditLogs.length) / AUDIT_LOGS_PAGE_SIZE)),
+        hasNextPage: false,
+        hasPrevPage: auditPage > 1,
+      };
+      result.auditLogsError = null;
+    } else {
+      const errData = await auditRes.json().catch(() => ({}));
+      result.auditLogsError =
+        (errData as { message?: string }).message ||
+        `Failed to load audit logs (HTTP ${auditRes.status}).`;
+    }
+  } else {
+    result.auditLogsError =
+      'Network error while loading audit logs. Check your connection and retry.';
   }
 
   return result;
@@ -360,6 +492,22 @@ function StatusPill({
   );
 }
 
+function formatAuditDiffSummary(diff: Record<string, unknown> | null): string {
+  if (!diff) return '';
+  const parts = Object.entries(diff)
+    .slice(0, 5)
+    .map(([k, v]) => {
+      const val =
+        v === null || v === undefined
+          ? 'null'
+          : typeof v === 'object'
+            ? JSON.stringify(v)
+            : String(v);
+      return `${k}: ${val}`;
+    });
+  return parts.join(' · ');
+}
+
 export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
   const [tab, setTab] = useState<AdminTab>('overview');
   const [authStatus, setAuthStatus] = useState<'loading' | 'ok' | 'unauth' | 'forbidden' | 'error'>(
@@ -369,31 +517,40 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
   const [overviewError, setOverviewError] = useState<string | null>(null);
   const [workspacesError, setWorkspacesError] = useState<string | null>(null);
   const [activityError, setActivityError] = useState<string | null>(null);
+  const [auditLogsError, setAuditLogsError] = useState<string | null>(null);
   const [retryingActivity, setRetryingActivity] = useState<boolean>(false);
+  const [retryingAuditLogs, setRetryingAuditLogs] = useState<boolean>(false);
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const overviewLoadedRef = useRef<boolean>(false);
   const [workspaces, setWorkspaces] = useState<AdminWorkspaceRow[]>([]);
+  const [workspacesPagination, setWorkspacesPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: WORKSPACES_PAGE_SIZE,
+    total: 0,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
+  });
   const [activity, setActivity] = useState<ActivityResponse | null>(null);
   const [activityFilter, setActivityFilter] = useState<ActivityKindFilter>('all');
-  const [sessionAuditLog, setSessionAuditLog] = useState<SessionAuditEntry[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw = window.sessionStorage.getItem(SESSION_AUDIT_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as unknown;
-        if (Array.isArray(parsed)) {
-          return parsed.slice(0, 50) as SessionAuditEntry[];
-        }
-      }
-    } catch {
-      // Ignore storage errors in restricted browser modes
-    }
-    return [];
+  const [webhookFilter, setWebhookFilter] = useState<WebhookFilter>('all');
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLogEntry[]>([]);
+  const [auditPagination, setAuditPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: AUDIT_LOGS_PAGE_SIZE,
+    total: 0,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
   });
+  const [auditActorFilter, setAuditActorFilter] = useState<AuditActorFilter>('admin');
+  const [auditSearchQuery, setAuditSearchQuery] = useState<string>('');
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [planFilter, setPlanFilter] = useState<string>('all');
+  const [workspacesPage, setWorkspacesPage] = useState<number>(1);
+  const [auditPage, setAuditPage] = useState<number>(1);
 
   const [managingOrg, setManagingOrg] = useState<AdminWorkspaceRow | null>(null);
   const [editPlan, setEditPlan] = useState<'free' | 'pro' | 'business'>('pro');
@@ -430,27 +587,6 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [managingOrg, pendingConfirm]);
 
-  const appendSessionAudit = useCallback((entry: SessionAuditEntry) => {
-    setSessionAuditLog((prev) => {
-      const next = [entry, ...prev].slice(0, 50);
-      try {
-        window.sessionStorage.setItem(SESSION_AUDIT_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
-  }, []);
-
-  const clearSessionAudit = useCallback(() => {
-    setSessionAuditLog([]);
-    try {
-      window.sessionStorage.removeItem(SESSION_AUDIT_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
-
   const applyTelemetrySnapshot = useCallback((snapshot: TelemetryFetchResult) => {
     if (snapshot.authRedirect) {
       setAuthStatus(snapshot.authRedirect);
@@ -475,6 +611,9 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     if (snapshot.workspaces !== undefined) {
       setWorkspaces(snapshot.workspaces);
     }
+    if (snapshot.workspacesPagination !== undefined) {
+      setWorkspacesPagination(snapshot.workspacesPagination);
+    }
     if (snapshot.workspacesError !== undefined) {
       setWorkspacesError(snapshot.workspacesError);
     }
@@ -484,13 +623,36 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     if (snapshot.activityError !== undefined) {
       setActivityError(snapshot.activityError);
     }
+    if (snapshot.auditLogs !== undefined) {
+      setAuditLogs(snapshot.auditLogs);
+    }
+    if (snapshot.auditPagination !== undefined) {
+      setAuditPagination(snapshot.auditPagination);
+    }
+    if (snapshot.auditLogsError !== undefined) {
+      setAuditLogsError(snapshot.auditLogsError);
+    }
   }, []);
 
   const fetchAll = useCallback(
-    async (q = '', filter = 'all') => {
+    async (
+      q = '',
+      filter = 'all',
+      wsPage = 1,
+      actorType: AuditActorFilter = 'admin',
+      nextAuditPage = 1,
+      auditQ = ''
+    ) => {
       setRefreshing(true);
       try {
-        const snapshot = await fetchTelemetrySnapshot(q, filter);
+        const snapshot = await fetchTelemetrySnapshot(
+          q,
+          filter,
+          wsPage,
+          actorType,
+          nextAuditPage,
+          auditQ
+        );
         applyTelemetrySnapshot(snapshot);
       } catch {
         const msg = 'Unexpected error while refreshing admin telemetry. Please retry.';
@@ -511,7 +673,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     let alive = true;
     const loadInitial = async () => {
       try {
-        const snapshot = await fetchTelemetrySnapshot('', 'all');
+        const snapshot = await fetchTelemetrySnapshot('', 'all', 1, 'admin', 1, '');
         if (!alive) return;
         applyTelemetrySnapshot(snapshot);
       } catch {
@@ -531,11 +693,11 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     };
   }, [applyTelemetrySnapshot]);
 
-  const reloadWorkspaces = async (q: string, filter: string) => {
+  const reloadWorkspaces = async (q: string, filter: string, nextPage = 1) => {
     setRefreshing(true);
     try {
       const res = await fetch(
-        `/api/admin/workspaces?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
+        `/api/admin/workspaces?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&page=${nextPage}&limit=${WORKSPACES_PAGE_SIZE}`,
         { cache: 'no-store', credentials: 'same-origin' }
       );
       if (res.status === 401) {
@@ -547,8 +709,26 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
         return;
       }
       if (res.ok) {
-        const data = (await res.json()) as { workspaces: AdminWorkspaceRow[] };
+        const data = (await res.json()) as {
+          workspaces: AdminWorkspaceRow[];
+          total: number;
+          pagination?: PaginationMeta;
+        };
         setWorkspaces(data.workspaces);
+        setWorkspacesPage(nextPage);
+        setWorkspacesPagination(
+          data.pagination ?? {
+            page: nextPage,
+            limit: WORKSPACES_PAGE_SIZE,
+            total: data.total ?? data.workspaces.length,
+            totalPages: Math.max(
+              1,
+              Math.ceil((data.total ?? data.workspaces.length) / WORKSPACES_PAGE_SIZE)
+            ),
+            hasNextPage: false,
+            hasPrevPage: nextPage > 1,
+          }
+        );
         setWorkspacesError(null);
       } else {
         const errData = await res.json().catch(() => ({}));
@@ -565,6 +745,70 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
       setActionToast({ kind: 'err', text: errMsg });
     } finally {
       setRefreshing(false);
+    }
+  };
+
+  const reloadAuditLogs = async (
+    actorType: AuditActorFilter,
+    nextPage = 1,
+    q = auditSearchQuery
+  ) => {
+    setRetryingAuditLogs(true);
+    try {
+      const params = new URLSearchParams({
+        actorType,
+        page: String(nextPage),
+        limit: String(AUDIT_LOGS_PAGE_SIZE),
+      });
+      if (q.trim()) params.set('q', q.trim());
+
+      const res = await fetch(`/api/admin/audit-logs?${params.toString()}`, {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      if (res.status === 401) {
+        setAuthStatus('unauth');
+        return;
+      }
+      if (res.status === 403) {
+        setAuthStatus('forbidden');
+        return;
+      }
+      if (res.ok) {
+        const data = (await res.json()) as {
+          auditLogs: AdminAuditLogEntry[];
+          total: number;
+          pagination?: PaginationMeta;
+        };
+        setAuditLogs(data.auditLogs);
+        setAuditPage(nextPage);
+        setAuditPagination(
+          data.pagination ?? {
+            page: nextPage,
+            limit: AUDIT_LOGS_PAGE_SIZE,
+            total: data.total ?? data.auditLogs.length,
+            totalPages: Math.max(
+              1,
+              Math.ceil((data.total ?? data.auditLogs.length) / AUDIT_LOGS_PAGE_SIZE)
+            ),
+            hasNextPage: false,
+            hasPrevPage: nextPage > 1,
+          }
+        );
+        setAuditLogsError(null);
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setAuditLogsError(
+          (errData as { message?: string }).message ||
+            `Failed to load audit logs (HTTP ${res.status}).`
+        );
+      }
+    } catch {
+      setAuditLogsError(
+        'Network error while loading audit logs. Check your connection and retry.'
+      );
+    } finally {
+      setRetryingAuditLogs(false);
     }
   };
 
@@ -621,9 +865,6 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
     payload: Record<string, unknown>,
     successMsg: string
   ) => {
-    const targetOrgName = managingOrg?.name || orgId;
-    const actionName = String(payload.action || 'admin_action');
-    const actorEmail = overview?.adminEmail || adminEmail;
     setSavingAction(true);
     setActionToast(null);
     try {
@@ -635,59 +876,28 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
       });
       const data = (await res.json().catch(() => ({}))) as {
         message?: string;
-        auditEvent?: {
-          id: string;
-          action: string;
-          adminEmail: string;
-          orgId: string;
-          orgName: string;
-          summary: string;
-          timestamp: string;
-        };
       };
       if (!res.ok) {
         const errText = data.message || `Action failed (HTTP ${res.status}).`;
         setActionToast({ kind: 'err', text: errText });
-        appendSessionAudit({
-          id: `audit_err_${Date.now()}`,
-          action: actionName,
-          adminEmail: actorEmail,
-          orgId,
-          orgName: targetOrgName,
-          summary: `Failed: ${errText}`,
-          outcome: 'error',
-          timestamp: new Date().toISOString(),
-        });
       } else {
         setActionToast({ kind: 'ok', text: successMsg });
-        appendSessionAudit({
-          id: data.auditEvent?.id || `audit_ok_${Date.now()}`,
-          action: data.auditEvent?.action || actionName,
-          adminEmail: data.auditEvent?.adminEmail || actorEmail,
-          orgId: data.auditEvent?.orgId || orgId,
-          orgName: data.auditEvent?.orgName || targetOrgName,
-          summary: data.auditEvent?.summary || successMsg,
-          outcome: 'ok',
-          timestamp: data.auditEvent?.timestamp || new Date().toISOString(),
-        });
         setPendingConfirm(null);
         setManagingOrg(null);
-        await fetchAll(searchQuery, planFilter);
+        await fetchAll(
+          searchQuery,
+          planFilter,
+          workspacesPage,
+          auditActorFilter,
+          1,
+          auditSearchQuery
+        );
+        setAuditPage(1);
       }
     } catch {
       const netErr =
         'Network error while applying admin action. Please check your connection and try again.';
       setActionToast({ kind: 'err', text: netErr });
-      appendSessionAudit({
-        id: `audit_net_${Date.now()}`,
-        action: actionName,
-        adminEmail: actorEmail,
-        orgId,
-        orgName: targetOrgName,
-        summary: `Failed: ${netErr}`,
-        outcome: 'error',
-        timestamp: new Date().toISOString(),
-      });
     } finally {
       setSavingAction(false);
     }
@@ -737,7 +947,14 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
               onClick={() => {
                 setAuthStatus('loading');
                 setLoadError(null);
-                void fetchAll(searchQuery, planFilter);
+                void fetchAll(
+                  searchQuery,
+                  planFilter,
+                  workspacesPage,
+                  auditActorFilter,
+                  auditPage,
+                  auditSearchQuery
+                );
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
             >
@@ -813,7 +1030,16 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
             <button
               type="button"
               disabled={refreshing}
-              onClick={() => void fetchAll(searchQuery, planFilter)}
+              onClick={() =>
+                void fetchAll(
+                  searchQuery,
+                  planFilter,
+                  workspacesPage,
+                  auditActorFilter,
+                  auditPage,
+                  auditSearchQuery
+                )
+              }
               className="px-3.5 py-2 border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${refreshing ? 'animate-spin' : ''}`} />
@@ -831,12 +1057,19 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
               {
                 id: 'activity',
                 label:
-                  sessionAuditLog.length > 0
-                    ? `Activity & Audit (${sessionAuditLog.length})`
+                  auditPagination.total > 0
+                    ? `Activity & Audit (${auditPagination.total})`
                     : 'Activity & Audit',
                 icon: ClipboardList,
               },
-              { id: 'billing', label: 'Billing Events', icon: CreditCard },
+              {
+                id: 'billing',
+                label:
+                  (activity?.webhookSummary?.failed ?? 0) > 0
+                    ? `Webhooks & Billing (${activity?.webhookSummary?.failed} failed)`
+                    : 'Webhooks & Billing',
+                icon: CreditCard,
+              },
               { id: 'deliveries', label: 'Email & WhatsApp', icon: Mail },
               { id: 'users', label: 'Users & Invoices', icon: Users },
             ] as const
@@ -898,16 +1131,34 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
               <InlineErrorBanner
                 title="Unable to refresh admin overview"
                 message={overviewError}
-                onRetry={() => void fetchAll(searchQuery, planFilter)}
+                onRetry={() =>
+                  void fetchAll(
+                    searchQuery,
+                    planFilter,
+                    workspacesPage,
+                    auditActorFilter,
+                    auditPage,
+                    auditSearchQuery
+                  )
+                }
                 retrying={refreshing}
               />
             )}
 
-            {!overviewError && (workspacesError || activityError) && (
+            {!overviewError && (workspacesError || activityError || auditLogsError) && (
               <InlineErrorBanner
                 title="Some telemetry panels failed to load"
-                message={[workspacesError, activityError].filter(Boolean).join(' · ')}
-                onRetry={() => void fetchAll(searchQuery, planFilter)}
+                message={[workspacesError, activityError, auditLogsError].filter(Boolean).join(' · ')}
+                onRetry={() =>
+                  void fetchAll(
+                    searchQuery,
+                    planFilter,
+                    workspacesPage,
+                    auditActorFilter,
+                    auditPage,
+                    auditSearchQuery
+                  )
+                }
                 retrying={refreshing}
               />
             )}
@@ -1138,19 +1389,98 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                   </div>
                   <StatusPill ok={systemHealth.storage.configured} label="Connected" />
                 </div>
+
+                {systemHealth.turnstile && (
+                  <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                    <div className="space-y-1">
+                      <p className="font-bold text-slate-900">Cloudflare Turnstile</p>
+                      <p className="text-[11px] text-slate-600">
+                        Site Key: {systemHealth.turnstile.siteKeyConfigured ? 'Set' : 'Missing'} ·
+                        Host Allowlist:{' '}
+                        {systemHealth.turnstile.hostnamesConfigured ? 'Strict' : 'Any'}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Fails closed in production if secret is unset
+                      </p>
+                    </div>
+                    <StatusPill
+                      ok={systemHealth.turnstile.configured}
+                      warn={!systemHealth.turnstile.configured}
+                      label={systemHealth.turnstile.configured ? 'Protected' : 'Unconfigured'}
+                    />
+                  </div>
+                )}
+
+                {systemHealth.stripeConnect && (
+                  <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                    <div className="space-y-1">
+                      <p className="font-bold text-slate-900">Stripe Connect (0% Fee)</p>
+                      <p className="text-[11px] text-slate-600">
+                        API Key:{' '}
+                        {systemHealth.stripeConnect.secretKeyConfigured ? 'Set' : 'Missing'} ·
+                        Webhook: {systemHealth.stripeConnect.webhookConfigured ? 'Active' : 'Missing'}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Direct client Card &amp; ACH invoice payments
+                      </p>
+                    </div>
+                    <StatusPill
+                      ok={
+                        systemHealth.stripeConnect.configured &&
+                        systemHealth.stripeConnect.mode === 'live'
+                      }
+                      warn={
+                        systemHealth.stripeConnect.configured &&
+                        systemHealth.stripeConnect.mode !== 'live'
+                      }
+                      label={
+                        !systemHealth.stripeConnect.configured
+                          ? 'Unconfigured'
+                          : systemHealth.stripeConnect.mode === 'live'
+                            ? 'Live Mode'
+                            : 'Test Mode'
+                      }
+                    />
+                  </div>
+                )}
+
+                {systemHealth.arCron && (
+                  <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                    <div className="space-y-1">
+                      <p className="font-bold text-slate-900 inline-flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-slate-500" />
+                        <span>AR Automation Cron</span>
+                      </p>
+                      <p className="text-[11px] text-slate-600 font-mono">
+                        Schedule: {systemHealth.arCron.schedule} UTC
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        CRON_SECRET bearer auth:{' '}
+                        {systemHealth.arCron.configured ? 'Configured' : 'Missing'}
+                      </p>
+                    </div>
+                    <StatusPill
+                      ok={systemHealth.arCron.configured}
+                      warn={!systemHealth.arCron.configured}
+                      label={systemHealth.arCron.configured ? 'Armed' : 'Missing Secret'}
+                    />
+                  </div>
+                )}
               </div>
             </section>
 
-            {sessionAuditLog.length > 0 && (
+            {auditPagination.total > 0 && auditLogs[0] && (
               <section className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs text-xs">
                 <div className="flex items-start gap-2.5 min-w-0">
                   <Terminal className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                   <div className="min-w-0">
                     <p className="font-bold text-slate-900">
-                      {sessionAuditLog.length} admin action{sessionAuditLog.length === 1 ? '' : 's'} recorded this session
+                      {auditPagination.total} persisted audit record
+                      {auditPagination.total === 1 ? '' : 's'} in Postgres
                     </p>
                     <p className="text-[11px] text-slate-500 truncate">
-                      Latest: {sessionAuditLog[0].orgName} — {sessionAuditLog[0].summary}
+                      Latest: {auditLogs[0].action} on {auditLogs[0].organizationName} (
+                      {formatShortDateTime(auditLogs[0].createdAt)})
                     </p>
                   </div>
                 </div>
@@ -1173,7 +1503,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
               <InlineErrorBanner
                 title="Unable to load workspaces"
                 message={workspacesError}
-                onRetry={() => void reloadWorkspaces(searchQuery, planFilter)}
+                onRetry={() => void reloadWorkspaces(searchQuery, planFilter, workspacesPage)}
                 retrying={refreshing}
               />
             )}
@@ -1182,7 +1512,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  void reloadWorkspaces(searchQuery, planFilter);
+                  void reloadWorkspaces(searchQuery, planFilter, 1);
                 }}
                 className="relative flex-1 max-w-md"
               >
@@ -1211,7 +1541,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                     type="button"
                     onClick={() => {
                       setPlanFilter(f.id);
-                      void reloadWorkspaces(searchQuery, f.id);
+                      void reloadWorkspaces(searchQuery, f.id, 1);
                     }}
                     className={`px-3 py-1.5 rounded-lg font-semibold border cursor-pointer transition-colors ${
                       planFilter === f.id
@@ -1358,12 +1688,64 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                 </tbody>
               </table>
             </div>
+
+            {workspacesPagination.total > 0 && (
+              <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs shadow-2xs">
+                <span className="text-slate-600 tabular-nums">
+                  Showing page <strong>{workspacesPagination.page}</strong> of{' '}
+                  <strong>{workspacesPagination.totalPages}</strong> (
+                  {workspacesPagination.total} matching workspace
+                  {workspacesPagination.total === 1 ? '' : 's'})
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!workspacesPagination.hasPrevPage || refreshing}
+                    onClick={() =>
+                      void reloadWorkspaces(
+                        searchQuery,
+                        planFilter,
+                        Math.max(1, workspacesPagination.page - 1)
+                      )
+                    }
+                    className="px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Previous</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!workspacesPagination.hasNextPage || refreshing}
+                    onClick={() =>
+                      void reloadWorkspaces(
+                        searchQuery,
+                        planFilter,
+                        workspacesPagination.page + 1
+                      )
+                    }
+                    className="px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        {/* TAB 3: ACTIVITY FEED & SESSION AUDIT LOG */}
+        {/* TAB 3: ACTIVITY FEED & PERSISTENT POSTGRES AUDIT LOG */}
         {tab === 'activity' && (
           <div className="space-y-6">
+            {auditLogsError && (
+              <InlineErrorBanner
+                title="Unable to load Postgres audit logs"
+                message={auditLogsError}
+                onRetry={() => void reloadAuditLogs(auditActorFilter, auditPage, auditSearchQuery)}
+                retrying={retryingAuditLogs || refreshing}
+              />
+            )}
+
             {activityError && (
               <InlineErrorBanner
                 title="Unable to load recent platform activity"
@@ -1373,70 +1755,157 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
               />
             )}
 
-            {/* Session Admin Audit Log Panel */}
+            {/* Persistent Postgres Admin Audit Log Panel */}
             <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-              <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="px-5 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Terminal className="w-4 h-4 text-emerald-700 shrink-0" />
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Session Admin Audit Log ({sessionAuditLog.length})
+                    Postgres Audit Log ({auditPagination.total})
                   </h2>
                 </div>
-                {sessionAuditLog.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={clearSessionAudit}
-                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer self-start sm:self-auto"
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void reloadAuditLogs(auditActorFilter, 1, auditSearchQuery);
+                    }}
+                    className="relative"
                   >
-                    Clear session view
-                  </button>
-                )}
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={auditSearchQuery}
+                      onChange={(e) => setAuditSearchQuery(e.target.value)}
+                      placeholder="Filter action, org, actor..."
+                      className="w-full sm:w-52 pl-8 pr-3 py-1.5 text-[11px] border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-700"
+                    />
+                  </form>
+                  <div className="flex flex-wrap items-center gap-1 text-[11px]">
+                    {(
+                      [
+                        { id: 'admin', label: 'Admin Actions' },
+                        { id: 'all', label: 'All' },
+                        { id: 'user', label: 'Users' },
+                        { id: 'webhook', label: 'Webhooks' },
+                        { id: 'system', label: 'System' },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => {
+                          setAuditActorFilter(f.id);
+                          void reloadAuditLogs(f.id, 1, auditSearchQuery);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg font-semibold border cursor-pointer transition-colors ${
+                          auditActorFilter === f.id
+                            ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <div className="px-5 py-3 bg-slate-50/80 border-b border-slate-100 text-[11px] text-slate-600 leading-relaxed flex items-start gap-2">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
                 <p>
-                  <strong>Durable audit persistence:</strong>{' '}
+                  <strong>Durable Postgres audit trail:</strong>{' '}
                   {activity?.auditLogInfo?.description ||
-                    'All founder console mutations (plan changes, email pauses, and quota resets) are persisted to Vercel server logs as structured [admin-audit] JSON entries.'}{' '}
-                  This panel mirrors actions executed during your active browser session.
+                    'All founder console mutations (plan changes, email pauses, and quota resets) are persisted to the append-only audit_logs table in Postgres and mirrored to server logs.'}
                 </p>
               </div>
 
-              {sessionAuditLog.length === 0 ? (
+              {auditLogs.length === 0 ? (
                 <div className="px-5 py-8 text-center text-xs text-slate-500">
-                  No admin actions have been run in this browser session yet. Support actions taken
-                  from <strong>Workspaces → Manage</strong> appear here immediately and are written
-                  to Vercel server logs.
+                  {auditLogsError
+                    ? 'Audit logs could not be loaded. Click Retry above.'
+                    : 'No audit_logs rows match the current filter.'}
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 text-xs">
-                  {sessionAuditLog.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[11px] font-bold text-slate-900 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
-                            {entry.action}
-                          </span>
-                          <span className="font-bold text-slate-900 truncate">{entry.orgName}</span>
-                          <StatusPill
-                            ok={entry.outcome === 'ok'}
-                            label={entry.outcome === 'ok' ? 'Logged' : 'Failed'}
-                          />
+                  {auditLogs.map((entry) => {
+                    const diffSummary = formatAuditDiffSummary(entry.diffJson);
+                    return (
+                      <div
+                        key={entry.id}
+                        className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-[11px] font-bold text-slate-900 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
+                              {entry.action}
+                            </span>
+                            <span className="font-bold text-slate-900 truncate">
+                              {entry.organizationName}
+                            </span>
+                            <StatusPill
+                              ok={entry.actorType === 'admin' || entry.actorType === 'user'}
+                              warn={entry.actorType === 'webhook' || entry.actorType === 'system'}
+                              label={entry.actorRole ? `${entry.actorType}:${entry.actorRole}` : entry.actorType}
+                            />
+                          </div>
+                          {diffSummary && (
+                            <p className="text-[11px] text-slate-600 font-mono truncate">
+                              {diffSummary}
+                            </p>
+                          )}
+                          <p className="text-[10px] font-mono text-slate-400">
+                            Actor: {entry.actorEmail || entry.actorUserId || entry.actorType} ·{' '}
+                            {entry.entityType}:{entry.entityId}
+                          </p>
                         </div>
-                        <p className="text-[11px] text-slate-600">{entry.summary}</p>
-                        <p className="text-[10px] font-mono text-slate-400">
-                          Actor: {entry.adminEmail} · Org: {entry.orgId}
-                        </p>
+                        <span className="text-[11px] text-slate-500 tabular-nums shrink-0">
+                          {formatShortDateTime(entry.createdAt)}
+                        </span>
                       </div>
-                      <span className="text-[11px] text-slate-500 tabular-nums shrink-0">
-                        {formatShortDateTime(entry.timestamp)}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
+                </div>
+              )}
+
+              {auditPagination.total > 0 && (
+                <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-600 tabular-nums">
+                    Page <strong>{auditPagination.page}</strong> of{' '}
+                    <strong>{auditPagination.totalPages}</strong> ({auditPagination.total} total)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={!auditPagination.hasPrevPage || retryingAuditLogs}
+                      onClick={() =>
+                        void reloadAuditLogs(
+                          auditActorFilter,
+                          Math.max(1, auditPagination.page - 1),
+                          auditSearchQuery
+                        )
+                      }
+                      className="px-3 py-1 border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>Previous</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!auditPagination.hasNextPage || retryingAuditLogs}
+                      onClick={() =>
+                        void reloadAuditLogs(
+                          auditActorFilter,
+                          auditPagination.page + 1,
+                          auditSearchQuery
+                        )
+                      }
+                      className="px-3 py-1 border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               )}
             </section>
@@ -1454,6 +1923,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                   {(
                     [
                       { id: 'all', label: 'All' },
+                      { id: 'webhook', label: 'Webhooks' },
                       { id: 'signup', label: 'Signups' },
                       { id: 'upgrade', label: 'Upgrades' },
                       { id: 'delivery', label: 'Deliveries' },
@@ -1533,12 +2003,12 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
           </div>
         )}
 
-        {/* TAB 4: BILLING EVENTS */}
+        {/* TAB 4: CANONICAL WEBHOOK EVENTS & LEGACY BILLING EVENTS */}
         {tab === 'billing' && (
-          <div className="space-y-4">
+          <div className="space-y-6">
             {activityError && (
               <InlineErrorBanner
-                title="Unable to load billing events"
+                title="Unable to load webhook & billing events"
                 message={activityError}
                 onRetry={() => void reloadActivity()}
                 retrying={retryingActivity || refreshing}
@@ -1547,54 +2017,187 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
             {!activity ? (
               <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
                 {activityError ? (
-                  'Billing events could not be loaded. Click Retry above.'
+                  'Webhook & billing events could not be loaded. Click Retry above.'
                 ) : (
                   <span className="inline-flex items-center gap-2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700" />
-                    <span>Loading billing events...</span>
+                    <span>Loading webhook events...</span>
                   </span>
                 )}
               </div>
             ) : (
-          <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Recent Dodo Payments Webhook Events ({activity.billingEvents.length})
-              </h2>
-            </div>
-            <table className="w-full text-left border-collapse min-w-[680px] text-xs">
-              <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <th className="py-3.5 px-4">Event Type</th>
-                  <th className="py-3.5 px-4">Workspace</th>
-                  <th className="py-3.5 px-4">Event ID</th>
-                  <th className="py-3.5 px-4 text-right">Processed At</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {activity.billingEvents.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-10 text-center text-slate-500">
-                      No billing webhook events recorded yet. Complete a Dodo Payments test checkout on /pricing to see events appear here live.
-                    </td>
-                  </tr>
-                ) : (
-                  activity.billingEvents.map((ev) => (
-                    <tr key={ev.id} className="hover:bg-slate-50/70">
-                      <td className="py-3.5 px-4 font-mono font-semibold text-slate-900">
-                        {ev.type}
-                      </td>
-                      <td className="py-3.5 px-4 text-slate-700">{ev.organizationName}</td>
-                      <td className="py-3.5 px-4 font-mono text-[11px] text-slate-500">{ev.id}</td>
-                      <td className="py-3.5 px-4 text-right text-slate-500 tabular-nums">
-                        {formatShortDateTime(ev.processedAt)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+              <>
+                {/* Canonical webhook_events Ledger (Dodo, Resend, Stripe Connect) */}
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
+                  <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <Webhook className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Canonical Webhook Ledger — Dodo, Resend &amp; Stripe Connect (
+                        {(activity.webhookEvents ?? []).length})
+                      </h2>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      {(
+                        [
+                          { id: 'all', label: 'All' },
+                          {
+                            id: 'failed',
+                            label: `Failed (${activity.webhookSummary?.failed ?? 0})`,
+                          },
+                          {
+                            id: 'dodo',
+                            label: `Dodo (${activity.webhookSummary?.byProvider.dodo ?? 0})`,
+                          },
+                          {
+                            id: 'resend',
+                            label: `Resend (${activity.webhookSummary?.byProvider.resend ?? 0})`,
+                          },
+                          {
+                            id: 'stripe_connect',
+                            label: `Stripe Connect (${activity.webhookSummary?.byProvider.stripe_connect ?? 0})`,
+                          },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setWebhookFilter(f.id)}
+                          className={`px-2.5 py-1 rounded-lg font-semibold border cursor-pointer transition-colors ${
+                            webhookFilter === f.id
+                              ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <table className="w-full text-left border-collapse min-w-[780px] text-xs">
+                    <thead>
+                      <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <th className="py-3.5 px-4">Provider</th>
+                        <th className="py-3.5 px-4">Event Type &amp; Error</th>
+                        <th className="py-3.5 px-4">Status</th>
+                        <th className="py-3.5 px-4">Workspace</th>
+                        <th className="py-3.5 px-4">Provider Event ID</th>
+                        <th className="py-3.5 px-4 text-right">Received At</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(() => {
+                        const filtered = (activity.webhookEvents ?? []).filter((ev) => {
+                          if (webhookFilter === 'all') return true;
+                          if (webhookFilter === 'failed') {
+                            return ev.status === 'failed' || !ev.signatureValid;
+                          }
+                          return ev.provider === webhookFilter;
+                        });
+                        if (filtered.length === 0) {
+                          return (
+                            <tr>
+                              <td colSpan={6} className="py-10 text-center text-slate-500">
+                                No webhook_events rows match this filter yet.
+                              </td>
+                            </tr>
+                          );
+                        }
+                        return filtered.map((ev) => {
+                          const isErr = ev.status === 'failed' || !ev.signatureValid;
+                          const isWarn = ev.status === 'ignored_stale' || ev.status === 'received';
+                          return (
+                            <tr key={ev.id} className="hover:bg-slate-50/70">
+                              <td className="py-3.5 px-4 font-mono text-[11px] font-bold uppercase text-slate-700">
+                                {ev.provider}
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <p className="font-mono font-semibold text-slate-900">
+                                  {ev.eventType}
+                                </p>
+                                {ev.lastError && (
+                                  <p className="text-[11px] text-rose-700 mt-0.5 break-all">
+                                    {ev.lastError}
+                                  </p>
+                                )}
+                                {!ev.signatureValid && (
+                                  <p className="text-[11px] text-rose-700 mt-0.5">
+                                    Invalid webhook signature
+                                  </p>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <div className="flex items-center gap-1.5">
+                                  <StatusPill
+                                    ok={!isErr && !isWarn}
+                                    warn={!isErr && isWarn}
+                                    label={ev.status}
+                                  />
+                                  {ev.attempts > 1 && (
+                                    <span className="text-[10px] font-mono text-slate-500">
+                                      ×{ev.attempts}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-3.5 px-4 text-slate-700">{ev.organizationName}</td>
+                              <td className="py-3.5 px-4 font-mono text-[11px] text-slate-500">
+                                {ev.providerEventId}
+                              </td>
+                              <td className="py-3.5 px-4 text-right text-slate-500 tabular-nums">
+                                {formatShortDateTime(ev.receivedAt)}
+                              </td>
+                            </tr>
+                          );
+                        });
+                      })()}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Legacy billing_events table (backwards-compatible Dodo idempotency log) */}
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
+                  <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                      Legacy Billing Events Log ({activity.billingEvents.length})
+                    </h2>
+                  </div>
+                  <table className="w-full text-left border-collapse min-w-[680px] text-xs">
+                    <thead>
+                      <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <th className="py-3.5 px-4">Event Type</th>
+                        <th className="py-3.5 px-4">Workspace</th>
+                        <th className="py-3.5 px-4">Event ID</th>
+                        <th className="py-3.5 px-4 text-right">Processed At</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {activity.billingEvents.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="py-10 text-center text-slate-500">
+                            No legacy billing webhook events recorded yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        activity.billingEvents.map((ev) => (
+                          <tr key={ev.id} className="hover:bg-slate-50/70">
+                            <td className="py-3.5 px-4 font-mono font-semibold text-slate-900">
+                              {ev.type}
+                            </td>
+                            <td className="py-3.5 px-4 text-slate-700">{ev.organizationName}</td>
+                            <td className="py-3.5 px-4 font-mono text-[11px] text-slate-500">
+                              {ev.id}
+                            </td>
+                            <td className="py-3.5 px-4 text-right text-slate-500 tabular-nums">
+                              {formatShortDateTime(ev.processedAt)}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         )}

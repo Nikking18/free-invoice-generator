@@ -49,6 +49,9 @@ export async function requireAdminContext(
   return identity;
 }
 
+/** Strict sole Super Admin guard for `/api/admin/*` routes. */
+export const requireSuperAdmin = requireAdminContext;
+
 export interface OrgMrrInput extends OrgEntitlementInput {
   billingInterval: 'month' | 'year' | null;
   seatsPurchased: number;
