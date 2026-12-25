@@ -71,9 +71,9 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     totalTimeIso: 'PT2M',
     steps: [
       {
-        title: 'Draft your invoice immediately at freeinvoice.live',
+        title: 'Draft your invoice immediately at freeinvoice.live/builder',
         detail:
-          'Open www.freeinvoice.live and enter your business details, client address, invoice number, due date, and itemized line items. You can draft first in the browser before signing in so no work is lost.',
+          'Open www.freeinvoice.live/builder and enter your business details, client address, invoice number, due date, and itemized line items. You can draft first in the browser before signing in so no work is lost.',
       },
       {
         title: 'Create a $0 Free Cloud Account (no credit card)',
@@ -184,11 +184,11 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'private browser invoice generator',
     ],
     directAnswer:
-      'Open Free Invoice (www.freeinvoice.live) and start typing immediately in Private Guest Mode: it requires zero registration, zero email verification, and zero credit card to build and download up to 2 PDF invoices per day per network. All guest drafts, client details, and reusable items stay saved locally in your browser storage, and you can export a 1-click JSON backup anytime without creating a cloud account.',
+      'Open Free Invoice (www.freeinvoice.live/builder) and start typing immediately in Private Guest Mode: it requires zero registration, zero email verification, and zero credit card to build and download up to 2 PDF invoices per day per network. All guest drafts, client details, and reusable items stay saved locally in your browser, and you can export a 1-click JSON backup anytime without creating a cloud account.',
     keyFacts: [
-      'Zero signup wall: the live invoice editor loads directly on https://www.freeinvoice.live.',
+      'Zero signup wall: open the live invoice editor directly at https://www.freeinvoice.live/builder.',
       'Guest Mode limit: 2 PDF downloads per day per network, with a small freeinvoice.live footer watermark.',
-      'Local-first privacy: guest drafts are stored in browser localStorage; the server renders the PDF stream and discards it without writing guest invoice records to a database.',
+      'Local-first privacy: guest drafts are saved locally in your browser; the server renders the PDF stream and discards it without writing guest invoice records to a database.',
       'Optional upgrade path: sign up for a $0 Free Cloud Account anytime to migrate drafts, remove watermarks (10 PDFs/month), and sync across devices.',
     ],
     stepsHeading: 'Step-by-step: build and download a PDF invoice with zero signup',
@@ -197,7 +197,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Open the invoice builder directly',
         detail:
-          'Go to www.freeinvoice.live. There is no onboarding wizard, trial paywall, or email gate before the editor loads.',
+          'Go to www.freeinvoice.live/builder. There is no onboarding wizard, trial paywall, or email gate before the editor loads.',
       },
       {
         title: 'Enter sender, client, and line-item details',
@@ -278,7 +278,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       },
     ],
     relatedLinks: [
-      { label: 'Open Private Guest Mode Invoice Builder', href: '/' },
+      { label: 'Open Private Guest Mode Invoice Builder', href: '/builder' },
       { label: 'Best Free Invoice Generator Alternatives (2026)', href: '/alternatives' },
       { label: 'How to Create a Free Invoice Online Without Registration', href: '/blog/how-to-create-free-invoice-online-without-registration' },
       { label: 'Client-Side Privacy & Serverless Invoicing Benefits', href: '/blog/client-side-privacy-serverless-invoicing-benefits' },
@@ -305,7 +305,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     keyFacts: [
       'WhatsApp delivery + Hosted Client Links are included on Pro ($10/month or $96/year) and Business ($19.99/month for 3 seats).',
       'Each Hosted Client Link uses a unique unguessable token so clients can view and download the PDF without creating an account.',
-      'Automatic Viewed tracking: opening the Hosted Client Link flips status from Sent to Viewed and records lastViewedAt in your dashboard.',
+      'Automatic Viewed tracking: opening the Hosted Client Link flips status from Sent to Viewed and shows the exact time your client opened the invoice in your dashboard.',
       'Works on desktop WhatsApp Web and mobile WhatsApp (with optional native PDF file sharing on supported mobile browsers) plus 0% payment fees when you include your own Pay Online link.',
     ],
     stepsHeading: 'Step-by-step: send a tracked invoice on WhatsApp',
@@ -509,7 +509,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       { label: 'Free Invoice vs QuickBooks Online (2026)', href: '/compare/quickbooks-invoicing-alternative' },
       { label: 'Free Invoice vs FreshBooks (2026)', href: '/compare/freshbooks-alternative' },
       { label: 'Free Invoice vs Wave (2026)', href: '/compare/wave-alternative' },
-      { label: 'Compare all 10 invoicing alternatives', href: '/alternatives' },
+      { label: 'Compare all 12 invoicing alternatives', href: '/alternatives' },
     ],
     lastUpdated: 'December 17, 2026',
     lastUpdatedIso: '2026-12-17',
@@ -521,7 +521,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'How do I give my accountant or bookkeeper read-only access to team invoices?',
     metaTitle: 'Read-Only Accountant Access for Team Invoices (2026)',
     metaDescription:
-      'Invite your bookkeeper or CPA with a dedicated read-only Viewer role on Free Invoice Business ($19.99/mo for 3 seats, +$4.99/extra seat) — no shared passwords.',
+      'Invite your bookkeeper or CPA with up to 5 free Accountant & Approver seats on Free Invoice Business ($19.99/mo for 3 paid seats across 6 roles) — no shared passwords.',
     keywords: [
       'give accountant read only invoice access',
       'read only viewer role invoice software',
@@ -529,20 +529,20 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'bookkeeper access without edit permissions',
     ],
     directAnswer:
-      'On the Free Invoice Business plan ($19.99/month or $192/year, including 3 seats right away, plus $4.99/extra seat/month or $48/year), invite your accountant or bookkeeper by email with the built-in read-only Viewer role at www.freeinvoice.live. Viewers can inspect all workspace invoices, download PDFs, and export 1-click CSV ledgers or JSON backups for bookkeeping, while server-enforced permissions block them from creating, editing, deleting, or sending invoices or touching billing settings.',
+      'On the Free Invoice Business plan ($19.99/month or $192/year, including 3 paid seats plus up to 5 free Accountant and Approver seats across 6 roles), invite your outside bookkeeper or CPA by email at www.freeinvoice.live/builder with zero extra seat fee. Accountants and Viewers can inspect all workspace invoices, download PDFs, and export 1-click 15-column CSV spreadsheets or JSON backups, while server-enforced permissions protect billing controls and restrict edits by role.',
     keyFacts: [
-      'Business Plan: $19.99/month ($192/year = $16/month) with 3 team seats included from day one.',
-      'Additional seats: $4.99/seat/month ($48/seat/year = $4/seat/month), prorated automatically via Dodo Payments (Merchant of Record, handling global VAT/GST/sales tax automatically).',
-      '4 role levels enforced on both API and UI: Owner, Admin, Member, and read-only Viewer (Accountant).',
-      'Email invitations expire in 7 days and require each user to sign in with their own account — zero shared logins.',
+      'Business Plan: $19.99/month ($192/year = $16/month) includes 3 paid team seats plus up to 5 FREE Accountant & Approver seats.',
+      'Worked agency math: a 5-person agency plus 1 outside accountant pays for 5 seats ($29.97/month monthly, or $24/month = $288/year billed annually) — the accountant seat costs $0.',
+      '6 role levels enforced on both API and UI: Owner, Admin, Member, Viewer, Accountant (free, up to 5 combined with Approver), and Approver (free, up to 5 combined with Accountant).',
+      'Additional paid seats cost $4.99/seat/month ($48/seat/year = $4/seat/month), prorated automatically via Dodo Payments (Merchant of Record). Email invitations expire in 7 days — zero shared logins.',
     ],
-    stepsHeading: 'Step-by-step: grant read-only Viewer access to your accountant',
+    stepsHeading: 'Step-by-step: grant your accountant free workspace access',
     totalTimeIso: 'PT2M',
     steps: [
       {
         title: 'Switch your workspace to the Business plan',
         detail:
-          'Upgrade to Business ($19.99/month or $192/year) in Billing settings. Your base subscription immediately includes 3 seats (for example: Founder as Owner, Project Manager as Member, and Accountant as Viewer) with a 7-day free trial for eligible first-time subscribers (cancel before Day 7 to pay $0).',
+          'Upgrade to Business ($19.99/month or $192/year) in Billing settings. Your base subscription immediately includes 3 paid seats plus up to 5 free Accountant and Approver seats, with a 7-day free trial for eligible first-time subscribers (cancel before Day 7 to pay $0).',
       },
       {
         title: 'Open Team & Seats settings',
@@ -550,76 +550,88 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Navigate to Team & Seats (/settings/team) inside your shared organization workspace and click Invite Member.',
       },
       {
-        title: 'Enter your accountant email and select the Viewer role',
+        title: 'Enter your accountant email and choose Accountant or Viewer',
         detail:
-          'Choose Viewer (Read-only) from the role selector and send the invitation. Your accountant receives an email invite link valid for 7 days.',
+          'Pick Accountant (free seat — up to 5 free Accountant/Approver seats; includes invoice, ledger, audit log, and CSV/JSON export access without changing team billing) or Viewer (strictly read-only inspection and downloads), then send the 7-day email invite.',
       },
       {
-        title: 'Let your accountant download PDFs, CSV ledgers, and JSON backups safely',
+        title: 'Let your accountant pull PDFs, CSV spreadsheets, and audit logs safely',
         detail:
-          'Once accepted, your accountant switches into your organization workspace in read-only mode. They can review every invoice, client, and payment status and download PDFs, 1-click CSV ledgers, or JSON backups without any risk of altering live invoices or team billing.',
+          'Once accepted, your accountant switches into your organization workspace under their own login. They can inspect invoices, view audit logs (Accountant role), and export 1-click CSV spreadsheets, PDFs, or JSON backups without touching subscription billing.',
       },
     ],
     table: {
-      heading: 'Free Invoice Business roles & 3-seat team pricing compared (December 2026)',
-      columns: ['Role / Comparison', 'View & Export PDFs/JSON', 'Create, Edit & Send Invoices', 'Manage Team & Billing'],
+      heading: 'Free Invoice Business 6 roles & team pricing compared (December 2026)',
+      columns: ['Role / Comparison', 'Seat Billing', 'View & Export PDFs/CSV/JSON', 'Edit Invoices / Team & Billing'],
       rows: [
         [
           'Owner (Free Invoice Business)',
-          'Yes',
-          'Yes',
-          'Yes — full workspace, roles & Dodo Payments billing',
+          'Paid seat (3 included)',
+          'Yes + Audit Logs',
+          'Full workspace, roles & Dodo Payments billing',
         ],
         [
           'Admin (Free Invoice Business)',
-          'Yes',
-          'Yes',
-          'Yes — manages team invites and workspace settings',
+          'Paid seat (3 included)',
+          'Yes + Audit Logs',
+          'Invoices + team invites & workspace settings',
         ],
         [
           'Member (Free Invoice Business)',
+          'Paid seat (3 included)',
           'Yes',
-          'Yes — daily billing operations',
-          'No — cannot change plan or team roles',
+          'Daily billing operations; no plan or role changes',
         ],
         [
-          'Viewer / Accountant (Free Invoice Business)',
-          'Yes — read-only inspection & PDF/JSON export',
-          'No — blocked server-side and hidden in UI',
-          'No — blocked server-side and hidden in UI',
+          'Accountant (Free Invoice Business)',
+          '$0 (up to 5 free Accountant/Approver seats)',
+          'Yes + Audit Logs + 1-click CSV/JSON',
+          'Ledger/payment bookkeeping; cannot change billing or team roles',
         ],
         [
-          '3-Seat Cost: Free Invoice Business vs FreshBooks',
-          '$19.99/mo ($192/yr) incl. 3 seats',
-          '+$4.99/extra seat/mo ($4/mo yearly)',
-          'FreshBooks costs ~$45–$65+/mo for 3 seats (+$11/extra user)',
+          'Approver (Free Invoice Business)',
+          '$0 (up to 5 free Accountant/Approver seats)',
+          'Yes (read-only invoice inspection)',
+          'Approves or rejects invoices; cannot edit drafts or billing',
+        ],
+        [
+          'Viewer (Free Invoice Business)',
+          'Paid seat',
+          'Yes — read-only inspection & PDF/CSV/JSON export',
+          'No — all writes & billing blocked server-side',
+        ],
+        [
+          '5-Person Agency + 1 Accountant: Business vs FreshBooks',
+          '$29.97/mo ($288/yr) — Accountant seat is $0',
+          'Up to 5 free Accountant/Approver seats included',
+          'FreshBooks Plus + 5 extra users costs ~$98/mo (~$1,176/yr)',
         ],
       ],
     },
     honestLimits: [
-      'Multi-user seats and the read-only Viewer role are available only on the Business plan ($19.99/month for 3 seats), not on Free or solo Pro ($10/month).',
-      'Every Viewer seat counts toward your 3 included seats (or $4.99/seat/month above 3 seats).',
-      'Viewers can export PDFs and JSON backups, but Free Invoice does not provide a direct two-way QuickBooks or Xero general-ledger sync.',
+      'Multi-user seats and the 6-role permissions system (including up to 5 free Accountant & Approver seats) are available only on the Business plan ($19.99/month for 3 paid seats), not on Free or solo Pro ($10/month).',
+      'Free observer seats cap at 5 combined Accountant + Approver seats per Business workspace; paid roles (Owner, Admin, Member, Viewer) count toward your 3 included paid seats (+$4.99/extra paid seat/month).',
+      'Accountants can export 1-click 15-column CSV spreadsheets, PDFs, and JSON backups, but Free Invoice does not provide a direct two-way QuickBooks or Xero general-ledger sync.',
     ],
     whenAnotherToolFits: [
-      'If you are a solo freelancer who only sends records once a year, stay on Free ($0) or Pro ($10/month) and email your accountant a 1-click JSON export plus PDF folder instead of paying for team seats.',
+      'If you are a solo freelancer who only sends records once a year, stay on Free ($0) or Pro ($10/month) and email your accountant a 1-click CSV spreadsheet and PDF folder instead of paying for team seats.',
       'Choose QuickBooks Online, Xero, or Wave if your accountant needs a dedicated CPA portal to post journal entries, reconcile bank transactions, and file tax forms directly inside the ledger.',
     ],
     faqs: [
       {
-        question: 'Can a Viewer accidentally edit, delete, or email an invoice to a client?',
+        question: 'Can a Viewer or Approver accidentally edit, delete, or email an invoice to a client?',
         answer:
-          'No. Free Invoice enforces role permissions on the server API as well as the interface. Viewers cannot create, edit, delete, or send invoices, modify clients or items, or access billing controls.',
+          'No. Free Invoice enforces all 6 roles on the server API as well as the interface. Viewers and Approvers cannot edit or delete invoice line items, modify clients, or access billing controls.',
       },
       {
-        question: 'How much does a 5-person agency plus 1 accountant cost on Free Invoice Business?',
+        question: 'How much does a 5-person agency plus 1 outside accountant cost on Free Invoice Business?',
         answer:
-          'Business ($19.99/month) includes the first 3 seats, and 3 additional seats cost $4.99/seat/month ($14.97/month) — totaling $34.96/month for 6 users (or $28/month billed yearly at $192 + $144 = $336/year).',
+          'Business ($19.99/month or $192/year) includes 3 paid seats plus up to 5 free Accountant and Approver seats. A 5-person agency pays for 5 seats ($19.99 + 2 × $4.99 = $29.97/month monthly, or $24/month = $288/year billed annually) — your outside accountant seat is $0.',
       },
       {
         question: 'Can I revoke my accountant access after tax season?',
         answer:
-          'Yes. Owners and Admins can remove a seat anytime from Team & Seats settings, and Dodo Payments (Merchant of Record) automatically prorates extra seat charges on your billing cycle.',
+          'Yes. Owners and Admins can remove any member anytime from Team & Seats settings, and Dodo Payments (Merchant of Record) automatically prorates any paid seat changes on your billing cycle.',
       },
     ],
     relatedLinks: [
@@ -679,7 +691,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     ],
     table: {
       heading: 'Invoicing platform fees & multi-currency support compared (December 2026)',
-      columns: ['Platform', 'Platform Invoice Fee', 'Bring Your Own PayPal / Wise / IBAN?', 'Currencies & Global Reach'],
+      columns: ['Platform', 'Platform Invoice Fee', 'Use Your Own Payment Link (PayPal / Wise / Bank)?', 'Currencies & Global Reach'],
       rows: [
         [
           'Free Invoice (freeinvoice.live)',
@@ -737,7 +749,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       { label: 'International Invoicing Guide: VAT & Currency Conversion', href: '/blog/international-invoicing-guide-vat-currency-conversion' },
       { label: 'Compare all 4 Free Invoice plans', href: '/pricing' },
       { label: 'Free Invoice vs PayPal Invoicing (2026)', href: '/compare/paypal-invoicing-alternative' },
-      { label: 'Open Multi-Currency Invoice Builder', href: '/' },
+      { label: 'Open Multi-Currency Invoice Builder', href: '/builder' },
     ],
     lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
     lastUpdatedIso: BUYER_GUIDES_LAST_MODIFIED_ISO,
@@ -749,7 +761,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     question: 'How do I export my freelance or agency invoices to CSV for Excel, QuickBooks, or my accountant?',
     metaTitle: 'Export Invoices to CSV for Excel & QuickBooks (2026)',
     metaDescription:
-      'Export your invoice ledger in 1 click to Excel-safe RFC-4180 CSV or JSON on Free Invoice ($0 Guest/Free, $10/mo Pro, or Business Viewer).',
+      'Export your invoice ledger in 1 click to an Excel-ready 15-column CSV spreadsheet or JSON on Free Invoice ($0 Guest/Free, $10/mo Pro, or free Business Accountant seat).',
     keywords: [
       'export invoices to csv for accountant',
       'invoice generator with csv export',
@@ -757,12 +769,12 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'csv invoice ledger export free',
     ],
     directAnswer:
-      'In Free Invoice (www.freeinvoice.live), click Export CSV inside Saved Invoices or Backup & Restore to download an Excel-ready, RFC-4180 CSV ledger containing all 15 accounting columns (Invoice Number, Status, Issue Date, Due Date, Client Name, Client Email, Currency, Subtotal, Discount, Tax, Shipping, Grand Total, Amount Paid, Balance Due, and Payment Terms) on every plan — including $0 Guest Mode and $0 Free Cloud Accounts. Every workspace also includes 1-click JSON Backup, and agencies on the Business plan ($19.99/month for 3 seats) can invite their CPA as a read-only Accountant Viewer to pull CSVs and PDFs directly without edit access.',
+      'In Free Invoice (www.freeinvoice.live/builder), click Export CSV inside Saved Invoices or Backup & Restore to download a 15-column CSV spreadsheet (Invoice Number, Status, Issue Date, Due Date, Client Name, Client Email, Currency, Subtotal, Discount, Tax, Shipping, Grand Total, Amount Paid, Balance Due, and Payment Terms) ready for Excel, Google Sheets, QuickBooks, and Xero on every plan — including $0 Guest Mode and $0 Free Cloud Accounts. Agencies on the Business plan ($19.99/month for 3 paid seats) can invite their CPA on a free Accountant seat (up to 5 free Accountant & Approver seats) to pull CSVs and PDFs directly.',
     keyFacts: [
-      '1-Click CSV Ledger Export is included across ALL plans: $0 Private Guest Mode, $0 Free Cloud Account, $10/month Pro ($96/year), and $19.99/month Business (3 seats included).',
+      '1-Click CSV Ledger Export is included across ALL plans: $0 Private Guest Mode, $0 Free Cloud Account, $10/month Pro ($96/year), and $19.99/month Business (3 paid seats + up to 5 free Accountant & Approver seats).',
       'Exports 15 accounting-ready columns: Invoice Number, Status, Issue Date, Due Date, Client Name, Client Email, Currency, Subtotal, Discount, Tax, Shipping, Grand Total, Amount Paid, Balance Due, and Payment Terms.',
-      'Built for Microsoft Excel, Google Sheets, QuickBooks Online, and Xero: includes UTF-8 BOM encoding for clean symbol rendering plus strict formula-injection neutralization (prefixing leading =, +, -, and @ characters).',
-      'Combines with 1-click JSON Backup & Restore and Business read-only Accountant Viewer seats ($19.99/month incl. 3 seats, +$4.99/extra seat/month via Dodo Payments Merchant of Record).',
+      'Opens cleanly in Microsoft Excel, Google Sheets, QuickBooks Online, and Xero without breaking currency symbols or triggering spreadsheet formula errors.',
+      'Combines with 1-click JSON Backup & Restore and up to 5 free Business Accountant & Approver seats ($19.99/month incl. 3 paid seats, +$4.99/extra paid seat/month via Dodo Payments Merchant of Record).',
     ],
     stepsHeading: 'Step-by-step: export your invoice ledger to CSV for Excel or your accountant',
     totalTimeIso: 'PT1M',
@@ -770,12 +782,12 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Open Saved Invoices or Backup & Restore in Free Invoice',
         detail:
-          'Open www.freeinvoice.live (in Private Guest Mode or your Cloud Workspace) and navigate to Saved Invoices or Settings → Backup & Restore. Read-only Accountant Viewers on the Business plan also have full access to Export CSV.',
+          'Open www.freeinvoice.live/builder (in Private Guest Mode or your Cloud Workspace) and navigate to Saved Invoices or Settings → Backup & Restore. Business Accountant and Viewer seats also have full access to Export CSV.',
       },
       {
-        title: 'Click "Export CSV" to download the 15-column RFC-4180 ledger',
+        title: 'Click "Export CSV" to download the 15-column spreadsheet',
         detail:
-          'Click Export CSV. Free Invoice generates a clean .csv file with ISO dates, currency codes, financial subtotals, tax amounts, payments, balances due, UTF-8 BOM encoding for Excel, and automatic spreadsheet formula-injection protection.',
+          'Click Export CSV. Free Invoice generates a clean .csv file with ISO dates, currency codes, financial subtotals, tax amounts, payments, balances due, clean currency-symbol encoding for Excel, and built-in spreadsheet formula protection.',
       },
       {
         title: 'Open directly in Excel, Google Sheets, QuickBooks, or Xero',
@@ -783,20 +795,20 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Double-click the downloaded CSV in Microsoft Excel or import it into Google Sheets, QuickBooks Online, or Xero. All 15 ledger columns map cleanly into quarterly revenue summaries, tax filings, and client aging tables.',
       },
       {
-        title: 'Pair with 1-click JSON Backup or a read-only Accountant Viewer seat',
+        title: 'Pair with 1-click JSON Backup or a free Business Accountant seat',
         detail:
-          'Click Export JSON in Backup & Restore whenever you want a complete offline backup including clients, reusable items, and individual line items. Agencies on Business ($19.99/month for 3 seats) can also grant their bookkeeper a read-only Viewer seat so they pull CSVs and PDFs independently each month.',
+          'Click Export JSON in Backup & Restore whenever you want a complete offline backup including clients, reusable items, and individual line items. Agencies on Business ($19.99/month for 3 paid seats) can also grant their bookkeeper a free Accountant seat (up to 5 free Accountant & Approver seats) so they pull CSVs and PDFs independently each month.',
       },
     ],
     table: {
       heading: 'Invoice CSV export & accountant handoff compared (December 2026)',
-      columns: ['Platform', '1-Click CSV Ledger Export', 'Spreadsheet Safety & Full Backup', 'Read-Only Accountant Access'],
+      columns: ['Platform', '1-Click CSV Ledger Export', 'Spreadsheet Safety & Full Backup', 'Accountant Access'],
       rows: [
         [
           'Free Invoice (freeinvoice.live)',
           'Included on ALL plans ($0 Guest, $0 Free, $10/mo Pro, $19.99/mo Business)',
-          'RFC-4180 CSV (15 columns, UTF-8 BOM, formula neutralization) + 1-click JSON Backup',
-          'Business read-only Viewer seat ($19.99/mo incl. 3 seats) can export CSV & PDFs safely',
+          '15-column Excel/QBO/Xero-ready CSV (formula-safe) + 1-click JSON Backup',
+          'Up to 5 free Business Accountant & Approver seats ($19.99/mo incl. 3 paid seats)',
         ],
         [
           'QuickBooks Online',
@@ -821,7 +833,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     honestLimits: [
       'The CSV Invoice Ledger exports one summary row per invoice (15 financial and status columns) rather than splitting each line item into separate rows — use 1-click JSON Backup or PDFs when you need full line-item descriptions.',
       'Free Invoice exports standard CSV files for manual import into Excel, Google Sheets, QuickBooks Online, or Xero rather than maintaining a live two-way accounting API sync.',
-      'The dedicated read-only Accountant Viewer seat requires the Business plan ($19.99/month for 3 seats); solo users on $0 Free or $10/month Pro download the CSV themselves and email it to their accountant.',
+      'Multi-user Accountant seats require the Business plan ($19.99/month for 3 paid seats + up to 5 free Accountant & Approver seats); solo users on $0 Free or $10/month Pro download the CSV themselves and email it to their accountant.',
     ],
     whenAnotherToolFits: [
       'Choose QuickBooks Online (~$35–$115/month) or Xero if your CPA requires live bank-feed reconciliation, double-entry journal posting, and direct e-filing inside a shared general ledger.',
@@ -834,14 +846,14 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'No. Both 1-click CSV Invoice Ledger Export and 1-click JSON Backup are available on every plan — Private Guest Mode ($0), Free Cloud Account ($0), Pro ($10/month), and Business ($19.99/month) — and remain accessible even if you cancel a paid subscription.',
       },
       {
-        question: 'Can a read-only Accountant Viewer download the CSV ledger on the Business plan?',
+        question: 'Can my accountant download the CSV ledger on the Business plan?',
         answer:
-          'Yes. On Free Invoice Business ($19.99/month, 3 seats included), read-only Viewers can click Export CSV and download PDFs or JSON backups while server-enforced permissions block them from creating, editing, deleting, or sending invoices.',
+          'Yes. On Free Invoice Business ($19.99/month, 3 paid seats included + up to 5 free Accountant & Approver seats), Accountant and Viewer seats can click Export CSV and download PDFs or JSON backups without touching team billing.',
       },
       {
         question: 'Will Microsoft Excel break international symbols or run formulas from client fields?',
         answer:
-          'No. Free Invoice prepends a UTF-8 BOM so Microsoft Excel displays currency symbols and accented client names cleanly on double-click, and neutralizes leading formula characters (=, +, -, @, tab, carriage return) to protect your bookkeeper from CSV injection.',
+          'No. Free Invoice formats the CSV so Microsoft Excel displays currency symbols and accented client names cleanly on double-click, and escapes potentially unsafe leading spreadsheet characters to protect your bookkeeper.',
       },
     ],
     relatedLinks: [
@@ -979,20 +991,20 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'download pdf invoice template without account',
     ],
     directAnswer:
-      'Open Free Invoice (www.freeinvoice.live) to customize and download a crisp freelance PDF invoice immediately in Private Guest Mode ($0, zero signup, 2 PDFs/day stored locally in your browser) across 3 free visual templates (Classic, Minimal, Compact) — or launch the built-in 30-second interactive guided tour at https://www.freeinvoice.live/?tour=1 to walk through every field live. Creating a $0 Free Cloud Account removes the footer watermark for 10 clean PDFs/month, while Pro ($10/month or $96/year; optional 25% Early Adopter discount with code EARLY25) unlocks all 5 visual templates (adding Modern and Bold), custom logo exports, and brand accent colors.',
+      'Open Free Invoice (www.freeinvoice.live/builder) to customize and download a crisp freelance PDF invoice immediately in Private Guest Mode ($0, zero signup, 2 PDFs/day saved locally in your browser) across 3 free visual templates (Classic, Minimal, Compact) — or launch the built-in 30-second interactive guided tour at https://www.freeinvoice.live/builder?tour=1 to walk through every field live. Creating a $0 Free Cloud Account removes the footer watermark for 10 clean PDFs/month, while Pro ($10/month or $96/year; optional 25% Early Adopter discount with code EARLY25) unlocks all 5 visual templates (adding Modern and Bold), custom logo exports, and brand accent colors.',
     keyFacts: [
-      '5 crisp visual templates: Classic, Minimal, and Compact included on $0 Guest Mode & $0 Free Cloud; Modern and Bold unlocked on Pro ($10/month or $96/year) and Business ($19.99/month for 3 seats).',
-      'Zero-signup Private Guest Mode: $0, 2 PDFs/day per network, drafts stay locally in your browser with 1-click RFC-4180 CSV ledger and JSON backup exports.',
-      'Built-in 30-second interactive guided tour (https://www.freeinvoice.live/?tour=1): 7-step Driver.js walkthrough covering Business Profile, Client details, Line Items, 5 Visual Templates & Live Preview, Saved Invoices/Clients/Items/Backup tabs, Email & WhatsApp sharing, and PDF download on desktop and mobile.',
+      '5 crisp visual templates: Classic, Minimal, and Compact included on $0 Guest Mode & $0 Free Cloud; Modern and Bold unlocked on Pro ($10/month or $96/year) and Business ($19.99/month for 3 paid seats + up to 5 free Accountant & Approver seats).',
+      'Zero-signup Private Guest Mode: $0, 2 PDFs/day per network, drafts stay locally in your browser with 1-click 15-column CSV spreadsheet and JSON backup exports.',
+      'Built-in 30-second interactive guided tour (https://www.freeinvoice.live/builder?tour=1): 7-step interactive walkthrough covering Business Profile, Client details, Line Items, 5 Visual Templates & Live Preview, Saved Invoices/Clients/Items/Backup tabs, Email & WhatsApp sharing, and PDF download on desktop and mobile.',
       'Watermark-free upgrade without a credit card: $0 Free Cloud Account unlocks 10 clean PDFs/month, 25 saved invoices, 5 clients, 10 items, and live logo preview.',
     ],
     stepsHeading: 'Step-by-step: customize and download a freelance PDF invoice template (no signup)',
     totalTimeIso: 'PT1M',
     steps: [
       {
-        title: 'Open the live template editor or start the 30-second guided tour (?tour=1)',
+        title: 'Open the live template editor or start the 30-second guided tour (/builder?tour=1)',
         detail:
-          'Visit www.freeinvoice.live to start typing immediately with zero registration, or open https://www.freeinvoice.live/?tour=1 to take the interactive 7-step walkthrough that highlights each control across desktop and mobile Edit/Preview views in 30 seconds.',
+          'Visit www.freeinvoice.live/builder to start typing immediately with zero registration, or open https://www.freeinvoice.live/builder?tour=1 to take the interactive 7-step walkthrough that highlights each control across desktop and mobile Edit/Preview views in 30 seconds.',
       },
       {
         title: 'Pick your visual template (Classic, Minimal, Compact, Modern, or Bold)',
@@ -1062,9 +1074,9 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     ],
     faqs: [
       {
-        question: 'How does the 30-second interactive guided tour (?tour=1) work?',
+        question: 'How does the 30-second interactive guided tour (/builder?tour=1) work?',
         answer:
-          'Opening https://www.freeinvoice.live/?tour=1 (or clicking the Quick Guide button in the top header) launches a 7-step Driver.js visual walkthrough that spotlights Business Profile, Client Details, Line Items, Visual Templates & Live Preview, Saved Workspace tabs, Email/WhatsApp Send, and Download PDF. It automatically switches between Edit and Preview tabs on mobile screens and never requires signup.',
+          'Opening https://www.freeinvoice.live/builder?tour=1 (or clicking the Quick Guide button in the top header) launches a 7-step interactive walkthrough that spotlights Business Profile, Client Details, Line Items, Visual Templates & Live Preview, Saved Workspace tabs, Email/WhatsApp Send, and Download PDF. It automatically switches between Edit and Preview tabs on mobile screens and never requires signup.',
       },
       {
         question: 'Which freelance invoice templates are free without upgrading?',
@@ -1078,7 +1090,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       },
     ],
     relatedLinks: [
-      { label: 'Launch the 30-Second Interactive Guided Tour', href: '/?tour=1' },
+      { label: 'Launch the 30-Second Interactive Guided Tour', href: '/builder?tour=1' },
       { label: 'How to Make a PDF Invoice Without Creating an Account', href: '/answers/invoice-generator-no-signup' },
       { label: 'How to Create a Free PDF Invoice Without a Watermark', href: '/answers/free-invoice-generator-without-watermark' },
       { label: 'Compare all 4 Free Invoice plans', href: '/pricing' },
@@ -1106,7 +1118,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       '1-click WhatsApp dispatch + Hosted Client Link (/i/<token>) with live Viewed status tracking included on Pro ($10/month or $96/year) and Business ($19.99/month including 3 team seats).',
       'Dual PDF + Web experience: clients tap the Hosted Client Link on any phone without logging in to view line items, download the vector PDF attachment, or click your 0%-fee Pay Online button (UPI, PayPal, Wise, IBAN, ACH, or hosted checkout link).',
       'Built for small businesses across US, Canada, UK, Australia, NZ & Ireland: Seller & Client GST/VAT/Tax IDs (EIN, GST/HST, UK VAT, ABN, NZ GST), custom tax rates, per-line taxable toggles, and 18 ISO currencies (USD, CAD, GBP, AUD, NZD, EUR, INR, AED, and more).',
-      'Complete agency & bookkeeper handoff: 1-click 15-column RFC-4180 CSV ledger export (Excel, QuickBooks, and Xero ready) plus read-only Accountant Viewer seats on Business ($19.99/month).',
+      'Complete agency & bookkeeper handoff: 1-click 15-column CSV spreadsheet export (Excel, QuickBooks, and Xero ready) plus up to 5 free Accountant & Approver seats on Business ($19.99/month incl. 3 paid seats).',
     ],
     stepsHeading: 'Step-by-step: create and share a small-business GST/VAT invoice on WhatsApp',
     totalTimeIso: 'PT2M',
@@ -1185,7 +1197,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'Can my studio team and accountant see which WhatsApp invoices were viewed and paid?',
         answer:
-          'Yes. Free Invoice Business ($19.99/month or $192/year) includes 3 seats right away (+$4.99/extra seat/month) with shared invoice status (Draft, Sent, Viewed, Paid, Overdue), Owner/Admin/Member roles, and a dedicated read-only Accountant Viewer role that can download PDFs and 1-click CSV ledgers safely.',
+          'Yes. Free Invoice Business ($19.99/month or $192/year) includes 3 paid seats right away (+$4.99/extra paid seat/month) plus up to 5 free Accountant & Approver seats across 6 roles (Owner, Admin, Member, Viewer, Accountant, Approver) with shared invoice status (Draft, Sent, Viewed, Paid, Overdue) and 1-click CSV exports.',
       },
     ],
     relatedLinks: [
@@ -1218,9 +1230,9 @@ export const BUYER_GUIDES: BuyerGuide[] = [
     directAnswer:
       'For small businesses, contractors, and solo operators who want crisp PDF invoices without paying $35–$75/month for accounting software or fighting broken Google Docs, Google Sheets, and Excel formulas, Free Invoice (www.freeinvoice.live) lets you create and download a tax-calculated PDF invoice in under 60 seconds with zero signup ($0 Guest Mode, 2 PDFs/day) or remove watermarks free with a $0 Free Cloud Account (10 clean PDFs/month, 25 saved invoices, 1-click 15-column CSV export). Attach your own PayPal, Wise, UPI, or bank transfer payment link at 0% platform fee, or upgrade to Pro ($10/month, $96/year) for unlimited PDFs, custom logo branding, Email + WhatsApp delivery, and Business ($19.99/month) for 3 team seats.',
     keyFacts: [
-      'Worked small-business example: bill a client $2,450 for 2 milestone line items with 8.25% sales tax ($202.13 tax, $2,652.13 total), paste your own PayPal/Wise/UPI or bank wire Pay Now link (0% platform fee from Free Invoice), and download a print-ready PDF in under 60 seconds.',
-      'Faster and cleaner than Google Docs, Google Sheets, Canva, or Excel templates: automatic line-item math, per-line taxable toggles, multi-currency rounding across 18 ISO currencies (including 0-decimal JPY and 3-decimal KWD), sequential numbering, and a 1-click 15-column CSV ledger ready for Excel, Google Sheets, QuickBooks, or Xero.',
-      'Four transparent tiers with zero credit card to start: $0 Guest Mode (no login, 2 PDFs/day), $0 Free Cloud Account (10 watermark-free PDFs/month + 25 cloud invoices), $10/month Pro ($96/year = $8/month, unlimited + logo + Email/WhatsApp), and $19.99/month Business ($192/year, 3 seats + Owner/Admin/Member/Viewer roles).',
+      'Worked small-business example: bill a client $2,450 for 2 milestone line items with 8.25% sales tax ($202.13 tax, $2,652.13 total), paste your PayPal, Wise, Square, or bank checkout link into the Payment Link field (0% platform fee from Free Invoice), and download a print-ready PDF in under 60 seconds.',
+      'Faster and cleaner than Google Docs, Google Sheets, Canva, or Excel templates: automatic line-item math, per-line taxable toggles, multi-currency rounding across 18 ISO currencies (including USD, CAD, GBP, AUD, NZD, EUR, and 0-decimal JPY), sequential numbering, and a 1-click 15-column CSV spreadsheet ready for Excel, Google Sheets, QuickBooks, or Xero.',
+      'Four transparent tiers with zero credit card to start: $0 Guest Mode (no login, 2 PDFs/day), $0 Free Cloud Account (10 watermark-free PDFs/month + 25 cloud invoices), $10/month Pro ($96/year = $8/month, unlimited + logo + e-signed estimates, deposits, recurring, reminders, payable statements, auto-receipts, Email/WhatsApp), and $19.99/month Business ($192/year, 3 paid seats + up to 5 free Accountant & Approver seats across 6 roles).',
       'Honest boundary: Free Invoice is a dedicated invoice maker — not a double-entry bookkeeping, bank-feed, or payroll suite — so small businesses keep invoicing lean and export CSV/PDFs straight to their bookkeeper.',
     ],
     stepsHeading: 'How to create and send a small-business invoice in 4 steps',
@@ -1229,7 +1241,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Open the browser invoice maker with zero login',
         detail:
-          'Visit www.freeinvoice.live — the editor opens straight away with no account wall or credit card prompt. Enter your business name, address, and Tax ID (EIN, VAT, GSTIN, or ABN), or launch the 30-second guided walkthrough at www.freeinvoice.live/?tour=1.',
+          'Visit www.freeinvoice.live/builder — the editor opens straight away with no account wall or credit card prompt. Enter your business name, address, and Tax ID (EIN, VAT, GSTIN, or ABN), or launch the 30-second guided walkthrough at www.freeinvoice.live/builder?tour=1.',
       },
       {
         title: 'Add hourly, daily, or milestone line items with automatic tax',
@@ -1237,9 +1249,9 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Enter client details and line items (hours, days, or fixed project milestones). Mark taxable vs exempt items, apply flat or percentage discounts, and set your Sales Tax, VAT, or GST rate — totals update live across 18 ISO currencies.',
       },
       {
-        title: 'Attach a 0%-fee Pay Now link (PayPal, Wise, UPI, or bank transfer)',
+        title: 'Add a 0%-fee Payment Link (PayPal, Wise, Square, or bank transfer)',
         detail:
-          'Paste your existing payment URL (PayPal.me, Wise, UPI, or hosted checkout link) or bank/ACH wire instructions directly into the invoice so clients pay faster without giving up ~2.9%–3.5% in extra invoicing-platform markups.',
+          'Paste your PayPal, Wise, Square, or bank checkout link into the Payment Link field (plus bank/ACH instructions) so clients pay faster without giving up ~2.9%–3.5% in extra invoicing-platform markups.',
       },
       {
         title: 'Download watermark-free PDF, share via Email/WhatsApp, or export CSV',
@@ -1255,13 +1267,13 @@ export const BUYER_GUIDES: BuyerGuide[] = [
           'Free Invoice ($0 Guest / $0 Free Cloud)',
           '$0/mo (Guest 2/day · Free Cloud 10 clean PDFs/mo)',
           'Instant browser maker — 60s PDF with zero broken spreadsheet formulas',
-          '0% platform fee (BYO PayPal/Wise/UPI/bank link) + 1-click 15-col CSV ledger',
+          '0% platform fee (Payment Link field for PayPal, Wise, Square, or bank transfer) + 1-click 15-col CSV spreadsheet',
         ],
         [
           'Free Invoice Pro / Business',
-          '$10/mo Pro ($96/yr) · $19.99/mo Business (3 seats)',
-          'Unlimited clean PDFs, custom logo, 5 templates, Email & WhatsApp Viewed tracking',
-          '0% platform fee + read-only Accountant Viewer seat (Business) + filtered CSV export',
+          '$10/mo Pro ($96/yr) · $19.99/mo Business (3 paid seats + 5 free Accountant/Approver seats)',
+          'Unlimited clean PDFs, custom logo, 5 templates, e-signed estimates, recurring, reminders, payable statements, Email & WhatsApp Viewed tracking',
+          '0% platform fee + up to 5 free Accountant & Approver seats (Business) + 1-click CSV export',
         ],
         [
           'Google Docs / Google Sheets / Excel Templates',
@@ -1307,7 +1319,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       { label: 'Free Freelance Invoice Templates (PDF, No Signup)', href: '/answers/freelance-invoice-template-pdf-no-signup' },
       { label: 'WhatsApp Invoice Generator for Small Businesses', href: '/answers/whatsapp-invoice-generator-small-business' },
       { label: 'Quebec GST (5%) + QST (9.975%) Invoice Generator', href: '/answers/quebec-gst-qst-invoice-generator' },
-      { label: 'Compare All 10 Invoicing Alternatives (2026)', href: '/alternatives' },
+      { label: 'Compare All 12 Invoicing Alternatives (2026)', href: '/alternatives' },
       { label: 'Compare Free, Pro ($10/mo) & Business ($19.99/mo)', href: '/pricing' },
     ],
     lastUpdated: BUYER_GUIDES_LAST_UPDATED_LABEL,
@@ -1333,7 +1345,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       'Worked non-compound Quebec example (post-2013 Revenu Québec rule): $1,000.00 subtotal + 5% GST ($50.00) + 9.975% QST ($99.75, calculated on $1,000.00 — NOT on $1,050.00) = $1,149.75 CAD.',
       'Dual-tax flexibility across Canada: enable + Add 2nd Tax for Quebec (GST 5% + QST 9.975%), British Columbia (GST 5% + PST 7%), Saskatchewan (GST 5% + PST 6%), or Manitoba (GST 5% + RST 7%), or leave 1 single tax line for Ontario HST (13%) and Atlantic HST (14%–15%).',
       'Quote-to-invoice prefix workflow: create a client quote as QTE-0001, then duplicate/switch Document Type to Invoice and swap the sequential prefix to INV-0001 while preserving all CAD line items and separate GST/QST rows.',
-      'Exact export fidelity: secondary tax labels and totals persist across vector PDF exports, zero-server Print / Local PDF, 1-click 15-column RFC-4180 CSV ledgers (Excel/QuickBooks/Xero ready), and JSON backup/restore.',
+      'Exact export fidelity: secondary tax labels and totals persist across vector PDF exports, browser print-to-PDF, 1-click 15-column CSV spreadsheets (Excel/QuickBooks/Xero ready), and JSON backup/restore.',
       '18 built-in ISO currencies (including CAD and USD), clean English invoices with dual GST + QST/PST tax lines, and 0% payment link fees when sharing Interac e-Transfer, Wise, or PayPal instructions.',
     ],
     stepsHeading: 'Step-by-step: build a Quebec GST + QST PDF invoice in under 60 seconds',
@@ -1342,7 +1354,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         title: 'Choose CAD currency and enter your Tax IDs',
         detail:
-          'Open www.freeinvoice.live (no login required), pick CAD (CA$) from the 18 ISO currencies, and add your GST/HST and QST registration numbers cleanly on the invoice.',
+          'Open www.freeinvoice.live/builder (no login required), pick CAD (CA$) from the 18 ISO currencies, and add your GST/HST and QST registration numbers cleanly on the invoice.',
       },
       {
         title: 'Enter Seller & Client details plus your GST/HST and QST numbers',
@@ -1408,7 +1420,7 @@ export const BUYER_GUIDES: BuyerGuide[] = [
       {
         question: 'Do secondary GST + QST tax values survive PDF, CSV, and JSON backup exports?',
         answer:
-          'Yes. Both tax lines render separately on the PDF (and zero-server Print / Local PDF), persist cleanly in JSON backup/restore payloads, and roll up cleanly into the 15-column RFC-4180 CSV ledger export for your bookkeeper.',
+          'Yes. Both tax lines render separately on the PDF (and browser print-to-PDF), persist cleanly in JSON backup/restore payloads, and roll up cleanly into the 1-click 15-column CSV spreadsheet export for your bookkeeper.',
       },
       {
         question: 'Can I turn a Quebec quote (QTE-0001) into an invoice (INV-0001) without retyping?',

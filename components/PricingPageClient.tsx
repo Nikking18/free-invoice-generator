@@ -44,6 +44,7 @@ import {
 } from '../lib/billing/promo';
 import { trackBeginCheckout, trackSignUpIfPending } from '../lib/analytics';
 import { useSession } from '../lib/auth-client';
+import { PRICING_FAQS, type PricingFaqItem } from '../lib/pricingFaqs';
 import type { WorkspaceApiResponse } from '../lib/repo/types';
 import { SiteFooter } from './SiteFooter';
 
@@ -108,10 +109,17 @@ function getComparisonRows(interval: BillingInterval): ComparisonRow[] {
     },
     {
       feature: 'Platform fees on client invoices',
-      guest: '0% (BYO link)',
-      free: '0% (BYO link)',
-      pro: '0% (BYO link)',
-      business: '0% (BYO link)',
+      guest: '0% (Payment Link field)',
+      free: '0% (Payment Link field)',
+      pro: '0% (Payment Link field)',
+      business: '0% (Payment Link field)',
+    },
+    {
+      feature: 'Estimates, automation & client statements',
+      guest: 'Invoices, quotes & Payment Link (0% fee)',
+      free: 'Invoices, quotes & Payment Link (0% fee)',
+      pro: 'E-signed estimates, deposits, recurring, reminders, payable statements, auto-receipts, credit notes & attachments',
+      business: 'Everything in Pro + approval workflows & audit logs',
     },
     {
       feature: 'Direct Email & WhatsApp send',
@@ -133,44 +141,26 @@ function getComparisonRows(interval: BillingInterval): ComparisonRow[] {
   ];
 }
 
-interface FaqItem {
-  q: string;
-  a: React.ReactNode;
+function renderFaqAnswer(item: PricingFaqItem) {
+  if (!item.linkText || !item.linkHref) {
+    return item.a;
+  }
+  const idx = item.a.indexOf(item.linkText);
+  if (idx === -1) {
+    return item.a;
+  }
+  const before = item.a.slice(0, idx);
+  const after = item.a.slice(idx + item.linkText.length);
+  return (
+    <>
+      {before}
+      <Link href={item.linkHref} className="text-emerald-700 underline font-medium">
+        {item.linkText}
+      </Link>
+      {after}
+    </>
+  );
 }
-
-const FAQS: FaqItem[] = [
-  {
-    q: 'Can I keep using FreeInvoice without creating an account?',
-    a: 'Yes. Private Guest Mode requires zero sign-up. You can create and download up to 2 watermarked PDFs per day with drafts saved locally in your browser.',
-  },
-  {
-    q: 'What happens to my data if I cancel or downgrade?',
-    a: 'We never delete your invoices, clients, or items. When a paid plan ends, your workspace returns to Free, all existing records remain viewable and exportable as a 1-click CSV Ledger or JSON backup, and you can upgrade again anytime.',
-  },
-  {
-    q: 'What payment methods and tax receipts are supported?',
-    a: 'Checkout is handled by Dodo Payments as our Merchant of Record. Pay securely with global cards, Apple Pay, Google Pay, PayPal, or UPI — with automatic VAT, GST, and sales-tax-compliant receipts delivered right away, and 0% platform transaction fees on the invoices you send to clients.',
-  },
-  {
-    q: 'How does Business team seat pricing work?',
-    a: 'Business starts at $19.99/month (or $192/year) and includes 3 paid seats right away, plus up to 5 free Accountant & Approver seats across 6 roles (Owner, Admin, Member, Viewer, Accountant, and Approver). Need more paid teammates? Add extra seats anytime for $4.99/seat/month (or $48/seat/year) — Dodo Payments automatically prorates mid-cycle changes.',
-  },
-  {
-    q: 'Do you offer a free trial or refunds?',
-    a: (
-      <>
-        Eligible first-time Pro and Business subscribers get a{' '}
-        <strong>7-day free trial</strong> (card verified upfront, $0 charged today). Cancel anytime
-        before Day 7 in Billing Settings to pay nothing. Paid periods are non-refundable once billed
-        — access continues through the end of the cycle. See our{' '}
-        <Link href="/refund-policy" className="text-emerald-700 underline font-medium">
-          Trial &amp; Cancellation Policy
-        </Link>{' '}
-        for details.
-      </>
-    ),
-  },
-];
 
 function renderCell(val: string | boolean) {
   if (val === true) {
@@ -777,12 +767,12 @@ export function PricingPageClient() {
               </div>
               <ul className="space-y-2.5 text-xs text-slate-700">
                 {[
-                  'Unlimited watermark-free PDFs',
-                  'Custom business logo on PDF exports',
+                  'Unlimited watermark-free PDFs & custom logo exports',
                   'Unlimited cloud invoices, clients & items',
                   'All 5 templates (+ Modern & Bold)',
-                  'Direct Email & WhatsApp sending',
-                  '1-click CSV Ledger & JSON export',
+                  'Direct Email, WhatsApp & Hosted Viewed Links',
+                  'E-signed estimates, deposits & 1-click convert',
+                  'Recurring invoices, reminders, payable statements, auto-receipts, credit notes & attachments',
                 ].map((f) => (
                   <li key={f} className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
@@ -999,7 +989,7 @@ export function PricingPageClient() {
                   <span>Global Payment Methods</span>
                 </p>
                 <p className="text-[11px] text-slate-600 leading-relaxed">
-                  Cards, Apple Pay, Google Pay, PayPal &amp; UPI supported seamlessly at checkout.
+                  Cards, Apple Pay, Google Pay, PayPal &amp; UPI accepted at checkout.
                 </p>
               </div>
 
@@ -1066,7 +1056,7 @@ export function PricingPageClient() {
               Why Freelancers &amp; Agencies Switch
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Honest annual math with zero per-invoice fees, zero seat-bloat markups, and complete data ownership.
+              Clear annual math with $0 per-invoice fees, predictable team pricing, and full data export on every plan.
             </p>
           </div>
 
@@ -1076,7 +1066,7 @@ export function PricingPageClient() {
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <p className="text-xs font-bold text-slate-900">Solo Freelancers</p>
                   <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums">
-                    Save $130+/yr
+                    Save $168+/yr
                   </span>
                 </div>
                 <div className="pt-2 border-t border-slate-100">
@@ -1087,11 +1077,11 @@ export function PricingPageClient() {
                   </p>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Unlimited clean PDFs, custom logo, direct Email + WhatsApp send &amp; hosted Viewed links — less than half typical $19–$29/mo invoicing suites.
+                  Unlimited clean PDFs, custom logo, e-signed estimates, recurring invoices, automated reminders, payable statements &amp; Email + WhatsApp send.
                 </p>
               </div>
               <p className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 tabular-nums">
-                Typical suites: $228–$348/yr · FreeInvoice Pro: $96/yr
+                Invoice Simple Unlimited ($264/yr) or FreshBooks Lite ($276/yr, 5-client cap) vs FreeInvoice Pro ($96/yr)
               </p>
             </div>
 
@@ -1100,7 +1090,7 @@ export function PricingPageClient() {
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <p className="text-xs font-bold text-slate-900">5-Person Teams</p>
                   <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums">
-                    Save $300–$600/yr
+                    Save $490–$750/yr
                   </span>
                 </div>
                 <div className="pt-2 border-t border-slate-100">
@@ -1111,11 +1101,11 @@ export function PricingPageClient() {
                   </p>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  3 paid seats included + $4/seat/mo extra, plus up to 5 free Accountant &amp; Approver seats across 6 roles — vs $50–$75/mo legacy team billing.
+                  3 paid seats included + $4/seat/mo extra, plus up to 5 free Accountant &amp; Approver seats across 6 roles.
                 </p>
               </div>
               <p className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 tabular-nums">
-                Legacy team suites: $600–$900/yr · FreeInvoice Business: $288/yr
+                FreshBooks Plus + 4 seats ($1,044/yr) or QuickBooks Essentials/Plus ($780–$1,188/yr) vs FreeInvoice Business ($288/yr)
               </p>
             </div>
 
@@ -1198,13 +1188,13 @@ export function PricingPageClient() {
             Billing Frequently Asked Questions
           </h2>
           <div className="space-y-3">
-            {FAQS.map((item) => (
+            {PRICING_FAQS.map((item) => (
               <div
                 key={item.q}
                 className="bg-white border border-slate-200 rounded-xl p-5 space-y-1.5 shadow-2xs"
               >
                 <h3 className="text-sm font-bold text-slate-900">{item.q}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{item.a}</p>
+                <p className="text-xs text-slate-600 leading-relaxed">{renderFaqAnswer(item)}</p>
               </div>
             ))}
           </div>
@@ -1236,10 +1226,11 @@ export function PricingPageClient() {
                 Local PDF &amp; Optional Beta XRechnung
               </h2>
               <p>
-                Use zero-server Print / Local PDF (window.print()) or optional Advanced / EU
-                Compliance toggles (Reverse Charge, Small-Business Exemption, and optional beta
-                browser-local XRechnung 3.0 / EN 16931 XML — validate before statutory filing),
-                plus 1-click 15-column CSV and JSON backups on every plan.
+                Save PDFs straight from your browser&apos;s print dialog with no server upload, or
+                export a 1-click 15-column CSV spreadsheet and JSON backup on any plan. Optional
+                EU/German toggles (Reverse Charge, Small-Business Exemption, and optional beta
+                browser-local XRechnung 3.0 XML — validate before statutory filing) live under
+                Advanced Settings.
               </p>
             </div>
             <div className="space-y-1">
@@ -1280,7 +1271,19 @@ export function PricingPageClient() {
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs font-semibold">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs font-semibold">
+            <Link
+              href="/compare/invoice2go-alternative"
+              className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+            >
+              Free Invoice vs Invoice2go
+            </Link>
+            <Link
+              href="/compare/bill-com-alternative"
+              className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"
+            >
+              Free Invoice vs BILL
+            </Link>
             <Link
               href="/compare/wave-alternative"
               className="flex items-center px-3.5 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/70 hover:bg-emerald-50/40 text-slate-800 transition-colors"

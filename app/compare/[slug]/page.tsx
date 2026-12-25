@@ -141,7 +141,7 @@ export default async function ComparisonDetailPage({ params }: PageProps) {
         {/* Hero with Direct 2-Sentence Answer */}
         <section className="space-y-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-            Updated {guide.lastUpdated} · Prices verified {guide.priceCheckedDate}
+            Prices current as of {guide.priceCheckedDate}
           </p>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight leading-tight">
             {guide.title}
@@ -157,7 +157,7 @@ export default async function ComparisonDetailPage({ params }: PageProps) {
               {guide.nonAffiliationNote && <p>{guide.nonAffiliationNote}</p>}
               {guide.sources && guide.sources.length > 0 && (
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <strong>Sources:</strong>
+                  <strong>Official pages:</strong>
                   {guide.sources.map((source) => (
                     <span key={source.url}>
                       <a
@@ -167,9 +167,7 @@ export default async function ComparisonDetailPage({ params }: PageProps) {
                         className="underline font-medium text-slate-700 hover:text-slate-950"
                       >
                         {source.label}
-                      </a>{' '}
-                      (accessed {source.accessedDate}
-                      {source.note ? ` · ${source.note}` : ''})
+                      </a>
                     </span>
                   ))}
                 </p>

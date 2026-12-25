@@ -250,21 +250,20 @@ describe('R2a Track 1: free-seat cap, Invoice2go copy, llms.txt, inclusive/withh
     expect(teamPageSource).toContain('MAX_FREE_OBSERVER_SEATS');
   });
 
-  it('enriches invoice2go-alternative with verified 2026-12-23 live findings and zero logos/Trustpilot', () => {
+  it('keeps invoice2go-alternative reader-facing facts without draft-checker notes, logos, or Trustpilot', () => {
     const inv = getComparisonGuideBySlug('invoice2go-alternative')!;
     const text = JSON.stringify(inv);
 
-    expect(text).toContain('/invoice-generator/');
-    expect(text).toContain('308');
     expect(text).toContain('.docx/.xlsx');
-    expect(text).toContain('/small-business-banking/');
-    expect(text).toContain('404');
     expect(text).toContain('TransPecos Banks');
     expect(text).toContain('7-tier');
     expect(text).toContain('Access to everything');
     expect(text).toContain('Limited access');
     expect(text).toMatch(/ownership transfer requires a support ticket/i);
     expect(text).toContain('2.9% + $0.30');
+    expect(text).not.toContain('308-redirects');
+    expect(text).not.toContain('returns 404');
+    expect(text).not.toContain('accessed 2026-');
 
     expect(inv.nonAffiliationNote).toMatch(/not affiliated with, endorsed by, or sponsored by/i);
     expect(text).not.toMatch(/trustpilot/i);

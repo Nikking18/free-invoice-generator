@@ -91,21 +91,21 @@ describe('T-R1b-06: /compare/bill-com-alternative & /compare/invoice2go-alternat
     }
   });
 
-  it('uses dated, sourced, verified BILL pricing and transaction fee facts (2026-12-23)', () => {
+  it('uses clean dated, sourced BILL pricing and transaction fee facts without draft-checker footers', () => {
     const bill = getComparisonGuideBySlug(billSlug)!;
     const text = serialize(bill);
 
     expect(bill.lastUpdated).toBe('December 23, 2026');
     expect(bill.lastUpdatedIso).toBe('2026-12-23');
-    expect(bill.priceCheckedDate).toBe('December 23, 2026');
+    expect(bill.priceCheckedDate).toBe('December 2026');
     expect(bill.sources?.map((s) => s.url)).toContain(
       'https://www.bill.com/product/pricing#business',
     );
-    expect(bill.sources?.every((s) => s.accessedDate === '2026-12-23')).toBe(true);
+    expect(text).not.toContain('accessed 2026-12-23');
+    expect(text).not.toContain('©2026 BILL Operations, LLC');
 
     for (const required of [
       'https://www.bill.com/product/pricing#business',
-      '©2026 BILL Operations, LLC',
       '$49/user/month',
       '$65/user/month',
       '$89/user/month',
@@ -134,23 +134,25 @@ describe('T-R1b-06: /compare/bill-com-alternative & /compare/invoice2go-alternat
     expect(text).toMatch(/length not specified/i);
   });
 
-  it('uses dated, sourced, verified Invoice2go pricing, ownership & expiry facts (2026-12-23)', () => {
+  it('uses clean dated, sourced Invoice2go pricing, ownership & expiry facts without draft-checker footers', () => {
     const inv = getComparisonGuideBySlug(invoice2goSlug)!;
     const text = serialize(inv);
 
     expect(inv.lastUpdated).toBe('December 23, 2026');
     expect(inv.lastUpdatedIso).toBe('2026-12-23');
-    expect(inv.priceCheckedDate).toBe('December 23, 2026');
+    expect(inv.priceCheckedDate).toBe('December 2026');
     const sourceUrls = inv.sources?.map((s) => s.url) ?? [];
     expect(sourceUrls).toContain('https://invoice.2go.com/pricing/');
     expect(sourceUrls).toContain('https://invoice.2go.com/about/');
-    expect(inv.sources?.every((s) => s.accessedDate === '2026-12-23')).toBe(true);
+    expect(text).not.toContain('accessed 2026-12-23');
+    expect(text).not.toContain('Copyright © 2023');
+    expect(text).not.toContain('308-redirects');
+    expect(text).not.toContain('returns 404');
 
     for (const required of [
       'https://invoice.2go.com/pricing/',
       'https://invoice.2go.com/about/',
       'from BILL',
-      'Copyright © 2023 Invoice2go, LLC.',
       '$79.99/yr',
       '30 invoices/yr',
       '$7.99/mo',

@@ -1102,7 +1102,7 @@ export function BusinessSettings({
 
             <div className="sm:col-span-2 md:col-span-4">
               <label htmlFor="settings-default-payment-link" className={LABEL_CLS}>
-                Default Pay Now Link (PayPal, Wise, UPI, or bank payment link)
+                Default Payment Link (Optional)
               </label>
               <input
                 id="settings-default-payment-link"
@@ -1111,11 +1111,13 @@ export function BusinessSettings({
                 autoComplete="url"
                 value={formData.defaultPaymentLink || ''}
                 onChange={(e) => setFormData({ ...formData, defaultPaymentLink: e.target.value })}
-                placeholder="https://pay.yourbusiness.com/inv-101 or https://paypal.me/yourname"
+                placeholder="https://paypal.me/yourname or https://wise.com/pay/..."
                 className={INPUT_CLS}
               />
               <p className="text-[11px] text-slate-500 mt-1.5">
-                Pre-filled on new invoices and shown as a clickable Pay Now button on hosted invoice pages &amp; PDFs.
+                Paste your PayPal, Wise, Square, or bank checkout link — FreeInvoice charges 0%
+                fees. Pre-filled on new invoices and shown as a clickable Pay Now button on client
+                invoice links and PDFs.
               </p>
             </div>
 
@@ -1264,7 +1266,7 @@ export function BusinessSettings({
                   </p>
                   <p className="text-slate-600">
                     Upgrade to Pro or Business to accept direct Card &amp; ACH payments on hosted invoices.
-                    Bring-your-own payment links remain free on all plans.
+                    The Payment Link field remains free on all plans (0% FreeInvoice fee).
                   </p>
                 </div>
                 <Link
@@ -1276,7 +1278,7 @@ export function BusinessSettings({
               </div>
             ) : connectStatus.loaded && !connectStatus.configured ? (
               <p className="text-xs text-slate-600">
-                Stripe Connect is not configured in this environment. You can still use your Default Pay Now Link above.
+                Stripe Connect is not configured in this environment. You can still use your Default Payment Link above.
               </p>
             ) : (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -93,7 +93,7 @@ describe('R2b Milestone 4: R2 Landing Page, /builder Routing & Public Zero-Strip
     expect(html).toContain('How It Works');
     expect(html).toContain('Frequently Asked Questions');
     expect(html).toContain('Start Invoicing Free Today');
-    expect(html).toContain('Direct Card &amp; ACH Payments');
+    expect(html).toContain('Add Your Payment Link (0% Fee)');
     expect(html).toContain('Payable Client Statements &amp; Auto-Receipts');
     expect(html).toContain('Estimates, Deposits &amp; E-Signatures');
 

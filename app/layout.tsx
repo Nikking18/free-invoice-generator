@@ -151,13 +151,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         featureList: [
           'Private Guest Mode with zero account signup (2 PDFs/day stored in browser)',
           'Free Cloud Account with 10 watermark-free PDFs/month and 25 cloud invoices',
-          'Pro Plan ($10/mo or $96/yr) with unlimited PDFs, custom logos, and all 5 templates',
+          'Pro Plan ($10/mo or $96/yr) with unlimited PDFs, custom logos, all 5 templates, estimates with client e-signatures, deposits, payable client statements, auto-receipts, automated reminders, recurring invoices, attachments, credit notes, and 0%-fee Payment Links',
           'Direct Email delivery with PDF attachment and Hosted Client Links with live Viewed tracking',
           'Direct WhatsApp invoice sharing',
-          'Business Plan ($19.99/mo or $192/yr) with 3 seats included and Owner/Admin/Member/Viewer roles',
-          '1-click RFC-4180 CSV Invoice Ledger Export (15 columns, UTF-8 BOM, Excel/QuickBooks/Xero ready, formula-injection safe) and 1-click JSON backup portability',
-          'Interactive 30-second guided product tour (https://www.freeinvoice.live/?tour=1) across desktop and mobile Edit/Preview views',
-          'Multi-currency support (18 ISO currencies), clean English invoice PDFs, and tax & discount calculations',
+          'Business Plan ($19.99/mo or $192/yr) with 3 paid seats included plus up to 5 free Accountant & Approver seats across 6 roles (Owner, Admin, Member, Viewer, Accountant, and Approver), approval workflows, and audit logs',
+          '1-click 15-column CSV Invoice Ledger Export (Excel, QuickBooks, and Xero ready) and 1-click JSON backup portability',
+          'Interactive 30-second guided product tour (https://www.freeinvoice.live/builder?tour=1) across desktop and mobile Edit/Preview views',
+          'Multi-currency support (18 ISO currencies), clean English invoice PDFs, and dual, inclusive, or withholding tax calculations',
         ],
         offers: [
           {
@@ -181,7 +181,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             price: '10.00',
             priceCurrency: 'USD',
             description:
-              'Unlimited watermark-free PDFs, custom logo exports, all 5 templates, Hosted Client Links, Direct Email & WhatsApp ($96/year billed annually).',
+              'Unlimited watermark-free PDFs, custom logo exports, all 5 templates, e-signed estimates, deposits, recurring invoices, automated reminders, payable client statements, auto-receipts, credit notes, attachments, Hosted Client Links, Direct Email & WhatsApp, and 0%-fee Payment Links ($96/year billed annually).',
           },
           {
             '@type': 'Offer',
@@ -189,7 +189,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             price: '19.99',
             priceCurrency: 'USD',
             description:
-              'Everything in Pro plus 3 team seats included (+$4.99/extra seat/month; $192/year billed annually) and role permissions.',
+              'Everything in Pro plus 3 paid team seats included (+$4.99/extra paid seat/month; $192/year billed annually), up to 5 free Accountant & Approver seats across 6 roles (Owner, Admin, Member, Viewer, Accountant, Approver), approval workflows, and audit logs.',
           },
         ],
       },

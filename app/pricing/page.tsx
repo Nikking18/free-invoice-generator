@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { PricingPageClient } from '../../components/PricingPageClient';
+import { PRICING_FAQS } from '../../lib/pricingFaqs';
 import { safeJsonLd } from '../../lib/safeJsonLd';
 
 export const metadata: Metadata = {
   title: 'Free Invoice Pricing — $0 Free, $10 Pro, $19.99 Business',
   description:
-    'Transparent pricing for English-speaking SMBs (US, Canada, UK, Australia, EU): $0 Guest (2 PDFs/day), $0 Free Cloud (10/mo clean), $10/mo Pro, $19.99/mo Business (3 seats).',
+    'Transparent pricing for small businesses in the US, Canada, UK, Australia, New Zealand, and Ireland: $0 Guest, $0 Free Cloud (10/mo), $10/mo Pro, $19.99/mo Business.',
   keywords: [
     'free invoice generator pricing',
     'cheap invoice software for freelancers',
@@ -45,48 +46,14 @@ export default function PricingPage() {
   const pricingFaqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: 'Can I keep using FreeInvoice without creating an account?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Yes. Private Guest Mode requires zero sign-up. You can create and download up to 2 watermarked PDFs per day with drafts saved locally in your browser.',
-        },
+    mainEntity: PRICING_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
       },
-      {
-        '@type': 'Question',
-        name: 'What happens to my data if I cancel or downgrade?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'We never delete your invoices, clients, or items. When a paid plan ends, your workspace returns to Free, all existing records remain viewable and exportable as JSON, and you can upgrade again anytime.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'How does Business team seat pricing work?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Business starts at $19.99/month (or $192/year) and includes 3 paid seats right away, plus up to 5 free Accountant & Approver seats across 6 roles (Owner, Admin, Member, Viewer, Accountant, and Approver). Need more paid teammates? Add extra seats anytime for $4.99/seat/month (or $48/seat/year) — Dodo Payments automatically prorates mid-cycle changes.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Do you offer a free trial or refunds?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Eligible first-time Pro and Business subscribers get a 7-day free trial (card verified upfront, $0 charged today). Cancel anytime before Day 7 to pay nothing. Paid periods are non-refundable once billed — access continues through the end of the cycle. See our Trial & Cancellation Policy for full details.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Which currencies, tax regimes, local exports, and promos are supported?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'All plans feature a clean English (EN) interface built for small businesses in English-speaking markets (US, Canada, UK, Australia, New Zealand, and Ireland), supporting 18 ISO currencies (including USD, CAD, GBP, AUD, NZD, EUR, SEK, DKK, and NOK), dual taxes (such as Quebec GST 5% + QST 9.975%), zero-server Print / Local PDF, optional Advanced / EU compliance toggles (Reverse Charge and Small-Business Exemption), and optional beta browser-local XRechnung 3.0 XML export (draft — validate before statutory filing). Standard prices are $10/mo Pro and $19.99/mo Business; optional Early Adopter code EARLY25 gives 25% off ($7.50/mo Pro or $14.99/mo Business) via ?promo=EARLY25.',
-        },
-      },
-    ],
+    })),
   };
 
   const breadcrumbJsonLd = {
