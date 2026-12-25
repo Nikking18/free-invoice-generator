@@ -20,6 +20,7 @@ const BaseTaxRateFields = {
   ratePpm: z.number().int().min(0).max(1_000_000).optional(),
   ratePercent: z.number().finite().min(0).max(100).optional(),
   taxType: z.enum(TAX_RATE_TYPES).optional().default('standard'),
+  calculationMode: z.enum(['exclusive', 'inclusive', 'withholding']).optional().default('exclusive'),
   statutoryNote: z.string().max(500).optional().default('').transform(sanitizeStatutoryNote),
   isDefault: z.boolean().optional().default(false),
 };
@@ -81,6 +82,7 @@ export const TaxRateUpdateSchema = z
     ratePpm: z.number().int().min(0).max(1_000_000).optional(),
     ratePercent: z.number().finite().min(0).max(100).optional(),
     taxType: z.enum(TAX_RATE_TYPES).optional(),
+    calculationMode: z.enum(['exclusive', 'inclusive', 'withholding']).optional(),
     statutoryNote: z.string().max(500).transform(sanitizeStatutoryNote).optional(),
     isDefault: z.boolean().optional(),
   })
@@ -120,6 +122,7 @@ export interface SerializedTaxRate {
   ratePpm: number;
   ratePercent: number;
   taxType: TaxRateType;
+  calculationMode: 'exclusive' | 'inclusive' | 'withholding';
   statutoryNote: string;
   isDefault: boolean;
   archivedAt: string | null;
@@ -142,6 +145,10 @@ export function serializeTaxRate(row: typeof schema.taxRates.$inferSelect): Seri
     ratePpm,
     ratePercent,
     taxType: row.taxType as TaxRateType,
+    calculationMode: (row.calculationMode ?? 'exclusive') as
+      | 'exclusive'
+      | 'inclusive'
+      | 'withholding',
     statutoryNote: row.statutoryNote,
     isDefault: row.isDefault,
     archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,

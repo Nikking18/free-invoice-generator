@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
+  Archive,
   ArrowRight,
+  Bell,
   CalendarClock,
   CheckCircle2,
   Circle,
@@ -13,12 +15,19 @@ import {
   Loader2,
   Pause,
   Play,
+  Receipt,
   RefreshCw,
+  Save,
   Trash2,
   Users,
   X,
 } from 'lucide-react';
 import { formatCurrency } from '../lib/calculations';
+import {
+  TAX_YEAR_REGIMES,
+  listTaxYears,
+  type TaxYearRegime,
+} from '../lib/taxYear';
 
 export interface AgingBucketStats {
   count: number;
@@ -71,10 +80,55 @@ export interface RecurringScheduleItem {
   currencySymbol: string;
   frequency: 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
   nextRunDate: string;
+  endDate?: string | null;
+  maxRuns?: number | null;
   autoSend: boolean;
   active: boolean;
   lastRunAt: string | null;
   runCount: number;
+}
+
+interface TaxSummaryCurrencyItem {
+  currencyCode: string;
+  invoiceCount: number;
+  paidCount: number;
+  unpaidCount: number;
+  grossSales: number;
+  netSubtotal: number;
+  taxableSales: number;
+  exemptSales: number;
+  reverseChargeSales: number;
+  primaryTaxCollected: number;
+  secondaryTaxCollected: number;
+  withholdingTaxTotal: number;
+  netPayableTotal: number;
+  collectedCash: number;
+  rateBreakdown?: Array<{
+    key: string;
+    label: string;
+    invoiceCount: number;
+    taxable: number;
+    tax: number;
+  }>;
+}
+
+interface TaxSummaryResponse {
+  period: {
+    startDate: string | null;
+    endDate: string | null;
+    label: string;
+  };
+  byCurrency: Record<string, TaxSummaryCurrencyItem>;
+  invoiceCount: number;
+}
+
+interface ReminderConfigResponse {
+  config: {
+    offsets: number[];
+    subjectTemplate?: string;
+    bodyTemplate?: string;
+  };
+  isCustom: boolean;
 }
 
 export const FTU_TASK_LIST = [
@@ -138,6 +192,52 @@ export function ArDashboardPanel() {
   const [ftuDismissed, setFtuDismissed] = useState(false);
   const [dismissingFtu, setDismissingFtu] = useState(false);
 
+  // Tax-Year Summary state
+  const currentYear = new Date().getFullYear();
+  const [taxRegime, setTaxRegime] = useState<TaxYearRegime>('calendar');
+  const [taxYear, setTaxYear] = useState<number>(currentYear);
+  const [taxSummary, setTaxSummary] = useState<TaxSummaryResponse | null>(null);
+  const [loadingTaxSummary, setLoadingTaxSummary] = useState(false);
+
+  // Custom Reminder Config state
+  const [reminderOffsetsText, setReminderOffsetsText] = useState('-3, 1, 7, 14');
+  const [reminderSubject, setReminderSubject] = useState('');
+  const [reminderBody, setReminderBody] = useState('');
+  const [savingReminders, setSavingReminders] = useState(false);
+  const [reminderNotice, setReminderNotice] = useState<string | null>(null);
+
+  const loadTaxSummary = useCallback(async (year: number, regime: TaxYearRegime) => {
+    setLoadingTaxSummary(true);
+    try {
+      const res = await fetch(
+        `/api/v1/reports/tax-summary?taxYear=${year}&regime=${encodeURIComponent(regime)}`,
+        { cache: 'no-store' }
+      );
+      if (res.ok) {
+        const json = (await res.json()) as TaxSummaryResponse;
+        setTaxSummary(json);
+      }
+    } finally {
+      setLoadingTaxSummary(false);
+    }
+  }, []);
+
+  const loadReminderConfig = useCallback(async () => {
+    try {
+      const res = await fetch('/api/v1/reminders/config', { cache: 'no-store' });
+      if (res.ok) {
+        const json = (await res.json()) as ReminderConfigResponse;
+        if (json.config?.offsets?.length) {
+          setReminderOffsetsText(json.config.offsets.join(', '));
+        }
+        setReminderSubject(json.config?.subjectTemplate ?? '');
+        setReminderBody(json.config?.bodyTemplate ?? '');
+      }
+    } catch {
+      // non-fatal
+    }
+  }, []);
+
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -172,12 +272,15 @@ export function ArDashboardPanel() {
       } else {
         setSchedules([]);
       }
+
+      void loadTaxSummary(taxYear, taxRegime);
+      void loadReminderConfig();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load AR dashboard.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadReminderConfig, loadTaxSummary, taxRegime, taxYear]);
 
   useEffect(() => {
     let active = true;
@@ -215,6 +318,7 @@ export function ArDashboardPanel() {
         } else {
           setSchedules([]);
         }
+        void loadReminderConfig();
       } catch (err) {
         if (!active) return;
         setError(err instanceof Error ? err.message : 'Unable to load AR dashboard.');
@@ -225,7 +329,82 @@ export function ArDashboardPanel() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadReminderConfig]);
+
+  useEffect(() => {
+    if (requiresAuth) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/v1/reports/tax-summary?taxYear=${taxYear}&regime=${encodeURIComponent(taxRegime)}`,
+          { cache: 'no-store' }
+        );
+        if (!active) return;
+        if (res.ok) {
+          const json = (await res.json()) as TaxSummaryResponse;
+          if (active) setTaxSummary(json);
+        }
+      } catch {
+        // non-fatal
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [requiresAuth, taxRegime, taxYear]);
+
+  const handleSaveReminderConfig = async (resetToDefault = false) => {
+    setSavingReminders(true);
+    setReminderNotice(null);
+    setError(null);
+    try {
+      const parsedOffsets = reminderOffsetsText
+        .split(/[,\s]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((s) => Number.parseInt(s, 10))
+        .filter((n) => Number.isFinite(n));
+
+      if (!resetToDefault && parsedOffsets.length === 0) {
+        throw new Error('Enter at least one day offset (e.g. -3, 1, 7, 14).');
+      }
+
+      const res = await fetch('/api/v1/reminders/config', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(
+          resetToDefault
+            ? { offsets: [-3, 1, 7, 14], resetToDefault: true }
+            : {
+                offsets: parsedOffsets,
+                subjectTemplate: reminderSubject,
+                bodyTemplate: reminderBody,
+              }
+        ),
+      });
+      const json = (await res.json().catch(() => ({}))) as ReminderConfigResponse & {
+        message?: string;
+      };
+      if (!res.ok) {
+        throw new Error(json.message || 'Could not update reminder settings.');
+      }
+      if (json.config?.offsets) {
+        setReminderOffsetsText(json.config.offsets.join(', '));
+      }
+      setReminderSubject(json.config?.subjectTemplate ?? '');
+      setReminderBody(json.config?.bodyTemplate ?? '');
+      setReminderNotice(
+        resetToDefault
+          ? 'Reset automated reminders to default schedule (-3, +1, +7, +14 days).'
+          : 'Saved custom automated reminder schedule.'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save reminder settings.');
+    } finally {
+      setSavingReminders(false);
+    }
+  };
 
   const handleDismissFtu = async () => {
     setDismissingFtu(true);
@@ -620,7 +799,10 @@ export function ArDashboardPanel() {
                       <td className="py-3 px-4 text-slate-700 whitespace-nowrap tabular-nums">
                         <div>{item.nextRunDate}</div>
                         <div className="text-[11px] text-slate-400">
-                          {item.runCount} {item.runCount === 1 ? 'run' : 'runs'}
+                          {item.runCount}
+                          {item.maxRuns ? ` / ${item.maxRuns}` : ''}{' '}
+                          {item.runCount === 1 && !item.maxRuns ? 'run' : 'runs'}
+                          {item.endDate ? ` · Ends ${item.endDate}` : ''}
                         </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
@@ -695,6 +877,226 @@ export function ArDashboardPanel() {
             </table>
           </div>
         )}
+      </section>
+      {/* Workspace Tax-Year Summary Card */}
+      <section aria-label="Tax-year summary" className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <Receipt className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Tax-Year Summary</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {taxSummary?.period?.startDate && taxSummary?.period?.endDate
+                  ? `${taxSummary.period.label} (${taxSummary.period.startDate} to ${taxSummary.period.endDate}) · Excludes Drafts, Estimates & Voided`
+                  : 'Taxable sales, exempt/reverse-charge totals, and tax collected grouped by currency.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <select
+              value={taxRegime}
+              onChange={(e) => setTaxRegime(e.target.value as TaxYearRegime)}
+              aria-label="Tax year regime"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
+            >
+              {TAX_YEAR_REGIMES.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={taxYear}
+              onChange={(e) => setTaxYear(Number(e.target.value))}
+              aria-label="Tax year"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
+            >
+              {listTaxYears(currentYear, 5).map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+            <a
+              href={`/api/v1/exports/pack?taxYear=${taxYear}&regime=${encodeURIComponent(taxRegime)}&csvFormat=standard`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors"
+            >
+              <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Export ZIP Pack</span>
+            </a>
+          </div>
+        </div>
+
+        <div className="p-5">
+          {loadingTaxSummary ? (
+            <div className="flex items-center justify-center py-6 text-xs text-slate-500 gap-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              <span>Calculating tax summary...</span>
+            </div>
+          ) : !taxSummary || Object.keys(taxSummary.byCurrency).length === 0 ? (
+            <p className="text-xs text-slate-500 text-center py-4">
+              No issued invoices found for this tax period.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {Object.values(taxSummary.byCurrency).map((item) => (
+                <div
+                  key={item.currencyCode}
+                  className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-slate-900 text-white">
+                        {item.currencyCode}
+                      </span>
+                      <span className="text-xs text-slate-600">
+                        {item.invoiceCount} {item.invoiceCount === 1 ? 'invoice' : 'invoices'} ({item.paidCount} paid, {item.unpaidCount} open)
+                      </span>
+                    </div>
+                    <span className="text-sm font-bold font-mono tabular-nums text-slate-900">
+                      Gross: {formatCurrency(item.grossSales, item.currencyCode, item.currencyCode)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+                    <div className="bg-white rounded-lg border border-slate-100 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase text-slate-500">Taxable Sales</p>
+                      <p className="font-mono font-bold tabular-nums text-slate-900 mt-0.5">
+                        {formatCurrency(item.taxableSales, item.currencyCode, item.currencyCode)}
+                      </p>
+                    </div>
+                    <div className="bg-white rounded-lg border border-slate-100 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase text-slate-500">Primary Tax</p>
+                      <p className="font-mono font-bold tabular-nums text-emerald-800 mt-0.5">
+                        {formatCurrency(item.primaryTaxCollected, item.currencyCode, item.currencyCode)}
+                      </p>
+                    </div>
+                    <div className="bg-white rounded-lg border border-slate-100 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase text-slate-500">Secondary Tax</p>
+                      <p className="font-mono font-bold tabular-nums text-emerald-800 mt-0.5">
+                        {formatCurrency(item.secondaryTaxCollected, item.currencyCode, item.currencyCode)}
+                      </p>
+                    </div>
+                    <div className="bg-white rounded-lg border border-slate-100 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase text-slate-500">Withholding</p>
+                      <p className="font-mono font-bold tabular-nums text-amber-800 mt-0.5">
+                        {formatCurrency(item.withholdingTaxTotal, item.currencyCode, item.currencyCode)}
+                      </p>
+                    </div>
+                    <div className="bg-white rounded-lg border border-slate-100 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase text-slate-500">Exempt Sales</p>
+                      <p className="font-mono font-bold tabular-nums text-slate-800 mt-0.5">
+                        {formatCurrency(item.exemptSales, item.currencyCode, item.currencyCode)}
+                      </p>
+                    </div>
+                    <div className="bg-white rounded-lg border border-slate-100 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase text-slate-500">Reverse Charge</p>
+                      <p className="font-mono font-bold tabular-nums text-slate-800 mt-0.5">
+                        {formatCurrency(item.reverseChargeSales, item.currencyCode, item.currencyCode)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Automated Payment Reminder Schedule Customization */}
+      <section aria-label="Automated payment reminder settings" className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-start gap-2.5">
+            <Bell className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Automated Payment Reminders</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Customize reminder days relative to due date (negative = before due, positive = overdue). Snoozed invoices are skipped automatically while bank transfers clear.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {reminderNotice && (
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+            <span>{reminderNotice}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div>
+            <label htmlFor="reminder-offsets" className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Reminder Day Offsets
+            </label>
+            <input
+              id="reminder-offsets"
+              type="text"
+              value={reminderOffsetsText}
+              onChange={(e) => setReminderOffsetsText(e.target.value)}
+              placeholder="-3, 1, 7, 14"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-slate-900"
+            />
+            <p className="text-[11px] text-slate-500 mt-1">
+              Comma-separated days (-60 to 180). Default: -3, 1, 7, 14.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="reminder-subject" className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Custom Subject Template (Optional)
+            </label>
+            <input
+              id="reminder-subject"
+              type="text"
+              maxLength={200}
+              value={reminderSubject}
+              onChange={(e) => setReminderSubject(e.target.value)}
+              placeholder="Reminder: Invoice {{invoiceNumber}} from {{businessName}}"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-900"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="reminder-body" className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Custom Intro Copy (Optional)
+            </label>
+            <input
+              id="reminder-body"
+              type="text"
+              maxLength={1000}
+              value={reminderBody}
+              onChange={(e) => setReminderBody(e.target.value)}
+              placeholder="Balance {{amount}} was due on {{dueDate}}."
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-900"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            disabled={savingReminders}
+            onClick={() => void handleSaveReminderConfig(true)}
+            className="px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            Reset Defaults
+          </button>
+          <button
+            type="button"
+            disabled={savingReminders}
+            onClick={() => void handleSaveReminderConfig(false)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {savingReminders ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>Save Reminder Schedule</span>
+          </button>
+        </div>
       </section>
     </div>
   );

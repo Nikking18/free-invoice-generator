@@ -180,7 +180,7 @@ describe('csvExport — date & multi-currency formatting', () => {
 });
 
 describe('serializeInvoicesToCsv', () => {
-  it('returns UTF-8 BOM + exact 15-column header row for an empty invoice list', () => {
+  it('returns UTF-8 BOM + exact 20-column header row for an empty invoice list', () => {
     const csv = serializeInvoicesToCsv([], DEFAULT_PROFILE);
     expect(csv.startsWith(UTF8_BOM)).toBe(true);
     const rows = parseRfc4180Csv(csv);
@@ -188,7 +188,7 @@ describe('serializeInvoicesToCsv', () => {
     expect(rows[0]).toEqual([...INVOICE_CSV_HEADERS]);
   });
 
-  it('exports all 15 columns accurately with UTF-8 BOM and CRLF line endings', () => {
+  it('exports all 20 columns accurately with UTF-8 BOM and CRLF line endings', () => {
     const inv = makeInvoice();
     const csv = serializeInvoicesToCsv([inv], DEFAULT_PROFILE);
 
@@ -214,6 +214,11 @@ describe('serializeInvoicesToCsv', () => {
       '300.00',
       '1045.00',
       'Net 15 Days',
+      'invoice',
+      '10',
+      '0.00',
+      '0.00',
+      '',
     ]);
   });
 

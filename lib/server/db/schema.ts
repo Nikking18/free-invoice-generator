@@ -27,6 +27,15 @@ export interface ClientSnapshot {
   address: string;
 }
 
+export interface ReminderConfig {
+  /** Sorted unique integer day offsets relative to due date (e.g. [-3, 1, 7, 14]). */
+  offsets: number[];
+  /** Optional custom email subject override. */
+  subjectTemplate?: string;
+  /** Optional custom email body intro override. */
+  bodyTemplate?: string;
+}
+
 export interface IssuerSnapshot {
   name: string;
   ownerName: string;
@@ -153,6 +162,8 @@ export const organization = pgTable('organization', {
   stripeConnectPayoutsEnabled: boolean('stripe_connect_payouts_enabled').notNull().default(false),
   stripeConnectDetailsSubmitted: boolean('stripe_connect_details_submitted').notNull().default(false),
   stripeConnectConnectedAt: timestamp('stripe_connect_connected_at', { withTimezone: true }),
+  // Wave 1B customizable AR payment reminders (nullable -> falls back to [-3, 1, 7, 14])
+  reminderConfigJson: jsonb('reminder_config_json').$type<ReminderConfig | null>(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -340,6 +351,8 @@ export const invoices = pgTable(
     /** Minor units when discountType='flat'; basis points (0..10000) when discountType='percent'. */
     discountValue: bigint('discount_value', { mode: 'number' }).notNull().default(0),
     taxRateBps: integer('tax_rate_bps').notNull().default(0),
+    /** Exact primary tax rate in parts-per-million (percent * 10000, e.g. 88750 = 8.875%); falls back to taxRateBps * 100 when null. */
+    taxRatePpm: integer('tax_rate_ppm'),
     shippingFeeMu: bigint('shipping_fee_mu', { mode: 'number' }).notNull().default(0),
     subtotalMu: bigint('subtotal_mu', { mode: 'number' }).notNull().default(0),
     discountTotalMu: bigint('discount_total_mu', { mode: 'number' }).notNull().default(0),
@@ -373,6 +386,8 @@ export const invoices = pgTable(
     estimateSignedIpHash: text('estimate_signed_ip_hash'),
     convertedFromId: uuid('converted_from_id'),
     reminderEnabled: boolean('reminder_enabled').notNull().default(true),
+    /** Optional ISO YYYY-MM-DD date until which automated reminders are paused (e.g. pending ACH clearing). */
+    reminderSnoozedUntil: date('reminder_snoozed_until', { mode: 'string' }),
     taxMode: text('tax_mode', { enum: ['exclusive', 'inclusive'] })
       .notNull()
       .default('exclusive'),
@@ -725,6 +740,8 @@ export const recurringSchedules = pgTable(
       enum: ['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly'],
     }).notNull(),
     nextRunDate: date('next_run_date', { mode: 'string' }).notNull(),
+    endDate: date('end_date', { mode: 'string' }),
+    maxRuns: integer('max_runs'),
     autoSend: boolean('auto_send').notNull().default(false),
     active: boolean('active').notNull().default(true),
     lastRunAt: timestamp('last_run_at', { withTimezone: true }),

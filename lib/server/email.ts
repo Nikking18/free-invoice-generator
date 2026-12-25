@@ -670,6 +670,24 @@ export async function sendReplyToVerificationEmail(params: {
   return { delivered: true };
 }
 
+export interface InvoiceEmailAttachment {
+  filename: string;
+  content: Buffer;
+}
+
+export interface InvoiceEmailAttachmentLink {
+  fileName: string;
+  url: string;
+  sizeBytes?: number;
+}
+
+function formatAttachmentBytes(sizeBytes?: number): string {
+  if (!sizeBytes || sizeBytes <= 0) return '';
+  if (sizeBytes < 1024) return `${sizeBytes} B`;
+  if (sizeBytes < 1024 * 1024) return `${(sizeBytes / 1024).toFixed(1)} KB`;
+  return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export async function sendInvoiceEmail(params: {
   to: string;
   replyTo: string;
@@ -682,6 +700,8 @@ export async function sendInvoiceEmail(params: {
   personalNote?: string;
   pdfFilename: string;
   pdfBuffer: Buffer;
+  extraAttachments?: InvoiceEmailAttachment[];
+  attachmentLinks?: InvoiceEmailAttachmentLink[];
 }): Promise<{ id: string | null }> {
   const apiKey = process.env.RESEND_API_KEY;
   const safeBizDisplay = sanitizeDisplayName(params.businessName);
@@ -730,6 +750,39 @@ export async function sendInvoiceEmail(params: {
     ? `<a href="${escapeHtmlAttr(safePaymentLink)}" style="display: inline-block; background: #047857; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 4px; font-weight: 700; font-size: 14px; margin-right: 10px;">Pay Now</a>`
     : '';
 
+  const safeAttachmentLinks = (params.attachmentLinks ?? [])
+    .map((item) => {
+      const safeUrl = sanitizeSafeUrl(item.url, ['https:', 'http:']);
+      if (!safeUrl) return null;
+      return {
+        fileName: item.fileName.replace(/[\r\n\u0000-\u001F\u007F]+/g, ' ').trim() || 'attachment',
+        url: safeUrl,
+        sizeLabel: formatAttachmentBytes(item.sizeBytes),
+      };
+    })
+    .filter((v): v is { fileName: string; url: string; sizeLabel: string } => v !== null);
+
+  const extraAttachments = (params.extraAttachments ?? []).filter(
+    (a) => Boolean(a.filename?.trim()) && a.content && a.content.byteLength > 0
+  );
+
+  const attachmentsListHtml =
+    safeAttachmentLinks.length > 0
+      ? `<div style="margin: 18px 0; padding: 14px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
+          <p style="margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #475569;">Supporting Documents</p>
+          <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: #111827;">
+            ${safeAttachmentLinks
+              .map(
+                (item) =>
+                  `<li><a href="${escapeHtmlAttr(item.url)}" style="color: #047857; font-weight: 600; text-decoration: underline;">${escapeHtml(item.fileName)}</a>${
+                    item.sizeLabel ? ` <span style="color: #64748b; font-size: 12px;">(${escapeHtml(item.sizeLabel)})</span>` : ''
+                  }</li>`
+              )
+              .join('')}
+          </ul>
+        </div>`
+      : '';
+
   const textLines = [
     `Invoice ${params.invoiceNumber} from ${safeBizDisplay}`,
     `Amount due: ${params.amountFormatted}`,
@@ -737,9 +790,19 @@ export async function sendInvoiceEmail(params: {
     params.personalNote ? `\n${params.personalNote}\n` : '',
     `View & download invoice: ${safeHostedUrl}`,
     safePaymentLink ? `Pay online: ${safePaymentLink}` : '',
+    ...(safeAttachmentLinks.length > 0
+      ? [
+          '',
+          'Supporting documents:',
+          ...safeAttachmentLinks.map(
+            (item) =>
+              `- ${item.fileName}${item.sizeLabel ? ` (${item.sizeLabel})` : ''}: ${item.url}`
+          ),
+        ]
+      : []),
     '',
     `The PDF invoice is also attached to this email. Reply directly to contact ${safeBizDisplay}.`,
-  ].filter(Boolean);
+  ].filter((line) => line !== '');
 
   const { data, error } = await resend.emails.send({
     from: fromAddress,
@@ -771,6 +834,8 @@ export async function sendInvoiceEmail(params: {
 
         ${safeNoteHtml}
 
+        ${attachmentsListHtml}
+
         <div style="margin: 22px 0;">
           ${safePayButton}
           <a href="${safeHosted}" style="display: inline-block; background: #111827; color: #ffffff; text-decoration: none; padding: 12px 20px; border-radius: 4px; font-weight: 700; font-size: 14px;">
@@ -789,6 +854,7 @@ export async function sendInvoiceEmail(params: {
         filename: params.pdfFilename,
         content: params.pdfBuffer,
       },
+      ...extraAttachments,
     ],
   });
 

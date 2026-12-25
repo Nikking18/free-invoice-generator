@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, gt, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { formatCurrency } from '../calculations';
 import { getEffectivePlan, getEntitlements } from '../entitlements';
+import { policyFor, renderInvoicePdf } from '../pdf/render';
 import { writeAuditLog } from './audit';
 import { ensureDbReady } from './db';
 import { withOrgScope } from './db/orgScope';
@@ -14,8 +15,16 @@ import {
   sendReminderEmail,
   type ReminderBucket,
 } from './remindersEmail';
+import { safeFileName } from './renderRequest';
+import {
+  applyIssuerSnapshot,
+  serializeInvoice,
+  serializeProfile,
+} from './serializers';
+import { getObjectStorage } from './storage';
 
 export const REMINDER_BUCKETS = ['-3d', '+1d', '+7d', '+14d'] as const;
+export const DEFAULT_REMINDER_OFFSETS = [-3, 1, 7, 14] as const;
 
 export const RECURRING_FREQUENCIES = [
   'weekly',
@@ -121,19 +130,41 @@ export function advanceRecurringDate(
   }
 }
 
+export function formatReminderBucket(offsetDays: number): ReminderBucket {
+  const safe = Math.trunc(offsetDays);
+  if (safe < 0) return `${safe}d`;
+  if (safe === 0) return '0d';
+  return `+${safe}d`;
+}
+
+export function isReminderSnoozed(
+  snoozedUntilIso: string | null | undefined,
+  todayIso: string
+): boolean {
+  if (!snoozedUntilIso || !isValidIsoDate(snoozedUntilIso) || !isValidIsoDate(todayIso)) {
+    return false;
+  }
+  return snoozedUntilIso > todayIso;
+}
+
 export function resolveReminderBucket(
   dueDateIso: string,
-  todayIso: string
+  todayIso: string,
+  customOffsets?: readonly number[] | null
 ): ReminderBucket | null {
   const dueMs = parseIsoUtcMs(dueDateIso);
   const todayMs = parseIsoUtcMs(todayIso);
   if (dueMs === null || todayMs === null) return null;
 
   const diffDays = Math.round((todayMs - dueMs) / 86_400_000);
-  if (diffDays === -3) return '-3d';
-  if (diffDays === 1) return '+1d';
-  if (diffDays === 7) return '+7d';
-  if (diffDays === 14) return '+14d';
+  const activeOffsets: readonly number[] =
+    Array.isArray(customOffsets) && customOffsets.length > 0
+      ? customOffsets
+      : DEFAULT_REMINDER_OFFSETS;
+
+  if (activeOffsets.includes(diffDays)) {
+    return formatReminderBucket(diffDays);
+  }
   return null;
 }
 
@@ -268,7 +299,16 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
 
     if (!getEntitlements(getEffectivePlan(org, now)).email) continue;
 
-    const bucket = resolveReminderBucket(inv.dueDate, todayIso);
+    // Skip invoices snoozed while bank transfer / ACH is clearing
+    if (isReminderSnoozed(inv.reminderSnoozedUntil, todayIso)) continue;
+
+    const orgConfig = org.reminderConfigJson;
+    const customOffsets =
+      orgConfig && Array.isArray(orgConfig.offsets) && orgConfig.offsets.length > 0
+        ? orgConfig.offsets
+        : null;
+
+    const bucket = resolveReminderBucket(inv.dueDate, todayIso, customOffsets);
     if (!bucket) continue;
 
     const recipient = (inv.clientSnapshot?.email || '').trim().toLowerCase();
@@ -333,6 +373,8 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
         bucket,
         hostedUrl,
         paymentLink: inv.paymentLink || undefined,
+        subjectTemplate: orgConfig?.subjectTemplate,
+        bodyTemplate: orgConfig?.bodyTemplate,
       });
 
       await db.transaction(async (tx) => {
@@ -404,6 +446,7 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
             shouldAutoSend: boolean;
             notifId: string;
             clonedInvoice: typeof schema.invoices.$inferSelect;
+            clonedLines: Array<typeof schema.invoiceLineItems.$inferSelect>;
             org: typeof schema.organization.$inferSelect;
             recipient: string;
           };
@@ -427,6 +470,39 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
           .limit(1);
 
         if (!sched || !sched.active || sched.nextRunDate > todayIso) {
+          return { kind: 'skipped' };
+        }
+
+        // Enforce endDate / maxRuns lifecycle caps before generating a new invoice
+        const hitEndDate = Boolean(sched.endDate && sched.nextRunDate > sched.endDate);
+        const hitMaxRuns =
+          sched.maxRuns !== null &&
+          sched.maxRuns !== undefined &&
+          sched.runCount >= sched.maxRuns;
+        if (hitEndDate || hitMaxRuns) {
+          await tx
+            .update(schema.recurringSchedules)
+            .set({ active: false, updatedAt: now })
+            .where(eq(schema.recurringSchedules.id, sched.id));
+
+          await writeAuditLog(
+            {
+              organizationId: org.id,
+              actorUserId: null,
+              actorType: 'system',
+              actorRole: 'system',
+              action: 'recurring.schedule_completed',
+              entityType: 'recurring_schedule',
+              entityId: sched.id,
+              diff: {
+                reason: hitMaxRuns ? 'max_runs_reached' : 'end_date_passed',
+                runCount: sched.runCount,
+                maxRuns: sched.maxRuns ?? null,
+                endDate: sched.endDate ?? null,
+              },
+            },
+            tx
+          );
           return { kind: 'skipped' };
         }
 
@@ -545,6 +621,7 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
             discountType: source.invoice.discountType,
             discountValue: source.invoice.discountValue,
             taxRateBps: source.invoice.taxRateBps,
+            taxRatePpm: source.invoice.taxRatePpm,
             shippingFeeMu: source.invoice.shippingFeeMu,
             subtotalMu: source.invoice.subtotalMu,
             discountTotalMu: source.invoice.discountTotalMu,
@@ -578,28 +655,41 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
           })
           .returning();
 
+        let clonedLines: Array<typeof schema.invoiceLineItems.$inferSelect> = [];
         if (source.lineItems.length > 0) {
-          await tx.insert(schema.invoiceLineItems).values(
-            source.lineItems.map((line) => ({
-              invoiceId: clonedInvoice.id,
-              organizationId: org.id,
-              position: line.position,
-              description: line.description,
-              quantityMilli: line.quantityMilli,
-              unitType: line.unitType,
-              unitPriceMu: line.unitPriceMu,
-              discountMu: line.discountMu,
-              taxable: line.taxable,
-            }))
-          );
+          clonedLines = await tx
+            .insert(schema.invoiceLineItems)
+            .values(
+              source.lineItems.map((line) => ({
+                invoiceId: clonedInvoice.id,
+                organizationId: org.id,
+                position: line.position,
+                description: line.description,
+                quantityMilli: line.quantityMilli,
+                unitType: line.unitType,
+                unitPriceMu: line.unitPriceMu,
+                discountMu: line.discountMu,
+                taxable: line.taxable,
+              }))
+            )
+            .returning();
         }
 
         const nextRunDate = advanceRecurringDate(dueRunDate, sched.frequency);
+        const nextRunCount = sched.runCount + 1;
+        const reachedMaxRuns =
+          sched.maxRuns !== null &&
+          sched.maxRuns !== undefined &&
+          nextRunCount >= sched.maxRuns;
+        const passedEndDate = Boolean(sched.endDate && nextRunDate > sched.endDate);
+        const keepActive = !(reachedMaxRuns || passedEndDate);
+
         await tx
           .update(schema.recurringSchedules)
           .set({
             nextRunDate,
-            runCount: sched.runCount + 1,
+            runCount: nextRunCount,
+            active: keepActive,
             lastRunAt: now,
             updatedAt: now,
           })
@@ -652,6 +742,7 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
           shouldAutoSend,
           notifId: notif.id,
           clonedInvoice,
+          clonedLines,
           org,
           recipient,
         };
@@ -696,6 +787,52 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
           );
           const hostedUrl = `${baseUrl}/i/${outcome.clonedInvoice.publicToken}`;
 
+          // Render invoice PDF so automated recurring emails include the PDF attachment
+          let pdfBuffer: Buffer | undefined;
+          let pdfFilename: string | undefined;
+          try {
+            const [profileRow] = await db
+              .select()
+              .from(schema.businessProfiles)
+              .where(
+                and(
+                  eq(schema.businessProfiles.organizationId, outcome.org.id),
+                  eq(schema.businessProfiles.isDefault, true)
+                )
+              )
+              .limit(1);
+
+            const effectivePlan = getEffectivePlan(outcome.org, now);
+            const entitlements = getEntitlements(effectivePlan);
+            const profile = applyIssuerSnapshot(
+              serializeProfile(profileRow ?? null),
+              outcome.clonedInvoice.issuerSnapshot
+            );
+            if (entitlements.logoOnExport && profileRow?.logoStorageKey) {
+              const storedLogo = await getObjectStorage()
+                .get(profileRow.logoStorageKey)
+                .catch(() => null);
+              if (storedLogo) {
+                profile.logoBase64 = `data:image/png;base64,${storedLogo.body.toString('base64')}`;
+              }
+            }
+            const serializedInv = serializeInvoice(
+              outcome.clonedInvoice,
+              outcome.clonedLines
+            );
+            pdfBuffer = await renderInvoicePdf(
+              serializedInv,
+              profile,
+              policyFor(effectivePlan)
+            );
+            pdfFilename = safeFileName(outcome.clonedInvoice.invoiceNumber);
+          } catch (pdfErr) {
+            console.error(
+              '[ar-automation] recurring PDF render failed (falling back to hosted link):',
+              sanitizeErrorForLog(pdfErr)
+            );
+          }
+
           const sent = await sendRecurringInvoiceNoticeEmail({
             to: outcome.recipient,
             replyTo: bizMeta.replyTo,
@@ -706,6 +843,8 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
             dueDate: outcome.clonedInvoice.dueDate,
             hostedUrl,
             paymentLink: outcome.clonedInvoice.paymentLink || undefined,
+            pdfFilename,
+            pdfBuffer,
           });
 
           await db.transaction(async (tx) => {

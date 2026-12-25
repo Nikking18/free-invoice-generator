@@ -31,6 +31,14 @@ const UpdateRecurringSchema = z
       .trim()
       .refine(isValidIsoDate, 'nextRunDate must be a valid YYYY-MM-DD calendar date.')
       .optional(),
+    endDate: z
+      .union([
+        z.literal(''),
+        z.string().trim().refine(isValidIsoDate, 'endDate must be a valid YYYY-MM-DD calendar date.'),
+      ])
+      .nullable()
+      .optional(),
+    maxRuns: z.number().int().min(1).max(1000).nullable().optional(),
     autoSend: z.boolean().optional(),
     active: z.boolean().optional(),
   })
@@ -38,6 +46,8 @@ const UpdateRecurringSchema = z
     (obj) =>
       obj.frequency !== undefined ||
       obj.nextRunDate !== undefined ||
+      obj.endDate !== undefined ||
+      obj.maxRuns !== undefined ||
       obj.autoSend !== undefined ||
       obj.active !== undefined,
     'Provide at least one field to update.'
@@ -85,7 +95,9 @@ export async function PATCH(req: Request, context: RouteContext) {
         input.active === false &&
         input.autoSend === undefined &&
         input.frequency === undefined &&
-        input.nextRunDate === undefined;
+        input.nextRunDate === undefined &&
+        input.endDate === undefined &&
+        input.maxRuns === undefined;
       if (effectivePlan !== 'pro' && effectivePlan !== 'business' && !isPauseOnly) {
         throw new ApiError(
           403,
@@ -123,11 +135,30 @@ export async function PATCH(req: Request, context: RouteContext) {
         }
       }
 
+      const nextEndDate =
+        input.endDate === undefined
+          ? existing.endDate
+          : input.endDate && input.endDate.trim()
+            ? input.endDate.trim()
+            : null;
+      const nextMaxRuns =
+        input.maxRuns === undefined ? existing.maxRuns : input.maxRuns;
+      const resolvedNextRunDate = input.nextRunDate ?? existing.nextRunDate;
+      if (nextEndDate && nextEndDate < resolvedNextRunDate) {
+        throw new ApiError(
+          400,
+          'validation_error',
+          'endDate cannot be earlier than nextRunDate.'
+        );
+      }
+
       const [saved] = await tx
         .update(schema.recurringSchedules)
         .set({
           frequency: input.frequency ?? existing.frequency,
-          nextRunDate: input.nextRunDate ?? existing.nextRunDate,
+          nextRunDate: resolvedNextRunDate,
+          endDate: nextEndDate,
+          maxRuns: nextMaxRuns,
           autoSend: nextAutoSend,
           active: nextActive,
           updatedAt: now,
@@ -155,12 +186,16 @@ export async function PATCH(req: Request, context: RouteContext) {
             previous: {
               frequency: existing.frequency,
               nextRunDate: existing.nextRunDate,
+              endDate: existing.endDate ?? null,
+              maxRuns: existing.maxRuns ?? null,
               autoSend: existing.autoSend,
               active: existing.active,
             },
             next: {
               frequency: saved.frequency,
               nextRunDate: saved.nextRunDate,
+              endDate: saved.endDate ?? null,
+              maxRuns: saved.maxRuns ?? null,
               autoSend: saved.autoSend,
               active: saved.active,
             },
@@ -183,6 +218,8 @@ export async function PATCH(req: Request, context: RouteContext) {
         sourceStatus: inv?.status ?? '',
         frequency: saved.frequency,
         nextRunDate: saved.nextRunDate,
+        endDate: saved.endDate ?? null,
+        maxRuns: saved.maxRuns ?? null,
         autoSend: saved.autoSend,
         active: saved.active,
         lastRunAt: saved.lastRunAt ? saved.lastRunAt.toISOString() : null,

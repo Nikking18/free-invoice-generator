@@ -4,6 +4,13 @@ import { ALL_TEMPLATE_STYLES, SAFE_PNG_DATA_URI_RE } from '../types';
 export { SAFE_PNG_DATA_URI_RE };
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidIsoCalendarDate(raw: string): boolean {
+  if (!ISO_DATE_RE.test(raw)) return false;
+  const [y, m, d] = raw.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
 const CURRENCY_CODE_RE = /^[A-Z]{3}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/;
@@ -245,12 +252,22 @@ export const InvoiceWriteSchema = z
     invoiceDiscountType: z.enum(['flat', 'percent']).optional().default('flat'),
     invoiceDiscountValue: money.optional().default(0),
     taxRate: z.number().finite().min(0).max(100).optional().default(0),
+    taxRatePpm: z.number().int().min(0).max(1_000_000).nullable().optional(),
     shippingFee: money.optional().default(0),
     amountPaid: money.optional().default(0),
     taxMode: z.enum(['exclusive', 'inclusive']).optional().default('exclusive'),
     withholdingRateBps: z.number().int().min(0).max(10_000).optional().default(0),
     depositRequired: z.number().finite().min(0).max(1e11).nullable().optional(),
     reminderEnabled: z.boolean().optional().default(true),
+    reminderSnoozedUntil: z
+      .union([
+        z.literal(''),
+        z
+          .string()
+          .refine(isValidIsoCalendarDate, 'Reminder snooze date must be a valid YYYY-MM-DD calendar date'),
+      ])
+      .nullable()
+      .optional(),
     notes: str(3000),
     paymentInstructions: str(3000),
     paymentLink: PaymentLinkSchema,
@@ -272,10 +289,25 @@ export const InvoicePatchSchema = z
     status: InvoiceStatusSchema.optional(),
     amountPaid: money.optional(),
     reason: z.string().trim().max(500).optional(),
+    reminderSnoozedUntil: z
+      .union([
+        z.literal(''),
+        z
+          .string()
+          .refine(isValidIsoCalendarDate, 'Reminder snooze date must be a valid YYYY-MM-DD calendar date'),
+      ])
+      .nullable()
+      .optional(),
   })
-  .refine((data) => data.status !== undefined || data.amountPaid !== undefined, {
-    message: 'Provide at least status or amountPaid.',
-  });
+  .refine(
+    (data) =>
+      data.status !== undefined ||
+      data.amountPaid !== undefined ||
+      data.reminderSnoozedUntil !== undefined,
+    {
+      message: 'Provide at least status, amountPaid, or reminderSnoozedUntil.',
+    }
+  );
 
 export type InvoicePatchInput = z.infer<typeof InvoicePatchSchema>;
 
@@ -412,6 +444,7 @@ const MigrationInvoiceSchema = z
     invoiceDiscountType: z.enum(['flat', 'percent']).optional().default('flat'),
     invoiceDiscountValue: z.number().finite().min(0).max(1e11).optional().default(0),
     taxRate: z.number().finite().min(0).max(100).optional().default(0),
+    taxRatePpm: z.number().int().min(0).max(1_000_000).nullable().optional(),
     shippingFee: z.number().finite().min(0).max(1e11).optional().default(0),
     amountPaid: z.number().finite().min(0).max(1e11).optional().default(0),
     taxMode: z.enum(['exclusive', 'inclusive']).optional().default('exclusive'),

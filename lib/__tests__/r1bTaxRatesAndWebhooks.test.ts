@@ -65,7 +65,7 @@ describe('R1b T-R1b-03: tax_rates, webhook_events & migration 0005', () => {
   });
 
   it('defines regional tax presets including exact QST 9.975% precision alongside bps compatibility', () => {
-    expect(TAX_RATE_PRESETS).toHaveLength(7);
+    expect(TAX_RATE_PRESETS).toHaveLength(12);
 
     const byId = new Map(TAX_RATE_PRESETS.map((p) => [p.id, p]));
     expect(byId.get('ca-gst')).toMatchObject({ regionCode: 'CA', rateBps: 500, ratePpm: 50000, taxType: 'standard' });
@@ -168,7 +168,7 @@ describe('R1b T-R1b-03: tax_rates, webhook_events & migration 0005', () => {
     expect(listA.status).toBe(200);
     const listABody = await listA.json();
     expect(listABody.taxRates).toHaveLength(2);
-    expect(listABody.presets).toHaveLength(7);
+    expect(listABody.presets).toHaveLength(12);
     expect(listABody.taxRates.find((r: { id: string }) => r.id === rate1.id).isDefault).toBe(false);
     expect(listABody.taxRates.find((r: { id: string }) => r.id === rate2.id).isDefault).toBe(true);
 

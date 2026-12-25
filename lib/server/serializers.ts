@@ -21,7 +21,10 @@ import {
   fromMinorUnits,
   milliToQuantity,
   percentToBps,
+  percentToPpm,
+  ppmToPercent,
   quantityToMilli,
+  resolveEffectiveTaxRatePercent,
   toMinorUnits,
 } from './money';
 import { computeNetPayableMu } from './payments';
@@ -37,6 +40,8 @@ export type InvoiceRow = Omit<
   | 'estimateSignerTitle'
   | 'estimateSignerEmail'
   | 'estimateSignedIpHash'
+  | 'taxRatePpm'
+  | 'reminderSnoozedUntil'
 > &
   Partial<
     Pick<
@@ -46,6 +51,8 @@ export type InvoiceRow = Omit<
       | 'estimateSignerTitle'
       | 'estimateSignerEmail'
       | 'estimateSignedIpHash'
+      | 'taxRatePpm'
+      | 'reminderSnoozedUntil'
     >
   >;
 export type LineItemRow = typeof schema.invoiceLineItems.$inferSelect;
@@ -236,6 +243,12 @@ export function serializeInvoice(
   const netPayableMu = computeNetPayableMu(safeGrandMu, withholdingRateBps);
   const withholdingMu = Math.max(0, safeGrandMu - netPayableMu);
 
+  const effectiveTaxRatePpm =
+    typeof row.taxRatePpm === 'number' && Number.isSafeInteger(row.taxRatePpm) && row.taxRatePpm >= 0
+      ? row.taxRatePpm
+      : row.taxRateBps * 100;
+  const effectiveTaxRate = resolveEffectiveTaxRatePercent(row.taxRateBps, row.taxRatePpm);
+
   const taxableSubtotal = fromMinorUnits(row.taxableSubtotalMu, currencyCode);
   let secondaryTaxTotal = 0;
   if (!v17.reverseCharge && !v17.smallBusinessExempt && v17.secondaryTaxRate) {
@@ -243,7 +256,7 @@ export function serializeInvoice(
       lineItems,
       row.discountType,
       invoiceDiscountValue,
-      bpsToPercent(row.taxRateBps),
+      effectiveTaxRate,
       fromMinorUnits(row.shippingFeeMu, currencyCode),
       fromMinorUnits(row.amountPaidMu, currencyCode),
       status,
@@ -254,6 +267,7 @@ export function serializeInvoice(
         secondaryTaxRate: v17.secondaryTaxRate,
         taxInclusive: taxMode === 'inclusive',
         withholdingTaxRate: bpsToPercent(withholdingRateBps),
+        ratePpm: effectiveTaxRatePpm,
       }
     );
     secondaryTaxTotal = computed.secondaryTaxTotal ?? 0;
@@ -289,7 +303,8 @@ export function serializeInvoice(
     lineItems,
     invoiceDiscountType: row.discountType,
     invoiceDiscountValue,
-    taxRate: bpsToPercent(row.taxRateBps),
+    taxRate: effectiveTaxRate,
+    taxRatePpm: effectiveTaxRatePpm,
     shippingFee: fromMinorUnits(row.shippingFeeMu, currencyCode),
     amountPaid: fromMinorUnits(row.amountPaidMu, currencyCode),
     notes: row.notes,
@@ -316,6 +331,7 @@ export function serializeInvoice(
         ? fromMinorUnits(row.depositRequiredMu, currencyCode)
         : null,
     reminderEnabled: row.reminderEnabled ?? true,
+    reminderSnoozedUntil: row.reminderSnoozedUntil ?? null,
     estimateApprovedAt: row.estimateApprovedAt ? row.estimateApprovedAt.toISOString() : null,
     estimateApprovedBy: row.estimateApprovedBy ?? null,
     estimateSignatureType:
@@ -457,12 +473,17 @@ export function encodeInvoiceWrite(
   const taxMode: 'exclusive' | 'inclusive' =
     input.taxMode === 'inclusive' ? 'inclusive' : 'exclusive';
   const withholdingRateBps = input.withholdingRateBps ?? 0;
+  const resolvedTaxRatePpm =
+    typeof input.taxRatePpm === 'number' && Number.isSafeInteger(input.taxRatePpm)
+      ? input.taxRatePpm
+      : percentToPpm(input.taxRate);
+  const resolvedTaxRatePercent = ppmToPercent(resolvedTaxRatePpm);
 
   const totals = calculateInvoiceTotals(
     normalizedLines,
     input.invoiceDiscountType,
     input.invoiceDiscountValue,
-    input.taxRate,
+    resolvedTaxRatePercent,
     input.shippingFee,
     input.amountPaid,
     input.status,
@@ -473,6 +494,7 @@ export function encodeInvoiceWrite(
       secondaryTaxRate: input.secondaryTaxRate,
       taxInclusive: taxMode === 'inclusive',
       withholdingTaxRate: bpsToPercent(withholdingRateBps),
+      ratePpm: resolvedTaxRatePpm,
     }
   );
 
@@ -530,7 +552,8 @@ export function encodeInvoiceWrite(
       poNumber: input.poNumber,
       discountType: input.invoiceDiscountType,
       discountValue: discountValueEncoded,
-      taxRateBps: percentToBps(input.taxRate),
+      taxRateBps: percentToBps(resolvedTaxRatePercent),
+      taxRatePpm: resolvedTaxRatePpm,
       shippingFeeMu: toMinorUnits(input.shippingFee, currencyCode),
       subtotalMu: toMinorUnits(totals.subtotal, currencyCode),
       discountTotalMu: toMinorUnits(totals.discountTotal, currencyCode),
@@ -550,6 +573,10 @@ export function encodeInvoiceWrite(
           ? toMinorUnits(input.depositRequired, currencyCode)
           : null,
       reminderEnabled: input.reminderEnabled ?? true,
+      reminderSnoozedUntil:
+        input.reminderSnoozedUntil && input.reminderSnoozedUntil.trim()
+          ? input.reminderSnoozedUntil.trim()
+          : null,
     },
     lineItemValues: normalizedLines.map((li, position) => ({
       position,

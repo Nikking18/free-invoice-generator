@@ -84,6 +84,36 @@ export function bpsToPercent(bps: number): number {
   return Number((bps / 100).toFixed(2));
 }
 
+/** Percentage (0..100, up to 4 decimals e.g. 8.875 or 9.975) -> integer parts-per-million (0..1000000). */
+export function percentToPpm(percent: number): number {
+  if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+    throw new RangeError(`Percentage out of range (0..100): ${percent}`);
+  }
+  return Math.round((percent + Number.EPSILON * Math.max(1, percent)) * 10_000);
+}
+
+/** Integer parts-per-million (0..1000000) -> exact percentage up to 4 decimal places. */
+export function ppmToPercent(ppm: number): number {
+  if (!Number.isSafeInteger(ppm) || ppm < 0 || ppm > 1_000_000) {
+    throw new RangeError(`Invalid parts-per-million integer: ${ppm}`);
+  }
+  return Number((ppm / 10_000).toFixed(4));
+}
+
+/**
+ * Resolves exact primary tax rate percent from `taxRatePpm` when present,
+ * falling back cleanly to legacy `taxRateBps` rows where `taxRatePpm` is null.
+ */
+export function resolveEffectiveTaxRatePercent(
+  taxRateBps: number,
+  taxRatePpm?: number | null
+): number {
+  if (typeof taxRatePpm === 'number' && Number.isSafeInteger(taxRatePpm) && taxRatePpm >= 0) {
+    return ppmToPercent(taxRatePpm);
+  }
+  return bpsToPercent(taxRateBps);
+}
+
 /** Quantity (e.g. 1.5 hours, 0.333 days) -> integer milli-units (x1000). */
 export function quantityToMilli(qty: number): number {
   if (!Number.isFinite(qty) || qty < 0) {

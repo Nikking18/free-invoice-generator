@@ -82,6 +82,8 @@ export function RecurringScheduleModal({
   const [nextRunDate, setNextRunDate] = useState<string>(() =>
     computeDefaultNextRunDate('monthly')
   );
+  const [endDate, setEndDate] = useState<string>('');
+  const [maxRuns, setMaxRuns] = useState<string>('');
   const [autoSend, setAutoSend] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +96,8 @@ export function RecurringScheduleModal({
     if (open) {
       setFrequency('monthly');
       setNextRunDate(computeDefaultNextRunDate('monthly'));
+      setEndDate('');
+      setMaxRuns('');
       setAutoSend(false);
       setError(null);
       setSuccess(null);
@@ -122,6 +126,7 @@ export function RecurringScheduleModal({
     setSuccess(null);
 
     try {
+      const parsedMaxRuns = maxRuns.trim() ? Number.parseInt(maxRuns.trim(), 10) : null;
       const res = await fetch('/api/v1/recurring', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -130,6 +135,10 @@ export function RecurringScheduleModal({
           sourceInvoiceId: invoice.id,
           frequency,
           nextRunDate,
+          ...(endDate.trim() ? { endDate: endDate.trim() } : {}),
+          ...(parsedMaxRuns && Number.isFinite(parsedMaxRuns) && parsedMaxRuns > 0
+            ? { maxRuns: parsedMaxRuns }
+            : {}),
           autoSend: canAutoSend ? autoSend : false,
           active: true,
         }),
@@ -273,6 +282,40 @@ export function RecurringScheduleModal({
               onChange={(e) => setNextRunDate(e.target.value)}
               className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-3 py-2 text-xs tabular-nums focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
             />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="recurring-end-date" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                End Date (Optional)
+              </label>
+              <input
+                id="recurring-end-date"
+                name="endDate"
+                type="date"
+                value={endDate}
+                min={nextRunDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-3 py-2 text-xs tabular-nums focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="recurring-max-runs" className="block text-[11px] font-semibold text-slate-600 mb-1.5">
+                Max Invoices (Optional)
+              </label>
+              <input
+                id="recurring-max-runs"
+                name="maxRuns"
+                type="number"
+                min={1}
+                max={1000}
+                placeholder="Unlimited"
+                value={maxRuns}
+                onChange={(e) => setMaxRuns(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-3 py-2 text-xs tabular-nums focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+              />
+            </div>
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-1">

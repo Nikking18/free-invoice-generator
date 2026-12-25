@@ -14,7 +14,13 @@ import {
   makeLogoStorageKey,
   sanitizeLogoBuffer,
 } from './logo';
-import { bpsToPercent, percentToBps, quantityToMilli, toMinorUnits } from './money';
+import {
+  bpsToPercent,
+  percentToBps,
+  percentToPpm,
+  quantityToMilli,
+  toMinorUnits,
+} from './money';
 import { computeNetPayableMu } from './payments';
 import {
   sanitizeSafeUrl,
@@ -823,6 +829,10 @@ export async function runMigrationImport(
                 ? percentToBps(rawDiscountVal)
                 : toMinorUnits(rawDiscountVal, currencyCode),
             taxRateBps: percentToBps(inv.taxRate ?? 0),
+            taxRatePpm:
+              typeof inv.taxRatePpm === 'number'
+                ? inv.taxRatePpm
+                : percentToPpm(inv.taxRate ?? 0),
             shippingFeeMu: toMinorUnits(inv.shippingFee ?? 0, currencyCode),
             subtotalMu: toMinorUnits(totals.subtotal, currencyCode),
             discountTotalMu: toMinorUnits(totals.discountTotal, currencyCode),

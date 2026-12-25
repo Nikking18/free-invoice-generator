@@ -6,7 +6,11 @@ import { ensureDbReady, type DbOrTx } from './db';
 import * as schema from './db/schema';
 import { ApiError } from './http';
 import { fromMinorUnits } from './money';
-import { serializeCreditNote, serializePayment } from './payments';
+import {
+  formatPaymentMethodLabel,
+  serializeCreditNote,
+  serializePayment,
+} from './payments';
 import { sanitizeSafeUrl } from './schemas';
 import {
   resolveCurrencySymbol,
@@ -70,6 +74,49 @@ export interface StatementInvoiceItem {
   voidedAt: string | null;
 }
 
+export interface PublicPaidReceiptPayment {
+  id: string;
+  amount: number;
+  currencyCode: string;
+  method: string;
+  methodLabel: string;
+  reference: string;
+  paidAt: string;
+}
+
+export interface StatementPaidItem {
+  id: string;
+  invoiceNumber: string;
+  publicToken: string;
+  documentType: string;
+  status: string;
+  issueDate: string;
+  currencyCode: string;
+  currencySymbol: string;
+  grandTotalMu: number;
+  amountPaidMu: number;
+  grandTotal: number;
+  amountPaid: number;
+  paidAt: string | null;
+  payments: PublicPaidReceiptPayment[];
+}
+
+export interface StatementEstimateItem {
+  id: string;
+  invoiceNumber: string;
+  publicToken: string;
+  documentType: 'quote' | 'estimate';
+  status: string;
+  issueDate: string;
+  dueDate: string | null;
+  currencyCode: string;
+  currencySymbol: string;
+  grandTotalMu: number;
+  grandTotal: number;
+  estimateApprovedAt: string | null;
+  estimateApprovedBy: string | null;
+}
+
 export function resolveTaxYearRange(
   taxYearRaw: string | number | null | undefined,
   regimeRaw: string | null | undefined
@@ -86,8 +133,8 @@ export function resolveTaxYearRange(
     );
   }
   const regime = (regimeRaw || 'calendar').trim().toLowerCase();
-  if (regime !== 'calendar' && regime !== 'uk' && regime !== 'au') {
-    throw new ApiError(400, 'validation_error', 'regime must be calendar, uk, or au.');
+  if (regime !== 'calendar' && regime !== 'uk' && regime !== 'au' && regime !== 'nz') {
+    throw new ApiError(400, 'validation_error', 'regime must be calendar, uk, au, or nz.');
   }
   const bounds = getTaxYearBounds(year, regime);
   return {
@@ -115,6 +162,39 @@ function isIssuedOpenInvoice(inv: typeof schema.invoices.$inferSelect): boolean 
     inv.status === 'Sent' ||
     inv.status === 'Viewed' ||
     inv.status === 'Overdue'
+  );
+}
+
+function isPublicPaidOrReceipt(inv: typeof schema.invoices.$inferSelect): boolean {
+  if (inv.voidedAt || inv.status === 'Cancelled' || inv.status === 'Draft') {
+    return false;
+  }
+  const docType = inv.issuerSnapshot?.documentType ?? 'invoice';
+  if (docType === 'quote' || docType === 'estimate') {
+    return false;
+  }
+  if (inv.status === 'Paid') return true;
+  if (docType === 'receipt' && (inv.sentAt !== null || inv.status === 'Sent' || inv.status === 'Viewed')) {
+    return true;
+  }
+  return false;
+}
+
+function isPublicIssuedEstimate(inv: typeof schema.invoices.$inferSelect): boolean {
+  if (inv.voidedAt || inv.status === 'Cancelled') {
+    return false;
+  }
+  const docType = inv.issuerSnapshot?.documentType ?? 'invoice';
+  if (docType !== 'quote' && docType !== 'estimate') {
+    return false;
+  }
+  // Strictly exclude unsent Draft quotes/estimates
+  return (
+    inv.sentAt !== null ||
+    inv.status === 'Sent' ||
+    inv.status === 'Viewed' ||
+    inv.status === 'Paid' ||
+    inv.estimateApprovedAt !== null
   );
 }
 
@@ -228,21 +308,88 @@ export async function buildClientStatementData(
 
   const billableInvIds = new Set<string>();
   const openInvoices: StatementInvoiceItem[] = [];
+  const paidInvoices: StatementPaidItem[] = [];
+  const estimates: StatementEstimateItem[] = [];
   const openBalanceMap = new Map<string, OpenCurrencyBalance>();
+
+  const publicPaymentsByInv = new Map<string, PublicPaidReceiptPayment[]>();
+  for (const p of paymentRows) {
+    if (!p.invoiceId || p.direction !== 'inbound' || p.status !== 'succeeded') continue;
+    const netMu = Math.max(0, p.amountMu - p.refundedMu);
+    if (netMu <= 0) continue;
+    const cc = p.currencyCode.trim().toUpperCase() || 'USD';
+    const arr = publicPaymentsByInv.get(p.invoiceId) ?? [];
+    arr.push({
+      id: p.id,
+      amount: fromMinorUnits(netMu, cc),
+      currencyCode: cc,
+      method: p.method,
+      methodLabel: formatPaymentMethodLabel(p.method),
+      reference: p.reference || '',
+      paidAt: p.paidAt.toISOString(),
+    });
+    publicPaymentsByInv.set(p.invoiceId, arr);
+  }
 
   for (const inv of invRows) {
     if (inv.voidedAt || inv.status === 'Cancelled') continue;
     const docType = inv.issuerSnapshot?.documentType ?? 'invoice';
-    if (docType === 'quote' || docType === 'estimate') continue;
-
-    billableInvIds.add(inv.id);
     const cc = inv.currencyCode.trim().toUpperCase() || 'USD';
     const sym = resolveCurrencySymbol(cc, inv.currencySymbol);
+
+    if (docType === 'quote' || docType === 'estimate') {
+      if (isPublicIssuedEstimate(inv)) {
+        estimates.push({
+          id: inv.id,
+          invoiceNumber: inv.invoiceNumber,
+          publicToken: inv.publicToken,
+          documentType: docType,
+          status: inv.status,
+          issueDate: inv.issueDate,
+          dueDate: inv.dueDate,
+          currencyCode: cc,
+          currencySymbol: sym,
+          grandTotalMu: inv.grandTotalMu,
+          grandTotal: fromMinorUnits(inv.grandTotalMu, cc),
+          estimateApprovedAt: inv.estimateApprovedAt
+            ? inv.estimateApprovedAt.toISOString()
+            : null,
+          estimateApprovedBy: inv.estimateApprovedBy ?? null,
+        });
+      }
+      continue;
+    }
+
+    billableInvIds.add(inv.id);
     const t = ensureCurrency(cc);
     t.invoiceCount += 1;
     t.invoicedMu += inv.grandTotalMu;
     t.paidMu += inv.amountPaidMu;
     t.balanceDueMu += inv.balanceDueMu;
+
+    if (isPublicPaidOrReceipt(inv)) {
+      const invPayments = publicPaymentsByInv.get(inv.id) ?? [];
+      const latestPaidAt =
+        invPayments.length > 0
+          ? invPayments[invPayments.length - 1].paidAt
+          : inv.updatedAt.toISOString();
+      paidInvoices.push({
+        id: inv.id,
+        invoiceNumber: inv.invoiceNumber,
+        publicToken: inv.publicToken,
+        documentType: docType,
+        status: inv.status,
+        issueDate: inv.issueDate,
+        currencyCode: cc,
+        currencySymbol: sym,
+        grandTotalMu: inv.grandTotalMu,
+        amountPaidMu: inv.amountPaidMu,
+        grandTotal: fromMinorUnits(inv.grandTotalMu, cc),
+        amountPaid: fromMinorUnits(inv.amountPaidMu, cc),
+        paidAt: latestPaidAt,
+        payments: invPayments,
+      });
+    }
 
     if (isIssuedOpenInvoice(inv)) {
       const safeLink =
@@ -354,6 +501,8 @@ export async function buildClientStatementData(
     filter: range,
     invoices,
     openInvoices,
+    paidInvoices,
+    estimates,
     openBalanceByCurrency,
     payments: paymentRows.map(serializePayment),
     credits: scopedCredits.map(serializeCreditNote),
@@ -382,6 +531,8 @@ export interface PublicStatementBundle {
   allowLogoOnExport: boolean;
   logoBase64: string;
   openInvoices: StatementInvoiceItem[];
+  paidInvoices: StatementPaidItem[];
+  estimates: StatementEstimateItem[];
   openBalanceByCurrency: Record<string, OpenCurrencyBalance>;
   stripeConnectChargesEnabled: boolean;
   /** Internal server-only identifier for checkout session creation; do not pass to client components. */
@@ -476,6 +627,8 @@ export async function loadPublicStatementByToken(
     allowLogoOnExport: entitlements.logoOnExport,
     logoBase64,
     openInvoices: statementData.openInvoices,
+    paidInvoices: statementData.paidInvoices,
+    estimates: statementData.estimates,
     openBalanceByCurrency: statementData.openBalanceByCurrency,
     stripeConnectChargesEnabled,
     stripeConnectAccountId,

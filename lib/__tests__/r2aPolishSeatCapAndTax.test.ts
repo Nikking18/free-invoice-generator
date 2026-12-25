@@ -396,8 +396,8 @@ describe('R2a Track 1: free-seat cap, Invoice2go copy, llms.txt, inclusive/withh
     expect(base.netPayable ?? base.grandTotal).toBe(110);
   });
 
-  it('computes calendar, UK, and AU tax-year boundaries accurately', () => {
-    expect(taxYearMod.TAX_YEAR_REGIMES.map((r) => r.id)).toEqual(['calendar', 'uk', 'au']);
+  it('computes calendar, UK, AU, and NZ tax-year boundaries accurately', () => {
+    expect(taxYearMod.TAX_YEAR_REGIMES.map((r) => r.id)).toEqual(['calendar', 'uk', 'au', 'nz']);
 
     expect(taxYearMod.getTaxYearBounds(2026, 'calendar')).toMatchObject({
       startDate: '2026-01-01',

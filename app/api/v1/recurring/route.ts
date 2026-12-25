@@ -34,6 +34,14 @@ const CreateRecurringSchema = z.object({
     .trim()
     .refine(isValidIsoDate, 'nextRunDate must be a valid YYYY-MM-DD calendar date.')
     .optional(),
+  endDate: z
+    .union([
+      z.literal(''),
+      z.string().trim().refine(isValidIsoDate, 'endDate must be a valid YYYY-MM-DD calendar date.'),
+    ])
+    .nullable()
+    .optional(),
+  maxRuns: z.number().int().min(1).max(1000).nullable().optional(),
   autoSend: z.boolean().optional().default(false),
   active: z.boolean().optional().default(true),
 });
@@ -62,6 +70,8 @@ function serializeSchedule(
     sourceStatus: inv?.status ?? '',
     frequency: sched.frequency,
     nextRunDate: sched.nextRunDate,
+    endDate: sched.endDate ?? null,
+    maxRuns: sched.maxRuns ?? null,
     autoSend: sched.autoSend,
     active: sched.active,
     lastRunAt: sched.lastRunAt ? sched.lastRunAt.toISOString() : null,
@@ -172,6 +182,16 @@ export async function POST(req: Request) {
         throw new ApiError(400, 'validation_error', 'Quotes and estimates cannot be scheduled as recurring invoices.');
       }
 
+      const normalizedEndDate =
+        input.endDate && input.endDate.trim() ? input.endDate.trim() : null;
+      if (normalizedEndDate && normalizedEndDate < nextRunDate) {
+        throw new ApiError(
+          400,
+          'validation_error',
+          'endDate cannot be earlier than nextRunDate.'
+        );
+      }
+
       const [inserted] = await tx
         .insert(schema.recurringSchedules)
         .values({
@@ -179,6 +199,8 @@ export async function POST(req: Request) {
           sourceInvoiceId: sourceInvoice.id,
           frequency: input.frequency,
           nextRunDate,
+          endDate: normalizedEndDate,
+          maxRuns: input.maxRuns ?? null,
           autoSend: input.autoSend,
           active: input.active,
           createdByUserId: ctx.user.id,
@@ -199,6 +221,8 @@ export async function POST(req: Request) {
             invoiceNumber: sourceInvoice.invoiceNumber,
             frequency: inserted.frequency,
             nextRunDate: inserted.nextRunDate,
+            endDate: inserted.endDate ?? null,
+            maxRuns: inserted.maxRuns ?? null,
             autoSend: inserted.autoSend,
             active: inserted.active,
           },

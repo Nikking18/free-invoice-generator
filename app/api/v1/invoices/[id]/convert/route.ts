@@ -177,6 +177,7 @@ export async function POST(req: Request, context: RouteContext) {
           discountType: source.discountType,
           discountValue: source.discountValue,
           taxRateBps: source.taxRateBps,
+          taxRatePpm: source.taxRatePpm,
           shippingFeeMu: source.shippingFeeMu,
           subtotalMu: source.subtotalMu,
           discountTotalMu: source.discountTotalMu,

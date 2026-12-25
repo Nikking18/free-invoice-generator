@@ -161,6 +161,8 @@ export interface Invoice {
   invoiceDiscountType: DiscountType;
   invoiceDiscountValue: number;
   taxRate: number;
+  /** Exact parts-per-million primary tax rate (e.g. 88750 for 8.875%). */
+  taxRatePpm?: number | null;
   shippingFee: number;
   amountPaid: number;
 
@@ -191,6 +193,8 @@ export interface Invoice {
   netPayable?: number;
   depositRequired?: number | null;
   reminderEnabled?: boolean;
+  /** Optional ISO YYYY-MM-DD date until which AR payment reminders are paused. */
+  reminderSnoozedUntil?: string | null;
   estimateApprovedAt?: string | null;
   estimateApprovedBy?: string | null;
   estimateSignatureType?: 'typed' | 'drawn' | null;

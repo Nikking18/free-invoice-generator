@@ -2,8 +2,14 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
-import { Invoice, InvoiceStatus, BusinessProfile, UUID_RE } from '../lib/types';
-import { formatCurrency, getInvoiceCurrency, parseLocalDate } from '../lib/calculations';
+import { Invoice, InvoiceStatus, BusinessProfile, UUID_RE, type DocumentType } from '../lib/types';
+import { formatCurrency, getInvoiceCurrency, localToday, parseLocalDate } from '../lib/calculations';
+import {
+  TAX_YEAR_REGIMES,
+  getTaxYearBounds,
+  listTaxYears,
+  type TaxYearRegime,
+} from '../lib/taxYear';
 import { formatSafeDate, isValidISODate } from '../lib/invoiceDefaults';
 import {
   downloadInvoicePdf,
@@ -45,6 +51,9 @@ import {
   CalendarClock,
   ShieldCheck,
   Loader2,
+  Archive,
+  BellOff,
+  Filter,
 } from 'lucide-react';
 
 interface SavedInvoicesProps {
@@ -81,6 +90,16 @@ export function SavedInvoices({
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [clientFilter, setClientFilter] = useState<string>('All');
+  const [docTypeFilter, setDocTypeFilter] = useState<'all' | DocumentType>('all');
+  const [dateFilterMode, setDateFilterMode] = useState<'all' | 'tax_year' | 'custom'>('all');
+  const [filterRegime, setFilterRegime] = useState<TaxYearRegime>('calendar');
+  const [filterTaxYear, setFilterTaxYear] = useState<number>(new Date().getFullYear());
+  const [filterDateFrom, setFilterDateFrom] = useState<string>('');
+  const [filterDateTo, setFilterDateTo] = useState<string>('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [batchBusy, setBatchBusy] = useState<string | null>(null);
+  const [snoozingId, setSnoozingId] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [sendTargetInvoice, setSendTargetInvoice] = useState<Invoice | null>(null);
   const [drawerInvoiceId, setDrawerInvoiceId] = useState<string | null>(null);
@@ -394,23 +413,220 @@ export function SavedInvoices({
   }, [invoices]);
 
   const draftCount = statusCounts.Draft ?? 0;
+  const todayIso = localToday();
+
+  const clientOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const inv of invoices) {
+      const n = inv.clientName?.trim();
+      if (n) names.add(n);
+    }
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }, [invoices]);
+
+  const effectiveDateBounds = useMemo(() => {
+    if (dateFilterMode === 'tax_year') {
+      const b = getTaxYearBounds(filterTaxYear, filterRegime);
+      return { from: b.startDate, to: b.endDate };
+    }
+    if (dateFilterMode === 'custom') {
+      return {
+        from: filterDateFrom.trim() || null,
+        to: filterDateTo.trim() || null,
+      };
+    }
+    return { from: null, to: null };
+  }, [dateFilterMode, filterTaxYear, filterRegime, filterDateFrom, filterDateTo]);
 
   const filteredInvoices = useMemo(() => {
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     return invoices.filter((inv) => {
       const matchQuery =
+        !q ||
         inv.invoiceNumber.toLowerCase().includes(q) ||
         inv.clientName.toLowerCase().includes(q) ||
+        (inv.clientCompany || '').toLowerCase().includes(q) ||
+        (inv.clientEmail || '').toLowerCase().includes(q) ||
         (inv.clientTaxId || '').toLowerCase().includes(q) ||
-        (inv.projectTitle || '').toLowerCase().includes(q);
+        (inv.projectTitle || '').toLowerCase().includes(q) ||
+        (inv.poNumber || '').toLowerCase().includes(q) ||
+        (inv.lineItems || []).some((li) =>
+          (li.description || '').toLowerCase().includes(q)
+        );
 
       const matchStatus = statusFilter === 'All' || inv.status === statusFilter;
+      const matchClient =
+        clientFilter === 'All' || (inv.clientName?.trim() || '') === clientFilter;
+      const invDocType: DocumentType = inv.documentType || 'invoice';
+      const matchDocType = docTypeFilter === 'all' || invDocType === docTypeFilter;
 
-      return matchQuery && matchStatus;
+      let matchDate = true;
+      if (effectiveDateBounds.from && (!inv.date || inv.date < effectiveDateBounds.from)) {
+        matchDate = false;
+      }
+      if (effectiveDateBounds.to && (!inv.date || inv.date > effectiveDateBounds.to)) {
+        matchDate = false;
+      }
+
+      return matchQuery && matchStatus && matchClient && matchDocType && matchDate;
     });
-  }, [invoices, searchQuery, statusFilter]);
+  }, [
+    invoices,
+    searchQuery,
+    statusFilter,
+    clientFilter,
+    docTypeFilter,
+    effectiveDateBounds,
+  ]);
 
-  const isFilteredView = statusFilter !== 'All' || searchQuery.trim().length > 0;
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const visibleSelectedIds = useMemo(
+    () => filteredInvoices.filter((i) => selectedIdSet.has(i.id)).map((i) => i.id),
+    [filteredInvoices, selectedIdSet]
+  );
+  const allVisibleSelected =
+    filteredInvoices.length > 0 && visibleSelectedIds.length === filteredInvoices.length;
+
+  const toggleSelectInvoice = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllVisible = () => {
+    if (allVisibleSelected) {
+      const visibleSet = new Set(filteredInvoices.map((i) => i.id));
+      setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+    } else {
+      setSelectedIds((prev) => [
+        ...new Set([...prev, ...filteredInvoices.map((i) => i.id)]),
+      ]);
+    }
+  };
+
+  const computeSnoozeDatePlus7 = (): string => {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + 7);
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+  const handleToggleSnoozeInvoice = async (inv: Invoice) => {
+    if (mode !== 'cloud' || !UUID_RE.test(inv.id) || snoozingId) return;
+    setSnoozingId(inv.id);
+    setExportError(null);
+    const isCurrentlySnoozed = Boolean(
+      inv.reminderSnoozedUntil && inv.reminderSnoozedUntil > todayIso
+    );
+    const nextDate = isCurrentlySnoozed ? null : computeSnoozeDatePlus7();
+    try {
+      const res = await fetch(`/api/v1/invoices/${encodeURIComponent(inv.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ reminderSnoozedUntil: nextDate }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        throw new Error(data.message || 'Could not update reminder snooze.');
+      }
+      setCsvNotice(
+        nextDate
+          ? `Paused automated reminders for #${inv.invoiceNumber} until ${nextDate}.`
+          : `Resumed automated reminders for #${inv.invoiceNumber}.`
+      );
+      await onRefreshInvoices?.();
+    } catch (err) {
+      setExportError({
+        message: err instanceof Error ? err.message : 'Could not update reminder snooze.',
+      });
+    } finally {
+      setSnoozingId(null);
+    }
+  };
+
+  const handleBatchAction = async (
+    action: 'mark_paid' | 'send' | 'export_zip' | 'snooze_reminders'
+  ) => {
+    if (mode !== 'cloud' || visibleSelectedIds.length === 0 || batchBusy) return;
+    const validIds = visibleSelectedIds.filter((id) => UUID_RE.test(id));
+    if (validIds.length === 0) return;
+
+    setBatchBusy(action);
+    setExportError(null);
+    setCsvNotice(null);
+    try {
+      const payload: Record<string, unknown> = {
+        action,
+        invoiceIds: validIds,
+      };
+      if (action === 'snooze_reminders') {
+        payload.snoozeUntil = computeSnoozeDatePlus7();
+      }
+      const res = await fetch('/api/v1/invoices/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload),
+      });
+
+      if (action === 'export_zip') {
+        if (!res.ok) {
+          const errData = (await res.json().catch(() => ({}))) as { message?: string };
+          throw new Error(errData.message || 'Could not build batch ZIP.');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `freeinvoice-batch-${validIds.length}-invoices.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setCsvNotice(`Downloaded ZIP archive with ${validIds.length} selected invoices.`);
+        return;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        succeeded?: string[];
+        skipped?: Array<{ id: string; reason: string }>;
+        failed?: Array<{ id: string; reason: string }>;
+      };
+      if (!res.ok) {
+        throw new Error(data.message || 'Batch action failed.');
+      }
+
+      const okCount = data.succeeded?.length ?? 0;
+      const skipCount = data.skipped?.length ?? 0;
+      const failCount = data.failed?.length ?? 0;
+      const actionLabel =
+        action === 'mark_paid'
+          ? 'marked paid'
+          : action === 'send'
+            ? 'sent by email'
+            : 'snoozed for 7 days';
+      setCsvNotice(
+        `Batch complete: ${okCount} ${actionLabel}${skipCount ? ` · ${skipCount} skipped` : ''}${failCount ? ` · ${failCount} failed` : ''}.`
+      );
+      setSelectedIds([]);
+      await onRefreshInvoices?.();
+    } catch (err) {
+      setExportError({
+        message: err instanceof Error ? err.message : 'Batch action failed.',
+      });
+    } finally {
+      setBatchBusy(null);
+    }
+  };
+
+  const hasGranularFilter =
+    clientFilter !== 'All' || docTypeFilter !== 'all' || dateFilterMode !== 'all';
+  const isFilteredView =
+    statusFilter !== 'All' || searchQuery.trim().length > 0 || hasGranularFilter;
   const csvExportTarget = isFilteredView ? filteredInvoices : invoices;
 
   const handleExportCsv = () => {
@@ -652,9 +868,9 @@ export function SavedInvoices({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('searchInvoicesPlaceholder')}
-              aria-label={t('searchInvoicesPlaceholder')}
-              className="pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 w-full sm:w-52 xl:w-56 focus:outline-none focus:border-slate-900 focus:bg-white transition-colors"
+              placeholder="Search #, client, PO, or line items..."
+              aria-label="Search invoices by number, client, project, PO, or line item description"
+              className="pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 w-full sm:w-56 xl:w-64 focus:outline-none focus:border-slate-900 focus:bg-white transition-colors"
             />
           </div>
 
@@ -690,6 +906,224 @@ export function SavedInvoices({
         </div>
       </div>
 
+      {/* Granular Filters Bar (Client, Document Type, Date / Tax-Year) */}
+      <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-wrap items-center gap-2.5 text-xs">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider mr-1">
+          <Filter className="w-3.5 h-3.5" aria-hidden="true" />
+          Filters
+        </span>
+
+        <select
+          value={clientFilter}
+          onChange={(e) => setClientFilter(e.target.value)}
+          aria-label="Filter by client"
+          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none"
+        >
+          <option value="All">All Clients</option>
+          {clientOptions.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={docTypeFilter}
+          onChange={(e) => setDocTypeFilter(e.target.value as 'all' | DocumentType)}
+          aria-label="Filter by document type"
+          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none"
+        >
+          <option value="all">All Types</option>
+          <option value="invoice">Invoices</option>
+          <option value="estimate">Estimates</option>
+          <option value="quote">Quotes</option>
+          <option value="receipt">Receipts</option>
+        </select>
+
+        <select
+          value={dateFilterMode}
+          onChange={(e) =>
+            setDateFilterMode(e.target.value as 'all' | 'tax_year' | 'custom')
+          }
+          aria-label="Filter by date range"
+          className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none"
+        >
+          <option value="all">All Dates</option>
+          <option value="tax_year">Tax Year</option>
+          <option value="custom">Custom Range</option>
+        </select>
+
+        {dateFilterMode === 'tax_year' && (
+          <>
+            <select
+              value={filterRegime}
+              onChange={(e) => setFilterRegime(e.target.value as TaxYearRegime)}
+              aria-label="Tax year calendar"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
+            >
+              {TAX_YEAR_REGIMES.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.regions} ({r.shortLabel})
+                </option>
+              ))}
+            </select>
+            <select
+              value={filterTaxYear}
+              onChange={(e) => setFilterTaxYear(Number(e.target.value))}
+              aria-label="Tax year"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800"
+            >
+              {listTaxYears(new Date().getFullYear(), 5).map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+
+        {dateFilterMode === 'custom' && (
+          <div className="inline-flex items-center gap-1.5">
+            <input
+              type="date"
+              value={filterDateFrom}
+              onChange={(e) => setFilterDateFrom(e.target.value)}
+              aria-label="From date"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+            />
+            <span className="text-slate-400">to</span>
+            <input
+              type="date"
+              value={filterDateTo}
+              onChange={(e) => setFilterDateTo(e.target.value)}
+              aria-label="To date"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+            />
+          </div>
+        )}
+
+        {isFilteredView && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setStatusFilter('All');
+              setClientFilter('All');
+              setDocTypeFilter('all');
+              setDateFilterMode('all');
+              setFilterDateFrom('');
+              setFilterDateTo('');
+            }}
+            className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 px-2 py-1 rounded-md hover:bg-slate-100 cursor-pointer"
+          >
+            <X className="w-3 h-3" aria-hidden="true" />
+            <span>Reset</span>
+          </button>
+        )}
+      </div>
+
+      {/* Multi-Select Batch Action Bar */}
+      {visibleSelectedIds.length > 0 && (
+        <div
+          role="region"
+          aria-label="Batch invoice actions"
+          className="bg-slate-900 text-white rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm text-xs"
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="font-bold">
+              {visibleSelectedIds.length} selected
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="text-slate-300 hover:text-white underline cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {mode === 'cloud' && canManagePayments && (
+              <button
+                type="button"
+                disabled={batchBusy !== null}
+                onClick={() => void handleBatchAction('mark_paid')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {batchBusy === 'mark_paid' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>Mark Paid</span>
+              </button>
+            )}
+
+            {mode === 'cloud' && !isReadOnlyViewer && (
+              <>
+                <button
+                  type="button"
+                  disabled={batchBusy !== null}
+                  onClick={() => void handleBatchAction('send')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {batchBusy === 'send' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>Send Email</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={batchBusy !== null}
+                  onClick={() => void handleBatchAction('snooze_reminders')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {batchBusy === 'snooze_reminders' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <BellOff className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>Snooze 7d</span>
+                </button>
+              </>
+            )}
+
+            {mode === 'cloud' && (
+              <button
+                type="button"
+                disabled={batchBusy !== null}
+                onClick={() => void handleBatchAction('export_zip')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-slate-900 hover:bg-slate-100 font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {batchBusy === 'export_zip' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>Export ZIP</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                const chosen = filteredInvoices.filter((i) => selectedIdSet.has(i.id));
+                if (chosen.length === 0) return;
+                const { filename, rowCount } = downloadInvoicesCsv(chosen, businessProfile);
+                setCsvNotice(`Exported ${rowCount} selected invoices to ${filename}.`);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Invoices List */}
       {filteredInvoices.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -723,6 +1157,15 @@ export function SavedInvoices({
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] tracking-wider font-semibold">
+                    <th className="py-3 pl-4 pr-2 w-8">
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        onChange={toggleSelectAllVisible}
+                        aria-label="Select all visible invoices"
+                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
+                      />
+                    </th>
                     <th className="py-3 px-4">Invoice #</th>
                     <th className="py-3 px-4">Client / Project</th>
                     <th className="py-3 px-4">Issued &amp; Due</th>
@@ -734,7 +1177,21 @@ export function SavedInvoices({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredInvoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-slate-50/90 transition-colors group">
+                    <tr
+                      key={inv.id}
+                      className={`hover:bg-slate-50/90 transition-colors group ${
+                        selectedIdSet.has(inv.id) ? 'bg-emerald-50/40' : ''
+                      }`}
+                    >
+                      <td className="py-3.5 pl-4 pr-2 w-8">
+                        <input
+                          type="checkbox"
+                          checked={selectedIdSet.has(inv.id)}
+                          onChange={() => toggleSelectInvoice(inv.id)}
+                          aria-label={`Select invoice ${inv.invoiceNumber}`}
+                          className="rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
+                        />
+                      </td>
                       <td className="py-3.5 px-4 font-mono font-bold text-slate-900 tabular-nums">
                         <button
                           type="button"
@@ -788,6 +1245,15 @@ export function SavedInvoices({
                               </span>
                             );
                           })()}
+                          {inv.reminderSnoozedUntil && inv.reminderSnoozedUntil > todayIso && (
+                            <span
+                              title={`Automated reminders paused until ${inv.reminderSnoozedUntil}`}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-full"
+                            >
+                              <BellOff className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span>Snoozed</span>
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -874,6 +1340,32 @@ export function SavedInvoices({
                               </button>
                             )}
 
+                          {mode === 'cloud' &&
+                            !isReadOnlyViewer &&
+                            UUID_RE.test(inv.id) &&
+                            inv.status !== 'Paid' &&
+                            inv.status !== 'Cancelled' &&
+                            !inv.voidedAt && (
+                              <button
+                                type="button"
+                                disabled={snoozingId === inv.id}
+                                onClick={() => void handleToggleSnoozeInvoice(inv)}
+                                className={`min-w-[28px] min-h-[28px] inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer disabled:opacity-50 ${
+                                  inv.reminderSnoozedUntil && inv.reminderSnoozedUntil > todayIso
+                                    ? 'text-amber-700 bg-amber-50 hover:bg-amber-100'
+                                    : 'text-slate-500 hover:text-amber-700 hover:bg-amber-50'
+                                }`}
+                                title={
+                                  inv.reminderSnoozedUntil && inv.reminderSnoozedUntil > todayIso
+                                    ? `Reminders snoozed until ${inv.reminderSnoozedUntil} (click to resume)`
+                                    : 'Snooze reminders for 7 days (e.g. pending ACH/bank transfer)'
+                                }
+                                aria-label={`Snooze reminders for ${inv.invoiceNumber}`}
+                              >
+                                <BellOff className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+
                           {canScheduleRecurring &&
                             UUID_RE.test(inv.id) &&
                             inv.documentType !== 'quote' &&
@@ -957,6 +1449,13 @@ export function SavedInvoices({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
+                      <input
+                        type="checkbox"
+                        checked={selectedIdSet.has(inv.id)}
+                        onChange={() => toggleSelectInvoice(inv.id)}
+                        aria-label={`Select invoice ${inv.invoiceNumber}`}
+                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
+                      />
                       <button
                         type="button"
                         onClick={() => onOpenInvoice(inv)}

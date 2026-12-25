@@ -44,7 +44,7 @@ export async function generateMetadata(context: {
 
 export default async function PublicStatementPage(context: {
   params: Promise<{ token: string }>;
-  searchParams?: Promise<{ payment?: string }>;
+  searchParams?: Promise<{ payment?: string; tab?: string }>;
 }) {
   const { token } = await context.params;
   const query = context.searchParams ? await context.searchParams : {};
@@ -72,7 +72,18 @@ export default async function PublicStatementPage(context: {
     );
   }
 
-  const { client, profile, openInvoices, openBalanceByCurrency, onlinePayEnabled } = bundle;
+  const {
+    client,
+    profile,
+    openInvoices,
+    paidInvoices,
+    estimates,
+    openBalanceByCurrency,
+    onlinePayEnabled,
+  } = bundle;
+  const activeTab: 'open' | 'paid' | 'estimates' =
+    query.tab === 'paid' || query.tab === 'estimates' ? query.tab : 'open';
+  const baseHubHref = `/s/${encodeURIComponent(token)}`;
   const senderName = profile.name || bundle.organizationName || 'Business';
   const currencyBuckets = Object.values(openBalanceByCurrency).sort((a, b) =>
     a.currencyCode.localeCompare(b.currencyCode)
@@ -281,118 +292,334 @@ export default async function PublicStatementPage(context: {
           )}
         </section>
 
-        {/* Itemized Open & Partial Invoices Table */}
-        <section className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">
-              Open &amp; Partial Invoices
-            </h2>
-            <span className="text-xs text-slate-500">
-              {openInvoices.length}{' '}
-              {openInvoices.length === 1 ? 'invoice' : 'invoices'}
-            </span>
-          </div>
+        {/* 3-Tab Zero-Login Client Hub Navigation */}
+        <nav
+          aria-label="Client hub sections"
+          className="bg-white border border-slate-200 rounded-2xl p-1.5 shadow-2xs flex items-center gap-1.5 overflow-x-auto"
+        >
+          {(
+            [
+              { id: 'open', label: 'Open Balances', count: openInvoices.length },
+              { id: 'paid', label: 'Paid & Receipts', count: paidInvoices.length },
+              { id: 'estimates', label: 'Estimates', count: estimates.length },
+            ] as const
+          ).map((tab) => {
+            const isActive = activeTab === tab.id;
+            const href = tab.id === 'open' ? baseHubHref : `${baseHubHref}?tab=${tab.id}`;
+            return (
+              <Link
+                key={tab.id}
+                href={href}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex-1 min-w-[130px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
+                  isActive
+                    ? 'bg-[#0F172A] text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                    isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
 
-          {openInvoices.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-600">
-              No open invoices due.
+        {/* TAB 1: Open Balances */}
+        {activeTab === 'open' && (
+          <section className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">
+                Open &amp; Partial Invoices
+              </h2>
+              <span className="text-xs text-slate-500">
+                {openInvoices.length}{' '}
+                {openInvoices.length === 1 ? 'invoice' : 'invoices'}
+              </span>
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider font-semibold text-slate-600">
-                    <th className="py-3 px-4">Invoice</th>
-                    <th className="py-3 px-3">Issued</th>
-                    <th className="py-3 px-3">Due</th>
-                    <th className="py-3 px-3">Status</th>
-                    <th className="py-3 px-3 text-right">Total</th>
-                    <th className="py-3 px-3 text-right">Paid</th>
-                    <th className="py-3 px-4 text-right">Balance Due</th>
-                    <th className="py-3 px-4 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {openInvoices.map((inv) => {
-                    const invoiceUrl = `/i/${encodeURIComponent(inv.publicToken)}`;
-                    const statusClass =
-                      inv.status === 'Overdue'
-                        ? 'bg-rose-50 text-rose-800 border-rose-200'
-                        : inv.status === 'Viewed'
-                          ? 'bg-sky-50 text-sky-800 border-sky-200'
-                          : 'bg-slate-100 text-slate-700 border-slate-200';
 
-                    return (
-                      <tr key={inv.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
-                          <Link
-                            href={invoiceUrl}
-                            className="text-[#047857] hover:underline"
-                          >
-                            {inv.invoiceNumber}
-                          </Link>
-                        </td>
-                        <td className="py-3 px-3 text-slate-600 tabular-nums whitespace-nowrap">
-                          {formatDate(inv.issueDate) || inv.issueDate}
-                        </td>
-                        <td className="py-3 px-3 text-slate-600 tabular-nums whitespace-nowrap">
-                          {inv.dueDate ? formatDate(inv.dueDate) || inv.dueDate : '—'}
-                        </td>
-                        <td className="py-3 px-3 whitespace-nowrap">
-                          <span
-                            className={`inline-flex px-2 py-0.5 text-[10px] font-semibold border rounded-full ${statusClass}`}
-                          >
-                            {inv.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
-                          {formatCurrency(inv.grandTotal, inv.currencyCode, inv.currencySymbol)}
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
-                          {formatCurrency(inv.amountPaid, inv.currencyCode, inv.currencySymbol)}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-slate-900 whitespace-nowrap">
-                          {formatCurrency(inv.balanceDue, inv.currencyCode, inv.currencySymbol)}
-                        </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-2">
+            {openInvoices.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-600">
+                No open invoices due.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider font-semibold text-slate-600">
+                      <th className="py-3 px-4">Invoice</th>
+                      <th className="py-3 px-3">Issued</th>
+                      <th className="py-3 px-3">Due</th>
+                      <th className="py-3 px-3">Status</th>
+                      <th className="py-3 px-3 text-right">Total</th>
+                      <th className="py-3 px-3 text-right">Paid</th>
+                      <th className="py-3 px-4 text-right">Balance Due</th>
+                      <th className="py-3 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {openInvoices.map((inv) => {
+                      const invoiceUrl = `/i/${encodeURIComponent(inv.publicToken)}`;
+                      const statusClass =
+                        inv.status === 'Overdue'
+                          ? 'bg-rose-50 text-rose-800 border-rose-200'
+                          : inv.status === 'Viewed'
+                            ? 'bg-sky-50 text-sky-800 border-sky-200'
+                            : 'bg-slate-100 text-slate-700 border-slate-200';
+
+                      return (
+                        <tr key={inv.id} className="hover:bg-slate-50/70">
+                          <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                            <Link
+                              href={invoiceUrl}
+                              className="text-[#047857] hover:underline"
+                            >
+                              {inv.invoiceNumber}
+                            </Link>
+                          </td>
+                          <td className="py-3 px-3 text-slate-600 tabular-nums whitespace-nowrap">
+                            {formatDate(inv.issueDate) || inv.issueDate}
+                          </td>
+                          <td className="py-3 px-3 text-slate-600 tabular-nums whitespace-nowrap">
+                            {inv.dueDate ? formatDate(inv.dueDate) || inv.dueDate : '—'}
+                          </td>
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            <span
+                              className={`inline-flex px-2 py-0.5 text-[10px] font-semibold border rounded-full ${statusClass}`}
+                            >
+                              {inv.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                            {formatCurrency(inv.grandTotal, inv.currencyCode, inv.currencySymbol)}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
+                            {formatCurrency(inv.amountPaid, inv.currencyCode, inv.currencySymbol)}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-slate-900 whitespace-nowrap">
+                            {formatCurrency(inv.balanceDue, inv.currencyCode, inv.currencySymbol)}
+                          </td>
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-2">
+                              <Link
+                                href={invoiceUrl}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-slate-200 hover:border-slate-300 bg-white text-slate-700 text-[11px] font-semibold rounded-lg transition-colors"
+                              >
+                                <span>View</span>
+                              </Link>
+                              {onlinePayEnabled ? (
+                                <form method="POST" action={checkoutAction}>
+                                  <input type="hidden" name="invoiceId" value={inv.id} />
+                                  <button
+                                    type="submit"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#047857] hover:bg-[#065F46] text-white text-[11px] font-semibold rounded-lg transition-colors cursor-pointer"
+                                  >
+                                    <span>Pay</span>
+                                  </button>
+                                </form>
+                              ) : inv.paymentLink ? (
+                                <a
+                                  href={inv.paymentLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#047857] hover:bg-[#065F46] text-white text-[11px] font-semibold rounded-lg transition-colors"
+                                >
+                                  <span>Pay</span>
+                                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                                </a>
+                              ) : null}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* TAB 2: Paid History & Receipts */}
+        {activeTab === 'paid' && (
+          <section className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">
+                Paid Invoices &amp; Receipts
+              </h2>
+              <span className="text-xs text-slate-500">
+                {paidInvoices.length}{' '}
+                {paidInvoices.length === 1 ? 'record' : 'records'}
+              </span>
+            </div>
+
+            {paidInvoices.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-600">
+                No paid invoices or receipts on file yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider font-semibold text-slate-600">
+                      <th className="py-3 px-4">Document</th>
+                      <th className="py-3 px-3">Issued</th>
+                      <th className="py-3 px-3">Payment Details</th>
+                      <th className="py-3 px-3 text-right">Amount Paid</th>
+                      <th className="py-3 px-4 text-right">Receipt</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {paidInvoices.map((inv) => {
+                      const invoiceUrl = `/i/${encodeURIComponent(inv.publicToken)}`;
+                      const latestPay =
+                        inv.payments.length > 0
+                          ? inv.payments[inv.payments.length - 1]
+                          : null;
+                      return (
+                        <tr key={inv.id} className="hover:bg-slate-50/70">
+                          <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                            <Link
+                              href={invoiceUrl}
+                              className="text-[#047857] hover:underline"
+                            >
+                              {inv.invoiceNumber}
+                            </Link>
+                            <span className="ml-2 inline-flex px-2 py-0.5 text-[10px] font-sans font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
+                              Paid
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-slate-600 tabular-nums whitespace-nowrap">
+                            {formatDate(inv.issueDate) || inv.issueDate}
+                          </td>
+                          <td className="py-3 px-3 text-slate-600">
+                            {latestPay ? (
+                              <span>
+                                {latestPay.methodLabel}
+                                {latestPay.reference ? ` · ${latestPay.reference}` : ''}
+                                {latestPay.paidAt
+                                  ? ` · ${formatDate(latestPay.paidAt.slice(0, 10))}`
+                                  : ''}
+                              </span>
+                            ) : (
+                              <span>Settled in full</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-emerald-800 whitespace-nowrap">
+                            {formatCurrency(
+                              inv.amountPaid > 0 ? inv.amountPaid : inv.grandTotal,
+                              inv.currencyCode,
+                              inv.currencySymbol
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
                             <Link
                               href={invoiceUrl}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-slate-200 hover:border-slate-300 bg-white text-slate-700 text-[11px] font-semibold rounded-lg transition-colors"
                             >
-                              <span>View</span>
+                              <Download className="w-3 h-3" aria-hidden="true" />
+                              <span>View / PDF</span>
                             </Link>
-                            {onlinePayEnabled ? (
-                              <form method="POST" action={checkoutAction}>
-                                <input type="hidden" name="invoiceId" value={inv.id} />
-                                <button
-                                  type="submit"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#047857] hover:bg-[#065F46] text-white text-[11px] font-semibold rounded-lg transition-colors cursor-pointer"
-                                >
-                                  <span>Pay</span>
-                                </button>
-                              </form>
-                            ) : inv.paymentLink ? (
-                              <a
-                                href={inv.paymentLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#047857] hover:bg-[#065F46] text-white text-[11px] font-semibold rounded-lg transition-colors"
-                              >
-                                <span>Pay</span>
-                                <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                              </a>
-                            ) : null}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* TAB 3: Sent Estimates & Quotes */}
+        {activeTab === 'estimates' && (
+          <section className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">
+                Estimates &amp; Quotes
+              </h2>
+              <span className="text-xs text-slate-500">
+                {estimates.length}{' '}
+                {estimates.length === 1 ? 'estimate' : 'estimates'}
+              </span>
             </div>
-          )}
-        </section>
+
+            {estimates.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-600">
+                No estimates or quotes have been shared yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider font-semibold text-slate-600">
+                      <th className="py-3 px-4">Number</th>
+                      <th className="py-3 px-3">Issued</th>
+                      <th className="py-3 px-3">Valid Until</th>
+                      <th className="py-3 px-3">Approval</th>
+                      <th className="py-3 px-3 text-right">Amount</th>
+                      <th className="py-3 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {estimates.map((est) => {
+                      const estUrl = `/i/${encodeURIComponent(est.publicToken)}`;
+                      return (
+                        <tr key={est.id} className="hover:bg-slate-50/70">
+                          <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                            <Link
+                              href={estUrl}
+                              className="text-[#047857] hover:underline"
+                            >
+                              {est.invoiceNumber}
+                            </Link>
+                            <span className="ml-2 text-[10px] font-sans uppercase text-slate-500">
+                              {est.documentType}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-slate-600 tabular-nums whitespace-nowrap">
+                            {formatDate(est.issueDate) || est.issueDate}
+                          </td>
+                          <td className="py-3 px-3 text-slate-600 tabular-nums whitespace-nowrap">
+                            {est.dueDate ? formatDate(est.dueDate) || est.dueDate : '—'}
+                          </td>
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            {est.estimateApprovedAt ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full">
+                                <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                                <span>Approved</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-full">
+                                Pending Review
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap">
+                            {formatCurrency(est.grandTotal, est.currencyCode, est.currencySymbol)}
+                          </td>
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <Link
+                              href={estUrl}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#0F172A] hover:bg-slate-800 text-white text-[11px] font-semibold rounded-lg transition-colors"
+                            >
+                              <span>{est.estimateApprovedAt ? 'View' : 'Review & Sign'}</span>
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
       </main>
 
       <footer className="no-print py-6 px-4 text-center text-xs text-slate-500">
