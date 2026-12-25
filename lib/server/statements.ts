@@ -146,7 +146,12 @@ export function resolveTaxYearRange(
 }
 
 function isIssuedOpenInvoice(inv: typeof schema.invoices.$inferSelect): boolean {
-  if (inv.voidedAt || inv.status === 'Cancelled' || inv.status === 'Paid') {
+  if (
+    inv.voidedAt ||
+    inv.status === 'Cancelled' ||
+    inv.status === 'Paid' ||
+    inv.status === 'Draft'
+  ) {
     return false;
   }
   const docType = inv.issuerSnapshot?.documentType ?? 'invoice';
@@ -181,7 +186,7 @@ function isPublicPaidOrReceipt(inv: typeof schema.invoices.$inferSelect): boolea
 }
 
 function isPublicIssuedEstimate(inv: typeof schema.invoices.$inferSelect): boolean {
-  if (inv.voidedAt || inv.status === 'Cancelled') {
+  if (inv.voidedAt || inv.status === 'Cancelled' || inv.status === 'Draft') {
     return false;
   }
   const docType = inv.issuerSnapshot?.documentType ?? 'invoice';

@@ -418,6 +418,9 @@ export async function POST(req: Request) {
         try {
           const stored = await storage.get(att.storageKey);
           if (!stored) continue;
+          if (totalAttBytes + stored.body.byteLength > MAX_ZIP_ATTACHMENTS_BYTES) {
+            continue;
+          }
           totalAttBytes += stored.body.byteLength;
           const invNum = sanitizeZipEntryName(invNumById.get(att.invoiceId) || att.invoiceId);
           zipEntries.push({

@@ -217,6 +217,13 @@ export async function GET(req: Request) {
       try {
         const stored = await storage.get(att.storageKey);
         if (!stored) continue;
+        if (
+          attachmentBytesIncluded + stored.body.byteLength >
+          MAX_EXPORT_ATTACHMENTS_BYTES
+        ) {
+          attachmentsOmitted += 1;
+          continue;
+        }
         attachmentBytesIncluded += stored.body.byteLength;
         const invNum = sanitizeZipEntryName(
           invMetaById.get(att.invoiceId)?.invoiceNumber || att.invoiceId

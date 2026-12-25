@@ -622,6 +622,23 @@ export async function PATCH(req: Request, context: RouteContext) {
           });
           const recomputed = await recomputeInvoiceSettlement(tx, ctx.organization.id, validId);
           row = recomputed?.invoice;
+          if (row && normalizedSnooze !== undefined) {
+            const [snoozedAfterSettle] = await tx
+              .update(schema.invoices)
+              .set({
+                reminderSnoozedUntil: normalizedSnooze,
+                updatedAt: new Date(),
+              })
+              .where(
+                scoped.whereOrg(
+                  schema.invoices,
+                  eq(schema.invoices.id, validId),
+                  isNull(schema.invoices.voidedAt)
+                )
+              )
+              .returning();
+            row = snoozedAfterSettle ?? row;
+          }
         } else {
           const [updatedRow] = await tx
             .update(schema.invoices)
@@ -629,6 +646,9 @@ export async function PATCH(req: Request, context: RouteContext) {
               status: validatedState.status,
               amountPaidMu: settled.totalSettledMu,
               balanceDueMu: Math.max(0, netPayableMu - settled.totalSettledMu),
+              ...(normalizedSnooze !== undefined
+                ? { reminderSnoozedUntil: normalizedSnooze }
+                : {}),
               updatedAt: new Date(),
             })
             .where(

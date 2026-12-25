@@ -1057,6 +1057,42 @@ describe('Wave 1B — Migration 0008, English-Market Tax Precision, ZIP/CSV Expo
           grandTotalMu: 50_000,
           balanceDueMu: 0,
         },
+        // 7. Reverted Draft invoice (previously Sent so sentAt is non-null!) -> MUST BE EXCLUDED!
+        {
+          organizationId: org.organization.id,
+          clientId: client.id,
+          invoiceNumber: 'INV-HUB-REVERTED-DRAFT',
+          publicToken: 'tok_hub_rev_draft_1234567890',
+          status: 'Draft',
+          sentAt: now,
+          issueDate: '2026-06-22',
+          dueDate: '2026-07-10',
+          clientSnapshot: { name: 'Hub Client', address: '10 Bay St' },
+          grandTotalMu: 60_000,
+          balanceDueMu: 60_000,
+        },
+        // 8. Reverted Draft estimate (previously Sent so sentAt is non-null!) -> MUST BE EXCLUDED!
+        {
+          organizationId: org.organization.id,
+          clientId: client.id,
+          invoiceNumber: 'EST-HUB-REVERTED-DRAFT',
+          publicToken: 'tok_hub_est_rev_draft_1234567890',
+          status: 'Draft',
+          sentAt: now,
+          issueDate: '2026-06-26',
+          clientSnapshot: { name: 'Hub Client', address: '10 Bay St' },
+          issuerSnapshot: {
+            name: 'Sender LLC',
+            ownerName: 'Owner',
+            email: 'owner@sender.test',
+            phone: '',
+            website: '',
+            address: '',
+            documentType: 'estimate',
+          },
+          grandTotalMu: 75_000,
+          balanceDueMu: 75_000,
+        },
       ])
       .returning();
 
@@ -1103,6 +1139,104 @@ describe('Wave 1B — Migration 0008, English-Market Tax Precision, ZIP/CSV Expo
     expect(allExposedNumbers).not.toContain('INV-HUB-DRAFT-SECRET');
     expect(allExposedNumbers).not.toContain('EST-HUB-DRAFT-SECRET');
     expect(allExposedNumbers).not.toContain('INV-HUB-VOID-SECRET');
+    expect(allExposedNumbers).not.toContain('INV-HUB-REVERTED-DRAFT');
+    expect(allExposedNumbers).not.toContain('EST-HUB-REVERTED-DRAFT');
+    // Verify reverted Draft balance is NOT counted in openBalanceByCurrency either
+    expect(bundle!.openBalanceByCurrency.USD?.balanceDueMu).toBe(40_000);
+  });
+
+  // =========================================================================
+  // 8. Post-read ZIP attachment byte cap + Ledger-backed PATCH snooze persistence
+  // =========================================================================
+  it('enforces post-read actual buffer byte cap in export-pack and batch ZIP builders and persists reminderSnoozedUntil on ledger-backed PATCH', async () => {
+    dbHandle = await createTestDb();
+    const org = await seedWorkspace(dbHandle.db, { email: 'cap-ledger@test.local', plan: 'pro' });
+    const memStorage = makeMemoryStorage();
+    setObjectStorageForTests(memStorage);
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValue(org);
+    vi.spyOn(pdfRenderMod, 'renderInvoicePdf').mockResolvedValue(Buffer.from('%PDF-1.4\nCAPTEST'));
+
+    const createRes = await INVOICES_POST(
+      jsonReq('http://localhost:3000/api/v1/invoices', 'POST', makeInvoicePayload({
+        invoiceNumber: 'INV-CAP-LEDGER',
+        date: '2026-06-15',
+        status: 'Sent',
+      }))
+    );
+    expect(createRes.status).toBe(201);
+    const inv = ((await createRes.json()) as { invoice: Invoice }).invoice;
+
+    // Seed attachment whose DB sizeBytes is small (100 bytes), but actual stored buffer is 26 MB (> 25 MB cap)
+    const oversizedKey = `attachments/${org.organization.id}/${inv.id}/oversized.pdf`;
+    const oversizedBuf = Buffer.alloc(26 * 1024 * 1024, 0x25);
+    await memStorage.put(oversizedKey, oversizedBuf, 'application/pdf');
+    await dbHandle.db.insert(schema.invoiceAttachments).values({
+      organizationId: org.organization.id,
+      invoiceId: inv.id,
+      storageKey: oversizedKey,
+      fileName: 'oversized.pdf',
+      contentType: 'application/pdf',
+      sizeBytes: 100, // stale/spoofed metadata smaller than actual stored blob
+      sha256: 'oversizedhash',
+    });
+
+    // Export pack must omit oversized buffer post-read and include README notice
+    const packRes = await EXPORT_PACK_GET(
+      new Request('http://localhost:3000/api/v1/exports/pack?taxYear=2026&regime=calendar')
+    );
+    expect(packRes.status).toBe(200);
+    const packEntries = parseStoreZipEntries(Buffer.from(await packRes.arrayBuffer()));
+    expect(packEntries.some((e) => e.name.includes('oversized.pdf'))).toBe(false);
+    expect(packEntries.some((e) => e.name === 'README_EXPORT_SUMMARY.txt')).toBe(true);
+
+    // Batch export_zip must also omit oversized buffer post-read
+    const batchZipRes = await BATCH_POST(
+      jsonReq('http://localhost:3000/api/v1/invoices/batch', 'POST', {
+        action: 'export_zip',
+        invoiceIds: [inv.id],
+      })
+    );
+    expect(batchZipRes.status).toBe(200);
+    const batchEntries = parseStoreZipEntries(Buffer.from(await batchZipRes.arrayBuffer()));
+    expect(batchEntries.some((e) => e.name.includes('oversized.pdf'))).toBe(false);
+
+    // Seed a partial payment so ledgerExists === true, then PATCH status + reminderSnoozedUntil together
+    await dbHandle.db.insert(schema.payments).values({
+      organizationId: org.organization.id,
+      invoiceId: inv.id,
+      direction: 'inbound',
+      provider: 'manual',
+      idempotencyKey: 'partial_ledger_snooze_1',
+      amountMu: 10_000,
+      currencyCode: 'USD',
+      method: 'ach',
+      status: 'succeeded',
+    });
+
+    const patchLedgerRes = await INVOICE_PATCH(
+      jsonReq(`http://localhost:3000/api/v1/invoices/${inv.id}`, 'PATCH', {
+        status: 'Overdue',
+        reminderSnoozedUntil: '2026-08-15',
+      }),
+      { params: Promise.resolve({ id: inv.id }) }
+    );
+    expect(patchLedgerRes.status).toBe(200);
+    const patchLedgerBody = (await patchLedgerRes.json()) as { invoice: Invoice };
+    expect(patchLedgerBody.invoice.status).toBe('Overdue');
+    expect(patchLedgerBody.invoice.reminderSnoozedUntil).toBe('2026-08-15');
+
+    // Also test ledger-backed Paid settlement combined with clearing snooze
+    const patchPaidRes = await INVOICE_PATCH(
+      jsonReq(`http://localhost:3000/api/v1/invoices/${inv.id}`, 'PATCH', {
+        status: 'Paid',
+        reminderSnoozedUntil: null,
+      }),
+      { params: Promise.resolve({ id: inv.id }) }
+    );
+    expect(patchPaidRes.status).toBe(200);
+    const patchPaidBody = (await patchPaidRes.json()) as { invoice: Invoice };
+    expect(patchPaidBody.invoice.status).toBe('Paid');
+    expect(patchPaidBody.invoice.reminderSnoozedUntil).toBeNull();
   });
 
   // =========================================================================
