@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { ALL_TEMPLATE_STYLES } from '../types';
+import { ALL_TEMPLATE_STYLES, SAFE_PNG_DATA_URI_RE } from '../types';
+
+export { SAFE_PNG_DATA_URI_RE };
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CURRENCY_CODE_RE = /^[A-Z]{3}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/;
-export const SAFE_PNG_DATA_URI_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/i;
 
 export function sanitizeSafeUrl(
   raw: string | undefined | null,

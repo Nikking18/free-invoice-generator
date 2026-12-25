@@ -2,6 +2,12 @@ import { AppLanguage, InvoiceLanguage } from './i18n/translations';
 
 export type { AppLanguage, InvoiceLanguage };
 
+export const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const SAFE_PNG_DATA_URI_RE =
+  /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/i;
+
 export type InvoiceStatus = 'Draft' | 'Sent' | 'Viewed' | 'Paid' | 'Overdue' | 'Cancelled';
 
 export type PdfTemplateStyle = 'classic' | 'minimal' | 'compact' | 'modern' | 'bold';

@@ -16,6 +16,7 @@ import {
   Star,
 } from 'lucide-react';
 import { formatCurrency, formatDate, getInvoiceCurrency } from '../../../lib/calculations';
+import { SAFE_PNG_DATA_URI_RE } from '../../../lib/types';
 import { formatSafeDateTime } from '../../../lib/invoiceDefaults';
 import { ensureDbReady } from '../../../lib/server/db';
 import * as schema from '../../../lib/server/db/schema';
@@ -104,8 +105,6 @@ function getSafeHttpsUrl(raw: string | null | undefined): string | null {
     return null;
   }
 }
-
-const SAFE_PNG_DATA_URI_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/i;
 
 function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';

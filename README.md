@@ -28,7 +28,7 @@
 - 👥 **Client Management Directory:** Save recurring client details for 1-click invoice auto-fill.
 - 📦 **Item & Service Library:** Pre-save standard line items, unit pricing, and default taxes.
 - 📊 **Saved Invoices & Status Tracking:** Per-currency dashboard totals; Draft, Sent, Paid, Overdue and Cancelled filters.
-- 🌍 **Multi-Currency & 4 Languages:** Per-invoice currency (15 currencies) and EN/ES/FR/DE for both the app and the PDF.
+- 🌍 **Multi-Currency & 4 PDF Languages:** Per-invoice currency (18 ISO currencies) and English-only UI (with EN/ES/FR/DE PDF output).
 - 💾 **Backup & Restore:** Export everything as JSON, restore on any device, and schedule automatic backups that run on every tab.
 
 ### Plans (rolling out in stages)
@@ -38,7 +38,7 @@
 | Guest | Free, no login | 2 / day | Yes | No |
 | Free account | Free | 10 / month | No | Preview only |
 | Pro | $10/mo or $96/yr | Unlimited | No | Yes |
-| Business | $19.99/mo incl. 3 seats, +$4.99/seat | Unlimited | No | Yes |
+| Business | $19.99/mo incl. 3 seats (+$4.99/seat), up to 5 free Accountant & Approver seats (6 roles: Owner, Admin, Member, Viewer, Accountant, Approver) | Unlimited | No | Yes |
 
 
 ---

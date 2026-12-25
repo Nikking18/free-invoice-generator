@@ -12,6 +12,7 @@ import {
   Type,
 } from 'lucide-react';
 import { formatSafeDateTime } from '../lib/invoiceDefaults';
+import { SAFE_PNG_DATA_URI_RE } from '../lib/types';
 
 export interface PublicEstimateApproveCardProps {
   token: string;
@@ -23,8 +24,6 @@ export interface PublicEstimateApproveCardProps {
   estimateSignerTitle?: string | null;
   isVoided?: boolean;
 }
-
-const SAFE_PNG_DATA_URI_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/i;
 
 export function PublicEstimateApproveCard({
   token,

@@ -122,9 +122,10 @@ export function getSecondaryTaxLabel(label?: string): string {
   return label?.trim() || 'Tax 2';
 }
 
-function roundToCurrency(amount: number, currencyCode = 'USD'): number {
+export function roundToCurrency(amount: number, currencyCode = 'USD'): number {
   const factor = currencyFactor(currencyCode);
-  const scaled = (amount + Math.sign(amount) * Number.EPSILON * Math.max(1, Math.abs(amount))) * factor;
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const scaled = (safe + Math.sign(safe) * Number.EPSILON * Math.max(1, Math.abs(safe))) * factor;
   const rounded = Math.round(scaled) / factor;
   return Object.is(rounded, -0) ? 0 : rounded;
 }

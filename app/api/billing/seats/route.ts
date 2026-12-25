@@ -76,42 +76,11 @@ export async function POST(req: Request) {
     }
 
     const input = await parseJsonBody(req, UpdateSeatsSchema, 8_000);
-    const db = getDb();
-    const now = new Date();
-
-    const { activeMembers, pendingInvites, allocatedSeats } = await countPaidAllocations(
-      db,
-      ctx.organization.id,
-      now
-    );
-
-    if (input.seats < activeMembers) {
-      throw new ApiError(
-        400,
-        'seats_below_members',
-        `You currently have ${activeMembers} active members. Remove members before lowering seats below ${activeMembers}.`
-      );
-    }
-
-    if (input.seats < allocatedSeats) {
-      throw new ApiError(
-        400,
-        'seats_below_allocated',
-        `You currently have ${activeMembers} active members and ${pendingInvites} pending invitations (${allocatedSeats} total). Revoke pending invitations before lowering seats below ${allocatedSeats}.`
-      );
-    }
-
     if (!provider.isConfigured()) {
       throw new ApiError(503, 'billing_unavailable', 'Billing provider is not configured.');
     }
 
-    const result = await provider.updateSubscriptionSeats({
-      subscriptionId: ctx.organization.billingSubscriptionId,
-      interval: ctx.organization.billingInterval === 'year' ? 'year' : 'month',
-      totalSeats: input.seats,
-      existingSeatItemId: ctx.organization.billingSeatItemId,
-    });
-
+    const db = getDb();
     const committed = await db.transaction(async (tx) => {
       const [lockedOrg] = await tx
         .select()
@@ -122,7 +91,42 @@ export async function POST(req: Request) {
         throw new ApiError(404, 'not_found', 'Workspace not found.');
       }
 
+      if (
+        !lockedOrg.billingSubscriptionId ||
+        lockedOrg.billingProvider !== provider.providerName
+      ) {
+        throw new ApiError(
+          403,
+          'plan_required',
+          'Seat management requires an active Business subscription.'
+        );
+      }
+
       const fresh = await countPaidAllocations(tx, ctx.organization.id, new Date());
+
+      if (input.seats < fresh.activeMembers) {
+        throw new ApiError(
+          400,
+          'seats_below_members',
+          `You currently have ${fresh.activeMembers} active members. Remove members before lowering seats below ${fresh.activeMembers}.`
+        );
+      }
+
+      if (input.seats < fresh.allocatedSeats) {
+        throw new ApiError(
+          400,
+          'seats_below_allocated',
+          `You currently have ${fresh.activeMembers} active members and ${fresh.pendingInvites} pending invitations (${fresh.allocatedSeats} total). Revoke pending invitations before lowering seats below ${fresh.allocatedSeats}.`
+        );
+      }
+
+      const result = await provider.updateSubscriptionSeats({
+        subscriptionId: lockedOrg.billingSubscriptionId,
+        interval: lockedOrg.billingInterval === 'year' ? 'year' : 'month',
+        totalSeats: input.seats,
+        existingSeatItemId: lockedOrg.billingSeatItemId,
+      });
+
       if (result.seatsPurchased < fresh.allocatedSeats) {
         console.error('[billing/seats] concurrent seat allocation race detected; provider seat reconciliation required', {
           organizationId: ctx.organization.id,
@@ -163,15 +167,15 @@ export async function POST(req: Request) {
         tx
       );
 
-      return fresh;
+      return {
+        seatsPurchased: result.seatsPurchased,
+        activeMembers: fresh.activeMembers,
+        pendingInvites: fresh.pendingInvites,
+        availableSeats: Math.max(0, result.seatsPurchased - fresh.allocatedSeats),
+      };
     });
 
-    return jsonNoStore({
-      seatsPurchased: result.seatsPurchased,
-      activeMembers: committed.activeMembers,
-      pendingInvites: committed.pendingInvites,
-      availableSeats: Math.max(0, result.seatsPurchased - committed.allocatedSeats),
-    });
+    return jsonNoStore(committed);
   } catch (err) {
     return handleApiError(err);
   }

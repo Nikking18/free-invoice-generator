@@ -34,7 +34,7 @@ import {
 import { flushDraftInvoice } from '../lib/draft';
 import { getEntitlements } from '../lib/entitlements';
 import { formatSafeDateTime } from '../lib/invoiceDefaults';
-import type { BusinessProfile, Invoice } from '../lib/types';
+import { UUID_RE, type BusinessProfile, type Invoice } from '../lib/types';
 import type { WorkspaceMode, WorkspacePlanInfo } from '../lib/repo/types';
 import {
   buildWhatsAppInvoiceMessage,
@@ -81,7 +81,6 @@ interface SendInvoiceModalProps {
   onStatusUpdated?: (invoiceId: string, nextStatus: 'Sent') => void;
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INPUT_CLS =
   'w-full px-3 py-2 text-xs border border-slate-200 bg-white rounded-lg text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10';
 

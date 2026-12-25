@@ -90,7 +90,8 @@ export default function TermsOfServicePage() {
                 Business Subscription ($19.99/mo or $192/yr incl. 3 seats + $4.99/mo or $48/yr per extra seat):
               </strong>{' '}
               Includes everything in Pro plus multi-user team workspaces with role-based permissions (Owner, Admin,
-              Member, and read-only Viewer / Accountant) and self-serve team seat management.
+              Member, Viewer, Accountant, and Approver — up to 5 free Accountant &amp; Approver seats) and self-serve
+              team seat management.
             </p>
           </Section>
 
@@ -158,9 +159,9 @@ export default function TermsOfServicePage() {
 
           <Section title="5. Team workspaces">
             <p>
-              Workspace Owners on the Business plan are responsible for managing team members, assigning appropriate roles
-              (Owner, Admin, Member, Viewer), and maintaining paid seat counts. Removing a team member revokes their
-              access immediately.
+              Workspace Owners on the Business plan are responsible for managing team members, assigning appropriate
+              roles (Owner, Admin, Member, Viewer, Accountant, and Approver — up to 5 free Accountant &amp; Approver
+              seats), and maintaining paid seat counts. Removing a team member revokes their access immediately.
             </p>
           </Section>
 

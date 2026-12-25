@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getPaymentProvider } from '../../../../../lib/adapters/paymentProvider';
 import {
   ApiError,
+  assertSameOrigin,
   handleApiError,
   isUuid,
   jsonNoStore,
@@ -64,6 +65,14 @@ export async function POST(
   context: { params: Promise<{ token: string }> }
 ) {
   try {
+    const contentType = (req.headers.get('content-type') || '').toLowerCase();
+    const isFormContentType =
+      contentType.includes('application/x-www-form-urlencoded') ||
+      contentType.includes('multipart/form-data');
+    if (isFormContentType) {
+      assertSameOrigin(req);
+    }
+
     await enforceRateLimit({
       key: `pubstmtchk:${ipRateLimitIdentifier(req)}`,
       limit: 20,
@@ -180,7 +189,11 @@ export async function POST(
     }
 
     const accept = (req.headers.get('accept') || '').toLowerCase();
-    if (isFormSubmit && !accept.includes('application/json')) {
+    if (
+      isFormSubmit &&
+      !accept.includes('application/json') &&
+      /^https?:\/\//i.test(result.url)
+    ) {
       return NextResponse.redirect(result.url, 303);
     }
 

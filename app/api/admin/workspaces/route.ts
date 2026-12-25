@@ -17,19 +17,16 @@ import { getEffectivePlan, getTrialInfo } from '../../../../lib/entitlements';
 import { estimateOrgMrrCents, requireSuperAdmin } from '../../../../lib/server/admin';
 import { ensureDbReady } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
-import { handleApiError, jsonNoStore } from '../../../../lib/server/http';
+import {
+  handleApiError,
+  jsonNoStore,
+  parsePositiveInt,
+} from '../../../../lib/server/http';
 import { utcMonth } from '../../../../lib/server/monthlyQuota';
 import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-function parsePositiveInt(raw: string | null, fallback: number, min: number, max: number): number {
-  if (raw === null || raw.trim() === '') return fallback;
-  const parsed = Number(raw);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.min(max, Math.max(min, Math.trunc(parsed)));
-}
 
 export async function GET(req: Request) {
   try {

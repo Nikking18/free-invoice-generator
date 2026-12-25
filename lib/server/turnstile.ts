@@ -100,8 +100,8 @@ export async function verifyTurnstile(
       return false;
     }
 
-    if (data.action && data.action !== EXPECTED_ACTION) {
-      console.warn(`[turnstile] unexpected action "${data.action}"`);
+    if (data.action !== EXPECTED_ACTION) {
+      console.warn(`[turnstile] unexpected action "${data.action ?? ''}"`);
       return false;
     }
 

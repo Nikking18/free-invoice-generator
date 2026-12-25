@@ -39,7 +39,7 @@ export function GET() {
     '4. Business Plan — $19.99/month (or $192/year = $16/month, 20% off):',
     '   - Everything in Pro plus 3 team seats included',
     '   - Additional seats: $4.99/seat/month (or $48/seat/year = $4/seat/month), prorated automatically via Dodo Payments (Merchant of Record)',
-    '   - Role-based access control: Owner, Admin (Manager), Member, and read-only Viewer (built for accountants — can view all invoices and export PDFs, CSV ledgers, and JSON backups)',
+    '   - Role-based access control: 6 role levels (Owner, Admin, Member, Viewer, Accountant, and Approver — with up to 5 free Accountant & Approver seats; Viewer and Approver are read-only for billing/editing while Accountants manage invoices, ledgers, and exports)',
     '   - Shared organization workspaces with workspace switcher',
     '5. Optional Early Adopter Offer (Code EARLY25 — standard list prices remain primary):',
     '   - Standard list prices are $10/month ($96/year) for Pro and $19.99/month ($192/year) for Business.',

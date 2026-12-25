@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
+  computeInvoiceApprovalFingerprint,
   getLatestInvoiceApprovals,
+  isInvoiceApprovalValid,
   type InvoiceApprovalSummary,
 } from '../../../../../../lib/server/approvals';
 import { writeAuditLog } from '../../../../../../lib/server/audit';
@@ -102,17 +104,18 @@ export async function POST(
         validId,
       ]);
       const existingApproval = existingMap.get(validId);
-      if (
-        existingApproval &&
-        (existingApproval.grandTotalMu === undefined ||
-          existingApproval.grandTotalMu === record.invoice.grandTotalMu)
-      ) {
+      if (isInvoiceApprovalValid(existingApproval, record.invoice, record.lineItems)) {
         throw new ApiError(
           409,
           'conflict',
           'This invoice has already been approved.'
         );
       }
+
+      const approvalFingerprint = computeInvoiceApprovalFingerprint(
+        record.invoice,
+        record.lineItems
+      );
 
       const auditRow = await writeAuditLog(
         {
@@ -127,6 +130,7 @@ export async function POST(
             invoiceNumber: record.invoice.invoiceNumber,
             status: record.invoice.status,
             grandTotalMu: record.invoice.grandTotalMu,
+            approvalFingerprint,
             currencyCode: record.invoice.currencyCode.trim() || 'USD',
             approvedByName: approverDisplayName,
             ...(note ? { note } : {}),
@@ -144,6 +148,7 @@ export async function POST(
         approvedByRole: ctx.role,
         note: note ?? null,
         grandTotalMu: record.invoice.grandTotalMu,
+        approvalFingerprint,
         auditLogId: auditRow.id,
       };
 

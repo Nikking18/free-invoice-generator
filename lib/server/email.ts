@@ -75,6 +75,318 @@ function isAllowedInboundRecipient(address: string): boolean {
   return INBOUND_ALLOWED_DOMAINS.includes(domain);
 }
 
+const DANGEROUS_BLOCK_RE =
+  /<(script|style|iframe|object|embed|form|svg|math)(?=[\s/>]|$)[^>]*>[\s\S]*?<\/\1\s*>/gi;
+const DANGEROUS_TAG_RE =
+  /<\/?(?:script|style|iframe|object|embed|form|svg|math|meta|link|base)(?=[\s/>]|$)[^>]*>?/gi;
+const HTML_COMMENT_RE = /<!--[\s\S]*?-->/g;
+
+function decodeHtmlEntitiesForUriCheck(value: string): string {
+  const namedMap: Record<string, string> = {
+    colon: ':',
+    tab: '\t',
+    newline: '\n',
+    nbsp: ' ',
+    amp: '&',
+    quot: '"',
+    apos: "'",
+    lt: '<',
+    gt: '>',
+  };
+
+  return value
+    .replace(/&#x([0-9a-f]+);?/gi, (_m, hex: string) => {
+      const cp = Number.parseInt(hex, 16);
+      return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff
+        ? String.fromCodePoint(cp)
+        : '';
+    })
+    .replace(/&#([0-9]+);?/g, (_m, dec: string) => {
+      const cp = Number.parseInt(dec, 10);
+      return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff
+        ? String.fromCodePoint(cp)
+        : '';
+    })
+    .replace(/&([a-z]+);?/gi, (m, name: string) => {
+      const replacement = namedMap[name.toLowerCase()];
+      return replacement !== undefined ? replacement : m;
+    });
+}
+
+function compactLowerForSecurityCheck(rawValue: string): string {
+  const decoded = decodeHtmlEntitiesForUriCheck(rawValue);
+  let compact = '';
+  for (let i = 0; i < decoded.length; i += 1) {
+    const code = decoded.charCodeAt(i);
+    if (code > 32 && code !== 127) {
+      compact += decoded[i].toLowerCase();
+    }
+  }
+  return compact;
+}
+
+function decodeCssForSecurityCheck(rawValue: string): string {
+  const htmlDecoded = decodeHtmlEntitiesForUriCheck(rawValue);
+  const cssDecoded = htmlDecoded
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\\([0-9a-fA-F]{1,6})\s?/g, (_m, hex: string) => {
+      const cp = Number.parseInt(hex, 16);
+      return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff
+        ? String.fromCodePoint(cp)
+        : '';
+    })
+    .replace(/\\([\s\S])/g, '$1')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  let compact = '';
+  for (let i = 0; i < cssDecoded.length; i += 1) {
+    const code = cssDecoded.charCodeAt(i);
+    if (code > 32 && code !== 127) {
+      compact += cssDecoded[i].toLowerCase();
+    }
+  }
+  return compact;
+}
+
+function hasDangerousUri(rawValue: string): boolean {
+  const compact = compactLowerForSecurityCheck(rawValue);
+  if (/^(?:javascript|vbscript):/.test(compact)) {
+    return true;
+  }
+  if (compact.startsWith('data:')) {
+    return !/^data:image\/(?:png|jpeg|jpg|gif|webp);/.test(compact);
+  }
+  return false;
+}
+
+function isDangerousStyle(rawValue: string): boolean {
+  const compact = decodeCssForSecurityCheck(rawValue);
+  return (
+    compact.includes('expression(') ||
+    compact.includes('javascript:') ||
+    compact.includes('vbscript:') ||
+    compact.includes('data:') ||
+    compact.includes('url(') ||
+    compact.includes('@import') ||
+    compact.includes('behavior') ||
+    compact.includes('-moz-binding')
+  );
+}
+
+function sanitizeTagAttributes(attrSection: string): string {
+  if (!attrSection) return '';
+  let out = '';
+  let pos = 0;
+  const len = attrSection.length;
+
+  while (pos < len) {
+    const sepStart = pos;
+    while (pos < len && /[\s/]/.test(attrSection[pos])) {
+      pos += 1;
+    }
+    const sep = attrSection.slice(sepStart, pos);
+    if (pos >= len) {
+      out += sep;
+      break;
+    }
+
+    const nameStart = pos;
+    if (pos < len && attrSection[pos] === '=') {
+      pos += 1;
+    }
+    while (pos < len && !/[\s=/>]/.test(attrSection[pos])) {
+      pos += 1;
+    }
+    const rawName = attrSection.slice(nameStart, pos);
+    if (!rawName) {
+      pos += 1;
+      continue;
+    }
+
+    let wsPos = pos;
+    while (wsPos < len && /\s/.test(attrSection[wsPos])) {
+      wsPos += 1;
+    }
+
+    let hasValue = false;
+    let rawVal = '';
+    let quoted: '"' | "'" | null = null;
+
+    if (wsPos < len && attrSection[wsPos] === '=') {
+      hasValue = true;
+      pos = wsPos + 1;
+      while (pos < len && /\s/.test(attrSection[pos])) {
+        pos += 1;
+      }
+      if (pos < len) {
+        const ch = attrSection[pos];
+        if (ch === '"' || ch === "'") {
+          quoted = ch;
+          const valStart = pos + 1;
+          const endQuote = attrSection.indexOf(ch, valStart);
+          if (endQuote === -1) {
+            rawVal = attrSection.slice(valStart);
+            pos = len;
+          } else {
+            rawVal = attrSection.slice(valStart, endQuote);
+            pos = endQuote + 1;
+          }
+        } else {
+          const valStart = pos;
+          while (pos < len && !/[\s>]/.test(attrSection[pos])) {
+            pos += 1;
+          }
+          rawVal = attrSection.slice(valStart, pos);
+        }
+      }
+    }
+
+    const name = rawName.toLowerCase();
+    if (/^on[a-z]+$/.test(name) || name === 'srcdoc' || name === 'formaction') {
+      continue;
+    }
+    if (name === 'style' && hasValue && isDangerousStyle(rawVal)) {
+      continue;
+    }
+
+    const safeSep =
+      sep || (out.length > 0 && !/[\s/]$/.test(out) ? ' ' : '');
+
+    if (hasValue && hasDangerousUri(rawVal)) {
+      out += `${safeSep}${rawName}="#"`;
+      continue;
+    }
+
+    if (hasValue) {
+      const serializedVal = quoted ? `${quoted}${rawVal}${quoted}` : rawVal;
+      out += `${safeSep}${rawName}=${serializedVal}`;
+    } else {
+      out += `${safeSep}${rawName}`;
+    }
+  }
+
+  return out;
+}
+
+function sanitizeHtmlTags(html: string): string {
+  let out = '';
+  let i = 0;
+  const len = html.length;
+
+  while (i < len) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1) {
+      out += html.slice(i);
+      break;
+    }
+    out += html.slice(i, lt);
+
+    if (lt + 1 < len && /[a-zA-Z]/.test(html[lt + 1])) {
+      let j = lt + 1;
+      while (j < len && !/[\s/>]/.test(html[j])) {
+        j += 1;
+      }
+
+      type AttrState =
+        | 'beforeAttrName'
+        | 'attrName'
+        | 'afterAttrName'
+        | 'beforeAttrValue'
+        | 'quotedValue'
+        | 'unquotedValue';
+
+      let state: AttrState = 'beforeAttrName';
+      let quote: '"' | "'" | null = null;
+      let closed = false;
+
+      while (j < len) {
+        const ch = html[j];
+        if (state === 'quotedValue') {
+          if (ch === quote) {
+            quote = null;
+            state = 'beforeAttrName';
+          }
+          j += 1;
+          continue;
+        }
+
+        if (ch === '>') {
+          closed = true;
+          break;
+        }
+
+        if (state === 'beforeAttrName') {
+          if (!/[\s/]/.test(ch)) {
+            state = 'attrName';
+          }
+        } else if (state === 'attrName') {
+          if (/\s/.test(ch)) {
+            state = 'afterAttrName';
+          } else if (ch === '/') {
+            state = 'beforeAttrName';
+          } else if (ch === '=') {
+            state = 'beforeAttrValue';
+          }
+        } else if (state === 'afterAttrName') {
+          if (ch === '/') {
+            state = 'beforeAttrName';
+          } else if (ch === '=') {
+            state = 'beforeAttrValue';
+          } else if (!/\s/.test(ch)) {
+            state = 'attrName';
+          }
+        } else if (state === 'beforeAttrValue') {
+          if (ch === '"' || ch === "'") {
+            quote = ch;
+            state = 'quotedValue';
+          } else if (!/\s/.test(ch)) {
+            state = 'unquotedValue';
+          }
+        } else if (state === 'unquotedValue') {
+          if (/\s/.test(ch)) {
+            state = 'beforeAttrName';
+          }
+        }
+
+        j += 1;
+      }
+
+      if (closed && j < len && html[j] === '>') {
+        const tagInner = html.slice(lt + 1, j);
+        const match = tagInner.match(/^([a-zA-Z][^\s/>]*)([\s\S]*)$/);
+        if (match) {
+          const tagName = match[1];
+          const rest = match[2];
+          out += `<${tagName}${sanitizeTagAttributes(rest)}>`;
+          i = j + 1;
+          continue;
+        }
+      }
+    }
+
+    out += '<';
+    i = lt + 1;
+  }
+
+  return out;
+}
+
+function sanitizeInboundEmailHtml(rawHtml: string): string {
+  let current = rawHtml;
+  for (let pass = 0; pass < 8; pass += 1) {
+    const next = sanitizeHtmlTags(
+      current
+        .replace(HTML_COMMENT_RE, '')
+        .replace(DANGEROUS_BLOCK_RE, '')
+        .replace(DANGEROUS_TAG_RE, '')
+    );
+    if (next === current) {
+      return next;
+    }
+    current = next;
+  }
+  return current;
+}
+
 /**
  * Fetches an inbound email received by Resend and forwards a DMARC-safe copy
  * to SUPPORT_FORWARD_TO with Reply-To set to the original sender.
@@ -152,7 +464,7 @@ export async function forwardInboundSupportEmail(params: {
   </div>`;
 
   const bodyHtml = email.html
-    ? email.html
+    ? sanitizeInboundEmailHtml(email.html)
     : `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap;margin:0;">${escapeHtml(email.text || '(No message body)')}</pre>`;
 
   const sent = await resend.emails.send(

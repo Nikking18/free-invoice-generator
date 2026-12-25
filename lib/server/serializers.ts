@@ -15,7 +15,7 @@ import {
   type ReusableItem,
 } from '../types';
 import type * as schema from './db/schema';
-import type { InvoiceApprovalSummary } from './approvals';
+import { isInvoiceApprovalValid, type InvoiceApprovalSummary } from './approvals';
 import {
   bpsToPercent,
   fromMinorUnits,
@@ -330,8 +330,7 @@ export function serializeInvoice(
     ...(internalApproval &&
     !row.voidedAt &&
     row.status !== 'Cancelled' &&
-    (internalApproval.grandTotalMu === undefined ||
-      internalApproval.grandTotalMu === row.grandTotalMu)
+    isInvoiceApprovalValid(internalApproval, row, lineRows)
       ? {
           internalApprovedAt: internalApproval.approvedAt,
           internalApprovedBy: internalApproval.approvedByName,
