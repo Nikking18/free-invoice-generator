@@ -408,8 +408,19 @@ export async function PUT(req: Request, context: RouteContext) {
       return { invoice: finalInv, lineItems: newLines };
     });
 
+    const approvalsMap = await getLatestInvoiceApprovals(
+      db,
+      ctx.organization.id,
+      [validId]
+    );
+
     return jsonNoStore({
-      invoice: serializeInvoice(updated.invoice, updated.lineItems),
+      invoice: serializeInvoice(
+        updated.invoice,
+        updated.lineItems,
+        undefined,
+        approvalsMap.get(validId)
+      ),
     });
   } catch (err) {
     if (extractPgErrorCode(err) === '23505') {
@@ -612,8 +623,19 @@ export async function PATCH(req: Request, context: RouteContext) {
       return { invoice: row, lineItems: record.lineItems };
     });
 
+    const approvalsMap = await getLatestInvoiceApprovals(
+      db,
+      ctx.organization.id,
+      [validId]
+    );
+
     return jsonNoStore({
-      invoice: serializeInvoice(result.invoice, result.lineItems),
+      invoice: serializeInvoice(
+        result.invoice,
+        result.lineItems,
+        undefined,
+        approvalsMap.get(validId)
+      ),
     });
   } catch (err) {
     return handleApiError(err);

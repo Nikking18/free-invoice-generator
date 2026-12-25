@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getEntitlements } from '../../../../../../lib/entitlements';
+import { writeAuditLog } from '../../../../../../lib/server/audit';
 import { getDb } from '../../../../../../lib/server/db';
 import * as schema from '../../../../../../lib/server/db/schema';
 import { sanitizePlainTextNote } from '../../../../../../lib/server/delivery';
@@ -60,6 +61,7 @@ export async function POST(
     const [inv] = await db
       .select({
         id: schema.invoices.id,
+        invoiceNumber: schema.invoices.invoiceNumber,
         status: schema.invoices.status,
         voidedAt: schema.invoices.voidedAt,
       })
@@ -113,6 +115,26 @@ export async function POST(
             eq(schema.invoices.organizationId, ctx.organization.id)
           )
         );
+
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: 'invoice.shared',
+          entityType: 'invoice',
+          entityId: inv.id,
+          diff: {
+            invoiceNumber: inv.invoiceNumber,
+            channel: input.channel,
+            previousStatus: inv.status,
+            nextStatus: inv.status === 'Draft' ? 'Sent' : inv.status,
+          },
+          req,
+        },
+        tx
+      );
 
       return inserted;
     });

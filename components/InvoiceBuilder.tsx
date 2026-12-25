@@ -16,6 +16,7 @@ import {
   PAYMENT_TERMS_OPTIONS,
   CURRENCIES,
   ALL_TEMPLATE_STYLES,
+  UUID_RE,
   getProfileLogoSrc,
 } from '../lib/types';
 import { DEFAULT_BUSINESS_PROFILE, saveStoredBusinessProfile } from '../lib/storage';
@@ -30,6 +31,7 @@ import {
   getInvoiceCurrency,
   getSecondaryTaxLabel,
   localToday,
+  roundToCurrency,
 } from '../lib/calculations';
 import {
   computeDueDate,
@@ -56,7 +58,6 @@ import {
 } from '../lib/pdfClient';
 import { flushDraftInvoice } from '../lib/draft';
 import { canExportXRechnung, downloadXRechnungXml } from '../lib/xrechnung';
-import { currencyFactor } from '../lib/server/money';
 import { GUEST_PLAN_INFO, RepoError, type WorkspaceMode, type WorkspacePlanInfo } from '../lib/repo/types';
 import { getSanitizedClientName } from '../lib/utils';
 import { useTranslation } from '../lib/i18n/LanguageContext';
@@ -101,7 +102,6 @@ import {
 } from 'lucide-react';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const MAX_ATTACHMENTS_PER_INVOICE = 5;
 
@@ -203,15 +203,6 @@ function TemplateMiniSwatch({
 
 function makeLocalId(prefix: string, suffix = ''): string {
   return `${prefix}-${Date.now()}${suffix}`;
-}
-
-function roundCurrencyAmount(amount: number, currencyCode = 'USD'): number {
-  const factor = currencyFactor(currencyCode);
-  const safe = Number.isFinite(amount) ? amount : 0;
-  const scaled =
-    (safe + Math.sign(safe) * Number.EPSILON * Math.max(1, Math.abs(safe))) * factor;
-  const rounded = Math.round(scaled) / factor;
-  return Object.is(rounded, -0) ? 0 : rounded;
 }
 
 const DOC_TYPE_PREFIX: Record<DocumentType, string> = {
@@ -823,7 +814,7 @@ export function InvoiceBuilder({
         }
       }
 
-      const resolvedNetPayable = roundCurrencyAmount(
+      const resolvedNetPayable = roundToCurrency(
         computedTotals.netPayable ?? computedTotals.grandTotal,
         currencyCode
       );
@@ -955,7 +946,7 @@ export function InvoiceBuilder({
         }
       );
 
-      const netPayable = roundCurrencyAmount(totals.netPayable ?? totals.grandTotal, currencyCode);
+      const netPayable = roundToCurrency(totals.netPayable ?? totals.grandTotal, currencyCode);
       const updated: Invoice = {
         ...invoice,
         clientId: linkedClientId,
@@ -1181,7 +1172,7 @@ export function InvoiceBuilder({
 
     try {
       const token = mode === 'guest' ? await turnstile.getToken() : undefined;
-      const resolvedNetPayable = roundCurrencyAmount(
+      const resolvedNetPayable = roundToCurrency(
         computedTotals.netPayable ?? computedTotals.grandTotal,
         currencyCode
       );
@@ -1233,7 +1224,7 @@ export function InvoiceBuilder({
 
   const ensureSavedForSend = async (): Promise<Invoice | null> => {
     try {
-      const resolvedNetPayable = roundCurrencyAmount(
+      const resolvedNetPayable = roundToCurrency(
         computedTotals.netPayable ?? computedTotals.grandTotal,
         currencyCode
       );

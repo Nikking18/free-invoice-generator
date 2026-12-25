@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
-import { Invoice, InvoiceStatus, BusinessProfile } from '../lib/types';
+import { Invoice, InvoiceStatus, BusinessProfile, UUID_RE } from '../lib/types';
 import { formatCurrency, getInvoiceCurrency, parseLocalDate } from '../lib/calculations';
 import { formatSafeDate, isValidISODate } from '../lib/invoiceDefaults';
 import {
@@ -63,7 +63,6 @@ interface SavedInvoicesProps {
 }
 
 const FILTER_STATUSES = ['All', 'Draft', 'Sent', 'Viewed', 'Paid', 'Overdue', 'Cancelled'] as const;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function SavedInvoices({
   invoices,
@@ -91,6 +90,11 @@ export function SavedInvoices({
   const [approvalOverrides, setApprovalOverrides] = useState<
     Record<string, { approvedAt: string; approvedBy: string; approvedByRole: string }>
   >({});
+  const [prevInvoices, setPrevInvoices] = useState(invoices);
+  if (invoices !== prevInvoices) {
+    setPrevInvoices(invoices);
+    setApprovalOverrides({});
+  }
 
   const isReadOnlyViewer = mode === 'cloud' && isReadOnlyRole(planInfo.role);
   const canApproveInvoices =

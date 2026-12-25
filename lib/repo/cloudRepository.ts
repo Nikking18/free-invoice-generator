@@ -1,4 +1,10 @@
-import type { BusinessProfile, Client, Invoice, ReusableItem } from '../types';
+import {
+  UUID_RE,
+  type BusinessProfile,
+  type Client,
+  type Invoice,
+  type ReusableItem,
+} from '../types';
 import { STARTER_PRESETS } from '../db';
 import { sanitizeBackupPayload } from '../invoiceDefaults';
 import {
@@ -29,7 +35,6 @@ const ALLOWED_LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const MIGRATION_INVOICE_CHUNK_SIZE = 100;
 const MIGRATION_CATALOG_CHUNK_SIZE = 200;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function chunkArray<T>(items: T[], size: number): T[][] {
   if (items.length === 0) return [];

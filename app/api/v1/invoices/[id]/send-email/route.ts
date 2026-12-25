@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { formatCurrency, formatDate, getInvoiceCurrency } from '../../../../../../lib/calculations';
 import { getEntitlements } from '../../../../../../lib/entitlements';
 import { policyFor, renderInvoicePdf } from '../../../../../../lib/pdf/render';
+import { writeAuditLog } from '../../../../../../lib/server/audit';
 import { getDb } from '../../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../../lib/server/db/orgScope';
 import * as schema from '../../../../../../lib/server/db/schema';
@@ -272,6 +273,27 @@ export async function POST(
             updatedAt: now,
           },
         });
+
+      await writeAuditLog(
+        {
+          organizationId: ctx.organization.id,
+          actorUserId: ctx.user.id,
+          actorType: 'user',
+          actorRole: ctx.role,
+          action: 'invoice.sent_email',
+          entityType: 'invoice',
+          entityId: record.invoice.id,
+          diff: {
+            invoiceNumber: record.invoice.invoiceNumber,
+            channel: 'email',
+            previousStatus: record.invoice.status,
+            nextStatus:
+              record.invoice.status === 'Draft' ? 'Sent' : record.invoice.status,
+          },
+          req,
+        },
+        tx
+      );
 
       return updated;
     });

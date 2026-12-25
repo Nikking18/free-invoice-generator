@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { ZodError, type ZodType } from 'zod';
+import { UUID_RE } from '../types';
+
+export { UUID_RE };
 
 export type ApiErrorCode =
   | 'unauthorized'
@@ -154,18 +157,27 @@ export function assertSameOrigin(req: Request): void {
   throw new ApiError(403, 'forbidden', 'Cross-origin request blocked.');
 }
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export function isUuid(value: string): boolean {
-  return UUID_REGEX.test(value);
+  return UUID_RE.test(value);
 }
 
 export function parseUuidParam(id: string): string {
-  if (!UUID_REGEX.test(id)) {
+  if (!UUID_RE.test(id)) {
     throw new ApiError(400, 'validation_error', 'Invalid resource identifier.');
   }
   return id;
+}
+
+export function parsePositiveInt(
+  raw: string | null,
+  fallback: number,
+  min: number,
+  max: number
+): number {
+  if (raw === null || raw.trim() === '') return fallback;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(parsed)));
 }
 
 export async function parseJsonBody<T>(

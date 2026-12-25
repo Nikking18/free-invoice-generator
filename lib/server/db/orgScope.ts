@@ -1,4 +1,5 @@
 import { and, count, desc, eq, gt, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import { UUID_RE } from '../../types';
 import { getDb, type DbOrTx } from './index';
 import {
   businessProfiles,
@@ -25,9 +26,6 @@ type OrgScopedTable =
   | typeof creditNotes
   | typeof recurringSchedules
   | typeof notifications;
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function withOrgScope(organizationId: string, executor: DbOrTx = getDb()) {
   if (!organizationId || !organizationId.trim()) {
@@ -90,7 +88,7 @@ export function withOrgScope(organizationId: string, executor: DbOrTx = getDb())
         .orderBy(clients.name);
     },
     async getClient(id: string) {
-      if (!UUID_REGEX.test(id)) return null;
+      if (!UUID_RE.test(id)) return null;
       const [row] = await executor
         .select()
         .from(clients)
@@ -101,7 +99,7 @@ export function withOrgScope(organizationId: string, executor: DbOrTx = getDb())
     async assertClientBelongsToOrg(clientId: string | null | undefined): Promise<string | null> {
       const trimmed = clientId?.trim();
       if (!trimmed) return null;
-      if (!UUID_REGEX.test(trimmed)) {
+      if (!UUID_RE.test(trimmed)) {
         throw new Error('INVALID_CLIENT_REFERENCE');
       }
       const found = await executor
@@ -124,7 +122,7 @@ export function withOrgScope(organizationId: string, executor: DbOrTx = getDb())
         .orderBy(reusableItems.name);
     },
     async getItem(id: string) {
-      if (!UUID_REGEX.test(id)) return null;
+      if (!UUID_RE.test(id)) return null;
       const [row] = await executor
         .select()
         .from(reusableItems)
@@ -178,7 +176,7 @@ export function withOrgScope(organizationId: string, executor: DbOrTx = getDb())
     },
 
     async getInvoiceWithItems(id: string, opts?: { forUpdate?: boolean }) {
-      if (!UUID_REGEX.test(id)) return null;
+      if (!UUID_RE.test(id)) return null;
       const baseQuery = executor
         .select()
         .from(invoices)

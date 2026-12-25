@@ -3,20 +3,18 @@ import { requireSuperAdmin } from '../../../../lib/server/admin';
 import type { AuditActorType } from '../../../../lib/server/audit';
 import { ensureDbReady } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
-import { ApiError, handleApiError, jsonNoStore } from '../../../../lib/server/http';
+import {
+  ApiError,
+  handleApiError,
+  jsonNoStore,
+  parsePositiveInt,
+} from '../../../../lib/server/http';
 import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const VALID_ACTOR_TYPES = new Set<AuditActorType>(['admin', 'user', 'system', 'webhook']);
-
-function parsePositiveInt(raw: string | null, fallback: number, min: number, max: number): number {
-  if (raw === null || raw.trim() === '') return fallback;
-  const parsed = Number(raw);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.min(max, Math.max(min, Math.trunc(parsed)));
-}
 
 export async function GET(req: Request) {
   try {

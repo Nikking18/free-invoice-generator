@@ -1,15 +1,18 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { getDb } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
-import { ApiError, handleApiError, jsonNoStore } from '../../../../lib/server/http';
+import {
+  ApiError,
+  UUID_RE,
+  handleApiError,
+  jsonNoStore,
+} from '../../../../lib/server/http';
 import { assertPermission } from '../../../../lib/server/permissions';
 import { requireOrgContext } from '../../../../lib/server/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // UTC ISO-8601 with full Postgres microsecond precision (e.g. "2026-12-23T12:00:01.456789Z").
 const PG_TIMESTAMP_RE =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/;

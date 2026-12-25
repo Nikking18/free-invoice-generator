@@ -85,6 +85,7 @@ export class MemoryRateLimitStore implements RateLimitStore {
 
 let store: RateLimitStore | null = null;
 let warnedNoRedis = false;
+const fallbackMemoryStore = new MemoryRateLimitStore();
 
 export function getRateLimitStore(): RateLimitStore {
   if (store) return store;
@@ -107,6 +108,7 @@ export function setRateLimitStoreForTests(s: RateLimitStore | null): void {
 }
 
 export function resetRateLimitStoreForTests(): void {
+  fallbackMemoryStore.clear();
   if (store instanceof MemoryRateLimitStore) {
     store.clear();
   } else {
@@ -142,14 +144,10 @@ export async function enforceRateLimit(opts: {
     count = res.count;
     retryAfterSeconds = res.retryAfterSeconds;
   } catch (err) {
-    console.error('[rateLimit] store error, failing open:', err);
-    return {
-      allowed: true,
-      count: 0,
-      limit,
-      remaining: limit,
-      retryAfterSeconds: 0,
-    };
+    console.error('[rateLimit] store error, falling back to memory store:', err);
+    const res = await fallbackMemoryStore.increment(namespacedKey, windowSeconds);
+    count = res.count;
+    retryAfterSeconds = res.retryAfterSeconds;
   }
 
   if (count > limit) {
@@ -177,14 +175,16 @@ export async function enforceRateLimit(opts: {
 /**
  * Atomically claims a single-use key within `windowSeconds` (returns true only on the first call).
  * Used for webhook replay deduplication (e.g. Svix svix-id) and view-tracking write cooldowns.
- * Fails open to `true` if the backing store errors so legitimate traffic is never dropped.
+ * Falls back to an in-memory single-instance store if the backing store errors so legitimate
+ * traffic is never dropped while still deduplicating within the instance.
  */
 export async function claimOnce(key: string, windowSeconds: number): Promise<boolean> {
   try {
     const res = await getRateLimitStore().increment(`once:${key}`, windowSeconds);
     return res.count === 1;
   } catch (err) {
-    console.error('[rateLimit] claimOnce error, failing open:', err);
-    return true;
+    console.error('[rateLimit] claimOnce error, falling back to memory store:', err);
+    const res = await fallbackMemoryStore.increment(`once:${key}`, windowSeconds);
+    return res.count === 1;
   }
 }
