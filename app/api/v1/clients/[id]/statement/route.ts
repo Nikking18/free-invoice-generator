@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { getEffectivePlan } from '../../../../../../lib/entitlements';
 import { writeAuditLog } from '../../../../../../lib/server/audit';
 import { getDb } from '../../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../../lib/server/db/orgScope';
@@ -32,6 +33,13 @@ export async function GET(req: Request, context: RouteContext) {
     const ctx = await requireOrgContext(req);
     assertPermission(ctx, 'client:read');
     assertPermission(ctx, 'invoice:read');
+    if (ctx.effectivePlan !== 'pro' && ctx.effectivePlan !== 'business') {
+      throw new ApiError(
+        403,
+        'plan_required',
+        'Client Statements are included in Pro and Business plans. Upgrade to view and share payable client statements.'
+      );
+    }
 
     const { id } = await context.params;
     const validClientId = parseUuidParam(id);
@@ -74,6 +82,13 @@ export async function POST(req: Request, context: RouteContext) {
     assertSameOrigin(req);
     const ctx = await requireOrgContext(req);
     assertPermission(ctx, 'client:write');
+    if (ctx.effectivePlan !== 'pro' && ctx.effectivePlan !== 'business') {
+      throw new ApiError(
+        403,
+        'plan_required',
+        'Client Statements are included in Pro and Business plans. Upgrade to generate and share payable client statements.'
+      );
+    }
     await enforceRateLimit({
       key: `stmt-share:${ctx.organization.id}`,
       limit: 60,
@@ -102,6 +117,15 @@ export async function POST(req: Request, context: RouteContext) {
     const db = getDb();
     const token = await db.transaction(async (tx) => {
       const scoped = withOrgScope(ctx.organization.id, tx);
+      const lockedOrg = await scoped.lockOrgForUpdate();
+      const effectivePlan = getEffectivePlan(lockedOrg ?? ctx.organization);
+      if (effectivePlan !== 'pro' && effectivePlan !== 'business') {
+        throw new ApiError(
+          403,
+          'plan_required',
+          'Client Statements are included in Pro and Business plans. Upgrade to generate and share payable client statements.'
+        );
+      }
       const client = await scoped.getClient(validClientId);
       if (!client) {
         throw new ApiError(404, 'not_found', 'Client not found.');

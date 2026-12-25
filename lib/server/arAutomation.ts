@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, eq, gt, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { formatCurrency } from '../calculations';
-import { FREE_CLOUD_LIMITS, getEffectivePlan, getEntitlements } from '../entitlements';
+import { getEffectivePlan, getEntitlements } from '../entitlements';
 import { writeAuditLog } from './audit';
 import { ensureDbReady } from './db';
 import { withOrgScope } from './db/orgScope';
@@ -493,19 +493,16 @@ export async function runArAutomation(now: Date = new Date()): Promise<ArAutomat
         }
 
         const effectivePlan = getEffectivePlan(org, now);
-        if (effectivePlan === 'free') {
-          const invCount = await scoped.countInvoices();
-          if (invCount >= FREE_CLOUD_LIMITS.maxInvoices) {
-            await tx
-              .update(schema.notifications)
-              .set({
-                status: 'suppressed',
-                attempts: 1,
-                lastError: 'free_plan_invoice_cap',
-              })
-              .where(eq(schema.notifications.id, notif.id));
-            return { kind: 'skipped' };
-          }
+        if (effectivePlan !== 'pro' && effectivePlan !== 'business') {
+          await tx
+            .update(schema.notifications)
+            .set({
+              status: 'suppressed',
+              attempts: 1,
+              lastError: 'plan_required',
+            })
+            .where(eq(schema.notifications.id, notif.id));
+          return { kind: 'skipped' };
         }
 
         const nextInvoiceNumber = await scoped.computeNextInvoiceNumber();

@@ -1,6 +1,20 @@
-import { and, count, desc, eq, gt, ilike, inArray, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { getEffectivePlan, getTrialInfo } from '../../../../lib/entitlements';
-import { estimateOrgMrrCents, requireAdminContext } from '../../../../lib/server/admin';
+import { estimateOrgMrrCents, requireSuperAdmin } from '../../../../lib/server/admin';
 import { ensureDbReady } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import { handleApiError, jsonNoStore } from '../../../../lib/server/http';
@@ -10,9 +24,16 @@ import { enforceRateLimit } from '../../../../lib/server/rateLimit';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+function parsePositiveInt(raw: string | null, fallback: number, min: number, max: number): number {
+  if (raw === null || raw.trim() === '') return fallback;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(parsed)));
+}
+
 export async function GET(req: Request) {
   try {
-    const admin = await requireAdminContext(req);
+    const admin = await requireSuperAdmin(req);
     await enforceRateLimit({
       key: `admin:${admin.user.id}`,
       limit: 60,
@@ -23,11 +44,14 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const q = (searchParams.get('q') || '').trim().toLowerCase();
     const filter = (searchParams.get('filter') || 'all').trim().toLowerCase();
+    const page = parsePositiveInt(searchParams.get('page'), 1, 1, 10_000);
+    const limit = parsePositiveInt(searchParams.get('limit'), 50, 1, 250);
     const now = new Date();
+    const nowIso = now.toISOString();
     const thisMonth = utcMonth(now);
 
-    // Push search & status filters directly into Postgres BEFORE applying LIMIT 250
-    // so older workspaces remain searchable once the platform exceeds 250 signups.
+    // Push exact effective-plan, trial, grace, status, and search filters into SQL
+    // so COUNT(*) and LIMIT/OFFSET pagination remain accurate past 250 workspaces.
     const whereClauses: SQL[] = [];
     if (filter === 'paused') {
       whereClauses.push(eq(schema.organization.emailSendingPaused, true));
@@ -35,17 +59,67 @@ export async function GET(req: Request) {
       whereClauses.push(eq(schema.organization.subscriptionStatus, 'past_due'));
     } else if (filter === 'trialing') {
       whereClauses.push(
-        and(isNotNull(schema.organization.trialEndsAt), gt(schema.organization.trialEndsAt, now))!
+        and(
+          eq(schema.organization.subscriptionStatus, 'trialing'),
+          isNotNull(schema.organization.trialEndsAt),
+          gt(schema.organization.trialEndsAt, now)
+        )!
       );
     } else if (filter === 'business') {
-      whereClauses.push(eq(schema.organization.plan, 'business'));
+      whereClauses.push(
+        and(
+          eq(schema.organization.plan, 'business'),
+          or(
+            eq(schema.organization.subscriptionStatus, 'active'),
+            and(
+              eq(schema.organization.subscriptionStatus, 'trialing'),
+              isNotNull(schema.organization.trialEndsAt),
+              gt(schema.organization.trialEndsAt, now)
+            ),
+            and(
+              eq(schema.organization.subscriptionStatus, 'past_due'),
+              isNotNull(schema.organization.gracePeriodEndsAt),
+              gt(schema.organization.gracePeriodEndsAt, now)
+            )
+          )!
+        )!
+      );
     } else if (filter === 'pro') {
-      whereClauses.push(eq(schema.organization.plan, 'pro'));
+      whereClauses.push(
+        and(
+          eq(schema.organization.plan, 'pro'),
+          or(
+            eq(schema.organization.subscriptionStatus, 'active'),
+            and(
+              eq(schema.organization.subscriptionStatus, 'past_due'),
+              isNotNull(schema.organization.gracePeriodEndsAt),
+              gt(schema.organization.gracePeriodEndsAt, now)
+            )
+          )!
+        )!
+      );
     } else if (filter === 'free') {
       whereClauses.push(
         and(
-          eq(schema.organization.plan, 'free'),
-          or(isNull(schema.organization.trialEndsAt), lte(schema.organization.trialEndsAt, now))!
+          sql`NOT (${schema.organization.subscriptionStatus} = 'trialing' AND ${schema.organization.trialEndsAt} IS NOT NULL AND ${schema.organization.trialEndsAt} > ${nowIso}::timestamptz)`,
+          or(
+            eq(schema.organization.plan, 'free'),
+            eq(schema.organization.subscriptionStatus, 'canceled'),
+            and(
+              eq(schema.organization.subscriptionStatus, 'trialing'),
+              or(
+                isNull(schema.organization.trialEndsAt),
+                lte(schema.organization.trialEndsAt, now)
+              )
+            ),
+            and(
+              eq(schema.organization.subscriptionStatus, 'past_due'),
+              or(
+                isNull(schema.organization.gracePeriodEndsAt),
+                lte(schema.organization.gracePeriodEndsAt, now)
+              )
+            )
+          )!
         )!
       );
     }
@@ -69,17 +143,43 @@ export async function GET(req: Request) {
       );
     }
 
-    const orgs = await db
-      .select()
-      .from(schema.organization)
-      .where(whereClauses.length > 0 ? and(...whereClauses) : undefined)
-      .orderBy(desc(schema.organization.createdAt))
-      .limit(250);
+    const whereExpr = whereClauses.length > 0 ? and(...whereClauses) : undefined;
+    const offset = (page - 1) * limit;
+
+    const [totalRows, orgs] = await Promise.all([
+      db.select({ total: count() }).from(schema.organization).where(whereExpr),
+      db
+        .select()
+        .from(schema.organization)
+        .where(whereExpr)
+        .orderBy(desc(schema.organization.createdAt), desc(schema.organization.id))
+        .limit(limit)
+        .offset(offset),
+    ]);
+
+    const total = Number(totalRows[0]?.total ?? 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const hasNextPage = page * limit < total;
+    const hasPrevPage = page > 1;
+    const pagination = {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasNextPage,
+      hasPrevPage,
+    };
 
     if (orgs.length === 0) {
       return jsonNoStore({
         month: thisMonth,
-        total: 0,
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage,
+        hasPrevPage,
+        pagination,
         workspaces: [],
       });
     }
@@ -150,65 +250,54 @@ export async function GET(req: Request) {
     const itmByOrg = new Map(itemCounts.map((r) => [r.organizationId, Number(r.total)]));
     const usageByOrg = new Map(monthlyUsage.map((r) => [r.organizationId, r]));
 
-    const rows = orgs
-      .map((org) => {
-        const owner = ownerByOrg.get(org.id);
-        const effectivePlan = getEffectivePlan(org, now);
-        const trial = getTrialInfo(org, now);
-        const usage = usageByOrg.get(org.id);
+    const rows = orgs.map((org) => {
+      const owner = ownerByOrg.get(org.id);
+      const effectivePlan = getEffectivePlan(org, now);
+      const trial = getTrialInfo(org, now);
+      const usage = usageByOrg.get(org.id);
 
-        return {
-          id: org.id,
-          name: org.name,
-          type: org.type,
-          ownerEmail: owner?.email || '—',
-          ownerName: owner?.name || '',
-          plan: org.plan,
-          effectivePlan,
-          subscriptionStatus: org.subscriptionStatus,
-          isTrial: trial.active,
-          trialDaysLeft: trial.daysRemaining,
-          billingInterval: org.billingInterval,
-          billingCustomerId: org.billingCustomerId,
-          hasActiveSubscription: Boolean(
-            org.billingSubscriptionId && org.subscriptionStatus !== 'canceled'
-          ),
-          estimatedMrrCents: estimateOrgMrrCents(org, now),
-          seatsPurchased: org.seatsPurchased,
-          activeMembers: membersByOrg.get(org.id) ?? 1,
-          emailSendingPaused: org.emailSendingPaused,
-          emailPauseReason: org.emailPauseReason,
-          counts: {
-            invoices: invByOrg.get(org.id) ?? 0,
-            clients: cliByOrg.get(org.id) ?? 0,
-            items: itmByOrg.get(org.id) ?? 0,
-            pdfsThisMonth: usage?.pdfs ?? 0,
-            emailsThisMonth: usage?.emails ?? 0,
-          },
-          createdAt: org.createdAt.toISOString(),
-          currentPeriodEnd: org.currentPeriodEnd?.toISOString() ?? null,
-        };
-      })
-      .filter((row) => {
-        if (filter === 'free' && (row.effectivePlan !== 'free' || row.isTrial)) return false;
-        if (filter === 'trialing' && !row.isTrial) return false;
-        if (filter === 'pro' && (row.effectivePlan !== 'pro' || row.isTrial)) return false;
-        if (filter === 'business' && row.effectivePlan !== 'business') return false;
-        if (filter === 'past_due' && row.subscriptionStatus !== 'past_due') return false;
-        if (filter === 'paused' && !row.emailSendingPaused) return false;
-
-        if (!q) return true;
-        return (
-          row.name.toLowerCase().includes(q) ||
-          row.ownerEmail.toLowerCase().includes(q) ||
-          row.ownerName.toLowerCase().includes(q) ||
-          (row.billingCustomerId || '').toLowerCase().includes(q)
-        );
-      });
+      return {
+        id: org.id,
+        name: org.name,
+        type: org.type,
+        ownerEmail: owner?.email || '—',
+        ownerName: owner?.name || '',
+        plan: org.plan,
+        effectivePlan,
+        subscriptionStatus: org.subscriptionStatus,
+        isTrial: trial.active,
+        trialDaysLeft: trial.daysRemaining,
+        billingInterval: org.billingInterval,
+        billingCustomerId: org.billingCustomerId,
+        hasActiveSubscription: Boolean(
+          org.billingSubscriptionId && org.subscriptionStatus !== 'canceled'
+        ),
+        estimatedMrrCents: estimateOrgMrrCents(org, now),
+        seatsPurchased: org.seatsPurchased,
+        activeMembers: membersByOrg.get(org.id) ?? 1,
+        emailSendingPaused: org.emailSendingPaused,
+        emailPauseReason: org.emailPauseReason,
+        counts: {
+          invoices: invByOrg.get(org.id) ?? 0,
+          clients: cliByOrg.get(org.id) ?? 0,
+          items: itmByOrg.get(org.id) ?? 0,
+          pdfsThisMonth: usage?.pdfs ?? 0,
+          emailsThisMonth: usage?.emails ?? 0,
+        },
+        createdAt: org.createdAt.toISOString(),
+        currentPeriodEnd: org.currentPeriodEnd?.toISOString() ?? null,
+      };
+    });
 
     return jsonNoStore({
       month: thisMonth,
-      total: rows.length,
+      total,
+      page,
+      limit,
+      totalPages,
+      hasNextPage,
+      hasPrevPage,
+      pagination,
       workspaces: rows,
     });
   } catch (err) {

@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import type { BusinessProfile, Invoice } from '../../../lib/types';
@@ -24,6 +25,7 @@ import {
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const AUTH_PDF_BURST_LIMIT = 60;
 const AUTH_PDF_BURST_WINDOW_SECONDS = 60;
@@ -241,7 +243,12 @@ export async function POST(req: Request) {
       safeCloudProfile,
       policyFor(ctx.effectivePlan)
     );
-    void recordUnlimitedPdfExport(ctx.organization.id);
+    const recordPromise = recordUnlimitedPdfExport(ctx.organization.id);
+    try {
+      waitUntil(recordPromise);
+    } catch {
+      void recordPromise;
+    }
     return pdfResponse(pdf, invoice.invoiceNumber, {
       'X-Plan': ctx.effectivePlan,
     });

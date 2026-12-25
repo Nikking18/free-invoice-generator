@@ -104,7 +104,7 @@ function getComparisonRows(interval: BillingInterval): ComparisonRow[] {
       guest: true,
       free: true,
       pro: true,
-      business: 'Included (+ Accountant Viewer)',
+      business: 'Included (+ Free Accountant Seat)',
     },
     {
       feature: 'Platform fees on client invoices',
@@ -127,8 +127,8 @@ function getComparisonRows(interval: BillingInterval): ComparisonRow[] {
       pro: '1 owner',
       business:
         interval === 'year'
-          ? '3 seats incl. (+ $4/seat/mo)'
-          : '3 seats incl. (+ $4.99/seat/mo)',
+          ? '3 paid seats (+ $4/mo) + up to 5 free Accountant & Approver seats (6 roles)'
+          : '3 paid seats (+ $4.99/mo) + up to 5 free Accountant & Approver seats (6 roles)',
     },
   ];
 }
@@ -153,7 +153,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: 'How does Business team seat pricing work?',
-    a: 'Business starts at $19.99/month (or $192/year) and includes 3 seats right away. Need more teammates? Add extra seats anytime for $4.99/seat/month (or $48/seat/year) — Dodo Payments automatically prorates mid-cycle changes.',
+    a: 'Business starts at $19.99/month (or $192/year) and includes 3 paid seats right away, plus up to 5 free Accountant & Approver seats across 6 roles (Owner, Admin, Member, Viewer, Accountant, and Approver). Need more paid teammates? Add extra seats anytime for $4.99/seat/month (or $48/seat/year) — Dodo Payments automatically prorates mid-cycle changes.',
   },
   {
     q: 'Do you offer a free trial or refunds?',
@@ -900,11 +900,11 @@ export function PricingPageClient() {
               <ul className="space-y-2.5 text-xs text-slate-700">
                 {[
                   'Everything in Pro, unlimited',
-                  '3 team seats included in base price',
-                  'Roles: Owner, Admin, Member, Viewer (Accountant)',
+                  '3 paid seats included + up to 5 free Accountant & Approver seats',
+                  '6 roles: Owner, Admin, Member, Viewer, Accountant & Approver',
+                  'Invoice approval workflow & workspace Audit Logs',
                   '1-click CSV Ledger export for accountants',
-                  'Email team invitations & seat counter',
-                  'Prorated seat changes anytime',
+                  'Email team invitations & prorated seat changes',
                 ].map((f) => (
                   <li key={f} className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
@@ -1088,7 +1088,7 @@ export function PricingPageClient() {
                   </p>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  3 seats included + $4/seat/mo extra, including read-only Accountant Viewer role — vs $50–$75/mo legacy team billing.
+                  3 paid seats included + $4/seat/mo extra, plus up to 5 free Accountant &amp; Approver seats across 6 roles — vs $50–$75/mo legacy team billing.
                 </p>
               </div>
               <p className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 tabular-nums">

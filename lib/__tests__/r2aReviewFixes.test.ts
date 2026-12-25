@@ -279,7 +279,7 @@ describe('R2a independent review fixes (C1, I1-I6, minor)', () => {
     expect(deliveries[0].providerMessageId).toBe('rcpt_i1_ok');
   });
 
-  it('I2: blocks Free recurring autoSend on POST/PATCH and suppresses cron at 25 invoices or downgraded plan', async () => {
+  it('I2: blocks Free recurring creation/edits on POST/PATCH (allows pause) and suppresses cron for Free/downgraded plans', async () => {
     dbHandle = await createTestDb();
     const freeOrg = await seedWorkspace(dbHandle.db, { email: 'i2-free@test.local', plan: 'free' });
     const downgradedOrg = await seedWorkspace(dbHandle.db, {
@@ -289,26 +289,24 @@ describe('R2a independent review fixes (C1, I1-I6, minor)', () => {
 
     const [freeSrc] = await dbHandle.db
       .insert(schema.invoices)
-      .values(
-        Array.from({ length: 25 }, (_, i) => ({
-          organizationId: freeOrg.organization.id,
-          createdByUserId: freeOrg.user.id,
-          invoiceNumber: `INV-CAP-${String(i + 1).padStart(3, '0')}`,
-          publicToken: `tok_i2_cap_${String(i + 1).padStart(8, '0')}`,
-          status: 'Sent' as const,
-          issueDate: '2026-12-01',
-          currencyCode: 'USD',
-          currencySymbol: '$',
-          clientSnapshot: { name: 'Cap Co', email: 'cap@example.com', address: '' },
-          grandTotalMu: 5000,
-          balanceDueMu: 5000,
-        }))
-      )
+      .values({
+        organizationId: freeOrg.organization.id,
+        createdByUserId: freeOrg.user.id,
+        invoiceNumber: 'INV-FREE-001',
+        publicToken: 'tok_i2_free_00000001',
+        status: 'Sent',
+        issueDate: '2026-12-01',
+        currencyCode: 'USD',
+        currencySymbol: '$',
+        clientSnapshot: { name: 'Cap Co', email: 'cap@example.com', address: '' },
+        grandTotalMu: 5000,
+        balanceDueMu: 5000,
+      })
       .returning();
 
-    // POST autoSend: true on Free -> 403 plan_required
+    // POST autoSend: true AND autoSend: false on Free both -> 403 plan_required
     vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(freeOrg);
-    const postBlocked = await RECURRING_POST(
+    const postAutoBlocked = await RECURRING_POST(
       jsonReq('http://localhost:3000/api/v1/recurring', 'POST', {
         sourceInvoiceId: freeSrc.id,
         frequency: 'monthly',
@@ -316,11 +314,10 @@ describe('R2a independent review fixes (C1, I1-I6, minor)', () => {
         autoSend: true,
       })
     );
-    expect(postBlocked.status).toBe(403);
+    expect(postAutoBlocked.status).toBe(403);
 
-    // POST autoSend: false on Free succeeds, then PATCH autoSend: true -> 403 plan_required
     vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(freeOrg);
-    const postDraft = await RECURRING_POST(
+    const postDraftBlocked = await RECURRING_POST(
       jsonReq('http://localhost:3000/api/v1/recurring', 'POST', {
         sourceInvoiceId: freeSrc.id,
         frequency: 'monthly',
@@ -328,19 +325,9 @@ describe('R2a independent review fixes (C1, I1-I6, minor)', () => {
         autoSend: false,
       })
     );
-    expect(postDraft.status).toBe(201);
-    const draftSchedId = (await postDraft.json()).schedule.id;
+    expect(postDraftBlocked.status).toBe(403);
 
-    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(freeOrg);
-    const patchBlocked = await RECURRING_PATCH(
-      jsonReq(`http://localhost:3000/api/v1/recurring/${draftSchedId}`, 'PATCH', {
-        autoSend: true,
-      }),
-      { params: Promise.resolve({ id: draftSchedId }) }
-    );
-    expect(patchBlocked.status).toBe(403);
-
-    // Downgraded org with an existing autoSend: true schedule generates Draft WITHOUT emailing
+    // Existing schedule on a downgraded Free org: PATCH autoSend/resume blocked, pause allowed
     const [downSrc] = await dbHandle.db
       .insert(schema.invoices)
       .values({
@@ -359,37 +346,49 @@ describe('R2a independent review fixes (C1, I1-I6, minor)', () => {
       })
       .returning();
 
-    await dbHandle.db.insert(schema.recurringSchedules).values({
-      organizationId: downgradedOrg.organization.id,
-      sourceInvoiceId: downSrc.id,
-      frequency: 'monthly',
-      nextRunDate: '2026-12-23',
-      autoSend: true,
-      active: true,
-    });
+    const [downSched] = await dbHandle.db
+      .insert(schema.recurringSchedules)
+      .values({
+        organizationId: downgradedOrg.organization.id,
+        sourceInvoiceId: downSrc.id,
+        frequency: 'monthly',
+        nextRunDate: '2026-12-23',
+        autoSend: true,
+        active: true,
+      })
+      .returning();
 
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(downgradedOrg);
+    const patchBlocked = await RECURRING_PATCH(
+      jsonReq(`http://localhost:3000/api/v1/recurring/${downSched.id}`, 'PATCH', {
+        autoSend: true,
+      }),
+      { params: Promise.resolve({ id: downSched.id }) }
+    );
+    expect(patchBlocked.status).toBe(403);
+
+    // Cron suppresses recurring generation on downgraded Free org without emailing or cloning
     const recurringSpy = vi
       .spyOn(remindersEmail, 'sendRecurringInvoiceNoticeEmail')
       .mockResolvedValue({ id: 'should_not_fire', delivered: true, simulated: false });
 
     const runRes = await runArAutomation(new Date('2026-12-23T13:00:00Z'));
-    expect(runRes.recurring.generated).toBe(1);
+    expect(runRes.recurring.generated).toBe(0);
     expect(runRes.recurring.sent).toBe(0);
     expect(recurringSpy).not.toHaveBeenCalled();
 
-    // Free org at 25 invoices stayed at 25 and logged free_plan_invoice_cap
-    const freeInvs = await dbHandle.db
+    const downInvs = await dbHandle.db
       .select()
       .from(schema.invoices)
-      .where(eq(schema.invoices.organizationId, freeOrg.organization.id));
-    expect(freeInvs).toHaveLength(25);
+      .where(eq(schema.invoices.organizationId, downgradedOrg.organization.id));
+    expect(downInvs).toHaveLength(1);
 
-    const [capNotif] = await dbHandle.db
+    const [planNotif] = await dbHandle.db
       .select()
       .from(schema.notifications)
-      .where(eq(schema.notifications.organizationId, freeOrg.organization.id));
-    expect(capNotif.status).toBe('suppressed');
-    expect(capNotif.lastError).toBe('free_plan_invoice_cap');
+      .where(eq(schema.notifications.organizationId, downgradedOrg.organization.id));
+    expect(planNotif.status).toBe('suppressed');
+    expect(planNotif.lastError).toBe('plan_required');
   });
 
   it('I3 & I6: skips reminders on quotes/estimates, rejects invalid recurring sources, and auto-pauses voided schedules', async () => {

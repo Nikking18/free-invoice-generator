@@ -43,6 +43,8 @@ import {
   Banknote,
   ArrowRightLeft,
   CalendarClock,
+  ShieldCheck,
+  Loader2,
 } from 'lucide-react';
 
 interface SavedInvoicesProps {
@@ -85,8 +87,16 @@ export function SavedInvoices({
   const [drawerInvoiceId, setDrawerInvoiceId] = useState<string | null>(null);
   const [recurringInvoiceId, setRecurringInvoiceId] = useState<string | null>(null);
   const [convertingId, setConvertingId] = useState<string | null>(null);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [approvalOverrides, setApprovalOverrides] = useState<
+    Record<string, { approvedAt: string; approvedBy: string; approvedByRole: string }>
+  >({});
 
   const isReadOnlyViewer = mode === 'cloud' && isReadOnlyRole(planInfo.role);
+  const canApproveInvoices =
+    mode === 'cloud' &&
+    (hasPermission(planInfo.role, 'invoice:approve') ||
+      hasPermission(planInfo.role, 'invoice:privileged_state'));
   const canManagePayments =
     mode === 'cloud' && hasPermission(planInfo.role, 'invoice:privileged_state');
   const canConvert = mode === 'cloud' && hasPermission(planInfo.role, 'invoice:write_draft');
@@ -237,6 +247,70 @@ export function SavedInvoices({
       setConvertingId(null);
     }
   };
+
+  const handleApproveInvoice = async (inv: Invoice) => {
+    if (!UUID_RE.test(inv.id) || approvingId) return;
+    setApprovingId(inv.id);
+    setExportError(null);
+    try {
+      const res = await fetch(`/api/v1/invoices/${encodeURIComponent(inv.id)}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({}),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        approval?: {
+          approvedAt: string;
+          approvedByName: string;
+          approvedByRole: string;
+        };
+        message?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.message || 'Could not approve invoice.');
+      }
+      if (data.approval) {
+        setApprovalOverrides((prev) => ({
+          ...prev,
+          [inv.id]: {
+            approvedAt: data.approval!.approvedAt,
+            approvedBy: data.approval!.approvedByName,
+            approvedByRole: data.approval!.approvedByRole,
+          },
+        }));
+      }
+      setCsvNotice(`Approved #${inv.invoiceNumber}. Recorded in workspace Audit Log.`);
+      await onRefreshInvoices?.();
+    } catch (err) {
+      setExportError({
+        message: err instanceof Error ? err.message : 'Could not approve invoice.',
+      });
+    } finally {
+      setApprovingId(null);
+    }
+  };
+
+  const getInvoiceApproval = (inv: Invoice) => {
+    if (inv.voidedAt || inv.status === 'Cancelled') return null;
+    if (approvalOverrides[inv.id]) return approvalOverrides[inv.id];
+    if (inv.internalApprovedAt) {
+      return {
+        approvedAt: inv.internalApprovedAt,
+        approvedBy: inv.internalApprovedBy || 'Team member',
+        approvedByRole: inv.internalApprovedByRole || 'approver',
+      };
+    }
+    return null;
+  };
+
+  const canApproveRecord = (inv: Invoice) =>
+    canApproveInvoices &&
+    UUID_RE.test(inv.id) &&
+    !getInvoiceApproval(inv) &&
+    inv.status !== 'Cancelled' &&
+    !inv.voidedAt &&
+    !(inv.status === 'Draft' && inv.lineItems.length === 0);
 
   const metrics = useMemo(() => {
     type Bucket = {
@@ -689,13 +763,28 @@ export function SavedInvoices({
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-semibold border rounded-full ${getStatusBadgeStyle(
-                            inv.status
-                          )}`}
-                        >
-                          {inv.status}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 text-[11px] font-semibold border rounded-full ${getStatusBadgeStyle(
+                              inv.status
+                            )}`}
+                          >
+                            {inv.status}
+                          </span>
+                          {(() => {
+                            const approval = getInvoiceApproval(inv);
+                            if (!approval) return null;
+                            return (
+                              <span
+                                title={`Approved by ${approval.approvedBy} on ${formatSafeDate(approval.approvedAt, approval.approvedAt)}`}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full"
+                              >
+                                <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                <span>Approved</span>
+                              </span>
+                            );
+                          })()}
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
@@ -721,6 +810,24 @@ export function SavedInvoices({
                           >
                             <Edit className="w-3.5 h-3.5" />
                           </button>
+
+                          {canApproveRecord(inv) && (
+                            <button
+                              type="button"
+                              disabled={approvingId === inv.id}
+                              onClick={() => void handleApproveInvoice(inv)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                              title="Approve Invoice"
+                              aria-label={`Approve ${inv.invoiceNumber}`}
+                            >
+                              {approvingId === inv.id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                              )}
+                              <span>Approve</span>
+                            </button>
+                          )}
 
                           {!isReadOnlyViewer && (
                             <button
@@ -860,6 +967,19 @@ export function SavedInvoices({
                       >
                         {inv.status}
                       </span>
+                      {(() => {
+                        const approval = getInvoiceApproval(inv);
+                        if (!approval) return null;
+                        return (
+                          <span
+                            title={`Approved by ${approval.approvedBy}`}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full"
+                          >
+                            <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>Approved</span>
+                          </span>
+                        );
+                      })()}
                     </div>
                     <p className="text-xs font-semibold text-slate-800 mt-1 truncate">
                       {inv.clientName || 'No Client'}
@@ -902,6 +1022,21 @@ export function SavedInvoices({
                       <Edit className="w-3.5 h-3.5" />
                       <span>{isReadOnlyViewer ? 'View' : 'Edit'}</span>
                     </button>
+                    {canApproveRecord(inv) && (
+                      <button
+                        type="button"
+                        disabled={approvingId === inv.id}
+                        onClick={() => void handleApproveInvoice(inv)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-lg cursor-pointer disabled:opacity-50"
+                      >
+                        {approvingId === inv.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        )}
+                        <span>Approve</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleDirectPdfExport(inv)}

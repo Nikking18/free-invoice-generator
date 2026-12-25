@@ -67,6 +67,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.9,
     },
+    {
+      url: `${baseUrl}/compare`,
+      lastModified: new Date(`${COMPARISONS_LAST_MODIFIED_ISO}T00:00:00.000Z`),
+      changeFrequency: 'monthly',
+      priority: 0.88,
+    },
     ...comparisonRoutes,
     {
       url: `${baseUrl}/answers`,

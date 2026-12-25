@@ -1,6 +1,6 @@
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { getEffectivePlan, getEntitlements } from '../../../../lib/entitlements';
+import { getEffectivePlan } from '../../../../lib/entitlements';
 import {
   RECURRING_FREQUENCIES,
   advanceRecurringDate,
@@ -132,11 +132,11 @@ export async function POST(req: Request) {
         throw new ApiError(404, 'not_found', 'Workspace not found.');
       }
       const effectivePlan = getEffectivePlan(lockedOrg);
-      if (input.autoSend && !getEntitlements(effectivePlan).email) {
+      if (effectivePlan !== 'pro' && effectivePlan !== 'business') {
         throw new ApiError(
           403,
           'plan_required',
-          'Automatic recurring invoice emails require Pro or Business.'
+          'Recurring invoice schedules require Pro or Business.'
         );
       }
 

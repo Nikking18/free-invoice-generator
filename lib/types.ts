@@ -194,6 +194,12 @@ export interface Invoice {
   attachments?: InvoiceAttachment[];
   convertedFromId?: string | null;
 
+  // Internal team approval status (derived from immutable audit_logs)
+  internalApprovedAt?: string | null;
+  internalApprovedBy?: string | null;
+  internalApprovedByRole?: string | null;
+  internalApprovalNote?: string | null;
+
   createdAt: string;
   updatedAt: string;
 }

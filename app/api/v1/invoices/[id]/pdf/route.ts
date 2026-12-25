@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import { NextResponse } from 'next/server';
 import { policyFor, renderInvoicePdf } from '../../../../../../lib/pdf/render';
 import {
@@ -25,6 +26,7 @@ import type { BusinessProfile } from '../../../../../../lib/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const AUTH_PDF_BURST_LIMIT = 60;
 const AUTH_PDF_BURST_WINDOW_SECONDS = 60;
@@ -155,7 +157,12 @@ export async function GET(
       { ...profile, logoBase64: cloudLogo },
       policy
     );
-    void recordUnlimitedPdfExport(ctx.organization.id);
+    const recordPromise = recordUnlimitedPdfExport(ctx.organization.id);
+    try {
+      waitUntil(recordPromise);
+    } catch {
+      void recordPromise;
+    }
     return pdfResponse(pdf, invoice.invoiceNumber, {
       'X-Plan': ctx.effectivePlan,
     });

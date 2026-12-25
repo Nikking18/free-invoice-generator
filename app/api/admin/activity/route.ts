@@ -1,5 +1,5 @@
 import { desc, eq, ne } from 'drizzle-orm';
-import { requireAdminContext } from '../../../../lib/server/admin';
+import { requireSuperAdmin } from '../../../../lib/server/admin';
 import { ensureDbReady } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import { handleApiError, jsonNoStore } from '../../../../lib/server/http';
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 interface UnifiedActivityEvent {
   id: string;
-  kind: 'signup' | 'upgrade' | 'delivery' | 'pause';
+  kind: 'signup' | 'upgrade' | 'delivery' | 'pause' | 'webhook';
   title: string;
   detail: string;
   organizationName: string;
@@ -19,9 +19,57 @@ interface UnifiedActivityEvent {
   timestamp: string;
 }
 
+function formatWebhookProviderLabel(provider: string): string {
+  switch (provider.toLowerCase()) {
+    case 'dodo':
+      return 'Dodo';
+    case 'resend':
+      return 'Resend';
+    case 'stripe_connect':
+      return 'Stripe Connect';
+    case 'paddle':
+      return 'Paddle';
+    default:
+      return provider;
+  }
+}
+
+function classifyWebhookActivityStatus(ev: {
+  eventType: string;
+  status: string;
+  signatureValid: boolean;
+}): 'ok' | 'warn' | 'error' {
+  const eventType = ev.eventType.toLowerCase();
+  if (
+    ev.status === 'failed' ||
+    !ev.signatureValid ||
+    eventType.includes('dispute') ||
+    eventType.includes('bounced') ||
+    eventType.includes('complained') ||
+    eventType.includes('payment_failed') ||
+    eventType.includes('.failed')
+  ) {
+    return 'error';
+  }
+  if (
+    ev.status === 'ignored_stale' ||
+    eventType.includes('failed') ||
+    eventType.includes('deleted') ||
+    eventType.includes('canceled') ||
+    eventType.includes('cancelled') ||
+    eventType.includes('expired') ||
+    eventType.includes('past_due') ||
+    eventType.includes('on_hold') ||
+    eventType.includes('refund')
+  ) {
+    return 'warn';
+  }
+  return 'ok';
+}
+
 export async function GET(req: Request) {
   try {
-    const admin = await requireAdminContext(req);
+    const admin = await requireSuperAdmin(req);
     await enforceRateLimit({
       key: `admin:${admin.user.id}`,
       limit: 60,
@@ -32,6 +80,7 @@ export async function GET(req: Request) {
     const now = new Date();
 
     const [
+      webhookEvents,
       billingEvents,
       deliveries,
       recentUsers,
@@ -39,6 +88,30 @@ export async function GET(req: Request) {
       pausedWorkspaces,
       recentUpgrades,
     ] = await Promise.all([
+      db
+        .select({
+          id: schema.webhookEvents.id,
+          provider: schema.webhookEvents.provider,
+          providerEventId: schema.webhookEvents.providerEventId,
+          eventType: schema.webhookEvents.eventType,
+          organizationId: schema.webhookEvents.organizationId,
+          organizationName: schema.organization.name,
+          status: schema.webhookEvents.status,
+          signatureValid: schema.webhookEvents.signatureValid,
+          attempts: schema.webhookEvents.attempts,
+          lastError: schema.webhookEvents.lastError,
+          payloadSummary: schema.webhookEvents.payloadSummary,
+          eventTimestamp: schema.webhookEvents.eventTimestamp,
+          receivedAt: schema.webhookEvents.receivedAt,
+          processedAt: schema.webhookEvents.processedAt,
+        })
+        .from(schema.webhookEvents)
+        .leftJoin(
+          schema.organization,
+          eq(schema.webhookEvents.organizationId, schema.organization.id)
+        )
+        .orderBy(desc(schema.webhookEvents.receivedAt))
+        .limit(100),
       db
         .select({
           id: schema.billingEvents.id,
@@ -151,7 +224,9 @@ export async function GET(req: Request) {
       });
     }
 
+    const legacyBillingKeys = new Set<string>();
     for (const ev of billingEvents) {
+      legacyBillingKeys.add(`${ev.provider}:${ev.id}`);
       const eventType = ev.type.toLowerCase();
       const isWarn =
         eventType.includes('failed') ||
@@ -169,6 +244,32 @@ export async function GET(req: Request) {
         organizationName: ev.organizationName || '—',
         status: isWarn ? 'warn' : 'ok',
         timestamp: ev.processedAt.toISOString(),
+      });
+    }
+
+    for (const ev of webhookEvents) {
+      // Avoid duplicating already-succeeded dual-written legacy billing_events in the unified timeline,
+      // while always surfacing failed/invalid webhooks and all Resend & Stripe Connect events.
+      if (
+        ev.status === 'processed' &&
+        ev.signatureValid &&
+        legacyBillingKeys.has(`${ev.provider}:${ev.providerEventId}`)
+      ) {
+        continue;
+      }
+      const providerLabel = formatWebhookProviderLabel(ev.provider);
+      const statusTone = classifyWebhookActivityStatus(ev);
+      const ts = ev.processedAt ?? ev.receivedAt;
+      recentActivity.push({
+        id: `webhook:${ev.id}`,
+        kind: 'webhook',
+        title: `${providerLabel} webhook: ${ev.eventType}${ev.status === 'failed' ? ' (failed)' : ''}`,
+        detail: `${ev.provider} · ${ev.status} · ${ev.providerEventId}${
+          ev.attempts > 1 ? ` · ${ev.attempts} attempts` : ''
+        }${ev.lastError ? ` · ${ev.lastError}` : ''}`,
+        organizationName: ev.organizationName || '—',
+        status: statusTone,
+        timestamp: ts.toISOString(),
       });
     }
 
@@ -230,7 +331,34 @@ export async function GET(req: Request) {
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
 
+    const webhookSummary = {
+      total: webhookEvents.length,
+      failed: webhookEvents.filter((ev) => ev.status === 'failed' || !ev.signatureValid).length,
+      byProvider: {
+        dodo: webhookEvents.filter((ev) => ev.provider === 'dodo').length,
+        resend: webhookEvents.filter((ev) => ev.provider === 'resend').length,
+        stripe_connect: webhookEvents.filter((ev) => ev.provider === 'stripe_connect').length,
+      },
+    };
+
     return jsonNoStore({
+      webhookEvents: webhookEvents.map((ev) => ({
+        id: ev.id,
+        provider: ev.provider,
+        providerEventId: ev.providerEventId,
+        eventType: ev.eventType,
+        organizationId: ev.organizationId,
+        organizationName: ev.organizationName || '—',
+        status: ev.status,
+        signatureValid: ev.signatureValid,
+        attempts: ev.attempts,
+        lastError: ev.lastError,
+        receivedAt: ev.receivedAt.toISOString(),
+        processedAt: ev.processedAt?.toISOString() ?? null,
+        eventTimestamp: ev.eventTimestamp?.toISOString() ?? null,
+        summary: (ev.payloadSummary as Record<string, unknown> | null) ?? null,
+      })),
+      webhookSummary,
       billingEvents: billingEvents.map((e) => ({
         id: e.id,
         provider: e.provider,
@@ -287,7 +415,7 @@ export async function GET(req: Request) {
         trialEndsAt: org.trialEndsAt?.toISOString() ?? null,
         updatedAt: org.updatedAt.toISOString(),
       })),
-      recentActivity: recentActivity.slice(0, 60),
+      recentActivity: recentActivity.slice(0, 80),
       auditLogInfo: {
         storage: 'audit_logs',
         logPrefix: '[admin-audit]',

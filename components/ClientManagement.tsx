@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Client } from '../lib/types';
 import { FREE_CLOUD_LIMITS } from '../lib/entitlements';
 import { isReadOnlyRole } from '../lib/roles';
@@ -29,6 +30,7 @@ import {
   RefreshCw,
   Link2Off,
   Loader2,
+  Lock,
 } from 'lucide-react';
 
 interface ClientManagementProps {
@@ -54,6 +56,8 @@ export function ClientManagement({
 }: ClientManagementProps) {
   const { t } = useTranslation();
   const isCloudMode = (mode ?? planInfo.mode) === 'cloud';
+  const canUseStatements =
+    planInfo.effectivePlan === 'pro' || planInfo.effectivePlan === 'business';
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Partial<Client> | null>(null);
@@ -215,6 +219,9 @@ export function ClientManagement({
     setStatementClient(client);
     setStatementError(null);
     setStatementCopied(false);
+    if (!canUseStatements) {
+      return;
+    }
     const existingToken = getActiveStatementToken(client);
     if (existingToken) return;
 
@@ -474,8 +481,17 @@ export function ClientManagement({
                       onClick={() => void handleOpenStatement(client)}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
                     >
-                      <FileSpreadsheet className="w-3.5 h-3.5 text-slate-600" />
+                      {canUseStatements ? (
+                        <FileSpreadsheet className="w-3.5 h-3.5 text-slate-600" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+                      )}
                       <span>Statement</span>
+                      {!canUseStatements && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-semibold text-amber-800">
+                          Pro
+                        </span>
+                      )}
                     </button>
                   )}
                   {!isReadOnlyViewer && (
@@ -710,7 +726,42 @@ export function ClientManagement({
                 </div>
               )}
 
-              {statementLoading && !activeToken ? (
+              {!canUseStatements ? (
+                <div className="space-y-3.5 text-xs">
+                  <div className="rounded-xl bg-amber-50/70 border border-amber-200 p-4 space-y-2 text-amber-950">
+                    <p className="font-semibold flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
+                      <span>Pro or Business Plan Required</span>
+                    </p>
+                    <p className="text-amber-900 leading-relaxed">
+                      Upgrade to Pro or Business to generate live payable Client Statements,
+                      multi-invoice PDF summaries, and shareable client portal links.
+                    </p>
+                    <Link
+                      href="/pricing?plan=pro"
+                      className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors"
+                    >
+                      Upgrade to Pro
+                    </Link>
+                  </div>
+                  {activeToken && !isReadOnlyViewer && (
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-500">
+                        Previously shared link is still active.
+                      </span>
+                      <button
+                        type="button"
+                        disabled={statementLoading}
+                        onClick={() => void handleRevokeStatement(statementClient.id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg disabled:opacity-50 cursor-pointer"
+                      >
+                        <Link2Off className="w-3.5 h-3.5" />
+                        <span>Revoke Link</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : statementLoading && !activeToken ? (
                 <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Preparing statement link...</span>

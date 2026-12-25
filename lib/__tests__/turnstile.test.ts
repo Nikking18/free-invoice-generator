@@ -15,9 +15,43 @@ describe('Cloudflare Turnstile Siteverify', () => {
     Object.assign(process.env, savedEnv);
   });
 
-  it('skips verification cleanly when TURNSTILE_SECRET_KEY is not set', async () => {
+  it('skips verification cleanly in test/dev when TURNSTILE_SECRET_KEY is not set', async () => {
     delete process.env.TURNSTILE_SECRET_KEY;
+    delete process.env.VERCEL_ENV;
+    delete process.env.TURNSTILE_STRICT;
+    delete process.env.TURNSTILE_REQUIRED;
     expect(isTurnstileConfigured()).toBe(false);
+    expect(await verifyTurnstile(undefined)).toBe(true);
+  });
+
+  it('fails closed when VERCEL_ENV is production and TURNSTILE_SECRET_KEY is missing', async () => {
+    delete process.env.TURNSTILE_SECRET_KEY;
+    process.env.VERCEL_ENV = 'production';
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(isTurnstileConfigured()).toBe(false);
+    expect(await verifyTurnstile(undefined)).toBe(false);
+    expect(await verifyTurnstile('any-token')).toBe(false);
+    expect(errSpy).toHaveBeenCalledWith(
+      expect.stringContaining('failing closed')
+    );
+  });
+
+  it('fails closed when TURNSTILE_STRICT=true and TURNSTILE_SECRET_KEY is missing', async () => {
+    delete process.env.TURNSTILE_SECRET_KEY;
+    delete process.env.VERCEL_ENV;
+    process.env.TURNSTILE_STRICT = 'true';
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(await verifyTurnstile(undefined)).toBe(false);
+  });
+
+  it('still allows Vercel preview when TURNSTILE_SECRET_KEY is unset without strict flag', async () => {
+    delete process.env.TURNSTILE_SECRET_KEY;
+    process.env.VERCEL_ENV = 'preview';
+    delete process.env.TURNSTILE_STRICT;
+    delete process.env.TURNSTILE_REQUIRED;
+
     expect(await verifyTurnstile(undefined)).toBe(true);
   });
 

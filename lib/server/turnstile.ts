@@ -5,7 +5,27 @@ const MAX_TOKEN_LENGTH = 2048;
 let warnedMissingSecret = false;
 
 export function isTurnstileConfigured(): boolean {
-  return !!process.env.TURNSTILE_SECRET_KEY;
+  return Boolean(process.env.TURNSTILE_SECRET_KEY?.trim());
+}
+
+/**
+ * Returns true when missing TURNSTILE_SECRET_KEY must fail closed
+ * (Vercel production deployments or explicit strict production flag).
+ * Keeps NODE_ENV === 'test' (without strict prod flags) and local dev working cleanly.
+ */
+export function isTurnstileStrictProduction(): boolean {
+  const vercelEnv = process.env.VERCEL_ENV?.trim().toLowerCase();
+  if (vercelEnv === 'production') {
+    return true;
+  }
+  const strictFlag = (
+    process.env.TURNSTILE_STRICT ??
+    process.env.TURNSTILE_REQUIRED ??
+    ''
+  )
+    .trim()
+    .toLowerCase();
+  return strictFlag === 'true' || strictFlag === '1';
 }
 
 function getAllowedHostnames(): Set<string> {
@@ -27,7 +47,9 @@ interface TurnstileVerifyResponse {
 
 /**
  * Verify a Cloudflare Turnstile token server-side via canonical Siteverify.
- * - If TURNSTILE_SECRET_KEY is not configured (local dev / unit tests), verification is skipped.
+ * - Fails closed when TURNSTILE_SECRET_KEY is missing in strict production
+ *   (VERCEL_ENV === 'production' or TURNSTILE_STRICT=true / TURNSTILE_REQUIRED=true).
+ * - In local dev and unit tests (without strict prod flags), skips verification when unconfigured.
  * - When TURNSTILE_HOSTNAMES is configured (Production), verifies the hostname matches our allowlist
  *   so localhost tokens can never be replayed against production.
  * - Fails closed on missing/oversized tokens, non-2xx responses, invalid action, or verification errors.
@@ -38,6 +60,12 @@ export async function verifyTurnstile(
 ): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   if (!secret) {
+    if (isTurnstileStrictProduction()) {
+      console.error(
+        '[turnstile] TURNSTILE_SECRET_KEY is not set in production; failing closed.'
+      );
+      return false;
+    }
     if (process.env.NODE_ENV === 'production' && !warnedMissingSecret) {
       warnedMissingSecret = true;
       console.error('[turnstile] TURNSTILE_SECRET_KEY is not set; bot protection is disabled.');
