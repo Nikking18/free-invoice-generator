@@ -192,38 +192,33 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
 
         {/* Understated Trust & Support Bar */}
         <div className="py-4 border-b border-slate-100 flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-2 text-xs text-slate-600">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
-            <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
-            <span>Dodo Payments-secured billing</span>
-            <span aria-hidden="true" className="text-slate-300">·</span>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1.5">
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+              <span>Dodo Payments-secured billing</span>
+            </span>
+            <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
             <span>Clerk authentication</span>
-            <span aria-hidden="true" className="text-slate-300">·</span>
-            <span>JSON data portability</span>
-            <span aria-hidden="true" className="text-slate-300">·</span>
-            <a
-              href={`mailto:${SUPPORT_EMAIL}`}
-              className="font-medium text-emerald-700 hover:text-emerald-900 hover:underline underline-offset-2 transition-colors"
-            >
-              {SUPPORT_EMAIL}
-            </a>
+            <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
+            <span>JSON &amp; CSV data portability</span>
           </div>
           <span className="text-[11px] text-slate-500">1–2 business day support response</span>
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
           <p>
             © {new Date().getFullYear()} {t('footerCopyrightNotice')}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-slate-500">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-slate-600">
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('fi:open-cookie-consent'))}
-              className="underline underline-offset-2 hover:text-slate-900 transition-colors cursor-pointer min-h-[24px]"
+              className="underline underline-offset-2 hover:text-slate-900 transition-colors cursor-pointer min-h-[36px] sm:min-h-[24px] px-1"
             >
               Cookie preferences
             </button>
-            <span aria-hidden="true" className="text-slate-300">·</span>
+            <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
             <span>No invoice data sent to analytics · TLS encrypted</span>
           </div>
         </div>

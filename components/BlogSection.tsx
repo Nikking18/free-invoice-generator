@@ -60,7 +60,7 @@ export function BlogSection() {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('lblSearchArticles')}
             aria-label={t('lblSearchArticles')}
-            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-emerald-700 focus:bg-white transition-colors"
+            className="w-full pl-10 pr-4 py-2.5 min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 focus:border-emerald-700 focus:bg-white transition-colors"
           />
         </div>
 
@@ -75,7 +75,7 @@ export function BlogSection() {
               type="button"
               aria-pressed={selectedCategory === cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                 selectedCategory === cat
                   ? 'bg-[#0F172A] text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
@@ -93,7 +93,7 @@ export function BlogSection() {
           <Link
             key={post.id}
             href={`/blog/${post.slug}`}
-            className="group bg-white border border-slate-200 hover:border-emerald-600 rounded-2xl p-6 transition-all duration-200 flex flex-col justify-between shadow-2xs hover:shadow-md"
+            className="group bg-white border border-slate-200 hover:border-emerald-600 rounded-2xl p-6 transition-[border-color,box-shadow] duration-200 flex flex-col justify-between shadow-2xs hover:shadow-md"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 text-xs">
@@ -168,15 +168,15 @@ export function BlogSection() {
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
           <Link
-            href="/"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
+            href="/builder"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
           >
             <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Open Free Invoice Builder</span>
           </Link>
           <Link
             href="/pricing"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs sm:text-sm font-semibold rounded-xl transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs sm:text-sm font-semibold rounded-xl transition-colors"
           >
             <span>Compare Pro &amp; Business Plans</span>
             <ArrowRight className="w-4 h-4 shrink-0 text-emerald-700" aria-hidden="true" />

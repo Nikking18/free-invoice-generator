@@ -20,7 +20,7 @@ export const HOME_FAQS = [
   },
   {
     q: 'How much does team invoicing cost for agencies and accountants?',
-    a: 'The Business plan costs $19.99/month (or $192/year) and includes 3 seats right away, with extra seats at $4.99/seat/month ($4/seat/month billed yearly). It includes Owner, Admin, Member, and read-only Viewer roles built for bookkeepers and accountants.',
+    a: 'The Business plan costs $19.99/month (or $192/year) and includes 3 paid seats right away plus up to 5 free Accountant & Approver seats, with extra paid seats at $4.99/seat/month ($4/seat/month billed yearly). It includes 6 roles: Owner, Admin, Member, Viewer, Accountant, and Approver.',
   },
   {
     q: 'Why use Free Invoice instead of a Google Docs, Google Sheets, or Excel invoice template?',
@@ -61,7 +61,7 @@ export function HomeSeoOverview() {
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <Link
-                href="/?tour=1"
+                href="/builder?tour=1"
                 className="inline-flex items-center gap-1.5 text-emerald-800 hover:text-emerald-950 underline underline-offset-4"
               >
                 <span>30-second interactive guide</span>
@@ -82,6 +82,7 @@ export function HomeSeoOverview() {
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <h2 className="sr-only">Plans &amp; Capabilities Overview</h2>
             <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-slate-950 text-sm">Private Guest Mode</h3>
@@ -124,8 +125,9 @@ export function HomeSeoOverview() {
                 <span className="font-bold text-slate-900">$19.99/mo · 3 Seats</span>
               </div>
               <p className="text-slate-600 leading-relaxed">
-                Everything in Pro plus 3 team seats included ($192/year billed annually), extra seats
-                at $4.99/seat/mo, and Owner, Admin, Member, and read-only Accountant Viewer roles.
+                Everything in Pro plus 3 paid team seats included ($192/year billed annually), extra
+                seats at $4.99/seat/mo, up to 5 free Accountant &amp; Approver seats, and 6 roles
+                (Owner, Admin, Member, Viewer, Accountant, and Approver).
               </p>
             </div>
           </div>

@@ -1733,10 +1733,44 @@ const BLOG_ORDER_INDEX = new Map<string, number>(
  */
 export const POSTS_WITH_UPDATE_NOTE: readonly string[] = [];
 
+export function parseBlogDateMs(raw: string): number {
+  const trimmed = raw.trim();
+  const hasExplicitZone = /(?:Z|[+-]\d{2}:?\d{2}|GMT|UTC)$/i.test(trimmed);
+  const parsed = Date.parse(hasExplicitZone ? trimmed : `${trimmed} UTC`);
+  if (!Number.isNaN(parsed)) return parsed;
+  const fallback = Date.parse(trimmed);
+  return Number.isNaN(fallback) ? 0 : fallback;
+}
+
+export function getLatestBlogDate(): Date {
+  let latestMs = Date.parse('2026-12-15T00:00:00.000Z');
+  for (const post of BLOG_POSTS) {
+    const ms = parseBlogDateMs(post.date);
+    if (ms > latestMs) latestMs = ms;
+  }
+  return new Date(latestMs);
+}
+
 export function getBlogPosts(lang: AppLanguage = 'en'): BlogPost[] {
-  const ordered = [...BLOG_POSTS].sort(
-    (a, b) => (BLOG_ORDER_INDEX.get(a.id) ?? 999) - (BLOG_ORDER_INDEX.get(b.id) ?? 999)
-  );
+  const indexed = BLOG_POSTS.map((post, idx) => ({ post, idx }));
+  const ordered = indexed
+    .sort((a, b) => {
+      const aLegacyRank = BLOG_ORDER_INDEX.get(a.post.id);
+      const bLegacyRank = BLOG_ORDER_INDEX.get(b.post.id);
+      const aIsNew = aLegacyRank === undefined;
+      const bIsNew = bLegacyRank === undefined;
+
+      // Newly published posts (not in the legacy 21-post display order) always appear first,
+      // sorted newest-date-first so daily SEO/AI-SEO articles sit at the top of /blog.
+      if (aIsNew !== bIsNew) return aIsNew ? -1 : 1;
+      if (aIsNew && bIsNew) {
+        const dateDiff = parseBlogDateMs(b.post.date) - parseBlogDateMs(a.post.date);
+        if (dateDiff !== 0) return dateDiff;
+        return b.idx - a.idx;
+      }
+      return (aLegacyRank ?? 999) - (bLegacyRank ?? 999);
+    })
+    .map((entry) => entry.post);
 
   const langMap = BLOG_TRANSLATIONS[lang];
   if (!langMap || Object.keys(langMap).length === 0) {
