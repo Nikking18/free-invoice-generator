@@ -13,6 +13,10 @@ export interface BlogPost {
     sections: {
       heading: string;
       body: string;
+      table?: {
+        headers: string[];
+        rows: string[][];
+      };
       bullets?: string[];
       proTip?: string;
     }[];
@@ -30,45 +34,45 @@ export const BLOG_POSTS: BlogPost[] = [
     date: 'December 15, 2026',
     summary: 'Master the anatomy of a professional invoice. Learn the essential fields to avoid delays, meet accounting standards, and get paid on time.',
     content: {
-      intro: 'Creating a professional invoice is one of the most vital operations in running a successful freelance business, agency, or consultancy. A clear, well-structured invoice eliminates confusion, speeds up approvals from corporate accounting departments, protects your legal right to compensation, and projects authority. In this comprehensive guide, we unpack the complete 2026 invoicing checklist step by step.',
+      intro: 'A clear invoice gets paid without email back-and-forth from Accounts Payable. Below is the exact checklist to build an audit-ready freelance invoice — illustrated with one real example: Maya Chen (Northstar Design LLC) billing Acme Logistics $3,200 on invoice INV-2026-018 for a 20-hour product sprint plus a fixed design handoff.',
       sections: [
         {
           heading: '1. Professional Header & Complete Contact Information',
-          body: 'Your invoice header serves as the official legal record of who is billing whom. Incomplete sender or recipient details are responsible for over 28% of corporate Accounts Payable (AP) invoice rejections. Ensure both sides are clearly identified.',
+          body: 'Your invoice header is the legal record of who is billing whom. Incomplete sender or recipient details — missing addresses, legal names, or tax IDs — are among the most common reasons corporate Accounts Payable (AP) teams reject an invoice for revision.',
           bullets: [
-            'Sender Legal Business Name & Branding Logo (live preview on Free; custom logo PDF export on Pro)',
+            'Sender Legal Business Name & Logo (e.g., "Northstar Design LLC" — live preview on Free; custom logo PDF export on Pro)',
             'Sender Physical Billing Address, Direct Phone & Contact Email',
-            'Tax Identification Number (EIN, SSN, or VAT ID if applicable)',
-            'Recipient Company Legal Name & Accounts Payable Contact Person',
+            'Tax Identification Number (EIN, VAT, GST/HST, or ABN if applicable)',
+            'Recipient Company Legal Name & Accounts Payable Contact Person (e.g., "Acme Logistics Inc. — Attn: Dana Brooks")',
             'Client Billing Address & Accounts Payable Email Address',
           ],
           proTip: 'Always address the invoice directly to the accounts payable manager or project owner by name. Generic "Accounts Payable" emails often stall in corporate distribution lists.',
         },
         {
           heading: '2. Unique Sequential Invoice Number & Issue Date',
-          body: 'Every invoice requires a unique sequential identifier (e.g., INV-2026-001 or 2026-12-001). Sequential numbering is mandatory for tax compliance, accounting audits, and chronological revenue tracking.',
+          body: 'Every invoice requires a unique sequential identifier (such as INV-2026-018). Sequential numbering is mandatory for tax compliance, accounting audits, and chronological revenue tracking.',
           bullets: [
-            'Consistent Numbering Schema (e.g., INV-0001, INV-0002, or YYYY-MM-001)',
+            'Consistent Numbering Schema (e.g., INV-2026-018, INV-2026-019)',
             'Invoice Issue Date (the exact calendar day the invoice is delivered)',
-            'Explicit Due Date calculated directly from your agreed payment terms',
+            'Explicit Due Date calculated directly from your agreed payment terms (e.g., Net 15: Due December 30, 2026)',
           ],
           proTip: 'Never reuse an invoice number, even if an earlier draft was revised or canceled. Voided numbers should be logged in your internal accounting records.',
         },
         {
           heading: '3. Detailed Itemized Deliverables & Service Breakdown',
-          body: 'Avoid vague line item descriptions such as "Consulting services" or "Web work". Vague invoices invite scrutiny and delay payment processing. Transparent itemization builds client trust and proves project scope completion.',
+          body: 'Avoid vague line item descriptions such as "Consulting services" or "Web work". Vague invoices invite scrutiny and delay payment processing. On INV-2026-018, Maya splits the $3,200 bill into 20 hours of Frontend React Development at $120/hr ($2,400) and 1 Design System Handoff ($800).',
           bullets: [
             'Clear Task Title (e.g., "Frontend React Development - Homepage Module")',
-            'Unit Type & Quantity (e.g., 15.5 Hours or 1 Fixed Deliverable)',
+            'Unit Type & Quantity (e.g., 20 Hours or 1 Fixed Deliverable)',
             'Unit Price / Hourly Rate & Line Item Subtotal Amount',
           ],
-          proTip: 'Detailed itemized invoices improve invoice approval speed by 35% compared to lump-sum summaries.',
+          proTip: 'Detailed itemized invoices clear AP review faster because project managers can verify scope against the PO without emailing back for clarification.',
         },
         {
           heading: '4. Subtotals, Discounts, Tax Rates & Shipping Calculations',
           body: 'Provide transparent mathematical breakdowns. Clearly display the subtotal before taxes or discounts, followed by line-item or invoice-level adjustments.',
           bullets: [
-            'Subtotal Amount prior to adjustments',
+            'Subtotal Amount prior to adjustments ($3,200.00 on INV-2026-018)',
             'Global Discount percentage or fixed dollar credit',
             'Applicable Tax Rates (Sales Tax, GST, VAT) & Taxable Amount Flag',
             'Shipping, Courier, or Out-of-Pocket Expense Reimbursables',
@@ -87,11 +91,11 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           heading: '6. Direct Payment Methods & Wiring Instructions',
-          body: 'Make it effortlessly easy for your client to pay you. Include complete payment instructions right at the bottom of the invoice.',
+          body: 'Make it simple for your client to pay you. Include complete payment instructions and a direct Payment Link right at the bottom of the invoice.',
           bullets: [
             'Bank Name, Account Holder Name, Routing Number & Account Number',
             'International Wire Identifiers (IBAN & SWIFT/BIC Code)',
-            'Digital Payment Handles (Zelle, PayPal, Wise, or Direct Pay Link)',
+            'Payment Link (PayPal, Wise, Square, or your bank checkout link)',
           ],
         },
         {
@@ -101,19 +105,19 @@ export const BLOG_POSTS: BlogPost[] = [
             'Client-Provided Purchase Order (PO Number)',
             'Internal Job / Contract Reference Number',
           ],
-          proTip: 'Missing PO numbers are the #1 cause of payment holds in corporate accounting departments. Always confirm the PO number before sending your final invoice.',
+          proTip: 'Missing PO numbers are a top cause of payment holds in corporate accounting departments. Always confirm the PO number before sending your final invoice.',
         },
         {
           heading: '8. Delivery, Archival Storage & Follow-Up System',
-          body: 'Delivering the invoice is only half the battle. Maintain organized JSON backups and establish a systematic 3-tier follow-up schedule.',
+          body: 'Delivering the invoice is only half the battle. Maintain organized CSV and JSON backups and establish a systematic 3-tier follow-up schedule.',
           bullets: [
             'Deliver as a crisp, non-editable vector PDF via email, WhatsApp, or a Hosted Client Link with automatic Viewed tracking (Pro)',
-            'Store a portable JSON/PDF backup for 5–7 years for tax compliance',
-            'Set calendar follow-ups: 3 days before due date, on due date, and 7 days post-due date',
+            'Store a portable CSV/JSON/PDF backup for 5–7 years for tax compliance',
+            'Set automated reminders: 3 days before due date, 1 day after due date, and 7/14 days post-due date',
           ],
         },
       ],
-      conclusion: 'By standardizing your billing workflow with automated sequential numbering, transparent itemization, explicit payment terms, and direct wiring details, you transform invoicing from a stressful administrative chore into a professional, high-converting cash flow asset.',
+      conclusion: 'Standardizing sequential numbering, itemized scope, explicit due dates, and clear payment instructions removes the friction that stalls corporate AP approvals and keeps cash flowing predictably.',
     },
   },
   {
@@ -136,7 +140,7 @@ export const BLOG_POSTS: BlogPost[] = [
             'Net 30: Standard enterprise corporate accounts payable cycle',
             'Net 60 / Net 90: Extended corporate terms requiring specialized cash management',
           ],
-          proTip: 'Shortening your default payment terms from Net 30 to Net 15 can improve your monthly liquid cash position by 50%.',
+          proTip: 'Real cash math: on $6,000/month in client billing, shortening terms from Net 30 to Net 15 frees $3,000 in working cash you would otherwise wait an extra two weeks to collect.',
         },
         {
           heading: '2. Due Upon Receipt: When & How to Use Immediate Billing',
@@ -150,7 +154,7 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           heading: '3. Net 15 Days: The Ideal Sweet Spot for Freelancers & Agencies',
-          body: 'Net 15 grants clients 15 calendar days from the invoice issue date to settle the bill. Over 68% of professional service providers prefer Net 15 as their standard contract term.',
+          body: 'Net 15 grants clients 15 calendar days from the invoice issue date to settle the bill, making it a popular default for independent consultants and small service agencies.',
           bullets: [
             'Balances corporate approval workflows with freelancer cash flow demands',
             'Provides client accounting teams sufficient time to verify deliverables',
@@ -208,7 +212,7 @@ export const BLOG_POSTS: BlogPost[] = [
     date: 'November 15, 2026',
     summary: 'Recover overdue client payments with a clear framework, copy-paste email templates, statutory late fee math, and contract penalty steps.',
     content: {
-      intro: 'Dealing with unpaid invoices is one of the most frustrating aspects of running a business. Studies indicate over 43% of freelancers experience late payments annually. Having a structured, emotion-free 30-day escalation process allows you to recover overdue funds firmly while maintaining professional working relationships. In this guide, we provide proven copy-and-paste email templates, interest formulas, and enforcement protocols.',
+      intro: 'Unpaid invoices are one of the most frustrating cash-flow bottlenecks in running an independent business. Having a structured, emotion-free 30-day escalation process lets you recover overdue balances firmly while keeping good client relationships intact. Below are five copy-and-paste email templates, late-interest formulas, and clear enforcement steps.',
       sections: [
         {
           heading: '1. The Financial Cost of Overdue Invoices & The 30-Day Escalation System',
@@ -220,7 +224,7 @@ export const BLOG_POSTS: BlogPost[] = [
             'Day +14: Firm Demand Notice & Late Fee Application',
             'Day +30: Final Legal Warning & Service Suspension',
           ],
-          proTip: 'Always treat early reminders as administrative routine checks rather than accusations. Over 80% of late payments stem from oversight or accounting queues rather than deliberate non-payment.',
+          proTip: 'Always treat early reminders as routine check-ins rather than accusations. Most early late payments stem from inbox oversight or accounting queues rather than deliberate non-payment.',
         },
         {
           heading: '2. Template 1: Friendly Pre-Due Reminder (3 Days Before Due Date)',
@@ -277,77 +281,77 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Privacy & Security',
     readTime: '4 min read',
     date: 'December 9, 2026',
-    summary: 'See how Guest Mode (2 watermarked PDFs/day, zero signup) keeps drafts locally in your browser with zero-server Print / Local PDF, while optional Free Cloud (10 clean PDFs/mo), Pro, and Business add sync and backups.',
+    summary: 'See how Guest Mode (2 watermarked PDFs/day, zero signup) keeps drafts on your device with browser PDF printing, while optional Free Cloud (10 clean PDFs/mo), Pro, and Business add sync and backups.',
     content: {
-      intro: 'Traditional invoicing platforms force you to create an account, hand over business details before testing a single template, and lock historical records behind subscriptions. At freeinvoice.live, we built a privacy-first hybrid architecture: start instantly in Private Guest Mode ($0, zero signup, 2 watermarked PDFs/day locally in your browser, zero-server Print / Local PDF, or ephemeral HTTPS vector PDF rendering), or opt into a Free Cloud Account ($0, 10 watermark-free PDFs/month), Pro ($10/month), or Business ($19.99/month, 3 seats) when you need cross-device sync.',
+      intro: 'Most invoicing apps force you to create an account and hand over client details before downloading a single PDF. At freeinvoice.live/builder, you choose how your records are stored: keep drafts on your own device in Private Guest Mode ($0, no signup, 2 watermarked PDFs/day, or local browser print-to-PDF), or switch to an optional Free Cloud Account ($0, 10 watermark-free PDFs/month), Pro ($10/month), or Business ($19.99/month, 3 paid seats + up to 5 free Accountant & Approver seats) when you need cross-device sync.',
       sections: [
         {
           heading: '1. Why Privacy-First Architecture Matters for Financial Records',
-          body: 'Invoices contain sensitive commercial details—client names, project rates, tax IDs, and bank transfer details. Minimizing unnecessary data collection reduces breach exposure and gives solo freelancers and accountants clear visibility into where records live.',
+          body: 'Invoices contain sensitive commercial details—client names, project rates, tax IDs, and bank transfer details. Minimizing unnecessary data collection lowers breach exposure and gives solo freelancers and accountants clear visibility into where records live.',
           bullets: [
-            'No advertising or third-party ad-tracking cookies; site analytics uses GA4 with Consent Mode v2 (denied by default in EEA, UK, and Switzerland) and never reads invoice contents',
+            'No third-party ad cookies; site analytics is opt-in in EEA, UK, and Switzerland and never reads your invoice contents',
             'No mandatory signup just to draft and download a clean client invoice',
-            'Full transparency on infrastructure providers and data handling in our Privacy Policy',
+            'Full sub-processor register and GDPR Art. 28 details published publicly in our Privacy Policy (/privacy) and DPA (/dpa)',
           ],
-          proTip: 'Before adopting any invoicing tool for client work, verify whether you can export all records in an open format and what happens to your invoices if you cancel a paid plan.',
+          proTip: 'Before adopting any invoicing tool for client work, verify whether you can export all records in CSV and JSON and what happens to your invoices if you cancel a paid plan.',
         },
         {
-          heading: '2. Private Guest Mode: Drafts Stay in Your Browser',
-          body: 'Without creating an account, your business profile, clients, reusable items, and invoice drafts are stored strictly inside your browser using IndexedDB and LocalStorage on your own device.',
+          heading: '2. Private Guest Mode: Drafts Stay on Your Device',
+          body: 'In Guest Mode, your business profile, clients, reusable items, and invoice drafts stay saved locally inside your browser on your own device and are never saved in our cloud database.',
           bullets: [
-            'Local Draft Storage: We do not store copies of your guest drafts in a cloud database',
-            'Fair-Use Without Tracking: Guest mode includes 2 watermarked PDFs per UTC day enforced via a daily-rotating HMAC-SHA256 network fingerprint—raw IPs are never stored and counters expire within 24 hours',
-            'Minimal Browser State: Only Clerk\'s single strictly necessary signed-out marker (__client_uat=0) is set so the app knows you are browsing as a guest',
+            'Local Draft Storage: We do not keep copies of your guest drafts in a cloud database',
+            'Fair-Use Without Saving Raw IPs: Guest mode includes 2 watermarked PDFs per day enforced with an anonymous daily counter that expires within 24 hours without storing raw IP addresses',
+            '1-Click Clear Local Data: Wipe all browser-saved drafts and profile data on a shared computer in one click',
           ],
         },
         {
-          heading: '3. Ephemeral Zero-Storage HTTPS PDF Rendering',
-          body: 'When you click "Download PDF", your invoice data is sent over encrypted HTTPS to our server solely to render a crisp, print-ready vector PDF and stream it straight back to your browser.',
+          heading: '3. Temporary PDF Rendering & Browser-Only Print Option',
+          body: 'When you click "Download PDF", your invoice is sent over encrypted HTTPS strictly to render a crisp vector PDF and stream it straight back to your device. Prefer zero network upload? Use Print / Local PDF to save straight from your browser.',
           bullets: [
             'Zero PDF File Storage: Generated PDF files are never saved to disk or retained after download',
-            'Reliable Typography Across Devices: Server-side vector rendering guarantees crisp alignment and selectable text on macOS, Windows, iOS, and Android without browser print-engine quirks',
-            'Sanitized Private Logos (Pro & Business): Uploaded logos are re-encoded to strip EXIF and location metadata and fetched privately only during authorized PDF export',
+            'Consistent Typography Across Devices: Vector PDF rendering keeps column alignment and selectable text crisp on macOS, Windows, iOS, and Android',
+            'Clean Private Logos (Pro & Business): Uploaded logos are automatically cleaned of embedded camera/location metadata and kept private to your workspace',
           ],
         },
         {
           heading: '4. Optional Cloud Sync for Free, Pro & Business Teams',
-          body: 'When you want access across laptop and phone—or clean watermark-free PDFs—you can optionally sign in with a passwordless email verification code (no password to manage, no credit card required for Free).',
+          body: 'When you want access across laptop and phone—or clean watermark-free PDFs—sign in with a quick email verification code (no password to manage, no credit card required for Free).',
           bullets: [
             'Free Account ($0): 10 watermark-free PDFs/month plus cloud sync for up to 25 invoices, 5 clients, and 10 reusable items',
-            'Pro ($10/mo or $96/yr): Unlimited clean PDFs, custom logo & brand-color PDF exports, all 5 templates, 1-Click Duplicate Invoice, Hosted Client Links with automatic Viewed tracking, and Direct Email & WhatsApp Delivery',
-            'Business ($19.99/mo or $192/yr incl. 3 seats): Workspace-isolated team collaboration with Owner, Admin, Member, and read-only Accountant Viewer roles',
+            'Pro ($10/mo or $96/yr): Unlimited clean PDFs, custom logo & brand-color PDF exports, all 5 templates, e-signed estimates, deposits, recurring invoices, automated reminders, payable client statements, auto-receipts, credit notes, file attachments, Hosted Client Links with Viewed tracking, and Direct Email & WhatsApp Delivery',
+            'Business ($19.99/mo or $192/yr incl. 3 paid seats): Workspace-isolated team collaboration with 6 roles (Owner, Admin, Member, Viewer, Accountant, and Approver — plus up to 5 free Accountant & Approver seats), approval workflows, and workspace audit logs',
           ],
           proTip: 'Eligible first-time Pro and Business subscribers get a 7-day free trial (cancel anytime before Day 7 to pay $0).',
         },
         {
-          heading: '5. GDPR, CCPA & Transparent Infrastructure Disclosures',
-          body: 'Accountants and privacy-minded businesses need clear subprocessor transparency. Every service powering freeinvoice.live—Clerk authentication, Dodo Payments (Merchant of Record) billing, Neon Postgres, Vercel hosting, Vercel Blob / Cloudflare R2 private logo storage, Resend email, Upstash counters, and Cloudflare Turnstile—is documented plainly in our Privacy Policy.',
+          heading: '5. GDPR, CCPA & Clear Vendor Disclosures',
+          body: 'Accountants and privacy-minded businesses need clear documentation on who processes cloud data. Every infrastructure vendor we use—including Dodo Payments (Merchant of Record for subscriptions)—is listed plainly in our Privacy Policy (/privacy) and printable Data Processing Addendum (/dpa).',
           bullets: [
-            'GDPR Article 6(1)(f) documented basis for anonymous daily fair-use counters',
-            '1-click JSON export in both Guest Mode and Cloud Mode for instant data portability',
+            'Documented GDPR legal basis for anonymous daily fair-use limits and cloud workspaces',
+            '1-click 15-column CSV spreadsheet and full JSON export in both Guest Mode and Cloud Mode',
             'Direct privacy & account deletion support via support@freeinvoice.live (completed within 7 business days)',
           ],
         },
         {
           heading: '6. Zero Vendor Lock-In & Never Deleting Your Data',
-          body: 'Unlike traditional accounting suites that hold historical tax invoices hostage when a subscription lapses, freeinvoice.live guarantees permanent access to your records.',
+          body: 'Unlike traditional accounting suites that lock historical tax invoices behind a paywall when a subscription lapses, freeinvoice.live guarantees permanent access to your records.',
           bullets: [
-            'Export your entire workspace—invoices, clients, items, and profile—as portable JSON anytime',
+            'Export your entire workspace—invoices, clients, items, and profile—as portable CSV and JSON anytime',
             'Downgrading from Pro or Business returns your workspace to Free without ever deleting your saved invoices, clients, or items',
-            'Self-serve Dodo Payments Billing Portal (Merchant of Record handling global VAT/GST/sales tax automatically) with 1-click cancellation and a 7-day free trial (cancel anytime before Day 7 to pay $0)',
+            'Self-serve Dodo Payments Billing Portal with 1-click cancellation and a 7-day free trial for eligible first-time upgrades',
           ],
         },
         {
           heading: '7. Best Practices for Protecting Your Billing Records',
-          body: 'Whether you stay in Private Guest Mode or use Cloud Sync, combining clean platform security with good local habits keeps your financial archive resilient.',
+          body: 'Whether you stay in Private Guest Mode or use Cloud Sync, combining clean platform security with simple local habits keeps your financial archive safe.',
           bullets: [
-            'Download a fresh JSON backup at the end of every month and store it alongside archived PDFs',
+            'Download a fresh CSV ledger and JSON backup at the end of every month alongside archived PDFs',
             'Enable full disk encryption (BitLocker on Windows, FileVault on macOS) on devices storing local guest drafts',
-            'Give external bookkeepers read-only Accountant Viewer access on Business instead of sharing your personal login',
+            'Invite your outside bookkeeper on a free Accountant seat on Business (up to 5 free Accountant & Approver seats) instead of sharing your personal login',
           ],
         },
       ],
-      conclusion: 'Privacy-first invoicing does not require choosing between local control and modern team features. Start privately in Guest Mode with browser storage and ephemeral HTTPS PDFs, and adopt optional Cloud Sync whenever your workflow grows—with portable JSON ownership at every step.',
+      conclusion: 'Privacy-first invoicing does not require choosing between local control and modern team features. Start privately in Guest Mode on your own device, and adopt optional Cloud Sync whenever your workflow grows—with portable CSV and JSON ownership at every step.',
     },
   },
   {
@@ -372,7 +376,7 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           heading: '2. Complete Sender & Recipient Contact Metadata',
-          body: 'Both sender and client contact blocks must contain full legal entity details. Missing tax IDs or recipient addresses cause over 28% of corporate Accounts Payable (AP) rejections.',
+          body: 'Both sender and client contact blocks must contain full legal entity details. Missing tax IDs or recipient addresses are among the top causes of corporate Accounts Payable (AP) rejections.',
           bullets: [
             'Sender Legal Business Name, Billing Address, Email & Phone',
             'Sender Tax ID (EIN, SSN, VAT, GST Number)',
@@ -611,7 +615,7 @@ export const BLOG_POSTS: BlogPost[] = [
       sections: [
         {
           heading: '1. The Psychology of Polite Follow-Ups: Removing Friction & Emotion',
-          body: 'Over 80% of overdue payments stem from administrative oversights, lost emails, or accounting queue delays rather than malicious non-payment. Treating early reminders as helpful courtesy check-ins keeps communication positive while securing prompt payouts.',
+          body: 'Most overdue payments stem from administrative oversights, lost emails, or accounting queue delays rather than malicious non-payment. Treating early reminders as helpful courtesy check-ins keeps communication positive while securing prompt payouts.',
           bullets: [
             'Always attach the original PDF invoice directly to every follow-up email',
             'Include direct payment links or wiring details in the email body',
@@ -640,7 +644,7 @@ export const BLOG_POSTS: BlogPost[] = [
           body: 'Subject: FINAL NOTICE: Immediate Payment Required for Invoice #[Number] - Account Suspension\n\n"Dear [Client Name],\n\nThis is a final notice regarding overdue Invoice #[Number] ($[Total Amount]), which is now 30 days past due.\n\nEffective immediately, all active work on [Project Name] has been suspended, and production environment access has been revoked. If payment is not received in full by [Date - 3 Business Days], your account will be referred to our legal counsel and collections agency.\n\nTo resolve this matter immediately, please complete payment via [Direct Payment Link / Bank Wire].\n\nSincerely,\n[Your Name]"',
         },
         {
-          heading: '7. Best Practices for High-Converting Follow-Up Emails',
+          heading: '7. Practical Habits for Faster Follow-Up Replies',
           body: 'To maximize email response rates, follow up on consistent calendar dates and check delivery visibility before reaching out.',
           bullets: [
             'Maintain a regular follow-up schedule (Day -3, Day 0, Day 7, Day 14, Day 30)',
@@ -673,7 +677,7 @@ export const BLOG_POSTS: BlogPost[] = [
           proTip: 'Itemized invoices work best for ongoing consulting, maintenance, and variable scope projects, whereas flat rates excel for defined deliverables.',
         },
         {
-          heading: '2. Why Itemized Invoices Get Approved 35% Faster in Corporate Accounts Payable',
+          heading: '2. Why Itemized Invoices Clear Corporate Accounts Payable Faster',
           body: 'Corporate finance departments operate under strict audit guidelines. When a corporate AP manager sees a lump-sum invoice for $10,000 without breakdown, it often gets flagged for project manager review. Itemized line items answer audit questions upfront.',
           bullets: [
             'Eliminates back-and-forth emails asking "What does this lump sum cover?"',
@@ -751,8 +755,8 @@ export const BLOG_POSTS: BlogPost[] = [
           proTip: 'Check your current invoicing provider\'s terms of service to verify whether you can export all records in JSON/CSV and whether historical invoices remain accessible after downgrade.',
         },
         {
-          heading: '2. Private Guest Mode & Local Browser Storage (IndexedDB)',
-          body: 'In Private Guest Mode on freeinvoice.live, your business profile, saved clients, reusable items, and drafts live inside your browser\'s IndexedDB and LocalStorage sandbox with zero signup required.',
+          heading: '2. Private Guest Mode & Local Browser Storage',
+          body: 'In Private Guest Mode on freeinvoice.live/builder, your business profile, saved clients, reusable items, and drafts live privately inside your browser on your own device with zero signup required.',
           bullets: [
             'Local Draft Ownership: Guest drafts stay on your device without creating a cloud account',
             'Ephemeral Zero-Storage HTTPS PDFs: Clicking Download PDF renders a crisp vector PDF over HTTPS without storing generated files on our servers',
@@ -789,7 +793,7 @@ export const BLOG_POSTS: BlogPost[] = [
           heading: '6. Safe Multi-User Access for Bookkeepers & Agencies',
           body: 'Sharing login credentials over email creates avoidable audit and security risks. Modern team workspaces give collaborators least-privilege access.',
           bullets: [
-            'Dedicated Business Roles: Assign Owner, Admin, Member, or read-only Accountant Viewer seats on Business workspaces',
+            'Dedicated Business Roles: Assign Owner, Admin, Member, Viewer, Accountant, or Approver roles — with up to 5 free Accountant & Approver seats on Business workspaces',
             'Instant Revocation: Remove a former contractor or bookkeeper in one click while keeping every historical invoice intact',
           ],
         },
@@ -810,105 +814,186 @@ export const BLOG_POSTS: BlogPost[] = [
     title: 'Top 10 Free Invoice Generators (2026)',
     slug: 'top-10-free-invoice-generators-freelancers-2026',
     category: 'Invoicing 101',
-    readTime: '4 min read',
+    readTime: '6 min read',
     date: 'December 3, 2026',
-    summary: 'Compare the top 10 free invoice generators for freelancers in 2026 across privacy, PDF quality, watermark rules, and clear upgrade paths.',
+    summary: 'Side-by-side 2026 comparison of 10 free and low-cost invoice generators across free monthly caps, watermarks, platform fees, and team seats — including when each competitor wins.',
     content: {
-      intro: 'Finding a clean, reliable free invoice generator without surprise credit-card walls, ad clutter, or buried subscription traps can be frustrating. Below, we compare 10 popular invoicing tools available in 2026—highlighting exactly what is free, what requires an account or paid upgrade, and which workflow fits each type of business.',
+      intro: 'Disclosure: This comparison is published by the team behind Free Invoice (www.freeinvoice.live). We list our own free caps and limits alongside nine other tools so you can pick the option that matches how you actually bill clients in 2026. Below is a quick comparison table first, followed by honest pros, limits, and where each tool wins.',
       sections: [
         {
-          heading: '1. Free Invoice (freeinvoice.live) – Best for Instant Privacy & Transparent Pricing',
-          body: 'Free Invoice is an editorial-grade invoice builder designed for freelancers, consultants, and agencies who want instant speed in Private Guest Mode plus a clean upgrade path when their business grows.',
-          bullets: [
-            'What Is Free: Private Guest Mode (zero signup, browser storage, 2 watermarked PDFs/day, 3 clean templates: Classic, Minimal, Compact) + Free Cloud Account (no credit card, 10 watermark-free PDFs/month, 25 invoices / 5 clients / 10 items, cross-device sync, live logo preview)',
-            'Optional Paid Plans: Pro ($10/mo or $96/yr) unlocks unlimited clean PDFs, custom logo & brand-color PDF exports, all 5 templates (adding Modern & Bold), 1-Click Duplicate Invoice, Hosted Client Links with automatic Viewed tracking, and Direct Email & WhatsApp Delivery; Business ($19.99/mo or $192/yr incl. 3 seats + $4.99/mo or $48/yr per extra seat) adds Team Seats and a read-only Accountant Viewer role',
-            'Trade-Off: Built for fast invoicing and wire/link payment instructions rather than double-entry bookkeeping or W-2 payroll',
-          ],
-          proTip: 'Start right away in Private Guest Mode, then create a Free Account (no credit card) whenever you want 10 clean watermark-free PDFs/month—eligible new Pro and Business subscribers also get a 7-day free trial.',
+          heading: 'Quick Side-by-Side Comparison (December 2026)',
+          body: 'Compare free limits, watermark rules, payment platform fees, and paid upgrade prices across all 10 tools before signing up for any account.',
+          table: {
+            headers: ['Tool', 'Free Tier / Cap', 'Watermark', 'Platform Fee', 'Paid Upgrade / Team'],
+            rows: [
+              [
+                'Free Invoice (freeinvoice.live)',
+                '$0 Guest (2 PDFs/day, no signup) · $0 Free Cloud (10 PDFs/mo, 25 invoices)',
+                'Small footer in Guest; 0 on Free Cloud+',
+                '0% (Payment Link field)',
+                '$10/mo Pro ($96/yr) · $19.99/mo Business (3 paid + 5 free Accountant/Approver seats)',
+              ],
+              [
+                'Wave Starter',
+                '$0 (unlimited invoices, US & Canada)',
+                'None',
+                '2.9% + $0.60 card; 1% ACH',
+                '$19/mo Pro (bank feeds, receipt capture & reminders)',
+              ],
+              [
+                'Zoho Invoice',
+                '$0 (~500 invoices/yr fair use)',
+                '"Powered by Zoho Invoice"',
+                '0% (external gateway fees apply)',
+                '2–3 users free; scaling moves to Zoho Books',
+              ],
+              [
+                'Invoice-Generator.com',
+                '$0 basic one-off browser PDF',
+                'None',
+                '0%',
+                'Paid upgrades for cloud accounts & portals',
+              ],
+              [
+                'Square Invoices',
+                '$0 Free software (merchant signup required)',
+                'Square checkout framing',
+                '~2.9%–3.5% + fixed card fee',
+                '~$20/mo Square Invoices Plus',
+              ],
+              [
+                'PayPal Invoicing',
+                '$0/mo software (PayPal Business required)',
+                'PayPal framing',
+                '~2.99%–3.49% + fixed (+ FX)',
+                'Pay-as-you-go merchant fees',
+              ],
+              [
+                'Invoice Simple',
+                'Short trial only (no permanent free tier)',
+                'None on paid plans',
+                'Card fees via processor',
+                '$6.99/mo (3/mo) · $14.99/mo (10/mo) · $21.99/mo unlimited',
+              ],
+              [
+                'Invoice2go (from BILL)',
+                '30-day card-required trial (no free plan)',
+                'Paid plans (expired = read-only list)',
+                '2.9%–3.5% card; free ACH',
+                '$79.99/yr (30/yr) · $119.99/yr (100/yr) · $449.99/yr unlimited',
+              ],
+              [
+                'Wise Invoice Generator',
+                '$0 static browser form',
+                'None',
+                '0% generator (Wise FX fees apply)',
+                'No invoice history, tracking, or team seats',
+              ],
+              [
+                'Canva Invoice Maker',
+                '$0 design templates',
+                'None on free elements',
+                'N/A (manual text only)',
+                'No automatic line math, tax totals, or client tracking',
+              ],
+            ],
+          },
         },
         {
-          heading: '2. Invoice Generator by Invoiced – Simple One-Off Web PDFs',
-          body: 'Invoiced provides a straightforward web form for issuing occasional PDF invoices directly from your browser.',
+          heading: '1. Free Invoice (freeinvoice.live) — Best for No-Signup Speed, 0% Fees & Lean Teams',
+          body: 'Free Invoice is built for small businesses, contractors, and freelancers across the US, Canada, UK, Australia, New Zealand, and Ireland who want fast PDFs without paying $23–$70/month for accounting bloat.',
           bullets: [
-            'Pros: Quick web interface, clean layout, no account required for basic PDF downloads',
-            'Cons: Advanced workflows like multi-user team permissions or client portals require a paid upgrade',
+            'What Is Free: Private Guest Mode ($0, zero signup, 2 watermarked PDFs/day saved in your browser, 3 templates) and Free Cloud Account ($0, no card, 10 watermark-free PDFs/month, 25 invoices, 5 clients, 10 items, 1-click 15-column CSV & JSON export)',
+            'Paid Plans ($10/mo Pro or $96/yr): Unlimited watermark-free PDFs, custom logos, all 5 templates, e-signed estimates, deposits, 1-click estimate-to-invoice conversion, recurring schedules, automated payment reminders (-3d/+1d/+7d/+14d), payable client statements, auto-emailed PDF receipts, file attachments, credit notes, Email + WhatsApp delivery, and 0% platform fees via the Payment Link field',
+            'Team Plan ($19.99/mo Business or $192/yr): Includes 3 paid seats (+$4.99/extra paid seat/mo) plus up to 5 free Accountant & Approver seats across 6 roles (Owner, Admin, Member, Viewer, Accountant, Approver), invoice approval workflows, and workspace audit logs',
+            'Honest Limits: Dedicated to invoicing — no double-entry bank feeds, no receipt OCR, no built-in card processing (uses your Payment Link or bank details), and no native iOS/Android app',
+          ],
+          proTip: 'On a $4,000 invoice paid by bank transfer or your Payment Link, Free Invoice costs $0 in platform fees compared to $116–$140 in 2.9%–3.5% invoicing app markups.',
+        },
+        {
+          heading: '2. Wave Starter — Best Free Choice for US & Canada Bookkeeping',
+          body: 'Wave pairs free starter invoicing with double-entry bookkeeping for solo businesses in the US and Canada.',
+          bullets: [
+            'Where Wave Wins: Unlimited free invoices plus P&L and Balance Sheet accounting under one login',
+            'Trade-Offs: Requires full accounting signup; automated bank feeds, receipt capture, and reminders require Wave Pro ($19/mo); card fees are 2.9% + $0.60',
           ],
         },
         {
-          heading: '3. Wave Invoicing – Free Cloud Accounting for US & Canada',
-          body: 'Wave offers a cloud accounting platform with free starter invoicing for small businesses primarily in the US and Canada.',
+          heading: '3. Zoho Invoice — Best Free High-Volume Option Inside the Zoho Ecosystem',
+          body: 'Zoho Invoice offers a generous $0 cloud tier (up to ~500 invoices/year) for micro-businesses already using Zoho CRM or Zoho Books.',
           bullets: [
-            'Pros: Built-in bookkeeping, credit card processing options, and expense tracking',
-            'Cons: Requires cloud account signup and charges standard payment processing fees; some features moved to paid tiers',
+            'Where Zoho Wins: High free annual invoice volume plus built-in quotes, timesheets, and Zoho CRM links',
+            'Trade-Offs: Mandatory Zoho org onboarding, "Powered by Zoho Invoice" branding on free PDFs, and inactive orgs risk deletion after 180 days',
           ],
         },
         {
-          heading: '4. Canva Invoice Maker – Visual & Brand-Focused Templates',
-          body: 'Canva provides drag-and-drop graphic design templates for freelancers who want highly stylized, artistic invoices.',
+          heading: '4. Invoice-Generator.com — Best for One Basic Invoice Per Year',
+          body: 'Invoice-Generator.com is a clean single-page browser form for sending an occasional one-off PDF without creating an account.',
           bullets: [
-            'Pros: Rich visual customization, graphic elements, and custom color palettes',
-            'Cons: Manual text editing with no automatic line-item, tax, or multi-currency calculation engine',
+            'Where It Wins: Zero signup and no watermark on a single basic one-off PDF',
+            'Trade-Offs: Free mode lacks cloud sync across devices, WhatsApp/email Viewed tracking, recurring schedules, and team roles',
           ],
         },
         {
-          heading: '5. Square Invoicing – Best for In-Person & Mobile Card Payments',
-          body: 'Square Invoicing integrates directly with Square\'s card-processing ecosystem for local service providers.',
+          heading: '5. Square Invoices — Best for In-Person POS & Card Readers',
+          body: 'Square Invoices connects directly to Square POS hardware for retail counters, salons, and local trades collecting cards in person.',
           bullets: [
-            'Pros: Mobile app convenience and instant card payout links',
-            'Cons: Account registration required and per-invoice payment processing fees apply',
+            'Where Square Wins: Tap-to-Pay readers, in-store POS inventory, and card-on-file billing in one account',
+            'Trade-Offs: Requires merchant verification; charges ~2.9%–3.5% + fixed card fees per invoice and ~$20/mo for Square Invoices Plus features',
           ],
         },
         {
-          heading: '6. Zoho Invoice – Feature-Rich Cloud Tier for Small Businesses',
-          body: 'Zoho Invoice provides a free cloud invoicing suite tailored to micro-businesses inside the Zoho ecosystem.',
+          heading: '6. PayPal Invoicing — Best When Clients Insist on PayPal or Venmo Checkout',
+          body: 'PayPal Business accounts can send invoices directly with 1-click PayPal balance, Venmo (US), and Pay Later buttons.',
           bullets: [
-            'Pros: Multi-currency support, client portal, and time-tracking integrations',
-            'Cons: Requires account registration and feels heavier than lightweight browser-first builders',
+            'Where PayPal Wins: Clients who already keep balances in PayPal or Venmo can pay in one tap with automatic Paid status',
+            'Trade-Offs: Merchant fees (~2.99%–3.49% + fixed, plus ~3%–4% cross-border FX spread) take ~$150–$175+ on a $5,000 US invoice',
           ],
         },
         {
-          heading: '7. Invoice Simple – Quick Mobile App Billing',
-          body: 'Invoice Simple is a mobile-focused app popular among tradespeople and field contractors.',
+          heading: '7. Invoice Simple — Best for Offline Field Mobile Apps',
+          body: 'Invoice Simple offers native iOS and Android apps built for tradespeople creating estimates on job sites.',
           bullets: [
-            'Pros: Fast phone-first creation and clean PDF layouts',
-            'Cons: Free tier tightly limits total monthly invoices before requiring a subscription',
+            'Where Invoice Simple Wins: Dedicated mobile app with offline editing and receipt photo capture',
+            'Trade-Offs: No permanent free tier; Essentials ($6.99/mo) caps at 3 invoices/month, Plus ($14.99/mo) caps at 10/month, and unlimited costs $21.99/mo',
           ],
         },
         {
-          heading: '8. Wise Business Invoice Generator – Cross-Border Wire Billing',
-          body: 'Wise provides a lightweight web generator tailored for freelancers collecting multi-currency SWIFT, SEPA, and ACH payments.',
+          heading: '8. Invoice2go (from BILL) — Mobile Billing With Built-In Card & Free ACH',
+          body: 'Invoice2go offers mobile/web invoicing backed by BILL with built-in card processing and QuickBooks/Xero sync on higher tiers.',
           bullets: [
-            'Pros: Helpful for formatting multi-currency IBANs and local routing details',
-            'Cons: Minimal template design options and no built-in invoice history or client delivery tracking',
+            'Where Invoice2go Wins: Built-in free ACH and card checkout (2.9%–3.5%) plus phone support on Premium',
+            'Trade-Offs: No permanent free plan (30-day card-required trial), strict caps on Starter ($79.99/yr for 30/yr) and Professional ($119.99/yr for 100/yr), $449.99/yr for unlimited, and expired accounts lock individual documents until renewed',
           ],
         },
         {
-          heading: '9. PayPal Invoicing – Direct In-App Payment Links',
-          body: 'PayPal lets business account holders create and email digital invoices directly from the PayPal dashboard.',
+          heading: '9. Wise Business Invoice Generator — Quick Static Wire Form',
+          body: 'Wise provides a simple web template tailored for formatting international IBAN, SWIFT, and local bank routing details.',
           bullets: [
-            'Pros: Familiar one-click PayPal settlement for clients',
-            'Cons: Higher transaction and currency-conversion fees on international cards',
+            'Where Wise Wins: Fast one-off static PDF when you already collect cross-border wires in Wise',
+            'Trade-Offs: No invoice tracking, client directory, automated reminders, or CSV ledger exports',
           ],
         },
         {
-          heading: '10. Harvest (Free Tier) – Combined Time Tracking & Invoicing',
-          body: 'Harvest provides a free starter tier for solo freelancers needing integrated task timers alongside billing.',
+          heading: '10. Canva Invoice Maker — Visual Design Layouts Only',
+          body: 'Canva gives designers drag-and-drop typography and color control for heavily stylized brand documents.',
           bullets: [
-            'Pros: Built-in timer tracking that converts tracked hours straight into line items',
-            'Cons: Free plan is capped at 1 seat and 2 active projects',
+            'Where Canva Wins: Full graphic freedom for creative studios wanting custom editorial layouts',
+            'Trade-Offs: Every subtotal and tax figure must be calculated by hand, with no sequential numbering, client tracking, or CSV export',
           ],
         },
         {
-          heading: '11. Evaluation Summary: How to Choose the Right Tool',
-          body: 'Pick the invoicing workflow that matches how you actually bill clients without paying for unused accounting bloat.',
+          heading: 'How to Pick the Right Generator in 30 Seconds',
+          body: 'Match the tool to what you actually need this month rather than overpaying for unused features.',
           bullets: [
-            'For Zero-Signup Privacy, Crisp Editorial PDFs & Fair Pro/Team Upgrades: Free Invoice (freeinvoice.live)',
-            'For Integrated Card Processing & Bookkeeping: Wave or Square',
-            'For Graphic-Heavy Custom Layouts: Canva',
+            'Pick Free Invoice (freeinvoice.live) if you want zero-signup speed, 10 watermark-free PDFs/mo for $0, 0% fees via the Payment Link field, e-signed estimates, automated reminders, payable statements ($10/mo Pro), or 3 paid seats + 5 free Accountant/Approver seats ($19.99/mo Business)',
+            'Pick Wave Starter if you are in the US or Canada and want free double-entry bookkeeping with your invoices',
+            'Pick Zoho Invoice if you send 20–40 invoices/mo for $0 and already run Zoho CRM',
+            'Pick Square Invoices if you take in-person tap-to-pay cards on a physical counter reader',
           ],
         },
       ],
-      conclusion: 'Choosing an invoicing tool with transparent free limits, crisp vector PDF exports, and zero data lock-in lets you send professional invoices today and scale cleanly when your client roster grows.',
+      conclusion: 'No single invoice generator wins for every business. Check the free monthly cap, watermark rule, payment fee percentage, and export access before moving your client list — and never pay 3% per invoice when a flat-rate tool with a 0%-fee Payment Link field fits your workflow.',
     },
   },
   {
@@ -916,25 +1001,26 @@ export const BLOG_POSTS: BlogPost[] = [
     title: 'Best Small Business Invoice Software (2026)',
     slug: 'best-invoice-software-small-business-comparison',
     category: 'Invoicing 101',
-    readTime: '3 min read',
+    readTime: '4 min read',
     date: 'November 26, 2026',
-    summary: 'Compare $30–$70/month accounting suites against lean, transparently priced invoicing tools so your small business stops overpaying for unused features.',
+    summary: 'Real 3-way annual cost math for a 3-person small business comparing QuickBooks Online, FreshBooks, and lean invoicing tools so you stop overpaying for unused accounting modules.',
     content: {
-      intro: 'Small business owners frequently debate whether to pay $30 to $70 per month for full cloud accounting suites (QuickBooks, Xero, FreshBooks) or adopt a focused invoicing platform. Choosing the right tool depends on your billing volume, team size, and accounting complexity. Here is a practical breakdown of real annual costs, feature bloat, data ownership, and audit readiness.',
+      intro: 'Small business owners frequently debate whether to pay $35 to $75+ per month for full cloud accounting software (QuickBooks Online, Xero, FreshBooks) or use a dedicated invoicing tool alongside their accountant. To make the tradeoff concrete, compare what a 3-person design studio sending 15 invoices per month (plus 1 outside bookkeeper) pays each year across the three most common setups.',
       sections: [
         {
-          heading: '1. The Real Financial Cost of Full Accounting Suites ($360 – $840+/Year)',
-          body: 'Major cloud accounting platforms advertise low introductory promos (e.g., $15/month for 3 months), before renewing at $30–$70/month—plus steep per-user seat fees for growing agencies.',
+          heading: '1. Real Annual Cost for a 3-Person Studio + 1 Outside Bookkeeper',
+          body: 'Introductory 3-month discounts hide what teams pay over a full year once standard list rates and per-user add-ons kick in.',
           bullets: [
-            'Subscription Inflation: Legacy suite pricing rises 10%–20% every year or two',
-            'Paywalled Archives: Canceling a subscription on several platforms restricts access to prior tax years',
-            'Expensive Team Seats: Adding a project manager and an external bookkeeper can double your annual bill',
+            'QuickBooks Online Essentials (3 users): ~$65–$75/month = ~$780–$900/year at standard list pricing',
+            'FreshBooks Plus (50 clients, 1 user) + 2 extra team seats ($11/user/mo): ~$65/month = ~$780/year (more if you also add a paid seat for an external collaborator)',
+            'Free Invoice Business (3 paid team seats + up to 5 free Accountant & Approver seats): $192/year billed annually ($19.99/month monthly) — saving $588–$708/year while keeping your bookkeeper seat at $0',
+            'Renewal creep: legacy accounting suites regularly raise list rates once intro promos expire, and canceling can restrict access to past tax years',
           ],
-          proTip: 'Calculate your annual software spend per invoice issued. If you send 10 invoices a month on a $50/month suite, you are paying $5 in software overhead per invoice.',
+          proTip: 'Divide your annual software bill by the invoices you issue. On a $780/year suite sending 180 invoices, you spend $4.33 per invoice before payment fees.',
         },
         {
           heading: '2. Feature Bloat vs. Lean Invoicing Workflows',
-          body: 'Over 80% of freelancers, consultants, and service agencies need fast invoice creation, multi-currency tax totals, clean PDFs, client delivery, and team visibility—not complex double-entry inventory ledgers.',
+          body: 'Most solo consultants, contractors, and small service studios need fast invoice creation, multi-currency tax math, e-signed estimates, clean PDFs, client follow-ups, and clean CSV exports — not double-entry inventory ledgers.',
           bullets: [
             'Complex Menus: Multi-tab accounting dashboards slow down routine 60-second client billing',
             'Unused Modules: Paying every month for warehouse inventory and W-2 payroll tools you never open',
@@ -943,44 +1029,44 @@ export const BLOG_POSTS: BlogPost[] = [
         },
         {
           heading: '3. When Full Accounting SaaS Is Actually Necessary',
-          body: 'Heavy accounting suites earn their subscription fee for businesses with complex operational accounting.',
+          body: 'Full accounting suites earn their higher monthly bill when your operations depend on live bookkeeping inside the same login.',
           bullets: [
             'Physical Goods & E-Commerce: Multi-warehouse inventory and COGS tracking',
             'W-2 Payroll Processing: Automated employee tax withholding, direct deposit, and quarterly filings',
-            'Double-Entry GAAP Statements: Larger companies maintaining automated multi-bank reconciliation feeds',
+            'Double-Entry GAAP Statements: Companies maintaining automated multi-bank reconciliation feeds every week',
           ],
         },
         {
-          heading: '4. When Focused Invoicing Tools Excel (Freelancers & Boutique Agencies)',
-          body: 'For solo consultants, contractors, and small agencies, a focused builder like freeinvoice.live delivers sharper invoice design and dramatically lower annual costs.',
+          heading: '4. What a Focused Invoicing Platform Covers Instead',
+          body: 'When an outside accountant handles year-end filings, a dedicated invoicing workspace covers daily billing at a fraction of the annual cost.',
           bullets: [
-            'Start Free Without Friction: Private Guest Mode (2 watermarked PDFs/day) or Free Cloud Account (10 clean watermark-free PDFs/month, 25 invoices / 5 clients / 10 items)',
-            'Fair Paid Upgrades: Pro ($10/mo or $96/yr) adds unlimited clean PDFs, custom logo & brand-color PDF exports, all 5 templates, 1-Click Duplicate Invoice, Hosted Client Links with automatic Viewed tracking, and Direct Email & WhatsApp Delivery',
-            'Agency-Friendly Business Plan: $19.99/mo or $192/yr includes 3 team seats (+ $4.99/mo or $48/yr per extra seat) with Owner, Admin, Member, and read-only Accountant Viewer roles—less than half the cost of FreshBooks for a 5-person studio',
+            'Start Free Without Friction: Private Guest Mode (2 watermarked PDFs/day) or Free Cloud Account (10 watermark-free PDFs/month, 25 invoices, 5 clients, 10 items, 1-click CSV & JSON export)',
+            'Solo Unlimited (Pro — $10/mo or $96/yr): Unlimited PDFs, custom logos, all 5 templates, e-signed estimates, deposits, recurring schedules, automated payment reminders, payable client statements, auto-receipts, file attachments, credit notes, Email & WhatsApp send, and 0%-fee Payment Links',
+            'Small Teams (Business — $19.99/mo or $192/yr): 3 paid seats (+$4.99/extra paid seat/mo) plus up to 5 free Accountant & Approver seats across 6 roles (Owner, Admin, Member, Viewer, Accountant, Approver), approval workflows, and workspace audit logs',
           ],
         },
         {
           heading: '5. Data Ownership & Zero-Deletion Portability',
           body: 'Whether you stay in Private Guest Mode or run a multi-seat Business workspace, your client records should always belong to you.',
           bullets: [
-            '1-Click JSON Portability: Export your entire workspace archive anytime in both Guest and Cloud modes',
-            'Never Deleted on Downgrade: Canceling Pro or Business returns you to Free without deleting any invoices, clients, or items',
+            '1-Click CSV & JSON Portability: Export your 15-column CSV ledger for Excel, QuickBooks, or Xero plus a full JSON backup anytime',
+            'Never Deleted on Downgrade: Canceling Pro or Business returns your workspace to Free without deleting any invoices, clients, or items',
           ],
         },
         {
           heading: '6. PDF Design Quality & Corporate Audit Acceptance',
           body: 'Corporate Accounts Payable departments judge invoices on clarity, math accuracy, and compliance—not how much your accounting software costs.',
           bullets: [
-            'Editorial Typography & Clean Headers: 5 crisp templates (Classic, Minimal, Compact free; Modern & Bold on Pro) project immediate B2B credibility',
-            'Audit-Ready Itemization: Sequential invoice numbers, tax IDs, multi-currency formatting, and clear wiring instructions speed up AP approvals',
+            'Clean Typography & Headers: 5 structured templates (Classic, Minimal, Compact free; Modern & Bold on Pro) keep totals and PO numbers unmistakable',
+            'Audit-Ready Itemization: Sequential invoice numbers, tax IDs, multi-currency formatting, and clear wiring details speed up AP approvals',
           ],
         },
         {
           heading: '7. Decision Matrix: Selecting the Ideal Billing Tool',
           body: 'Use this straightforward rule of thumb to choose between lean invoicing and full accounting suites.',
           bullets: [
-            'Choose Free Invoice (freeinvoice.live) If: You are a freelancer, contractor, consultant, or service agency wanting fast, great-looking invoices, WhatsApp/Email delivery, and affordable team/accountant access',
-            'Choose Full Accounting SaaS If: You manage physical inventory, run W-2 payroll, or require automated double-entry bank feeds',
+            'Choose a Focused Invoicing Tool (such as Free Invoice) If: You are a freelancer, contractor, consultant, or 1–10 person service agency wanting fast PDFs, e-signed estimates, WhatsApp/Email delivery, 0%-fee Payment Links, and free Accountant seats',
+            'Choose Full Accounting SaaS (QuickBooks, Xero, FreshBooks, Wave) If: You manage physical inventory, run W-2 payroll, or require automated double-entry bank feeds inside the same app',
           ],
         },
       ],
@@ -994,19 +1080,19 @@ export const BLOG_POSTS: BlogPost[] = [
     category: 'Invoicing 101',
     readTime: '3 min read',
     date: 'December 1, 2026',
-    summary: 'Step-by-step guide to creating and downloading a clean PDF invoice in under 60 seconds using Private Guest Mode—no password or credit card required.',
+    summary: 'Step-by-step guide to creating and downloading a clean PDF invoice in under 60 seconds with no account signup or credit card required.',
     content: {
-      intro: 'When you finish a project milestone, you want to bill your client immediately—not wade through a 5-minute signup wizard or hand over a credit card. With Private Guest Mode on freeinvoice.live, you land straight on an editable invoice builder and download a crisp vector PDF in under 60 seconds. Here is the exact 5-step workflow.',
+      intro: 'When you finish a client job, you want to send a clean PDF invoice right away — not fill out a 5-minute signup wizard or enter a credit card. Here is the exact 5-step workflow to draft and download a print-ready invoice in under 60 seconds using a no-signup browser builder like www.freeinvoice.live/builder.',
       sections: [
         {
           heading: '1. Skip Mandatory Registration with Private Guest Mode',
-          body: 'Most invoicing apps block the editor behind account walls. Private Guest Mode removes that friction completely while saving your work locally in your browser.',
+          body: 'Most invoicing apps lock the editor behind account walls. A browser-first Guest Mode lets you start typing immediately while keeping drafts locally on your device.',
           bullets: [
-            'Zero Signup Needed: Start editing your invoice immediately on page load',
-            'Browser-Saved Drafts: Business details, clients, and drafts stay in your browser\'s local storage',
-            'Transparent Free Limits: Guests get 2 watermarked PDFs/day across 3 free templates (Classic, Minimal, Compact)—or create a Free Account (no credit card) anytime for 10 clean watermark-free PDFs/month',
+            'Zero Signup Needed: Open /builder and edit your invoice immediately with no login prompt',
+            'Browser-Saved Drafts: Business details, clients, and drafts stay saved locally in your browser',
+            'Clear Free Limits: On Free Invoice, Guest Mode includes 2 watermarked PDFs/day across 3 free templates (Classic, Minimal, Compact) — or create a $0 Free Account anytime for 10 watermark-free PDFs/month',
           ],
-          proTip: 'If you already saved browser drafts and later decide to sign up for cloud sync, you can try Pro or Business free for 7 days (cancel anytime before Day 7 to pay $0).',
+          proTip: 'Before leaving a shared computer, download a JSON backup or click Clear Local Data so your client rates are not left behind in the browser.',
         },
         {
           heading: '2. Step 1 (0–15s): Enter Your Business Details (From)',
@@ -1014,7 +1100,7 @@ export const BLOG_POSTS: BlogPost[] = [
           bullets: [
             'Sender Entity & Address: Add your business or sole-proprietor name, mailing address, and email',
             'Optional Live Logo Preview: Upload a PNG/JPEG logo in Settings to preview your branded letterhead in real time (custom logo & brand-color PDF exports unlock on Pro)',
-            'Tax Registration ID: Include your EIN, VAT, or GST ID if applicable',
+            'Tax Registration ID: Include your EIN, VAT, GST/HST, or ABN if applicable',
           ],
         },
         {
@@ -1029,24 +1115,24 @@ export const BLOG_POSTS: BlogPost[] = [
           heading: '4. Step 3 (30–45s): Add Itemized Deliverables & Rates',
           body: 'Break down work into clear line items with quantities and unit rates—totals recalculate automatically as you type.',
           bullets: [
-            'Clear Descriptions: Name specific milestones or hours (e.g., "Homepage UX & React Build")',
+            'Clear Descriptions: Name specific milestones or hours (e.g., "Homepage UX & React Build — 10 hrs @ $120")',
             'Reusable Item Library: Save recurring service rates once so repeat invoices take seconds',
             'Automatic Math: Line subtotals, discounts, and taxes update live with zero spreadsheet errors',
           ],
         },
         {
-          heading: '5. Step 4 (45–55s): Select Currency, Tax & Payment Instructions',
+          heading: '5. Step 4 (45–55s): Select Currency, Tax & Payment Link',
           body: 'Confirm your currency, applicable tax rate (starts clean at 0% so you never accidentally overcharge), and payment instructions.',
           bullets: [
-            'Instant Multi-Currency Formatting: Switch cleanly between USD ($), EUR (€), GBP (£), INR (₹), CAD ($), and more',
-            'Clear Payment Notes: Include ACH/IBAN/SWIFT details, Wise handle, or direct payment instructions',
+            'Instant Multi-Currency Formatting: Switch cleanly between 18 ISO currencies (USD $, CAD CA$, GBP £, AUD A$, NZD NZ$, EUR €, and more)',
+            'Clear Payment Notes & Link: Add bank/ACH/IBAN details and paste your PayPal, Wise, Square, or bank checkout link into the Payment Link field (0% platform fee)',
           ],
         },
         {
           heading: '6. Step 5 (55–60s): Download Your Crisp Vector PDF',
-          body: 'Click the Download PDF button to generate a print-ready vector PDF in ~1–2 seconds.',
+          body: 'Click Download PDF to generate a print-ready vector PDF in ~1–2 seconds, or use Print / Local PDF to save straight from your browser.',
           bullets: [
-            'Ephemeral Zero-Storage Rendering: Your invoice renders securely over HTTPS into a sharp vector PDF without storing generated files on our servers',
+            'No Stored Guest Files: Your invoice renders over encrypted HTTPS into a sharp vector PDF without storing generated files on our servers',
             'Optional Direct Delivery (Pro): Upgrade to Pro ($10/mo or $96/yr) to send invoices directly via Email or WhatsApp, or share a Hosted Client Link with automatic Viewed tracking',
           ],
         },
@@ -1055,11 +1141,11 @@ export const BLOG_POSTS: BlogPost[] = [
           body: 'Once your first invoice is saved, issuing the next one takes even less time.',
           bullets: [
             '1-Click Duplicate Invoice: Clone any saved invoice, bump the sequential number, and update dates in seconds',
-            '1-Click JSON Backup: Download a portable JSON archive anytime from the Backup tab',
+            '1-Click CSV & JSON Backup: Download a 15-column CSV spreadsheet or portable JSON archive anytime',
           ],
         },
       ],
-      conclusion: 'With zero signup barriers in Private Guest Mode—and seamless upgrades to Free (10 clean PDFs/month) or Pro when you need branded PDFs and direct delivery—freeinvoice.live turns finished work into a polished invoice in under 60 seconds.',
+      conclusion: 'Opening /builder in Guest Mode gets a clean PDF into your client\'s inbox in under a minute — and whenever you need watermark-free monthly volume, cloud sync, or automated follow-ups, you can upgrade without retyping your client list.',
     },
   },
   {
@@ -1100,8 +1186,8 @@ export const BLOG_POSTS: BlogPost[] = [
           ],
         },
         {
-          heading: '4. Client Database Management: Copy-Pasting vs. Automated Local Presets',
-          body: 'Managing past clients in Excel requires maintaining separate spreadsheet rows or searching old folders. Dedicated generators save client presets in browser IndexedDB for 1-click auto-fill.',
+          heading: '4. Client Database Management: Copy-Pasting vs. Saved Client Presets',
+          body: 'Managing past clients in Excel requires maintaining separate spreadsheet rows or searching old folders. Dedicated invoice makers save client presets locally in your browser (or cloud workspace) for 1-click auto-fill.',
           bullets: [
             '1-Click Client Recall: Select saved clients from a dropdown menu to auto-fill billing addresses',
             'Zero Duplicate Data Entry: Eliminates typos in client tax IDs or contact names',
@@ -1286,7 +1372,7 @@ export const BLOG_POSTS: BlogPost[] = [
           body: 'Reducing unnecessary attack surfaces helps protect banking metadata on both solo and team billing workflows.',
           bullets: [
             'Private Guest Mode: Drafts stay locally in your browser when you do not need cloud syncing',
-            'Isolated Cloud Workspaces & Role Controls: Signed-in workspaces use passwordless Clerk authentication and least-privilege roles (including read-only Accountant Viewer on Business)',
+            'Isolated Cloud Workspaces & Role Controls: Signed-in workspaces use passwordless authentication and 6 least-privilege roles including up to 5 free Accountant & Approver seats on Business',
           ],
         },
       ],
@@ -1298,77 +1384,77 @@ export const BLOG_POSTS: BlogPost[] = [
     title: 'Monthly Retainer Invoicing Workflow Guide',
     slug: 'best-recurring-invoicing-practices-retainer-clients',
     category: 'Payment Terms',
-    readTime: '3 min read',
+    readTime: '4 min read',
     date: 'December 6, 2026',
-    summary: 'Streamline monthly retainer billing with prepaid schedules, 1-click duplicate invoices, Viewed client links, and Email/WhatsApp delivery.',
+    summary: 'Run monthly retainers on autopilot with prepaid billing rules, clear hour caps, automated recurring invoice schedules, and automatic payment reminders.',
     content: {
-      intro: 'Retainer agreements provide predictable monthly income for freelancers, consultants, and agencies. Without structured billing schedules, however, retainers quickly suffer from scope creep, unbilled overages, and slow approvals. In this guide, we detail proven prepaid retainer rules, hour-cap boundaries, and fast monthly repeat-billing workflows using real tools built into freeinvoice.live.',
+      intro: 'Retainer agreements create predictable monthly revenue only when your billing calendar and scope rules are locked in upfront. To keep the math concrete, follow one example throughout: an SEO consultant billing Harbor SaaS $2,500/month prepaid on the 1st for up to 15 hours of work, $150/hr for approved overages, and a 5% quarterly prepay discount ($7,125 for 3 months instead of $7,500).',
       sections: [
         {
           heading: '1. The Financial Power of Monthly Retainers for Service Providers',
-          body: 'Transitioning clients from one-off project billing to monthly retainers provides financial predictability and locks in dedicated calendar capacity.',
+          body: 'Transitioning clients from one-off project billing to monthly retainers stabilizes cash flow and locks in dedicated calendar capacity.',
           bullets: [
-            'Predictable Cash Flow: Stabilizes monthly revenue forecasting and business expense budgeting',
-            'Guaranteed Client Availability: Reserves guaranteed weekly hours for retainer clients',
+            'Predictable Cash Flow: Two $2,500/month retainers cover $5,000 in baseline monthly expenses before project work begins',
+            'Guaranteed Client Availability: Reserves dedicated weekly hours for retainer clients',
             'Reduced Sales Overhead: Replaces constant client prospecting with long-term relationships',
           ],
-          proTip: 'Structure retainers around clear monthly deliverable outcomes (e.g., "Monthly SEO & Performance Maintenance Package") rather than open-ended vague hours.',
+          proTip: 'Structure retainers around clear monthly deliverable outcomes (e.g., "Monthly SEO & Technical Maintenance — 15 hrs") rather than open-ended vague hours.',
         },
         {
           heading: '2. The Prepaid Retainer Rule: 100% Advance Billing (1st of the Month)',
-          body: 'Never bill retainer clients in arrears after the service month has concluded. Retainer contracts should operate under a 100% prepaid advance billing model.',
+          body: 'Never bill retainer clients in arrears after the service month ends. Retainer contracts should operate on a 100% prepaid schedule so you never chase payment after delivering the month\'s work.',
           bullets: [
-            'Advance Issue Schedule: Generate retainer invoices on the 25th of the prior month, due on the 1st of the service month',
-            'Zero Advance Work Rule: State explicitly in your agreement that work begins once the monthly retainer clears',
+            'Advance Issue Schedule: Issue the $2,500 invoice on the 25th of the prior month, due on the 1st of the service month',
+            'Zero Advance Work Rule: State clearly in your agreement that monthly deliverables start once the retainer invoice clears',
             'Aligned Payout Windows: Match retainer due dates to your client\'s monthly accounts payable run',
           ],
         },
         {
           heading: '3. Structuring Hourly Allotments & Reset Policies (No Infinite Rollovers)',
-          body: 'Clear rules regarding monthly hour allotments prevent clients from stockpiling unused retainer hours.',
+          body: 'Clear hour-cap rules prevent clients from stockpiling unused retainer hours and flooding a single week.',
           bullets: [
-            'Monthly Use-It-or-Lose-It Rule: Unused retainer hours expire at month-end and do not roll over indefinitely',
-            'Explicit Overage Rate: State clearly that hours worked beyond the allotment are billed at your standard hourly rate (e.g., $125/hr)',
-            'Mid-Month Hour Updates: Notify clients when they reach 80% of their monthly retainer hour cap',
+            'Monthly Use-It-or-Lose-It Rule: Unused hours from the 15-hour monthly block expire at month-end and do not roll over indefinitely',
+            'Explicit Overage Rate: State clearly that hours worked beyond 15 hours are pre-approved in writing and billed at $150/hr',
+            'Mid-Month Hour Updates: Send a quick status note when a client reaches 12 of their 15 monthly hours',
           ],
           proTip: 'Allowing infinite hour rollovers creates severe resource bottlenecks when a client tries to redeem 60 banked hours in a single week.',
         },
         {
           heading: '4. Scope Creep Boundaries & Itemized Out-of-Scope Billing',
-          body: 'Retainer agreements cover routine, ongoing support. Major new projects require separate itemized billing.',
+          body: 'Retainer agreements cover routine, ongoing support. Major launches or redesigns belong on a separate estimate and invoice.',
           bullets: [
             'Define Retainer Scope Boundaries explicitly in your Master Services Agreement (MSA)',
-            'Issue separate itemized Change Order Invoices for out-of-scope feature requests',
+            'Send a separate e-signed estimate and Change Order Invoice for out-of-scope requests',
           ],
         },
         {
           heading: '5. Standardizing Calendar Billing Batches',
           body: 'Avoid billing different retainer clients on random days throughout the month. Group all monthly retainer invoices onto unified calendar dates.',
           bullets: [
-            'Single Batch Run: Issue all monthly retainer invoices together on the 25th or 1st of the month',
-            'Clean Reconciliation: Reviewing incoming retainer payments in one Saved Invoices dashboard view keeps bookkeeping effortless',
+            'Single Batch Run: Schedule all monthly retainer invoices for the 25th or 1st of the month',
+            'Clean Reconciliation: Reviewing incoming retainer payments in one Saved Invoices view keeps bookkeeping straightforward',
           ],
         },
         {
-          heading: '6. Fast Repeat Retainer Billing with Shipped Free Invoice Tools',
-          body: 'You do not need bloated enterprise billing software to send monthly retainer invoices in seconds. Free Invoice ships purpose-built tools for fast monthly repeat billing:',
+          heading: '6. Automating Monthly Retainer Runs',
+          body: 'Once your $2,500 Harbor SaaS retainer is active, automate recurring creation and follow-ups so you never retype the same bill each month:',
           bullets: [
-            '1-Click Duplicate Invoice: Clone last month\'s retainer invoice in one click, bump the sequential invoice number, and update the issue/due dates immediately',
-            'Hosted Client Links with Automatic Viewed Tracking (Pro): Share a clean web invoice link and see the exact moment your client opens it',
-            'Direct Email & WhatsApp Delivery (Pro): Send monthly retainer bills directly to your client\'s inbox or WhatsApp thread without juggling attachments',
-            'Business Team Seats & Accountant Viewer Role (Business): Let an account manager draft monthly invoices while your bookkeeper inspects everything with read-only Accountant Viewer access',
+            'Automated Recurring Invoice Schedules (Pro & Business): Turn any saved invoice into a weekly, biweekly, monthly, or quarterly schedule so new invoices generate automatically on the 25th or 1st',
+            'Automated Payment Reminders (-3d, +1d, +7d, +14d): Automatically nudge clients 3 days before the due date and on overdue milestones without awkward manual emails',
+            'Hosted Client Links, Auto-Receipts & Payable Statements: Clients view and pay through your 0%-fee Payment Link, get an automatic PDF receipt when funds clear, and can see open balances on one statement link',
+            '1-Click Duplicate & Free Accountant Seats: Use 1-Click Duplicate for one-off overage bills ($150/hr), and invite up to 5 free Accountant & Approver seats on Business ($19.99/mo incl. 3 paid seats)',
           ],
         },
         {
           heading: '7. Incentive Discounts for Quarterly & Annual Retainer Pre-Payments',
           body: 'Accelerate upfront cash flow by offering modest incentives for multi-month pre-payment.',
           bullets: [
-            'Quarterly Pre-Payment: Offer a 5% discount when clients settle 3 months in advance',
-            'Annual Pre-Payment: Offer a 10% discount for 12-month prepaid retainer commitments',
+            'Quarterly Pre-Payment (5% off): On a $2,500/month retainer, 3 months prepaid drops from $7,500 to $7,125 upfront',
+            'Annual Pre-Payment (10% off): 12 months prepaid drops from $30,000 to $27,000 upfront in exchange for locked-in annual revenue',
           ],
         },
       ],
-      conclusion: 'Pairing a prepaid 1st-of-the-month retainer policy with 1-Click Duplicate Invoice, Hosted Client Links, Direct Email & WhatsApp Delivery, and Business Accountant Viewer access turns monthly billing into a smooth 5-minute routine.',
+      conclusion: 'Pairing a prepaid 1st-of-the-month retainer policy with automated recurring schedules, automated payment reminders, and clear hour caps keeps recurring cash flow predictable without monthly admin work.',
     },
   },
   {
@@ -1555,7 +1641,7 @@ export const BLOG_POSTS: BlogPost[] = [
           body: 'Relying exclusively on subscription-based accounting platforms to store your historical tax records creates significant financial and legal risks.',
           bullets: [
             'Paywall Barriers: If you cancel your monthly SaaS subscription, your past tax invoices are locked behind paywalls',
-            'Subscription Hikes: SaaS vendors frequently raise pricing by 15%–20%, forcing you to pay ongoing fees just to preserve access to old tax years',
+            'Subscription Hikes: SaaS vendors regularly raise renewal rates, forcing you to keep paying just to preserve access to old tax years',
             'Remote Server Outages & Breaches: Cloud platform shutdowns or database leaks compromise your historical tax records',
           ],
         },
@@ -1574,7 +1660,7 @@ export const BLOG_POSTS: BlogPost[] = [
           bullets: [
             '1-Click JSON Backup: Export your entire invoice history, business profile, client list, and reusable items as a structured JSON file anytime',
             'Zero Deletion on Downgrade: Even if you cancel a paid plan, your saved invoices, clients, and items are never deleted',
-            'Accountant Viewer Access (Business): Invite your external CPA or bookkeeper into your Business workspace with read-only Accountant Viewer permissions for stress-free tax prep',
+            'Free Accountant Access (Business): Invite your external CPA or bookkeeper into your Business workspace across 6 roles (including up to 5 free Accountant & Approver seats) for stress-free tax prep',
           ],
           proTip: 'Download a fresh JSON database export on the last business day of every month as part of your standard accounting routine.',
         },
@@ -1616,17 +1702,17 @@ export const BLOG_POSTS: BlogPost[] = [
     date: 'December 12, 2026',
     summary: 'Make invoices look agency-grade with logo, color, and typography rules. Preview logos free, then export custom-logo and branded PDFs on Pro.',
     content: {
-      intro: 'A visually polished, thoughtfully branded invoice does more than summarize deliverable costs—it communicates established authority, reinforces brand identity, and reassures corporate Accounts Payable (AP) departments. Invoices with crisp logos and clean typography are approved up to 30% faster than unformatted plain-text documents. In this design guide, we cover high-impact branding techniques and how logo preview and export work on freeinvoice.live.',
+      intro: 'A clean, consistent invoice layout makes it easy for corporate Accounts Payable (AP) clerks to verify your company name, PO number, tax breakdown, and total due without sending clarification emails. Below are practical logo, color, and layout rules — plus how free logo preview and branded PDF exports work.',
       sections: [
         {
-          heading: '1. The Psychology of Invoice Design & Corporate Authority',
-          body: 'When corporate finance managers review hundreds of vendor invoices weekly, visual polish creates immediate trust.',
+          heading: '1. Why Clean Invoice Design Speeds Up AP Review',
+          body: 'When corporate finance managers review dozens of vendor invoices every week, clear structure prevents bottlenecks.',
           bullets: [
-            'Establishes Legitimacy: A high-resolution logo and clean header signal a legitimate corporate vendor rather than a casual hobbyist',
-            'Accelerates Approval Speed: Clean visual hierarchy guides accounting eyes directly to PO numbers, totals, and wiring instructions',
-            'Reinforces Brand Recall: Leaves a memorable final impression upon project delivery',
+            'Instant Sender Recognition: A sharp logo and matching business letterhead tie the invoice immediately to your approved vendor record',
+            'Faster Line-Item Checks: Clear visual spacing guides accounting eyes directly to PO numbers, due dates, totals, and bank details',
+            'Consistent Brand Impression: Reinforces your studio identity at the exact moment a client reviews your finished work',
           ],
-          proTip: 'A well-designed invoice allows freelancers and boutique studios to project agency-level professionalism on every milestone.',
+          proTip: 'Test your invoice by printing it in black and white — if the total due and due date still stand out immediately, the layout is strong.',
         },
         {
           heading: '2. Logo Optimization for Vector PDF Rendering (PNG/JPEG Best Practices)',
@@ -1642,9 +1728,9 @@ export const BLOG_POSTS: BlogPost[] = [
           body: 'Limit invoice color accents to a single primary brand color combined with neutral dark slate typography.',
           bullets: [
             'Modern Slate / Zinc: Classic neutral aesthetic suitable for corporate, legal, and consulting B2B invoices',
-            'Navy Blue (#1E3A8A): Projects financial authority, stability, and trust for enterprise clients',
-            'Emerald Green (#047857): Ideal for finance, SaaS, and growth consulting services',
-            'Deep Violet (#6D28D9): Strong accent choice for creative studios, UI/UX agencies, and tech consultants',
+            'Navy Blue (#1E3A8A): High-contrast accent well suited to consulting, accounting, and B2B services',
+            'Emerald Green (#047857): Clean accent choice for finance, SaaS, and growth consulting services',
+            'Deep Violet (#6D28D9): Distinct accent choice for creative studios, UI/UX agencies, and tech consultants',
           ],
           proTip: 'Avoid using bright neon or yellow colors for body text as they fail accessibility legibility tests on white paper.',
         },
@@ -1652,14 +1738,14 @@ export const BLOG_POSTS: BlogPost[] = [
           heading: '4. Typography Selection & Legibility Standards',
           body: 'Clean typography ensures accounting clerks and automated optical character recognition (OCR) scanners read your invoice fields without errors.',
           bullets: [
-            'Clean Sans & Editorial Serif Pairing: High-legibility body typography paired with crisp monospace figures keeps amounts unmistakable',
+            'Clean Sans & Serif Pairing: High-legibility body typography paired with crisp monospace figures keeps amounts unmistakable',
             'Font Scale Hierarchy: Prominent bold text for Total Balance Due, clear headings for sections, readable 10pt text for itemized lines',
             'High Contrast Ratios: Dark charcoal text (#0F172A) on white backgrounds ensures crisp printing even on black-and-white office printers',
           ],
         },
         {
           heading: '5. Establishing Clear Visual Hierarchy & Column Layouts',
-          body: 'Organize your invoice canvas into distinct visual blocks.',
+          body: 'Organize your invoice canvas into distinct visual blocks so an AP clerk can scan a $4,200 bill in five seconds.',
           bullets: [
             'Header Grid: Position sender branding logo on the top left and invoice metadata (Issue Date, Due Date, Invoice #) on the top right',
             'Billing Block: Separate "Billed From" details from "Billed To" client details using clean two-column spacing',
@@ -1676,16 +1762,16 @@ export const BLOG_POSTS: BlogPost[] = [
           ],
         },
         {
-          heading: '7. Instant Live Logo Preview on Free + Branded PDF Exports on Pro',
-          body: 'Free Invoice (freeinvoice.live) lets you design and test your branded letterhead immediately before deciding when to upgrade.',
+          heading: '7. Live Logo Preview on Free + Branded PDF Exports on Pro',
+          body: 'On Free Invoice (www.freeinvoice.live/builder), you can test how your logo looks across layouts before deciding whether to upgrade.',
           bullets: [
-            'Instant Live Logo Preview (Guest & Free): Upload your PNG or JPEG logo in Settings to see it live across 3 free editorial templates (Classic, Minimal, Compact)—and preview Modern and Bold Pro layouts in real time',
-            'Crisp Custom Logo & Brand-Color PDF Exports (Pro — $10/mo or $96/yr): Upgrade to Pro to embed your sanitized, EXIF-stripped logo and custom brand accent color into every exported vector PDF across all 5 templates, plus unlock 1-Click Duplicate Invoice, Hosted Client Links with Viewed tracking, and Direct Email & WhatsApp Delivery',
-            '7-Day Free Trial on Pro & Business: Eligible first-time paid subscribers can try unlimited PDFs, logos, Email & WhatsApp free for 7 days (cancel before Day 7 to pay $0)',
+            'Live Logo Preview (Guest & Free): Upload your PNG or JPEG logo in Settings to see it live across Classic, Minimal, and Compact — and preview Modern and Bold in real time',
+            'Custom Logo & Brand-Color PDF Exports (Pro — $10/mo or $96/yr): Embed your logo and custom brand accent color into every exported PDF across all 5 templates, alongside e-signed estimates, recurring schedules, automated reminders, payable client statements, and Email & WhatsApp delivery',
+            '7-Day Free Trial on Pro & Business: Eligible first-time paid subscribers can test unlimited branded PDFs for 7 days (cancel before Day 7 to pay $0)',
           ],
         },
       ],
-      conclusion: 'Preview your custom logo live for free in seconds, and unlock crisp custom-logo & brand-color PDF exports on Pro whenever you are ready to put your studio brand on every client invoice.',
+      conclusion: 'Keep your invoice header uncluttered, test print contrast in grayscale, and preview your logo live before sending your next client bill.',
     },
   },
   {

@@ -65,6 +65,7 @@ import {
 } from '../../app/api/v1/invoices/[id]/attachments/[attachmentId]/route';
 import { POST as CONVERT_POST } from '../../app/api/v1/invoices/[id]/convert/route';
 import { LandingPage } from '../../components/LandingPage';
+import { HomeWorkspaceClient } from '../../components/HomeWorkspaceClient';
 import { LanguageProvider } from '../i18n/LanguageContext';
 import { policyFor, renderInvoicePdf } from '../pdf/render';
 import { MAX_ATTACHMENT_BYTES } from '../server/attachments';
@@ -788,6 +789,13 @@ describe('R2b Challenger Probes: Attachments, E-Signatures, Statements & Landing
       React.createElement(LanguageProvider, null, BuilderPage())
     );
     expect(builderHtml).not.toMatch(/stripe/i);
-    expect(builderHtml).not.toMatch(/invoice2go/i);
+    expect(builderHtml).not.toMatch(/invoice2go[-_]?logo|logo\.svg|logo\.png/i);
+
+    // The interactive builder workspace itself (excluding SEO comparison link strip) has zero Invoice2go mentions
+    const workspaceOnlyHtml = renderToStaticMarkup(
+      React.createElement(LanguageProvider, null, React.createElement(HomeWorkspaceClient))
+    );
+    expect(workspaceOnlyHtml).not.toMatch(/stripe/i);
+    expect(workspaceOnlyHtml).not.toMatch(/invoice2go/i);
   });
 });

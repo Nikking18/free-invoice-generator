@@ -49,9 +49,9 @@ const CORE_CAPABILITIES = [
   },
   {
     icon: CreditCard,
-    title: 'Direct Card & ACH Payments (0% Fee)',
+    title: 'Add Your Payment Link (0% Fee)',
     description:
-      'Connect your own payout account or paste BYO PayPal, Wise, UPI, or bank transfer links. FreeInvoice adds 0% platform transaction fees and updates invoice balances automatically.',
+      'Paste your PayPal, Wise, Square, bank transfer, or checkout link right on the invoice. FreeInvoice charges 0% fees on client payments and never holds your funds.',
   },
   {
     icon: FileCheck2,
@@ -75,7 +75,7 @@ const CORE_CAPABILITIES = [
     icon: Paperclip,
     title: 'Attachments & Accountant Exports',
     description:
-      'Attach validated scope PDFs or job photos directly to invoices for client download, and export 1-click 15-column RFC-4180 CSV ledgers or JSON backups anytime.',
+      'Attach scope PDFs or job-site photos directly to any invoice for client download, and export a 1-click 15-column CSV spreadsheet for Excel, QuickBooks, or Xero alongside full JSON backups.',
   },
 ] as const;
 
@@ -96,7 +96,7 @@ const WORKFLOW_STEPS = [
     step: '03',
     title: 'Get paid with 0% FreeInvoice fee',
     description:
-      'Let clients pay via your connected payout account, BYO payment link, or payable client statement while automatic receipts and currency-safe AR aging keep books accurate.',
+      'Clients pay through your Payment Link or bank transfer instructions directly from the invoice or payable client statement, while automatic PDF receipts and currency-safe AR aging keep your books accurate.',
   },
 ] as const;
 
@@ -274,10 +274,10 @@ export function LandingPage() {
                 </h1>
 
                 <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                  Built for small businesses, contractors, and freelancers in English-speaking
-                  markets. Draft and download PDFs across 18 ISO currencies in Private Guest Mode
-                  with zero signup—or unlock client e-signatures, payable statements, auto-receipts,
-                  and 0%-fee direct payouts.
+                  Built for small businesses, contractors, and freelancers in the US, Canada, UK,
+                  Australia, New Zealand, and Ireland. Draft and download PDFs across 18 ISO
+                  currencies in Private Guest Mode with zero signup—or unlock client e-signatures,
+                  deposits, payable statements, auto-receipts, and 0%-fee Payment Links.
                 </p>
 
                 {activePromo && (
@@ -373,7 +373,7 @@ export function LandingPage() {
                           Payment Terms
                         </p>
                         <p className="font-semibold text-slate-900 mt-0.5 font-mono">Net 15 · Paid</p>
-                        <p className="text-slate-600">Direct ACH · Receipt Sent</p>
+                        <p className="text-slate-600">Bank Transfer (ACH) · Receipt Sent</p>
                       </div>
                     </div>
 
@@ -549,6 +549,11 @@ export function LandingPage() {
                 tax receipts and a 7-day free trial for eligible new subscribers. Optional code{' '}
                 <strong className="text-slate-900">EARLY25</strong> takes 25% off Pro &amp; Business.
               </p>
+              <p className="text-xs sm:text-sm font-medium text-slate-800 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                <strong>Worked math:</strong> On a $4,000 invoice paid by bank transfer or your
+                Payment Link, you pay <strong>$0</strong> to Free Invoice ($0–$10/mo flat) instead
+                of $116–$140 in 2.9%–3.5% invoicing app fees.
+              </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
               <Link
@@ -651,7 +656,7 @@ export function LandingPage() {
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Direct Card &amp; ACH payouts (0% FreeInvoice fee)</span>
+                    <span>E-signed estimates, deposits, recurring, reminders &amp; 0%-fee Payment Links</span>
                   </li>
                 </ul>
               </div>
@@ -755,16 +760,17 @@ export function LandingPage() {
               <Lock className="w-5 h-5 text-emerald-700" aria-hidden="true" />
               <h3 className="text-sm font-bold text-slate-950">Privacy-First Guest Mode</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Drafts, clients, and items stay inside your browser storage in Guest Mode. Zero
-                tracking cookies and zero forced registration before downloading.
+                Drafts, clients, and items stay in your browser in Guest Mode with no signup
+                required. No third-party ad cookies, and site analytics never reads your invoice
+                data (opt-in in EEA, UK, and Switzerland).
               </p>
             </div>
             <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-2">
               <FileSpreadsheet className="w-5 h-5 text-emerald-700" aria-hidden="true" />
               <h3 className="text-sm font-bold text-slate-950">Zero Vendor Lock-In</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Export 15-column RFC-4180 CSV ledgers (Excel, QuickBooks, Xero ready) and full JSON
-                backups anytime—even on Guest Mode or after canceling a paid plan.
+                Export a clean 15-column CSV spreadsheet for Excel, QuickBooks, or Xero and full
+                JSON backups anytime—even in Guest Mode or after canceling a paid plan.
               </p>
             </div>
             <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-2">

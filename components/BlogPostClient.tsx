@@ -158,6 +158,43 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
 
               <p className="text-sm sm:text-base text-slate-700 leading-relaxed">{sec.body}</p>
 
+              {sec.table && (
+                <div className="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                  <table className="w-full text-left border-collapse min-w-[640px] text-xs sm:text-sm">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+                        {sec.table.headers.map((header) => (
+                          <th key={header} className="py-3 px-3.5">
+                            {header}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {sec.table.rows.map((row, rowIdx) => (
+                        <tr
+                          key={row[0] ?? rowIdx}
+                          className={rowIdx === 0 ? 'bg-emerald-50/35' : 'hover:bg-slate-50/60'}
+                        >
+                          {row.map((cell, cellIdx) => (
+                            <td
+                              key={cellIdx}
+                              className={`py-2.5 px-3.5 align-top ${
+                                cellIdx === 0
+                                  ? 'font-semibold text-slate-900'
+                                  : 'text-slate-700'
+                              }`}
+                            >
+                              {cell}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
               {sec.bullets && (
                 <ul className="space-y-2.5 pl-1 pt-1">
                   {sec.bullets.map((bullet, i) => (

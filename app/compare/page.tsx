@@ -141,16 +141,15 @@ export default function CompareIndexPage() {
         <section className="space-y-4 max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700 inline-flex items-center gap-1.5">
             <Scale className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Head-to-Head Comparisons · Prices verified {PRICES_VERIFIED_DATE}</span>
+            <span>Head-to-Head Comparisons · Prices current as of {PRICES_VERIFIED_DATE}</span>
           </p>
           <h1 className="font-serif text-3xl sm:text-5xl font-normal text-slate-950 tracking-tight leading-[1.1]">
             Compare Free Invoice vs Top Invoicing Tools (2026)
           </h1>
           <p className="text-base text-slate-700 leading-relaxed">
-            Explore honest, fact-checked comparisons between{' '}
-            <strong>Free Invoice (freeinvoice.live)</strong> and {COMPARISON_GUIDES.length} leading
-            invoicing platforms — covering real prices, no-signup privacy, watermarks, transaction
-            fees, team roles, and when each competitor is the better fit.
+            Compare pricing, invoice caps, payment fees, and team seats across{' '}
+            <strong>Free Invoice (freeinvoice.live)</strong> and {COMPARISON_GUIDES.length}{' '}
+            invoicing platforms — including when a competitor is the better fit.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Link
@@ -193,7 +192,7 @@ export default function CompareIndexPage() {
                 <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">{guide.directAnswer}</p>
               </div>
               <p className="pt-2 border-t border-slate-100 text-[11px] text-slate-500">
-                Updated {guide.lastUpdated} · Verified {guide.priceCheckedDate}
+                Prices current as of {guide.priceCheckedDate}
               </p>
             </Link>
           ))}

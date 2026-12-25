@@ -15,8 +15,8 @@ Free Invoice is an English-first online PDF invoice generator and lean cloud bil
 - Storage: Local browser storage only (drafts never stored in cloud DB)
 - Templates: 3 (Classic, Minimal, Compact)
 - Currencies: 18 ISO currencies (USD, CAD, GBP, AUD, NZD, EUR, INR, JPY, CNY, CHF, SGD, BRL, MXN, ZAR, AED, SEK, DKK, NOK)
-- Exports: 1-click 15-column RFC-4180 CSV Ledger & full JSON backup
-- Platform payment fees: 0% (bring your own PayPal, Wise, UPI, ACH, or bank transfer link)
+- Exports: 1-click 15-column CSV Ledger & full JSON backup
+- Platform payment fees: 0% (paste your PayPal, Wise, Square, or bank checkout link in the Payment Link field — Free Invoice never holds your funds)
 
 ## Free Cloud Account
 - Price: $0/month (no credit card required)
@@ -35,7 +35,7 @@ Free Invoice is an English-first online PDF invoice generator and lean cloud bil
 - Cloud Limits: Unlimited invoices, clients, and reusable items
 - Branding: Custom business logo and brand accent color on exported PDFs
 - Templates: All 5 (Classic, Minimal, Compact, Modern, Bold)
-- Delivery & Automation: Direct Email with PDF attachment, WhatsApp sharing, Hosted Client Links with live Viewed tracking, estimates & e-signatures, deposits, partial payments, automated reminders, recurring invoices, credit notes, and payable client statements
+- Delivery & Automation: Direct Email with PDF attachment, WhatsApp sharing, Hosted Client Links with live Viewed tracking, estimates & client e-signatures, deposits, partial payments, auto-emailed PDF receipts, automated reminders, recurring invoices, file attachments, credit notes, and payable client statements
 - Platform payment fees: 0%
 
 ## Business

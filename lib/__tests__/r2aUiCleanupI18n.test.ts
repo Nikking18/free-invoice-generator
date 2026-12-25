@@ -82,7 +82,9 @@ describe('R2a UI Cleanup — Milestone B English-Only UI, Pricing & Footer', () 
     expect(llmsTxt).not.toMatch(/observer seats/i);
 
     const pricingPage = readRepoFile('app/pricing/page.tsx');
+    const pricingClient = readRepoFile('components/PricingPageClient.tsx');
     expect(pricingPage).not.toMatch(/English,\s*Spanish,\s*French/i);
-    expect(pricingPage).toMatch(/XRechnung/i);
+    expect(pricingClient).not.toMatch(/English,\s*Spanish,\s*French/i);
+    expect(pricingClient).toMatch(/XRechnung/i);
   });
 });

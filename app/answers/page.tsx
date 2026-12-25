@@ -58,11 +58,11 @@ export const metadata: Metadata = {
 const HUB_FAQS = [
   {
     q: 'How is Free Invoice priced across Guest, Free, Pro, and Business?',
-    a: 'Private Guest Mode is $0 with zero signup (2 watermarked PDFs/day stored in your browser). Free Cloud Account is $0 with no credit card (10 watermark-free PDFs/month, 25 saved invoices, 5 clients, 10 items). Pro is $10/month ($96/year = $8/month) for unlimited PDFs, custom logos, all 5 templates, and Direct Email & WhatsApp delivery with Hosted Client Link Viewed tracking. Business is $19.99/month ($192/year = $16/month) including 3 seats (+$4.99/extra seat/month or $48/year) and Owner/Admin/Member/Viewer roles.',
+    a: 'Private Guest Mode is $0 with zero signup (2 watermarked PDFs/day stored in your browser). Free Cloud Account is $0 with no credit card (10 watermark-free PDFs/month, 25 saved invoices, 5 clients, 10 items). Pro is $10/month ($96/year = $8/month) for unlimited PDFs, custom logos, all 5 templates, e-signed estimates, deposits, recurring schedules, automated reminders, payable client statements, auto-receipts, attachments, credit notes, and Direct Email & WhatsApp delivery with Hosted Client Link Viewed tracking. Business is $19.99/month ($192/year = $16/month) including 3 paid seats (+$4.99/extra paid seat/month or $48/year) plus up to 5 free Accountant & Approver seats across 6 roles (Owner, Admin, Member, Viewer, Accountant, and Approver).',
   },
   {
     q: 'Does Free Invoice charge transaction fees or lock my invoices if I cancel?',
-    a: 'No. Free Invoice charges 0% transaction fees on every plan — you paste your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link. Paid subscriptions are processed by Dodo Payments (Merchant of Record, handling global VAT/GST/sales tax automatically). If you cancel, your workspace returns to Free, historical invoices stay readable, and 1-click CSV/JSON/PDF export remains available. Eligible first-time Pro and Business subscriptions include a 7-day free trial (cancel anytime before Day 7 to pay $0; paid periods are non-refundable).',
+    a: 'No. Free Invoice charges 0% fees on client payments — paste your PayPal, Wise, Square, or bank checkout link into the Payment Link field and Free Invoice never holds your funds. Paid subscriptions are processed by Dodo Payments (Merchant of Record, handling global VAT/GST/sales tax automatically). If you cancel, your workspace returns to Free, historical invoices stay readable, and 1-click CSV/JSON/PDF export remains available. Eligible first-time Pro and Business subscriptions include a 7-day free trial (cancel anytime before Day 7 to pay $0; paid periods are non-refundable).',
   },
   {
     q: 'When should I choose accounting software instead of Free Invoice?',
@@ -133,7 +133,7 @@ export default function AnswersHubPage() {
       <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link
-            href="/"
+            href="/builder"
             className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -147,7 +147,7 @@ export default function AnswersHubPage() {
               Alternatives
             </Link>
             <Link
-              href="/"
+              href="/builder"
               className="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
             >
               Try Free (No Signup)
@@ -171,7 +171,7 @@ export default function AnswersHubPage() {
         {/* Direct Answer Hero */}
         <section className="space-y-4 max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-            Buyer Answers Hub · Verified {BUYER_GUIDES_LAST_UPDATED_LABEL}
+            Buyer Answers Hub · Updated {BUYER_GUIDES_LAST_UPDATED_LABEL}
           </p>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight leading-tight">
             Practical Invoicing Answers for Freelancers &amp; Small Teams (2026)
@@ -194,8 +194,8 @@ export default function AnswersHubPage() {
             <p>
               <strong>Disclosure:</strong> Published by the team behind Free Invoice. Every answer
               lists our exact tier limits ($0 Guest 2 PDFs/day, $0 Free Account 10 clean PDFs/mo,
-              $10/mo Pro, $19.99/mo Business for 3 seats) alongside honest cases where competitors
-              are the stronger choice.
+              $10/mo Pro, $19.99/mo Business for 3 paid seats + up to 5 free Accountant &amp;
+              Approver seats) alongside cases where competitors are the stronger choice.
             </p>
           </div>
         </section>
@@ -316,7 +316,7 @@ export default function AnswersHubPage() {
                 <tr>
                   <td className="py-3 px-4 font-semibold text-slate-900">Read-only accountant access</td>
                   <td className="py-3 px-4 text-slate-700">Business Plan</td>
-                  <td className="py-3 px-4 text-slate-700">$19.99/mo ($192/yr) incl. 3 seats (+$4.99/extra seat)</td>
+                  <td className="py-3 px-4 text-slate-700">$19.99/mo ($192/yr) incl. 3 paid seats + up to 5 free Accountant &amp; Approver seats</td>
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/give-accountant-read-only-invoice-access"
@@ -354,8 +354,8 @@ export default function AnswersHubPage() {
                 </tr>
                 <tr className="bg-emerald-50/25">
                   <td className="py-3 px-4 font-semibold text-slate-900">Export invoices to CSV for Excel / CPA</td>
-                  <td className="py-3 px-4 text-slate-700">All Plans + Business Viewer</td>
-                  <td className="py-3 px-4 text-slate-700">1-click RFC-4180 CSV ledger (15 cols) + JSON backup</td>
+                  <td className="py-3 px-4 text-slate-700">All Plans + Free Accountant Seat</td>
+                  <td className="py-3 px-4 text-slate-700">1-click 15-column CSV spreadsheet + JSON backup</td>
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/export-invoices-csv-for-accountant"
@@ -381,7 +381,7 @@ export default function AnswersHubPage() {
                 <tr className="bg-emerald-50/25">
                   <td className="py-3 px-4 font-semibold text-slate-900">Freelance PDF templates (no signup)</td>
                   <td className="py-3 px-4 text-slate-700">Guest / Free / Pro</td>
-                  <td className="py-3 px-4 text-slate-700">$0–$10/mo · 5 visual templates + 30-second interactive tour (/?tour=1)</td>
+                  <td className="py-3 px-4 text-slate-700">$0–$10/mo · 5 visual templates + 30-second interactive tour (/builder?tour=1)</td>
                   <td className="py-3 px-4">
                     <Link
                       href="/answers/freelance-invoice-template-pdf-no-signup"
@@ -452,7 +452,7 @@ export default function AnswersHubPage() {
             Invoicing &amp; Tax Guides
           </Link>
           <Link
-            href="/"
+            href="/builder"
             className="px-3.5 py-2 rounded-lg bg-[#0F172A] text-white hover:bg-slate-800 font-semibold"
           >
             Open Invoice Builder

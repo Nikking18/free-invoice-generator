@@ -67,7 +67,7 @@ const REASON_COPY: Record<UpgradeReason, { title: string; subtitle: string }> = 
   team: {
     title: 'Collaborate with your team on Business',
     subtitle:
-      'Invite up to 3 teammates out of the box (and add extra seats anytime) with Owner, Admin, Member, and read-only Accountant roles.',
+      'Includes 3 paid seats out of the box plus up to 5 free Accountant & Approver seats across 6 roles (Owner, Admin, Member, Viewer, Accountant, and Approver).',
   },
   general: {
     title: 'Upgrade your FreeInvoice workspace',
@@ -395,8 +395,8 @@ export function UpgradeModal({
                   ) : null}
                 </p>
                 <p className="text-slate-600 mt-0.5">
-                  Includes 3 team seats + {interval === 'year' ? '$4/seat/mo ($48/yr)' : '$4.99/seat/mo'}{' '}
-                  extra, with RBAC roles &amp; Accountant viewer access.
+                  Includes 3 paid seats (+{interval === 'year' ? '$4/seat/mo ($48/yr)' : '$4.99/seat/mo'}{' '}
+                  extra) plus up to 5 free Accountant &amp; Approver seats across 6 roles.
                 </p>
               </div>
             </div>

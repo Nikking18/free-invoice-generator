@@ -142,7 +142,7 @@ export default async function BuyerGuideDetailPage({ params }: PageProps) {
               Alternatives
             </Link>
             <Link
-              href="/"
+              href="/builder"
               className="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
             >
               Open Invoice Builder
@@ -317,7 +317,7 @@ export default async function BuyerGuideDetailPage({ params }: PageProps) {
               View Pricing
             </Link>
             <Link
-              href="/"
+              href="/builder"
               className="px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               <span>Create Free Invoice</span>

@@ -3197,7 +3197,7 @@ export function InvoiceBuilder({
 
               <div>
                 <label htmlFor="builder-payment-link" className={LABEL_CLS}>
-                  Pay Now Link (Optional — PayPal, Wise, UPI, or hosted payment link)
+                  Payment Link (Optional)
                 </label>
                 <input
                   id="builder-payment-link"
@@ -3206,9 +3206,13 @@ export function InvoiceBuilder({
                   autoComplete="url"
                   value={invoice.paymentLink || ''}
                   onChange={(e) => setInvoice({ ...invoice, paymentLink: e.target.value })}
-                  placeholder="https://pay.yourbusiness.com/... or https://paypal.me/..."
+                  placeholder="https://paypal.me/yourname or https://wise.com/pay/..."
                   className={INPUT_CLS}
                 />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Paste your PayPal, Wise, Square, or bank checkout link — FreeInvoice charges 0%
+                  fees and never holds your funds.
+                </p>
               </div>
 
               <div>

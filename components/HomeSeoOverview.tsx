@@ -24,7 +24,7 @@ export const HOME_FAQS = [
   },
   {
     q: 'Why use Free Invoice instead of a Google Docs, Google Sheets, or Excel invoice template?',
-    a: 'Unlike manual Docs or spreadsheet templates where formulas and page breaks easily snap, Free Invoice automatically calculates line items, discounts, and GST/VAT/Sales Tax across 18 currencies, adds your 0%-fee PayPal/Wise/UPI payment link, outputs a print-ready PDF in 60 seconds, and still exports a 1-click 15-column CSV for Excel, Google Sheets, QuickBooks, or Xero.',
+    a: 'Unlike manual Docs or spreadsheet templates where formulas and page breaks easily snap, Free Invoice automatically calculates line items, discounts, and GST/VAT/Sales Tax across 18 currencies, lets you add a 0%-fee Payment Link (PayPal, Wise, Square, or bank transfer), outputs a print-ready PDF in 60 seconds, and exports a 1-click 15-column CSV spreadsheet for Excel, Google Sheets, QuickBooks, or Xero.',
   },
 ];
 
@@ -45,12 +45,9 @@ export function HomeSeoOverview() {
               Free Invoice Generator &amp; PDF Invoice Maker for Small Businesses and Freelancers
             </h1>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Create and download a print-ready small-business or contractor PDF invoice in under 60
-              seconds — no signup, no broken Google Docs/Sheets formulas, and 0% payment link fees.
-              Start in Private Guest Mode ($0, 2 PDFs/day) or take the 30-second guided tour, remove
-              watermarks free ($0 Cloud Account, 10 clean PDFs/month + 1-click 15-column CSV
-              export), and upgrade anytime for custom logos, Email &amp; WhatsApp Viewed tracking,
-              and 3-seat agency teams.
+              Build and download a PDF invoice in under a minute — no account needed and 0% fees on
+              client payments. Start free in Guest Mode (2 PDFs/day) or create a $0 account for 10
+              watermark-free PDFs a month and 1-click CSV exports.
             </p>
             <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold">
               <Link
@@ -113,9 +110,10 @@ export function HomeSeoOverview() {
                 <span className="font-bold text-emerald-800">$10/mo ($8/mo yearly)</span>
               </div>
               <p className="text-slate-600 leading-relaxed">
-                Unlimited clean PDFs, custom logo &amp; brand colors on exports, all 5 templates
-                (adding Modern &amp; Bold), Hosted Client Links with live Viewed tracking, and direct
-                Email &amp; WhatsApp send.
+                Unlimited clean PDFs, custom logo &amp; brand colors, all 5 templates, e-signed
+                estimates, deposits, recurring schedules, automated reminders, payable client
+                statements, auto-receipts, credit notes, file attachments, 0%-fee Payment Links,
+                and direct Email &amp; WhatsApp send.
               </p>
             </div>
 
@@ -126,8 +124,9 @@ export function HomeSeoOverview() {
               </div>
               <p className="text-slate-600 leading-relaxed">
                 Everything in Pro plus 3 paid team seats included ($192/year billed annually), extra
-                seats at $4.99/seat/mo, up to 5 free Accountant &amp; Approver seats, and 6 roles
-                (Owner, Admin, Member, Viewer, Accountant, and Approver).
+                paid seats at $4.99/seat/mo, up to 5 free Accountant &amp; Approver seats across 6
+                roles (Owner, Admin, Member, Viewer, Accountant, and Approver), approval workflows,
+                and workspace audit logs.
               </p>
             </div>
           </div>
@@ -140,9 +139,9 @@ export function HomeSeoOverview() {
             <div>
               <h3 className="font-bold text-slate-900">Zero Lock-In &amp; 0% Fees</h3>
               <p className="text-slate-600 mt-0.5 leading-relaxed">
-                Add your own PayPal, Wise, UPI, IBAN/bank transfer, or hosted payment link and
-                export 1-click 15-column CSV ledgers (Excel/QuickBooks/Xero ready) or JSON backups
-                anytime.
+                Paste your PayPal, Wise, Square, or bank checkout link in the Payment Link field
+                (0% Free Invoice fee) and export a 1-click 15-column CSV spreadsheet (Excel,
+                QuickBooks, or Xero ready) or JSON backup anytime.
               </p>
             </div>
           </div>
@@ -161,10 +160,10 @@ export function HomeSeoOverview() {
             <div>
               <h3 className="font-bold text-slate-900">Built for Small Businesses &amp; Teams</h3>
               <p className="text-slate-600 mt-0.5 leading-relaxed">
-                English-first invoicing with 18 ISO currency options (USD, CAD, GBP, AUD, NZD, EUR,
-                and more), split dual taxes (GST + QST/PST), automated payment reminders, recurring
-                schedules, and zero-server Print / Local PDF. Optional code EARLY25 takes 25% off
-                Pro ($7.50/mo) or Business ($14.99/mo) via Dodo Payments.
+                Built for small businesses across the US, Canada, UK, Australia, New Zealand, and
+                Ireland with 18 ISO currencies, split dual taxes (GST + QST/PST), automated
+                reminders, recurring invoices, and local browser PDF printing. Code EARLY25 takes
+                25% off Pro ($7.50/mo) or Business ($14.99/mo).
               </p>
             </div>
           </div>
@@ -205,6 +204,18 @@ export function HomeSeoOverview() {
             className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
           >
             Buyer Answers &amp; FAQs
+          </Link>
+          <Link
+            href="/compare/invoice2go-alternative"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Free Invoice vs Invoice2go
+          </Link>
+          <Link
+            href="/compare/bill-com-alternative"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 text-slate-700 font-medium"
+          >
+            Free Invoice vs BILL
           </Link>
           <Link
             href="/compare/wave-alternative"

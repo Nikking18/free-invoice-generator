@@ -134,7 +134,7 @@ export default function AlternativesPage() {
         {/* Direct Answer Hero */}
         <section className="space-y-4 max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-            2026 Invoicing Comparison · Prices verified {PRICES_VERIFIED_DATE}
+            2026 Invoicing Comparison · Prices current as of {PRICES_VERIFIED_DATE}
           </p>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight leading-tight">
             Best Free Invoice Generator Alternatives in 2026
@@ -143,10 +143,12 @@ export default function AlternativesPage() {
             If you want to create and download a PDF invoice without signing up,{' '}
             <strong>Free Invoice (freeinvoice.live)</strong> offers Private Guest Mode ($0, 2
             PDFs/day stored in your browser), a $0 Free Cloud Account (10 watermark-free PDFs/month),
-            1-click CSV ledger export, and $10/month unlimited Pro with direct Email and WhatsApp
-            delivery. Below is an honest, fact-checked 12-tool comparison against Wave, Invoice
-            Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, Square Invoices,
-            Xero, BILL, Invoice2go, and Invoice-Generator.com — including where each competitor is the better fit.
+            1-click CSV ledger export, and $10/month unlimited Pro with e-signed estimates,
+            deposits, recurring schedules, automated reminders, payable client statements, and
+            direct Email and WhatsApp delivery. Below is a 12-tool side-by-side comparison against
+            Wave, Invoice Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online,
+            Square Invoices, Xero, BILL, Invoice2go, and Invoice-Generator.com — including where
+            each competitor is the better fit.
           </p>
           <div className="flex items-start gap-2.5 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600">
             <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
@@ -155,8 +157,8 @@ export default function AlternativesPage() {
               <Link href="/" className="underline font-semibold text-slate-800">
                 Free Invoice
               </Link>
-              . We list our own limits alongside every competitor and link to public pricing tiers
-              verified in {PRICES_VERIFIED_DATE}.
+              . We list our own limits alongside every competitor. Prices current as of{' '}
+              {PRICES_VERIFIED_DATE}.
             </p>
           </div>
         </section>
