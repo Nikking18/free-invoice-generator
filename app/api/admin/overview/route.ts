@@ -1,12 +1,18 @@
 import { count, eq, gte, sql } from 'drizzle-orm';
-import { getDodoEnvironment, isDodoCatalogConfigured } from '../../../../lib/billing/plans';
-import { getEffectivePlan, getTrialInfo } from '../../../../lib/entitlements';
-import { estimateOrgMrrCents, requireAdminContext } from '../../../../lib/server/admin';
+import {
+  BUSINESS_INCLUDED_SEATS,
+  getDodoEnvironment,
+  isDodoCatalogConfigured,
+  PLAN_PRICING,
+} from '../../../../lib/billing/plans';
+import { requireSuperAdmin } from '../../../../lib/server/admin';
 import { ensureDbReady } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import { handleApiError, jsonNoStore } from '../../../../lib/server/http';
 import { utcMonth } from '../../../../lib/server/monthlyQuota';
 import { enforceRateLimit } from '../../../../lib/server/rateLimit';
+import { isStripeConnectConfigured } from '../../../../lib/server/stripeConnect';
+import { isTurnstileConfigured } from '../../../../lib/server/turnstile';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +26,7 @@ function detectKeyMode(key: string | undefined, livePrefix: string, testPrefix: 
 
 export async function GET(req: Request) {
   try {
-    const admin = await requireAdminContext(req);
+    const admin = await requireSuperAdmin(req);
     await enforceRateLimit({
       key: `admin:${admin.user.id}`,
       limit: 60,
@@ -29,12 +35,40 @@ export async function GET(req: Request) {
     });
     const db = await ensureDbReady();
     const now = new Date();
+    const nowIso = now.toISOString();
     const d7 = new Date(now.getTime() - 7 * 86_400_000);
     const d30 = new Date(now.getTime() - 30 * 86_400_000);
     const thisMonth = utcMonth(now);
 
+    const orgBuckets = db.$with('org_buckets').as(
+      db
+        .select({
+          plan: schema.organization.plan,
+          subscriptionStatus: schema.organization.subscriptionStatus,
+          billingInterval: schema.organization.billingInterval,
+          emailSendingPaused: schema.organization.emailSendingPaused,
+          hasSubscription:
+            sql<boolean>`(${schema.organization.billingSubscriptionId} IS NOT NULL AND ${schema.organization.billingSubscriptionId} <> '')`.as(
+              'has_subscription'
+            ),
+          trialActive:
+            sql<boolean>`(${schema.organization.subscriptionStatus} = 'trialing' AND ${schema.organization.trialEndsAt} IS NOT NULL AND ${schema.organization.trialEndsAt} > ${nowIso}::timestamptz)`.as(
+              'trial_active'
+            ),
+          graceActive:
+            sql<boolean>`(${schema.organization.subscriptionStatus} = 'past_due' AND ${schema.organization.gracePeriodEndsAt} IS NOT NULL AND ${schema.organization.gracePeriodEndsAt} > ${nowIso}::timestamptz)`.as(
+              'grace_active'
+            ),
+          effectiveBusinessSeats:
+            sql<number>`CASE WHEN ${schema.organization.seatsPurchased} > 0 THEN ${schema.organization.seatsPurchased} ELSE ${BUSINESS_INCLUDED_SEATS} END`.as(
+              'effective_business_seats'
+            ),
+        })
+        .from(schema.organization)
+    );
+
     const [
-      orgs,
+      orgAggregates,
       userTotals,
       newUsers7dRow,
       newUsers30dRow,
@@ -45,7 +79,30 @@ export async function GET(req: Request) {
       monthlyUsageRows,
       deliveryBreakdown,
     ] = await Promise.all([
-      db.select().from(schema.organization),
+      db
+        .with(orgBuckets)
+        .select({
+          plan: orgBuckets.plan,
+          subscriptionStatus: orgBuckets.subscriptionStatus,
+          billingInterval: orgBuckets.billingInterval,
+          emailSendingPaused: orgBuckets.emailSendingPaused,
+          hasSubscription: orgBuckets.hasSubscription,
+          trialActive: orgBuckets.trialActive,
+          graceActive: orgBuckets.graceActive,
+          orgCount: count(),
+          businessSeatsSum: sql<number>`COALESCE(SUM(${orgBuckets.effectiveBusinessSeats}), 0)`,
+          extraBusinessSeatsSum: sql<number>`COALESCE(SUM(GREATEST(0, ${orgBuckets.effectiveBusinessSeats} - ${BUSINESS_INCLUDED_SEATS})), 0)`,
+        })
+        .from(orgBuckets)
+        .groupBy(
+          orgBuckets.plan,
+          orgBuckets.subscriptionStatus,
+          orgBuckets.billingInterval,
+          orgBuckets.emailSendingPaused,
+          orgBuckets.hasSubscription,
+          orgBuckets.trialActive,
+          orgBuckets.graceActive
+        ),
       db.select({ total: count() }).from(schema.user),
       db.select({ total: count() }).from(schema.user).where(gte(schema.user.createdAt, d7)),
       db.select({ total: count() }).from(schema.user).where(gte(schema.user.createdAt, d30)),
@@ -70,6 +127,7 @@ export async function GET(req: Request) {
         .groupBy(schema.invoiceDeliveries.channel, schema.invoiceDeliveries.status),
     ]);
 
+    let totalWorkspaces = 0;
     let estimatedMrrCents = 0;
     let totalPaidSeats = 0;
     const planBreakdown = {
@@ -81,26 +139,63 @@ export async function GET(req: Request) {
       emailPaused: 0,
     };
 
-    for (const org of orgs) {
-      const effective = getEffectivePlan(org, now);
-      const trial = getTrialInfo(org, now);
+    for (const row of orgAggregates) {
+      const n = Number(row.orgCount ?? 0);
+      if (n <= 0) continue;
+      totalWorkspaces += n;
 
-      if (org.emailSendingPaused) planBreakdown.emailPaused += 1;
-      if (org.subscriptionStatus === 'past_due') planBreakdown.pastDue += 1;
+      const trialActive = Boolean(row.trialActive);
+      const graceActive = Boolean(row.graceActive);
+      const hasSubscription = Boolean(row.hasSubscription);
 
-      if (trial.active) {
-        planBreakdown.trialing += 1;
-      } else if (effective === 'business') {
-        planBreakdown.business += 1;
-        totalPaidSeats += org.seatsPurchased || 3;
-      } else if (effective === 'pro') {
-        planBreakdown.pro += 1;
-        totalPaidSeats += 1;
-      } else {
-        planBreakdown.free += 1;
+      if (row.emailSendingPaused) planBreakdown.emailPaused += n;
+      if (row.subscriptionStatus === 'past_due') planBreakdown.pastDue += n;
+
+      let effective: 'free' | 'pro' | 'business' = 'free';
+      if (row.plan !== 'free') {
+        if (row.subscriptionStatus === 'active') {
+          effective = row.plan;
+        } else if (row.subscriptionStatus === 'trialing' && trialActive) {
+          effective = row.plan;
+        } else if (row.subscriptionStatus === 'past_due' && graceActive) {
+          effective = row.plan;
+        }
       }
 
-      estimatedMrrCents += estimateOrgMrrCents(org, now);
+      if (trialActive) {
+        planBreakdown.trialing += n;
+      } else if (effective === 'business') {
+        planBreakdown.business += n;
+        totalPaidSeats += Number(row.businessSeatsSum ?? 0);
+      } else if (effective === 'pro') {
+        planBreakdown.pro += n;
+        totalPaidSeats += n;
+      } else {
+        planBreakdown.free += n;
+      }
+
+      if (
+        hasSubscription &&
+        row.subscriptionStatus !== 'trialing' &&
+        row.subscriptionStatus !== 'canceled'
+      ) {
+        const isYearly = row.billingInterval === 'year';
+        if (effective === 'pro') {
+          const unitMrr = isYearly
+            ? Math.round(PLAN_PRICING.pro.yearlyCents / 12)
+            : PLAN_PRICING.pro.monthlyCents;
+          estimatedMrrCents += n * unitMrr;
+        } else if (effective === 'business') {
+          const baseMrr = isYearly
+            ? Math.round(PLAN_PRICING.business.yearlyCents / 12)
+            : PLAN_PRICING.business.monthlyCents;
+          const perExtraSeat = isYearly
+            ? Math.round((PLAN_PRICING.business.extraSeatYearlyCents ?? 4800) / 12)
+            : (PLAN_PRICING.business.extraSeatMonthlyCents ?? 499);
+          const extraSeats = Number(row.extraBusinessSeatsSum ?? 0);
+          estimatedMrrCents += n * baseMrr + extraSeats * perExtraSeat;
+        }
+      }
     }
 
     let deliveriesTotal = 0;
@@ -122,6 +217,8 @@ export async function GET(req: Request) {
       }
     }
 
+    const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim();
+
     return jsonNoStore({
       adminEmail: admin.user.email,
       generatedAt: now.toISOString(),
@@ -131,7 +228,7 @@ export async function GET(req: Request) {
         totalUsers: Number(userTotals[0]?.total ?? 0),
         newUsers7d: Number(newUsers7dRow[0]?.total ?? 0),
         newUsers30d: Number(newUsers30dRow[0]?.total ?? 0),
-        totalWorkspaces: orgs.length,
+        totalWorkspaces,
         planBreakdown,
         totalPaidSeats,
         totalInvoices: Number(invoiceTotals[0]?.total ?? 0),
@@ -190,6 +287,21 @@ export async function GET(req: Request) {
             : process.env.BLOB_READ_WRITE_TOKEN
               ? 'Vercel Private Blob'
               : 'Local Dev',
+        },
+        turnstile: {
+          configured: isTurnstileConfigured(),
+          siteKeyConfigured: Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()),
+          hostnamesConfigured: Boolean(process.env.TURNSTILE_HOSTNAMES?.trim()),
+        },
+        stripeConnect: {
+          configured: isStripeConnectConfigured(),
+          secretKeyConfigured: Boolean(stripeSecretKey),
+          webhookConfigured: Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim()),
+          mode: detectKeyMode(stripeSecretKey, 'sk_live_', 'sk_test_'),
+        },
+        arCron: {
+          configured: Boolean(process.env.CRON_SECRET?.trim()),
+          schedule: '0 13 * * *',
         },
       },
     });
