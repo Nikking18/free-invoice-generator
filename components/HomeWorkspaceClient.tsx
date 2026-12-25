@@ -302,8 +302,29 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
             />
           )}
 
-        {/* Read-only Viewer / Approver role notice */}
-        {ws.mode === 'cloud' && isReadOnlyRole(ws.planInfo.role) && (
+        {/* Role guidance notice for Approver vs read-only Viewer */}
+        {ws.mode === 'cloud' && ws.planInfo.role === 'approver' ? (
+          <div
+            role="status"
+            className="no-print mb-4 px-4 py-3 rounded-xl bg-emerald-50/80 border border-emerald-200 text-emerald-950 text-xs flex flex-wrap items-center justify-between gap-3"
+          >
+            <span>
+              <strong>Approver access</strong> in <strong>{ws.planInfo.orgName}</strong> — review
+              invoices, download PDFs, and approve invoices in{' '}
+              <strong>Saved Invoices</strong>. Creating, editing, or sending records requires
+              Member, Accountant, or Admin permission.
+            </span>
+            {activeTab !== 'saved' && (
+              <button
+                type="button"
+                onClick={() => handleTabChange('saved')}
+                className="shrink-0 px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Open Saved Invoices
+              </button>
+            )}
+          </div>
+        ) : ws.mode === 'cloud' && isReadOnlyRole(ws.planInfo.role) ? (
           <div
             role="status"
             className="no-print mb-4 px-4 py-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs flex items-center justify-between gap-3"
@@ -317,7 +338,7 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
               invoices and download PDFs, while creating or editing records requires Member, Accountant, or Admin permission.
             </span>
           </div>
-        )}
+        ) : null}
 
         {/* Email Reply-To verification notice */}
         {emailVerifyNotice && (

@@ -308,7 +308,7 @@ export function InvoiceBuilder({
   const [attachments, setAttachments] = useState<InvoiceAttachment[]>(
     () => initialInvoice.attachments ?? []
   );
-  const [attachmentsLoading, setAttachmentsLoading] = useState<boolean>(false);
+  const [attachmentsLoadedId, setAttachmentsLoadedId] = useState<string | null>(null);
   const [attachmentUploading, setAttachmentUploading] = useState<boolean>(false);
   const [attachmentDeletingId, setAttachmentDeletingId] = useState<string | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
@@ -494,6 +494,7 @@ export function InvoiceBuilder({
   const entitlements = getEntitlements(planInfo.effectivePlan);
   const isReadOnlyViewer = mode === 'cloud' && isReadOnlyRole(planInfo.role);
   const isSavedCloudInvoice = mode === 'cloud' && UUID_RE.test(invoice.id);
+  const attachmentsLoading = isSavedCloudInvoice && attachmentsLoadedId !== invoice.id;
   const isVoidedOrCancelled = Boolean(invoice.voidedAt) || invoice.status === 'Cancelled';
 
   useEffect(() => {
@@ -502,7 +503,6 @@ export function InvoiceBuilder({
     }
     const controller = new AbortController();
     let active = true;
-    setAttachmentsLoading(true);
     fetch(`/api/v1/invoices/${encodeURIComponent(invoice.id)}/attachments`, {
       cache: 'no-store',
       credentials: 'same-origin',
@@ -520,7 +520,7 @@ export function InvoiceBuilder({
         /* ignore abort or non-fatal attachment list fetch failure */
       })
       .finally(() => {
-        if (active) setAttachmentsLoading(false);
+        if (active) setAttachmentsLoadedId(invoice.id);
       });
 
     return () => {
@@ -540,7 +540,9 @@ export function InvoiceBuilder({
   const profileLogoSrc = getProfileLogoSrc(localProfile);
 
   const brandAccent =
-    localProfile.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(localProfile.brandAccentColor)
+    entitlements.logoOnExport &&
+    localProfile.brandAccentColor &&
+    /^#[0-9a-fA-F]{6}$/.test(localProfile.brandAccentColor)
       ? localProfile.brandAccentColor
       : '#047857';
 

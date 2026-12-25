@@ -41,6 +41,7 @@ import {
 import { trackBeginCheckout } from '../../../lib/analytics';
 import { formatSafeDate } from '../../../lib/invoiceDefaults';
 import {
+  hasPermission,
   isFreeSeatRole,
   MAX_FREE_OBSERVER_SEATS,
   ROLE_LABELS,
@@ -49,6 +50,7 @@ import {
 } from '../../../lib/roles';
 import type { WorkspaceApiResponse, WorkspaceSummary } from '../../../lib/repo/types';
 import { SiteFooter } from '../../../components/SiteFooter';
+import { WorkspaceAuditLogPanel } from '../../../components/WorkspaceAuditLogPanel';
 
 interface TeamMember {
   id: string;
@@ -1175,6 +1177,19 @@ export default function TeamSettingsPage() {
               })}
             </div>
           </section>
+        )}
+
+        {/* Workspace Audit Log — visible to Owner, Admin, and Accountant roles */}
+        {hasPermission(team.role, 'audit:read') && (
+          <WorkspaceAuditLogPanel
+            organizationId={team.organization.id}
+            organizationName={team.organization.name}
+            members={team.members.map((m) => ({
+              userId: m.userId,
+              name: m.name,
+              email: m.email,
+            }))}
+          />
         )}
 
         {/* Role Reference (for Business workspaces; non-business card already shows it above) */}

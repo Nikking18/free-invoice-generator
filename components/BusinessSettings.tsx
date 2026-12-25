@@ -34,6 +34,7 @@ import {
   ExternalLink,
   RefreshCw,
   Unlink,
+  Lock,
 } from 'lucide-react';
 
 const ALLOWED_LOGO_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -247,9 +248,13 @@ export function BusinessSettings({
 
   const canEditOrgSettings =
     mode === 'guest' || planInfo.role === 'owner' || planInfo.role === 'admin';
+  const isProBrandingAllowed =
+    planInfo.effectivePlan === 'pro' || planInfo.effectivePlan === 'business';
   const logoSrc = getProfileLogoSrc(formData);
   const activeAccent =
-    formData.brandAccentColor && /^#[0-9a-fA-F]{6}$/.test(formData.brandAccentColor)
+    isProBrandingAllowed &&
+    formData.brandAccentColor &&
+    /^#[0-9a-fA-F]{6}$/.test(formData.brandAccentColor)
       ? formData.brandAccentColor
       : '#111827';
 
@@ -981,41 +986,68 @@ export function BusinessSettings({
             </div>
 
             <div>
-              <label htmlFor="settings-invoice-prefix" className={LABEL_CLS}>
-                Invoice Prefix{' '}
-                {planInfo.effectivePlan === 'guest' || planInfo.effectivePlan === 'free' ? (
-                  <span className="text-[10px] text-amber-700 font-semibold">(Pro)</span>
-                ) : null}
-              </label>
+              <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                <label
+                  htmlFor="settings-invoice-prefix"
+                  className="text-[11px] font-semibold text-slate-600"
+                >
+                  Invoice Prefix
+                </label>
+                {!isProBrandingAllowed && (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] text-amber-800 font-semibold">
+                    <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                    <span>Pro</span>
+                  </span>
+                )}
+              </div>
               <input
                 id="settings-invoice-prefix"
                 name="invoiceNumberPrefix"
                 type="text"
                 autoComplete="off"
                 maxLength={16}
-                value={formData.invoiceNumberPrefix || 'INV-'}
+                disabled={!isProBrandingAllowed}
+                value={isProBrandingAllowed ? formData.invoiceNumberPrefix || 'INV-' : 'INV-'}
                 onChange={(e) => setFormData({ ...formData, invoiceNumberPrefix: e.target.value })}
                 placeholder="INV-"
-                className={`${INPUT_CLS} font-mono`}
+                className={`${INPUT_CLS} font-mono disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed`}
               />
+              {!isProBrandingAllowed && (
+                <p className="text-[10px] text-slate-500 mt-1">
+                  Custom invoice prefixes unlock on{' '}
+                  <Link href="/pricing?plan=pro" className="text-emerald-700 font-semibold hover:underline">
+                    Pro &amp; Business
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="settings-brand-accent-hex" className={LABEL_CLS}>
-                Brand Accent Color{' '}
-                {planInfo.effectivePlan === 'guest' || planInfo.effectivePlan === 'free' ? (
-                  <span className="text-[10px] text-amber-700 font-semibold">(Pro)</span>
-                ) : null}
-              </label>
+              <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                <label
+                  htmlFor="settings-brand-accent-hex"
+                  className="text-[11px] font-semibold text-slate-600"
+                >
+                  Brand Accent Color
+                </label>
+                {!isProBrandingAllowed && (
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] text-amber-800 font-semibold">
+                    <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                    <span>Pro</span>
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-2">
                 <input
                   id="settings-brand-accent-picker"
                   name="brandAccentColorPicker"
                   type="color"
+                  disabled={!isProBrandingAllowed}
                   value={activeAccent}
                   onChange={(e) => setFormData({ ...formData, brandAccentColor: e.target.value })}
                   aria-label="Brand accent color picker"
-                  className="h-9 w-11 rounded-lg border border-slate-200 bg-white p-0.5 cursor-pointer shrink-0"
+                  className="h-9 w-11 rounded-lg border border-slate-200 bg-white p-0.5 cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                 />
                 <input
                   id="settings-brand-accent-hex"
@@ -1023,10 +1055,11 @@ export function BusinessSettings({
                   type="text"
                   autoComplete="off"
                   maxLength={7}
-                  value={formData.brandAccentColor || '#111827'}
+                  disabled={!isProBrandingAllowed}
+                  value={isProBrandingAllowed ? formData.brandAccentColor || '#111827' : '#111827'}
                   onChange={(e) => setFormData({ ...formData, brandAccentColor: e.target.value })}
                   placeholder="#111827"
-                  className={`${INPUT_CLS} font-mono`}
+                  className={`${INPUT_CLS} font-mono disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed`}
                 />
               </div>
               <div className="flex items-center gap-1.5 mt-2 flex-wrap">
@@ -1036,19 +1069,35 @@ export function BusinessSettings({
                     <button
                       key={swatch.hex}
                       type="button"
+                      disabled={!isProBrandingAllowed}
                       onClick={() => setFormData({ ...formData, brandAccentColor: swatch.hex })}
-                      title={swatch.label}
+                      title={
+                        isProBrandingAllowed
+                          ? swatch.label
+                          : `${swatch.label} (Pro & Business only)`
+                      }
                       aria-label={`Select ${swatch.label} accent color`}
-                      className={`w-6 h-6 rounded-full border transition-transform cursor-pointer ${
-                        selected
-                          ? 'ring-2 ring-offset-1 ring-slate-900 scale-110 border-white'
-                          : 'border-slate-200 hover:scale-105'
+                      className={`w-6 h-6 rounded-full border transition-transform ${
+                        !isProBrandingAllowed
+                          ? 'opacity-45 cursor-not-allowed border-slate-200'
+                          : selected
+                            ? 'ring-2 ring-offset-1 ring-slate-900 scale-110 border-white cursor-pointer'
+                            : 'border-slate-200 hover:scale-105 cursor-pointer'
                       }`}
                       style={{ backgroundColor: swatch.hex }}
                     />
                   );
                 })}
               </div>
+              {!isProBrandingAllowed && (
+                <p className="text-[10px] text-slate-500 mt-1.5">
+                  Custom PDF brand colors require{' '}
+                  <Link href="/pricing?plan=pro" className="text-emerald-700 font-semibold hover:underline">
+                    Pro or Business
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
 
             <div className="sm:col-span-2 md:col-span-4">

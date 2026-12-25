@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { getEffectivePlan, getEntitlements } from '../../../../../lib/entitlements';
+import { getEffectivePlan } from '../../../../../lib/entitlements';
 import { RECURRING_FREQUENCIES, isValidIsoDate } from '../../../../../lib/server/arAutomation';
 import { writeAuditLog } from '../../../../../lib/server/audit';
 import { ensureDbReady } from '../../../../../lib/server/db';
@@ -78,16 +78,19 @@ export async function PATCH(req: Request, context: RouteContext) {
         throw new ApiError(404, 'not_found', 'Recurring schedule not found.');
       }
 
+      const effectivePlan = getEffectivePlan(lockedOrg);
       const nextAutoSend = input.autoSend ?? existing.autoSend;
       const nextActive = input.active ?? existing.active;
-      if (
-        (input.autoSend === true || (nextAutoSend && nextActive)) &&
-        !getEntitlements(getEffectivePlan(lockedOrg)).email
-      ) {
+      const isPauseOnly =
+        input.active === false &&
+        input.autoSend === undefined &&
+        input.frequency === undefined &&
+        input.nextRunDate === undefined;
+      if (effectivePlan !== 'pro' && effectivePlan !== 'business' && !isPauseOnly) {
         throw new ApiError(
           403,
           'plan_required',
-          'Automatic recurring invoice emails require Pro or Business.'
+          'Recurring invoice schedules require Pro or Business.'
         );
       }
       const [sourceInv] = await tx

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, count, eq, isNull } from 'drizzle-orm';
+import { getLatestInvoiceApprovals } from '../../../../../lib/server/approvals';
 import { writeAuditLog } from '../../../../../lib/server/audit';
 import { getDb, type DbOrTx } from '../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../lib/server/db/orgScope';
@@ -94,19 +95,27 @@ export async function GET(req: Request, context: RouteContext) {
       throw new ApiError(404, 'not_found', 'Invoice not found.');
     }
 
-    const attachmentRows = await getDb()
-      .select()
-      .from(schema.invoiceAttachments)
-      .where(
-        ctx.scoped.whereOrg(
-          schema.invoiceAttachments,
-          eq(schema.invoiceAttachments.invoiceId, validId)
+    const [attachmentRows, approvalsMap] = await Promise.all([
+      getDb()
+        .select()
+        .from(schema.invoiceAttachments)
+        .where(
+          ctx.scoped.whereOrg(
+            schema.invoiceAttachments,
+            eq(schema.invoiceAttachments.invoiceId, validId)
+          )
         )
-      )
-      .orderBy(asc(schema.invoiceAttachments.createdAt));
+        .orderBy(asc(schema.invoiceAttachments.createdAt)),
+      getLatestInvoiceApprovals(getDb(), ctx.organization.id, [validId]),
+    ]);
 
     return jsonNoStore({
-      invoice: serializeInvoice(record.invoice, record.lineItems, attachmentRows),
+      invoice: serializeInvoice(
+        record.invoice,
+        record.lineItems,
+        attachmentRows,
+        approvalsMap.get(validId)
+      ),
     });
   } catch (err) {
     return handleApiError(err);

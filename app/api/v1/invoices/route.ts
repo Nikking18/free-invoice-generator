@@ -1,4 +1,5 @@
 import { FREE_CLOUD_LIMITS, getEffectivePlan } from '../../../../lib/entitlements';
+import { getLatestInvoiceApprovals } from '../../../../lib/server/approvals';
 import { getDb } from '../../../../lib/server/db';
 import { withOrgScope } from '../../../../lib/server/db/orgScope';
 import * as schema from '../../../../lib/server/db/schema';
@@ -49,9 +50,16 @@ export async function GET(req: Request) {
 
     await ctx.scoped.markOverdueInvoices(todayIso);
     const records = await ctx.scoped.listInvoicesWithItems();
+    const approvalsMap = await getLatestInvoiceApprovals(
+      getDb(),
+      ctx.organization.id,
+      records.map((r) => r.invoice.id)
+    );
 
     return jsonNoStore({
-      invoices: records.map((r) => serializeInvoice(r.invoice, r.lineItems)),
+      invoices: records.map((r) =>
+        serializeInvoice(r.invoice, r.lineItems, undefined, approvalsMap.get(r.invoice.id))
+      ),
     });
   } catch (err) {
     return handleApiError(err);

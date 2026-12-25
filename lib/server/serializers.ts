@@ -15,6 +15,7 @@ import {
   type ReusableItem,
 } from '../types';
 import type * as schema from './db/schema';
+import type { InvoiceApprovalSummary } from './approvals';
 import {
   bpsToPercent,
   fromMinorUnits,
@@ -203,7 +204,8 @@ function normalizeV17Meta(meta?: InvoiceV17Meta): InvoiceV17Meta {
 export function serializeInvoice(
   row: InvoiceRow,
   lineRows: LineItemRow[],
-  attachmentRows?: AttachmentRow[]
+  attachmentRows?: AttachmentRow[],
+  internalApproval?: InvoiceApprovalSummary | null
 ): Invoice {
   const currencyCode = row.currencyCode.trim() || 'USD';
   const invoiceLanguage = (row.invoiceLanguage.trim() || 'en') as InvoiceLanguage;
@@ -325,6 +327,18 @@ export function serializeInvoice(
     estimateSignerEmail: row.estimateSignerEmail ?? null,
     ...(attachmentRows ? { attachments: attachmentRows.map(serializeAttachment) } : {}),
     convertedFromId: row.convertedFromId ?? null,
+    ...(internalApproval &&
+    !row.voidedAt &&
+    row.status !== 'Cancelled' &&
+    (internalApproval.grandTotalMu === undefined ||
+      internalApproval.grandTotalMu === row.grandTotalMu)
+      ? {
+          internalApprovedAt: internalApproval.approvedAt,
+          internalApprovedBy: internalApproval.approvedByName,
+          internalApprovedByRole: internalApproval.approvedByRole,
+          internalApprovalNote: internalApproval.note,
+        }
+      : {}),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

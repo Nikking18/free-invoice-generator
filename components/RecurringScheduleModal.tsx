@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Loader2,
+  Lock,
   X,
 } from 'lucide-react';
 import { getEntitlements } from '../lib/entitlements';
@@ -73,7 +74,9 @@ export function RecurringScheduleModal({
   planInfo,
   onCreated,
 }: RecurringScheduleModalProps) {
-  const canAutoSend = getEntitlements(planInfo.effectivePlan).email;
+  const canSchedulePaid =
+    planInfo.effectivePlan === 'pro' || planInfo.effectivePlan === 'business';
+  const canAutoSend = canSchedulePaid && getEntitlements(planInfo.effectivePlan).email;
 
   const [frequency, setFrequency] = useState<RecurringFrequencyOption>('monthly');
   const [nextRunDate, setNextRunDate] = useState<string>(() =>
@@ -110,6 +113,10 @@ export function RecurringScheduleModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSchedulePaid) {
+      setError('Recurring invoice schedules require Pro or Business.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -182,6 +189,25 @@ export function RecurringScheduleModal({
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="p-5 space-y-4 text-xs">
+          {!canSchedulePaid && (
+            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-amber-950 space-y-2">
+              <p className="font-semibold flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
+                <span>Pro or Business Plan Required</span>
+              </p>
+              <p className="text-[11px] text-amber-900 leading-relaxed">
+                Automated recurring invoice schedules are included in Pro and Business plans.
+              </p>
+              <Link
+                href="/pricing?plan=pro"
+                onClick={onClose}
+                className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors"
+              >
+                Upgrade to Pro
+              </Link>
+            </div>
+          )}
+
           {error && (
             <div
               role="alert"
@@ -265,7 +291,7 @@ export function RecurringScheduleModal({
             <p className="text-[11px] text-slate-500 pl-6">
               {canAutoSend
                 ? 'Requires a client email address and verified workspace Reply-To email.'
-                : 'Auto-emailing recurring invoices requires Pro or Business. Invoices still generate as Drafts.'}
+                : 'Recurring schedules and auto-emailing require Pro or Business.'}
             </p>
           </div>
 
@@ -280,8 +306,8 @@ export function RecurringScheduleModal({
             {!success && (
               <button
                 type="submit"
-                disabled={submitting}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+                disabled={submitting || !canSchedulePaid}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                 <span>Create Schedule</span>
