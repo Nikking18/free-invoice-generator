@@ -39,8 +39,9 @@
       "category": "Invoicing 101",
       "customerPainSource": "HMRC MTD ITSA rollout (Apr 2026 £50k, Apr 2027 £30k, Apr 2028 £20k); sole traders unsure whether PDFs + CSV exports satisfy digital record-keeping.",
       "internalLinks": ["/builder", "/answers/export-invoices-csv-for-accountant", "/answers/give-accountant-read-only-invoice-access"],
-      "status": "queued",
-      "publishedDate": null
+      "status": "published",
+      "publishedDate": "2026-12-25",
+      "publishedUrl": "https://www.freeinvoice.live/blog/uk-making-tax-digital-invoicing-checklist-sole-traders"
     },
     {
       "id": "cluster-02",

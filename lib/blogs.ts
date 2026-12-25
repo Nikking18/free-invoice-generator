@@ -1688,6 +1688,76 @@ export const BLOG_POSTS: BlogPost[] = [
       conclusion: 'Preview your custom logo live for free in seconds, and unlock crisp custom-logo & brand-color PDF exports on Pro whenever you are ready to put your studio brand on every client invoice.',
     },
   },
+  {
+    id: 'post-22',
+    title: 'UK Making Tax Digital (MTD) Invoicing Checklist for Sole Traders (2026–2027)',
+    slug: 'uk-making-tax-digital-invoicing-checklist-sole-traders',
+    category: 'Invoicing 101',
+    readTime: '6 min read',
+    date: 'December 25, 2026',
+    summary: 'Under HMRC Making Tax Digital for Income Tax, UK sole traders earning over £50,000 gross turnover must keep digital records and submit quarterly updates from April 6, 2026 (£30,000 from April 6, 2027). Follow this practical checklist to structure compliant GBP invoices, VAT fields, and CSV handoffs.',
+    content: {
+      intro: 'Making Tax Digital for Income Tax Self Assessment (MTD ITSA) changes how UK sole traders and landlords track sales and report income to HM Revenue & Customs (HMRC). While MTD does not dictate the visual template your clients receive, every invoice you issue must contain the required legal details and feed cleanly into your digital records before each quarterly deadline. Note: This guide is educational and reflects published GOV.UK HMRC rules as of December 2026 — always confirm personal tax filing obligations with a qualified UK accountant or GOV.UK.',
+      sections: [
+        {
+          heading: '1. Who Must Follow Making Tax Digital for Income Tax (2026–2028 Thresholds)',
+          body: 'HMRC determines MTD eligibility from your qualifying income — your combined gross turnover from self-employment and property before deducting expenses. PAYE wages, dividends, and pensions are excluded from this threshold.',
+          bullets: [
+            'Over £50,000 qualifying income: Mandatory from 6 April 2026 (assessed on your 2024–2025 Self Assessment return)',
+            'Over £30,000 qualifying income: Mandatory from 6 April 2027 (assessed on your 2025–2026 return)',
+            'Over £20,000 qualifying income: Scheduled from 6 April 2028 (assessed on your 2026–2027 return)',
+            'Quarterly Update Deadlines: Q1 (6 Apr–5 Jul) due 7 August; Q2 (6 Jul–5 Oct) due 7 November; Q3 (6 Oct–5 Jan) due 7 February; Q4 (6 Jan–5 Apr) due 7 May, followed by your Final Declaration by 31 January',
+          ],
+          proTip: 'Remember that HMRC measures gross revenue before expenses, not net profit. A contractor billing £52,000 with £18,000 in materials crosses the £50,000 April 2026 threshold even though taxable profit is £34,000.',
+        },
+        {
+          heading: '2. Mandatory Fields on Every UK Sole Trader Invoice (Even Below VAT)',
+          body: 'Whether or not you are VAT-registered, HMRC requires sole traders to display clear legal identifiers on business invoices so clients and tax inspectors can trace each supply unambiguously.',
+          bullets: [
+            'Your legal full name plus any trading name (for example, "Alex Carter trading as Carter Electrical Services")',
+            'A valid business or service address where official legal documents can be delivered',
+            'A unique, sequential invoice number with zero recycled gaps (for example, INV-2026-001)',
+            'The customer name (or trading name) and billing address',
+            'A plain description of goods or services supplied, quantity or hours, unit rate, and total due in GBP (£)',
+            'Both the Invoice Date and the Supply Date (date goods were delivered or work finished)',
+          ],
+          proTip: 'Never mix Quote numbers and Invoice numbers into the same numbering sequence. Keep quotes prefixed as QTE-0001 and final invoices as INV-0001 so your quarterly income export never double-counts unpaid proposals.',
+        },
+        {
+          heading: '3. The £90,000 UK VAT Threshold: Full vs. Simplified VAT Invoices',
+          body: 'You must register for UK VAT if your rolling 12-month taxable turnover exceeds £90,000 (or you expect to cross £90,000 in the next 30 days alone). Never charge VAT or title a document "VAT Invoice" until HMRC has issued your official VAT registration number.',
+          bullets: [
+            'Full VAT Invoice (required for B2B sales over £250 incl. VAT): Must display your UK VAT registration number, tax point (time of supply), net unit prices, applicable VAT rate per line (20% standard, 5% reduced, or 0% zero-rated), subtotal excluding VAT, total VAT charged in sterling (£), and gross total including VAT',
+            'Simplified VAT Invoice (permitted for sales of £250 or less incl. VAT, excluding exempt supplies): Must display your business name and address, VAT number, time of supply, item description, applicable VAT rate, and VAT-inclusive gross total',
+            'Non-VAT Sole Traders (under £90,000): Leave the tax rate at 0%, omit any VAT line, and title the document "Invoice" rather than "VAT Invoice"',
+          ],
+        },
+        {
+          heading: '4. Keeping MTD-Ready Digital Records Without Paying £30+/Month for Bloated Apps',
+          body: 'HMRC Making Tax Digital requires that sales records stay digital from invoice creation through quarterly submission via HMRC-compatible software or compliant bridging spreadsheets — without manual re-typing errors.',
+          bullets: [
+            'Export a 15-Column CSV Invoice Ledger Every Month: In Free Invoice (/builder), every plan — including $0 Private Guest Mode and $0 Free Cloud — exports a clean UTF-8 RFC-4180 CSV ledger showing invoice number, issue date, supply date, client, currency (GBP), subtotal, tax, total, and payment status',
+            'Import Directly Into Bridging or Accounting Software: Hand the structured CSV and matching PDF archive directly to your accountant or HMRC-compatible MTD bridging tool before the 7 August, 7 November, 7 February, and 7 May cutoffs',
+            'Give Your Accountant Read-Only Workspace Access: On Business ($19.99/mo), invite up to 5 free Accountant & Approver seats so your bookkeeper can pull quarterly CSVs and audit-logged PDFs themselves without emailing back and forth',
+            'Keep 0% Platform Payment Fees: Put your UK Faster Payments bank sort code, account number, or BYO payment link on every GBP invoice so you keep 100% of every client settlement',
+          ],
+          proTip: 'Set a recurring 10-minute calendar check on the 1st of August, November, February, and May to reconcile paid vs. unpaid invoices, download your quarterly CSV + JSON backup, and verify zero missing sequential numbers.',
+        },
+        {
+          heading: '5. Quick 60-Second Pre-Send Checklist for UK Sole Traders',
+          body: 'Before emailing or sharing a client invoice, run this five-point check to prevent corporate Accounts Payable delays and quarterly MTD reconciliation headaches.',
+          bullets: [
+            'Confirm GBP (£) is selected explicitly (especially if you also bill US, EU, or Irish clients)',
+            'Verify your legal name, trading name, UK service address, and VAT number (only if VAT-registered)',
+            'Check both Issue Date and Supply Date (tax point) match when the service was completed',
+            'Include clear UK Faster Payments bank details (Account Name, 6-digit Sort Code, 8-digit Account Number) and a clear due date (such as Net 14 or Due on Receipt)',
+            'Archive the PDF and update your invoice status when funds arrive — never delete an issued invoice; void it cleanly instead',
+          ],
+        },
+      ],
+      conclusion: 'Preparing for UK Making Tax Digital starts with clean, sequential digital invoices and disciplined quarterly CSV exports. Draft compliant GBP invoices in 60 seconds with zero signup at /builder, export your 15-column CSV ledger free anytime, and hand your accountant clean digital records ahead of every HMRC quarterly deadline.',
+    },
+  },
 ];
 
 // Multilingual Post Translations Map

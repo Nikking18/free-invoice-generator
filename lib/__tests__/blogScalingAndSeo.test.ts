@@ -12,19 +12,24 @@ import { TOOL_PRESETS } from '../toolPresets';
 
 describe('Blog scaling, editorial queue & AI-SEO endpoints', () => {
   it('places newly appended blog posts at the top of /blog newest-first without disturbing legacy order', () => {
+    const beforeOrdered = getBlogPosts('en');
+    const previousTopId = beforeOrdered[0].id;
     const syntheticPost = {
       ...BLOG_POSTS[0],
       id: 'post-999-test',
       slug: 'synthetic-test-post',
       title: 'Synthetic New Post',
-      date: 'December 26, 2026',
+      date: 'January 1, 2099',
     };
     BLOG_POSTS.push(syntheticPost);
     try {
       const ordered = getBlogPosts('en');
       expect(ordered[0].id).toBe('post-999-test');
-      expect(ordered[1].id).toBe('post-1');
-      expect(getLatestBlogDate().toISOString().startsWith('2026-12-26')).toBe(true);
+      expect(ordered[1].id).toBe(previousTopId);
+      expect(ordered.findIndex((p) => p.id === 'post-1')).toBeLessThan(
+        ordered.findIndex((p) => p.id === 'post-21')
+      );
+      expect(getLatestBlogDate().toISOString().startsWith('2099-01-01')).toBe(true);
     } finally {
       BLOG_POSTS.pop();
     }
@@ -67,18 +72,18 @@ describe('Blog scaling, editorial queue & AI-SEO endpoints', () => {
     expect((homeMetadata.description ?? '').length).toBeGreaterThanOrEqual(80);
   });
 
-  it('keeps all 30 queued blog clusters non-overlapping with existing live URLs', () => {
+  it('keeps queued blog clusters non-overlapping and published clusters present in BLOG_POSTS', () => {
     const queuePath = path.join(process.cwd(), 'docs', 'seo-blog-cluster-queue.json');
     const queue = JSON.parse(fs.readFileSync(queuePath, 'utf8')) as {
-      clusters: { slug: string; category: string }[];
+      clusters: { slug: string; category: string; status: 'queued' | 'published' }[];
     };
-    const existingSlugs = new Set([
-      ...BLOG_POSTS.map((p) => p.slug),
+    const blogSlugSet = new Set(BLOG_POSTS.map((p) => p.slug));
+    const nonBlogSlugs = new Set([
       ...BUYER_GUIDES.map((g) => g.slug),
       ...COMPARISON_GUIDES.map((g) => g.slug),
       ...TOOL_PRESETS.map((t) => t.slug),
     ]);
-    const queuedSlugs = new Set<string>();
+    const seenClusterSlugs = new Set<string>();
     const validCategories = new Set([
       'Invoicing 101',
       'Payment Terms',
@@ -88,10 +93,15 @@ describe('Blog scaling, editorial queue & AI-SEO endpoints', () => {
 
     expect(queue.clusters.length).toBeGreaterThanOrEqual(30);
     for (const c of queue.clusters) {
-      expect(existingSlugs.has(c.slug)).toBe(false);
-      expect(queuedSlugs.has(c.slug)).toBe(false);
+      expect(nonBlogSlugs.has(c.slug)).toBe(false);
+      expect(seenClusterSlugs.has(c.slug)).toBe(false);
       expect(validCategories.has(c.category)).toBe(true);
-      queuedSlugs.add(c.slug);
+      if (c.status === 'queued') {
+        expect(blogSlugSet.has(c.slug)).toBe(false);
+      } else if (c.status === 'published') {
+        expect(blogSlugSet.has(c.slug)).toBe(true);
+      }
+      seenClusterSlugs.add(c.slug);
     }
   });
 });
