@@ -57,6 +57,13 @@
       "when": 1798102060931,
       "tag": "0007_r2b_invoice2go_parity",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798198634660,
+      "tag": "0008_wave1_tax_reminders_recurring",
+      "breakpoints": true
     }
   ]
 }

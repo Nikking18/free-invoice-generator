@@ -1,7 +1,8 @@
 import { Resend } from 'resend';
 import { sanitizeSafeUrl } from './schemas';
 
-export type ReminderBucket = '-3d' | '+1d' | '+7d' | '+14d';
+export type DefaultReminderBucket = '-3d' | '+1d' | '+7d' | '+14d';
+export type ReminderBucket = DefaultReminderBucket | (string & {});
 
 export interface ArEmailSendResult {
   id: string | null;
@@ -30,6 +31,31 @@ function resolveFromAddress(businessName: string): string {
   if (legacy) return legacy;
   const fromDomain = process.env.RESEND_EMAIL_DOMAIN?.trim() || 'mail.freeinvoice.live';
   return `${sanitizeHeaderText(businessName)} via FreeInvoice <invoices@${fromDomain}>`;
+}
+
+function interpolateReminderTemplate(
+  template: string,
+  vars: {
+    invoiceNumber: string;
+    businessName: string;
+    amount: string;
+    dueDate: string;
+    clientName: string;
+  }
+): string {
+  return template
+    .replaceAll('{{invoiceNumber}}', vars.invoiceNumber)
+    .replaceAll('{{businessName}}', vars.businessName)
+    .replaceAll('{{amount}}', vars.amount)
+    .replaceAll('{{dueDate}}', vars.dueDate)
+    .replaceAll('{{clientName}}', vars.clientName);
+}
+
+function parseBucketDays(bucket: string): number | null {
+  const m = /^([+-]?\d+)d$/i.exec(bucket.trim());
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isSafeInteger(n) ? n : null;
 }
 
 function reminderCopy(bucket: ReminderBucket, invoiceNumber: string, businessName: string): {
@@ -67,6 +93,42 @@ function reminderCopy(bucket: ReminderBucket, invoiceNumber: string, businessNam
         intro: `Invoice ${invoiceNumber} from ${businessName} is now 14 days past due. If you have already paid, please reply to let us know.`,
         accentColor: '#b91c1c',
       };
+    default: {
+      const days = parseBucketDays(bucket);
+      if (days !== null && days < 0) {
+        const absDays = Math.abs(days);
+        const unit = absDays === 1 ? 'day' : 'days';
+        return {
+          subject: `Friendly reminder: Invoice ${invoiceNumber} from ${businessName} is due in ${absDays} ${unit}`,
+          heading: `Upcoming payment due`,
+          intro: `This is a friendly reminder that invoice ${invoiceNumber} from ${businessName} is due in ${absDays} ${unit}.`,
+          accentColor: '#111827',
+        };
+      }
+      if (days === 0) {
+        return {
+          subject: `Payment due today: Invoice ${invoiceNumber} from ${businessName}`,
+          heading: `Payment due today`,
+          intro: `Invoice ${invoiceNumber} from ${businessName} is due today.`,
+          accentColor: '#b45309',
+        };
+      }
+      if (days !== null && days > 0) {
+        const unit = days === 1 ? 'day' : 'days';
+        return {
+          subject: `Overdue reminder: Invoice ${invoiceNumber} from ${businessName} is ${days} ${unit} past due`,
+          heading: `Invoice ${days} ${unit} past due`,
+          intro: `Invoice ${invoiceNumber} from ${businessName} is now ${days} ${unit} past due. Please review and arrange payment at your earliest convenience.`,
+          accentColor: days >= 14 ? '#b91c1c' : '#c2410c',
+        };
+      }
+      return {
+        subject: `Payment reminder: Invoice ${invoiceNumber} from ${businessName}`,
+        heading: `Payment reminder`,
+        intro: `This is a payment reminder for invoice ${invoiceNumber} from ${businessName}.`,
+        accentColor: '#111827',
+      };
+    }
   }
 }
 
@@ -81,6 +143,8 @@ export async function sendReminderEmail(params: {
   bucket: ReminderBucket;
   hostedUrl: string;
   paymentLink?: string;
+  subjectTemplate?: string;
+  bodyTemplate?: string;
 }): Promise<ArEmailSendResult> {
   const safeBiz = sanitizeHeaderText(params.businessName || 'Your Vendor', 'Your Vendor');
   const safeInvNo = sanitizeHeaderText(params.invoiceNumber, 'Invoice');
@@ -99,7 +163,26 @@ export async function sendReminderEmail(params: {
     if (validated) safePaymentLink = validated;
   }
 
-  const copy = reminderCopy(params.bucket, safeInvNo, safeBiz);
+  const baseCopy = reminderCopy(params.bucket, safeInvNo, safeBiz);
+  const templateVars = {
+    invoiceNumber: safeInvNo,
+    businessName: safeBiz,
+    amount: safeAmount,
+    dueDate: safeDue,
+    clientName: safeClient,
+  };
+  const copy = {
+    ...baseCopy,
+    subject: params.subjectTemplate?.trim()
+      ? sanitizeHeaderText(
+          interpolateReminderTemplate(params.subjectTemplate, templateVars),
+          baseCopy.subject
+        ).slice(0, 200)
+      : baseCopy.subject,
+    intro: params.bodyTemplate?.trim()
+      ? interpolateReminderTemplate(params.bodyTemplate, templateVars).slice(0, 1200)
+      : baseCopy.intro,
+  };
   const apiKey = process.env.RESEND_API_KEY?.trim();
 
   if (!apiKey) {
@@ -194,6 +277,8 @@ export async function sendRecurringInvoiceNoticeEmail(params: {
   dueDate?: string | null;
   hostedUrl: string;
   paymentLink?: string;
+  pdfFilename?: string;
+  pdfBuffer?: Buffer;
 }): Promise<ArEmailSendResult> {
   const safeBiz = sanitizeHeaderText(params.businessName || 'Your Vendor', 'Your Vendor');
   const safeInvNo = sanitizeHeaderText(params.invoiceNumber, 'Invoice');
@@ -285,6 +370,16 @@ export async function sendRecurringInvoiceNoticeEmail(params: {
     subject,
     text,
     html,
+    ...(params.pdfFilename && params.pdfBuffer && params.pdfBuffer.byteLength > 0
+      ? {
+          attachments: [
+            {
+              filename: params.pdfFilename,
+              content: params.pdfBuffer,
+            },
+          ],
+        }
+      : {}),
   });
 
   if (error) {

@@ -1,8 +1,9 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { formatCurrency, formatDate, getInvoiceCurrency } from '../../../../../../lib/calculations';
 import { getEntitlements } from '../../../../../../lib/entitlements';
 import { policyFor, renderInvoicePdf } from '../../../../../../lib/pdf/render';
+import { sanitizeAttachmentFileName } from '../../../../../../lib/server/attachments';
 import { writeAuditLog } from '../../../../../../lib/server/audit';
 import { getDb } from '../../../../../../lib/server/db';
 import { withOrgScope } from '../../../../../../lib/server/db/orgScope';
@@ -12,7 +13,11 @@ import {
   getDailyEmailLimit,
   sanitizePlainTextNote,
 } from '../../../../../../lib/server/delivery';
-import { sendInvoiceEmail } from '../../../../../../lib/server/email';
+import {
+  sendInvoiceEmail,
+  type InvoiceEmailAttachment,
+  type InvoiceEmailAttachmentLink,
+} from '../../../../../../lib/server/email';
 import {
   ApiError,
   type ApiErrorCode,
@@ -38,6 +43,9 @@ import { getObjectStorage } from '../../../../../../lib/server/storage';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+/** Resend safe total payload cap for direct email attachments (PDF + supporting files). */
+const MAX_EMAIL_ATTACHMENTS_BYTES = 10 * 1024 * 1024;
 
 const SendEmailSchema = z.object({
   to: z.string().trim().toLowerCase().email('Please enter a valid client email address.'),
@@ -141,14 +149,81 @@ export async function POST(
     const amountDue = invoice.status === 'Paid' ? 0 : Math.max(0, invoice.balanceDue);
     const amountFormatted = formatCurrency(amountDue, code, symbol);
     const dueDateFormatted = invoice.dueDate ? formatDate(invoice.dueDate) : '';
-    const hostedUrl = `${resolveAppOrigin(req)}/i/${record.invoice.publicToken}`;
+    const appOrigin = resolveAppOrigin(req);
+    const hostedUrl = `${appOrigin}/i/${record.invoice.publicToken}`;
     const cleanNote = sanitizePlainTextNote(input.note);
     const safePaymentLink =
       sanitizeSafeUrl(invoice.paymentLink, ['https:', 'http:', 'upi:']) || undefined;
 
+    // Load supporting invoice attachments: attach directly if combined <= 10 MB,
+    // otherwise include safe hosted download links in the email body.
+    const db = getDb();
+    const attachmentRows = await db
+      .select()
+      .from(schema.invoiceAttachments)
+      .where(
+        ctx.scoped.whereOrg(
+          schema.invoiceAttachments,
+          eq(schema.invoiceAttachments.invoiceId, record.invoice.id)
+        )
+      )
+      .orderBy(asc(schema.invoiceAttachments.createdAt));
+
+    let extraAttachments: InvoiceEmailAttachment[] = [];
+    let attachmentLinks: InvoiceEmailAttachmentLink[] = [];
+
+    if (attachmentRows.length > 0) {
+      const storage = getObjectStorage();
+      const expectedTotalBytes =
+        pdfBuffer.byteLength +
+        attachmentRows.reduce((sum, a) => sum + Math.max(0, a.sizeBytes), 0);
+
+      const buildFallbackLinks = (): InvoiceEmailAttachmentLink[] =>
+        attachmentRows.map((att) => ({
+          fileName: sanitizeAttachmentFileName(att.fileName),
+          url: `${appOrigin}/api/i/${encodeURIComponent(record.invoice.publicToken)}/attachments/${encodeURIComponent(att.id)}`,
+          sizeBytes: att.sizeBytes,
+        }));
+
+      if (expectedTotalBytes <= MAX_EMAIL_ATTACHMENTS_BYTES) {
+        const loaded: InvoiceEmailAttachment[] = [];
+        let actualTotalBytes = pdfBuffer.byteLength;
+        let loadFailed = false;
+
+        for (const att of attachmentRows) {
+          try {
+            const stored = await storage.get(att.storageKey);
+            if (!stored) {
+              loadFailed = true;
+              break;
+            }
+            actualTotalBytes += stored.body.byteLength;
+            if (actualTotalBytes > MAX_EMAIL_ATTACHMENTS_BYTES) {
+              loadFailed = true;
+              break;
+            }
+            loaded.push({
+              filename: sanitizeAttachmentFileName(att.fileName),
+              content: stored.body,
+            });
+          } catch {
+            loadFailed = true;
+            break;
+          }
+        }
+
+        if (!loadFailed && loaded.length === attachmentRows.length) {
+          extraAttachments = loaded;
+        } else {
+          attachmentLinks = buildFallbackLinks();
+        }
+      } else {
+        attachmentLinks = buildFallbackLinks();
+      }
+    }
+
     // Atomically lock the workspace and reserve a daily warm-up slot BEFORE sending via Resend
     // so parallel bursts cannot exceed the tiered daily cap (20/day wk1 -> 100/day -> 250/day).
-    const db = getDb();
     const reservation = await db.transaction(async (tx) => {
       const lockedOrg = await withOrgScope(ctx.organization.id, tx).lockOrgForUpdate();
       if (!lockedOrg) {
@@ -206,6 +281,8 @@ export async function POST(
         personalNote: cleanNote || undefined,
         pdfFilename: safeFileName(invoice.invoiceNumber),
         pdfBuffer,
+        extraAttachments,
+        attachmentLinks,
       });
       providerMessageId = sent.id;
     } catch (sendErr) {

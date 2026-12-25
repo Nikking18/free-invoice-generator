@@ -259,6 +259,8 @@ export async function PUT(req: Request, context: RouteContext) {
         (haveLineItemsChanged(existing.lineItems, encoded.lineItemValues) ||
           (encoded.invoiceValues.grandTotalMu ?? 0) !== existing.invoice.grandTotalMu ||
           (encoded.invoiceValues.taxRateBps ?? 0) !== existing.invoice.taxRateBps ||
+          (encoded.invoiceValues.taxRatePpm ?? (encoded.invoiceValues.taxRateBps ?? 0) * 100) !==
+            (existing.invoice.taxRatePpm ?? existing.invoice.taxRateBps * 100) ||
           (encoded.invoiceValues.discountType ?? 'flat') !== existing.invoice.discountType ||
           (encoded.invoiceValues.discountValue ?? 0) !== existing.invoice.discountValue ||
           (encoded.invoiceValues.shippingFeeMu ?? 0) !== existing.invoice.shippingFeeMu ||
@@ -474,6 +476,61 @@ export async function PATCH(req: Request, context: RouteContext) {
         assertPermission(ctx, 'invoice:privileged_state');
       }
 
+      const normalizedSnooze =
+        input.reminderSnoozedUntil === undefined
+          ? undefined
+          : input.reminderSnoozedUntil && input.reminderSnoozedUntil.trim()
+            ? input.reminderSnoozedUntil.trim()
+            : null;
+
+      // Pure reminder snooze update (no status/payment state transition)
+      if (
+        normalizedSnooze !== undefined &&
+        input.status === undefined &&
+        input.amountPaid === undefined
+      ) {
+        const [snoozedRow] = await tx
+          .update(schema.invoices)
+          .set({
+            reminderSnoozedUntil: normalizedSnooze,
+            updatedAt: new Date(),
+          })
+          .where(
+            scoped.whereOrg(
+              schema.invoices,
+              eq(schema.invoices.id, validId),
+              isNull(schema.invoices.voidedAt)
+            )
+          )
+          .returning();
+
+        if (!snoozedRow) {
+          throw new ApiError(409, 'already_voided', 'This invoice can no longer be edited.');
+        }
+
+        await writeAuditLog(
+          {
+            organizationId: ctx.organization.id,
+            actorUserId: ctx.user.id,
+            actorType: 'user',
+            actorRole: ctx.role,
+            action: 'invoice.reminder_snoozed',
+            entityType: 'invoice',
+            entityId: validId,
+            diff: {
+              invoiceNumber: existing.invoiceNumber,
+              previousSnoozedUntil: existing.reminderSnoozedUntil ?? null,
+              nextSnoozedUntil: normalizedSnooze,
+              ...(input.reason ? { reason: input.reason } : {}),
+            },
+            req,
+          },
+          tx
+        );
+
+        return { invoice: snoozedRow, lineItems: record.lineItems };
+      }
+
       const currencyCode = existing.currencyCode.trim() || 'USD';
       const ledgerExists = await hasLedgerRows(tx, ctx.organization.id, validId);
       let row: typeof schema.invoices.$inferSelect | undefined;
@@ -497,6 +554,9 @@ export async function PATCH(req: Request, context: RouteContext) {
             status: validatedState.status,
             amountPaidMu: validatedState.amountPaidMu,
             balanceDueMu: validatedState.balanceDueMu,
+            ...(normalizedSnooze !== undefined
+              ? { reminderSnoozedUntil: normalizedSnooze }
+              : {}),
             updatedAt: new Date(),
           })
           .where(
@@ -562,6 +622,23 @@ export async function PATCH(req: Request, context: RouteContext) {
           });
           const recomputed = await recomputeInvoiceSettlement(tx, ctx.organization.id, validId);
           row = recomputed?.invoice;
+          if (row && normalizedSnooze !== undefined) {
+            const [snoozedAfterSettle] = await tx
+              .update(schema.invoices)
+              .set({
+                reminderSnoozedUntil: normalizedSnooze,
+                updatedAt: new Date(),
+              })
+              .where(
+                scoped.whereOrg(
+                  schema.invoices,
+                  eq(schema.invoices.id, validId),
+                  isNull(schema.invoices.voidedAt)
+                )
+              )
+              .returning();
+            row = snoozedAfterSettle ?? row;
+          }
         } else {
           const [updatedRow] = await tx
             .update(schema.invoices)
@@ -569,6 +646,9 @@ export async function PATCH(req: Request, context: RouteContext) {
               status: validatedState.status,
               amountPaidMu: settled.totalSettledMu,
               balanceDueMu: Math.max(0, netPayableMu - settled.totalSettledMu),
+              ...(normalizedSnooze !== undefined
+                ? { reminderSnoozedUntil: normalizedSnooze }
+                : {}),
               updatedAt: new Date(),
             })
             .where(

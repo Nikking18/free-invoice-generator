@@ -94,6 +94,7 @@ export async function POST(req: Request) {
           rateBps,
           ratePpm,
           taxType: input.taxType,
+          calculationMode: input.calculationMode,
           statutoryNote: input.statutoryNote,
           isDefault: input.isDefault,
         })

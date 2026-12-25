@@ -18,7 +18,12 @@ import {
   type BackupSanitizationResult,
 } from '../lib/invoiceDefaults';
 import { useTranslation } from '../lib/i18n/LanguageContext';
-import { downloadInvoicesCsv } from '../lib/csvExport';
+import { downloadInvoicesCsv, type CsvExportFormat } from '../lib/csvExport';
+import {
+  TAX_YEAR_REGIMES,
+  listTaxYears,
+  type TaxYearRegime,
+} from '../lib/taxYear';
 import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
 import {
   getStoredAutoBackupConfig,
@@ -54,6 +59,8 @@ import {
   RotateCcw,
   UploadCloud,
   Cloud,
+  Archive,
+  Loader2,
 } from 'lucide-react';
 
 interface BackupRestoreProps {
@@ -105,6 +112,11 @@ export function BackupRestore({
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [csvFormat, setCsvFormat] = useState<CsvExportFormat>('standard');
+  const [zipRegime, setZipRegime] = useState<TaxYearRegime>('calendar');
+  const [zipYear, setZipYear] = useState<string>(String(new Date().getFullYear()));
+  const [zipCsvFormat, setZipCsvFormat] = useState<CsvExportFormat>('standard');
+  const [downloadingZip, setDownloadingZip] = useState(false);
 
   const [autoConfig, setAutoConfig] = useState<AutoBackupConfig>(() => getStoredAutoBackupConfig());
   const [dirHandle, setDirHandle] = useState<FileSystemDirectoryHandle | null>(null);
@@ -332,14 +344,70 @@ export function BackupRestore({
   const handleExportCsv = () => {
     if (invoices.length === 0) return;
     try {
-      const { filename, rowCount } = downloadInvoicesCsv(invoices, businessProfile);
+      const { filename, rowCount } = downloadInvoicesCsv(invoices, businessProfile, {
+        format: csvFormat,
+      });
+      const label =
+        csvFormat === 'qbo'
+          ? 'QuickBooks Online format'
+          : csvFormat === 'xero'
+            ? 'Xero Sales format'
+            : 'Excel & accounting ready';
       setNotification({
         type: 'success',
-        message: `Exported ${rowCount} ${rowCount === 1 ? 'invoice' : 'invoices'} to ${filename} (Excel & QuickBooks ready).`,
+        message: `Exported ${rowCount} ${rowCount === 1 ? 'invoice' : 'invoices'} to ${filename} (${label}).`,
       });
     } catch (err) {
       console.error('CSV export error:', err);
       setNotification({ type: 'error', message: 'Failed to export CSV ledger.' });
+    }
+  };
+
+  const handleDownloadZipPack = async () => {
+    if (mode !== 'cloud') return;
+    setDownloadingZip(true);
+    setNotification(null);
+    try {
+      const params = new URLSearchParams({ csvFormat: zipCsvFormat });
+      if (zipYear !== 'all') {
+        params.set('taxYear', zipYear);
+        params.set('regime', zipRegime);
+      }
+      const res = await fetch(`/api/v1/exports/pack?${params.toString()}`, {
+        credentials: 'same-origin',
+      });
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => ({}))) as { message?: string };
+        throw new Error(errJson.message || 'Could not generate ZIP export pack.');
+      }
+      const blob = await res.blob();
+      const cd = res.headers.get('content-disposition') || '';
+      const fnMatch = /filename="([^"]+)"/.exec(cd);
+      const filename = fnMatch?.[1] || `freeinvoice-export-pack-${zipYear}.zip`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      const pdfCount = res.headers.get('x-export-pdf-count') || '0';
+      const truncated = res.headers.get('x-export-truncated') === 'true';
+      setNotification({
+        type: truncated ? 'warning' : 'success',
+        message: truncated
+          ? `Downloaded ${filename} (${pdfCount} PDFs bundled — narrow the date range if you have more than 100 invoices).`
+          : `Downloaded ${filename} (${pdfCount} invoice PDFs, attachments, tax summary & CSV ledgers).`,
+      });
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to download ZIP export pack.',
+      });
+    } finally {
+      setDownloadingZip(false);
     }
   };
 
@@ -608,20 +676,32 @@ export function BackupRestore({
               <span>{t('btnDownloadBackup')}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              disabled={invoices.length === 0}
-              title={
-                invoices.length === 0
-                  ? 'Save at least one invoice to export CSV'
-                  : `Export ${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'} as RFC-4180 CSV`
-              }
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
-              <span>Export CSV Ledger</span>
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <select
+                value={csvFormat}
+                onChange={(e) => setCsvFormat(e.target.value as CsvExportFormat)}
+                aria-label="CSV export format"
+                className="sm:w-44 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none"
+              >
+                <option value="standard">Standard CSV</option>
+                <option value="qbo">QuickBooks Online CSV</option>
+                <option value="xero">Xero Sales CSV</option>
+              </select>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={invoices.length === 0}
+                title={
+                  invoices.length === 0
+                    ? 'Save at least one invoice to export CSV'
+                    : `Export ${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'} as CSV`
+                }
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>Export CSV Ledger</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -654,6 +734,102 @@ export function BackupRestore({
           >
             <FileJson className="w-4 h-4 text-slate-900" />
             <span>{t('btnSelectBackupFile')}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 1-Click Tax-Period & Offboarding ZIP Bundle */}
+      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <Archive className="w-4 h-4 text-emerald-700 shrink-0" />
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                1-Click Tax-Period &amp; Offboarding ZIP Bundle
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Download filtered invoice PDFs (up to 100 per archive), supporting attachments, Tax Summary CSV, Payments CSV, Credit Notes CSV, Clients CSV, and QBO/Xero-mapped Invoices CSV in one ZIP.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label htmlFor="zip-regime" className="block text-[11px] font-semibold text-slate-600 mb-1">
+              Tax Year Calendar
+            </label>
+            <select
+              id="zip-regime"
+              value={zipRegime}
+              onChange={(e) => setZipRegime(e.target.value as TaxYearRegime)}
+              disabled={mode !== 'cloud' || zipYear === 'all'}
+              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none disabled:opacity-50"
+            >
+              {TAX_YEAR_REGIMES.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="zip-year" className="block text-[11px] font-semibold text-slate-600 mb-1">
+              Period
+            </label>
+            <select
+              id="zip-year"
+              value={zipYear}
+              onChange={(e) => setZipYear(e.target.value)}
+              disabled={mode !== 'cloud'}
+              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none disabled:opacity-50"
+            >
+              <option value="all">All Time (Full Offboarding)</option>
+              {listTaxYears(new Date().getFullYear(), 5).map((y) => (
+                <option key={y} value={String(y)}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="zip-csv-format" className="block text-[11px] font-semibold text-slate-600 mb-1">
+              Invoices CSV Mapping
+            </label>
+            <select
+              id="zip-csv-format"
+              value={zipCsvFormat}
+              onChange={(e) => setZipCsvFormat(e.target.value as CsvExportFormat)}
+              disabled={mode !== 'cloud'}
+              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none disabled:opacity-50"
+            >
+              <option value="standard">Standard Ledger CSV</option>
+              <option value="qbo">QuickBooks Online CSV</option>
+              <option value="xero">Xero Sales CSV</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <p className="text-[11px] text-slate-500">
+            {mode === 'cloud'
+              ? 'Zero lock-in: export every PDF, attachment, and tax ledger for your accountant anytime.'
+              : 'Sign in to a free or paid cloud workspace to generate server-rendered bulk PDF ZIP bundles.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => void handleDownloadZipPack()}
+            disabled={mode !== 'cloud' || downloadingZip}
+            className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#047857] hover:bg-[#065F46] rounded-lg shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {downloadingZip ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Archive className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span>{downloadingZip ? 'Building ZIP Pack...' : 'Download ZIP Pack'}</span>
           </button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-export type TaxYearRegime = 'calendar' | 'uk' | 'au';
+export type TaxYearRegime = 'calendar' | 'uk' | 'au' | 'nz';
 
 export interface TaxYearRegimeDefinition {
   id: TaxYearRegime;
@@ -50,6 +50,16 @@ export const TAX_YEAR_REGIMES: readonly TaxYearRegimeDefinition[] = [
     endMonth: 6,
     endDay: 30,
   },
+  {
+    id: 'nz',
+    label: 'New Zealand Tax Year (Apr 1 – Mar 31)',
+    shortLabel: 'Apr 1 – Mar 31',
+    regions: 'NZ',
+    startMonth: 4,
+    startDay: 1,
+    endMonth: 3,
+    endDay: 31,
+  },
 ] as const;
 
 function pad2(n: number): string {
@@ -84,6 +94,7 @@ function extractValidIsoDate(isoDate: string): string | null {
  * - `calendar`: `year-01-01` .. `year-12-31` (US, CA, DE, EU)
  * - `uk`: `year-04-06` .. `(year + 1)-04-05`
  * - `au`: `year-07-01` .. `(year + 1)-06-30`
+ * - `nz`: `year-04-01` .. `(year + 1)-03-31`
  */
 export function getTaxYearBounds(year: number, regime: TaxYearRegime): TaxYearBounds {
   const safeYear = Math.trunc(year);
@@ -111,6 +122,16 @@ export function getTaxYearBounds(year: number, regime: TaxYearRegime): TaxYearBo
       startDate: formatIsoDate(safeYear, 7, 1),
       endDate: formatIsoDate(nextYear, 6, 30),
       label: `FY ${safeYear}/${nextYearShort}`,
+    };
+  }
+
+  if (regime === 'nz') {
+    return {
+      year: safeYear,
+      regime,
+      startDate: formatIsoDate(safeYear, 4, 1),
+      endDate: formatIsoDate(nextYear, 3, 31),
+      label: `NZ ${safeYear}/${nextYearShort}`,
     };
   }
 

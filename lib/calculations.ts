@@ -52,6 +52,8 @@ export interface InvoiceCalculationOptions {
   secondaryTaxRate?: number;
   taxInclusive?: boolean;
   withholdingTaxRate?: number;
+  /** Optional exact parts-per-million primary tax rate (e.g. 88750 = 8.875%, 99750 = 9.975%). */
+  ratePpm?: number | null;
 }
 
 const DOCUMENT_TYPE_TITLES: Record<Exclude<DocumentType, 'invoice'>, Record<InvoiceLanguage, string>> = {
@@ -189,7 +191,20 @@ export function calculateInvoiceTotals(
   // 4. Tax Total (additive non-compound dual tax; reverse charge / §19 UStG force both taxes to 0)
   const isTaxExempt =
     options?.reverseCharge === true || options?.smallBusinessExempt === true;
-  const safeTaxRate = isTaxExempt ? 0 : Math.max(0, taxRate || 0);
+  const hasExplicitPpm =
+    typeof options?.ratePpm === 'number' &&
+    Number.isFinite(options.ratePpm) &&
+    options.ratePpm >= 0;
+  const safeRatePpm = isTaxExempt
+    ? 0
+    : hasExplicitPpm
+      ? Math.min(1_000_000, Math.round(options.ratePpm!))
+      : null;
+  const safeTaxRate = isTaxExempt
+    ? 0
+    : safeRatePpm !== null
+      ? safeRatePpm / 10_000
+      : Math.max(0, taxRate || 0);
   const safeSecondaryTaxRate = isTaxExempt ? 0 : Math.max(0, options?.secondaryTaxRate || 0);
   const isTaxInclusive = options?.taxInclusive === true;
 
@@ -206,7 +221,10 @@ export function calculateInvoiceTotals(
       taxableNetSubtotal = Math.max(0, r(taxableSubtotal - combinedTaxTotal));
     }
   } else {
-    taxTotal = r((taxableSubtotal * safeTaxRate) / 100);
+    taxTotal =
+      safeRatePpm !== null
+        ? r((taxableSubtotal * safeRatePpm) / 1_000_000)
+        : r((taxableSubtotal * safeTaxRate) / 100);
     secondaryTaxTotal = r((taxableSubtotal * safeSecondaryTaxRate) / 100);
   }
 

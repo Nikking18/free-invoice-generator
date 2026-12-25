@@ -20,6 +20,7 @@ export interface TaxRatePreset {
   /** Exact parts-per-million integer (percent * 10000, e.g. 9.975% -> 99750). */
   ratePpm: number;
   taxType: TaxRateType;
+  calculationMode?: 'exclusive' | 'inclusive' | 'withholding';
   statutoryNote: string;
 }
 
@@ -112,7 +113,68 @@ export const TAX_RATE_PRESETS: readonly TaxRatePreset[] = [
     rateBps: 2000,
     ratePpm: 200_000,
     taxType: 'standard',
+    calculationMode: 'exclusive',
     statutoryNote: 'UK standard rate Value Added Tax (VAT).',
+  },
+  {
+    id: 'au-gst',
+    label: 'AU GST 10% (AU)',
+    name: 'AU GST 10%',
+    regionCode: 'AU',
+    ratePercent: 10,
+    rateBps: 1000,
+    ratePpm: 100_000,
+    taxType: 'standard',
+    calculationMode: 'exclusive',
+    statutoryNote: 'Australia Goods and Services Tax (10% GST) for BAS reporting.',
+  },
+  {
+    id: 'nz-gst',
+    label: 'NZ GST 15% (NZ)',
+    name: 'NZ GST 15%',
+    regionCode: 'NZ',
+    ratePercent: 15,
+    rateBps: 1500,
+    ratePpm: 150_000,
+    taxType: 'standard',
+    calculationMode: 'exclusive',
+    statutoryNote: 'New Zealand Goods and Services Tax (15% GST).',
+  },
+  {
+    id: 'ie-vat',
+    label: 'IE VAT 23% (IE)',
+    name: 'IE VAT 23%',
+    regionCode: 'IE',
+    ratePercent: 23,
+    rateBps: 2300,
+    ratePpm: 230_000,
+    taxType: 'standard',
+    calculationMode: 'exclusive',
+    statutoryNote: 'Ireland standard rate Value-Added Tax (23% VAT).',
+  },
+  {
+    id: 'ie-vat-reduced',
+    label: 'IE Reduced VAT 13.5% (IE)',
+    name: 'IE Reduced VAT 13.5%',
+    regionCode: 'IE',
+    ratePercent: 13.5,
+    rateBps: 1350,
+    ratePpm: 135_000,
+    taxType: 'standard',
+    calculationMode: 'exclusive',
+    statutoryNote: 'Ireland reduced rate VAT (13.5%) for qualifying services and trades.',
+  },
+  {
+    id: 'gb-cis-20',
+    label: 'UK CIS 20% Withholding (GB)',
+    name: 'UK CIS 20% Withholding',
+    regionCode: 'GB',
+    ratePercent: 20,
+    rateBps: 2000,
+    ratePpm: 200_000,
+    taxType: 'standard',
+    calculationMode: 'withholding',
+    statutoryNote: 'UK Construction Industry Scheme (CIS) standard 20% subcontractor deduction.',
   },
 ] as const;
 
