@@ -138,8 +138,8 @@ function parseUpgradeContext(
     panelTitle: 'Complete your Business upgrade',
     panelSubtitle: `Sign in once to continue straight to Dodo Payments checkout with ${seatLabel} ready for your team workspace.`,
     panelBenefits: [
-      `${seatLabel} ready (3 included · add or adjust seats anytime)`,
-      'Team roles: Owner, Admin, Member & read-only Accountant Viewer',
+      `${seatLabel} ready (3 paid included + up to 5 free Accountant & Approver seats)`,
+      '6 team roles: Owner, Admin, Member, Viewer, Accountant & Approver',
       'Unlimited watermark-free PDFs, custom logo & all 5 templates',
       'Direct Email + PDF, 1-click WhatsApp & 7-day free trial',
     ],
@@ -591,7 +591,7 @@ function LoginPageContent() {
               </Link>
               <p className="text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
                 <Lock className="w-3 h-3 text-emerald-400" />
-                <span>Zero tracking cookies · TLS encrypted</span>
+                <span>No third-party ad cookies · TLS encrypted</span>
               </p>
             </div>
           </div>

@@ -19,6 +19,10 @@ import { GET as LLMS_FULL_GET } from '../../app/llms-full.txt/route';
 import { GET as PRICING_MD_GET } from '../../app/pricing.md/route';
 import { LandingPage } from '../../components/LandingPage';
 import { HomeSeoOverview } from '../../components/HomeSeoOverview';
+import { BusinessSettings } from '../../components/BusinessSettings';
+import { LanguageProvider } from '../i18n/LanguageContext';
+import { DEFAULT_BUSINESS_PROFILE } from '../storage';
+import type { WorkspacePlanInfo } from '../repo/types';
 import { BLOG_POSTS, getBlogPostBySlug } from '../blogs';
 import { BUYER_GUIDES, getBuyerGuideBySlug } from '../buyerGuides';
 import { COMPARISON_GUIDES } from '../comparisons';
@@ -59,6 +63,22 @@ describe('Wave 1A: OpenAEO / Copy Truth Sync & Plain-English Payment Link UX', (
     expect(landingSrc).toContain('US, Canada, UK,');
     expect(landingSrc).toContain('Worked math:');
 
+    for (const authPage of [
+      'app/login/[[...login]]/page.tsx',
+      'app/sign-up/[[...sign-up]]/page.tsx',
+    ]) {
+      const authSrc = readRepoFile(authPage);
+      expect(authSrc, `${authPage} must not claim Zero tracking cookies`).not.toMatch(
+        /zero\s+tracking\s+cookies/i
+      );
+      expect(authSrc, `${authPage} must show honest ad-cookie disclosure`).toContain(
+        'No third-party ad cookies · TLS encrypted'
+      );
+      expect(authSrc, `${authPage} must not contain stale Accountant Viewer role`).not.toContain(
+        'Accountant Viewer'
+      );
+    }
+
     const landingHtml = renderToStaticMarkup(React.createElement(LandingPage));
     expect(landingHtml).not.toMatch(/zero\s+tracking\s+cookies/i);
     expect(landingHtml).not.toMatch(/stripe/i);
@@ -90,6 +110,47 @@ describe('Wave 1A: OpenAEO / Copy Truth Sync & Plain-English Payment Link UX', (
     const settingsSrc = readRepoFile('components/BusinessSettings.tsx');
     expect(settingsSrc).toContain('Default Payment Link (Optional)');
     expect(settingsSrc).not.toMatch(/\bBYO\b|Bring your own|bring-your-own/i);
+    expect(settingsSrc).toContain('(connectStatus.configured || connectStatus.connected)');
+
+    // When Stripe Connect is unconfigured, BusinessSettings must not render a misleading Stripe Connect upsell
+    const freePlanInfo: WorkspacePlanInfo = {
+      mode: 'cloud',
+      effectivePlan: 'free',
+      subscriptionStatus: 'active',
+      isTrial: false,
+      trialExpired: false,
+      trialEndsAt: null,
+      trialDaysLeft: 0,
+      hasUsedTrial: false,
+      orgId: 'org_free_1',
+      orgName: 'Free Studio',
+      role: 'owner',
+      isAdmin: true,
+      seatsPurchased: 1,
+      hasActiveSubscription: false,
+      hasBillingCustomer: false,
+      cancelAtPeriodEnd: false,
+      currentPeriodEnd: null,
+      workspaces: [],
+      cloudLimits: null,
+      user: { id: 'u1', email: 'owner@free.test', name: 'Owner', image: null },
+    };
+    const settingsHtml = renderToStaticMarkup(
+      React.createElement(
+        LanguageProvider,
+        null,
+        React.createElement(BusinessSettings, {
+          profile: DEFAULT_BUSINESS_PROFILE,
+          mode: 'cloud',
+          planInfo: freePlanInfo,
+          onSaveProfile: vi.fn(async () => ({})),
+          onClearProfile: vi.fn(async () => ({})),
+        })
+      )
+    );
+    expect(settingsHtml).toContain('Default Payment Link (Optional)');
+    expect(settingsHtml).not.toContain('stripe-connect-heading');
+    expect(settingsHtml).not.toMatch(/stripe/i);
 
     for (const rel of PUBLIC_COPY_FILES) {
       const src = readRepoFile(rel);
@@ -232,6 +293,8 @@ describe('Wave 1A: OpenAEO / Copy Truth Sync & Plain-English Payment Link UX', (
     expect(allBlogsText).not.toMatch(/stripe/i);
     expect(allBlogsText).not.toContain('HMAC-SHA256');
     expect(allBlogsText).not.toContain('__client_uat=0');
+    expect(allBlogsText).not.toContain('Accountant Viewer');
+    expect(readRepoFile('components/BlogSection.tsx')).not.toContain('Accountant Viewer');
 
     const post11 = getBlogPostBySlug('top-10-free-invoice-generators-freelancers-2026')!;
     expect(post11.content.intro).toContain('Disclosure:');

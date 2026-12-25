@@ -1372,7 +1372,7 @@ export const BLOG_POSTS: BlogPost[] = [
           body: 'Reducing unnecessary attack surfaces helps protect banking metadata on both solo and team billing workflows.',
           bullets: [
             'Private Guest Mode: Drafts stay locally in your browser when you do not need cloud syncing',
-            'Isolated Cloud Workspaces & Role Controls: Signed-in workspaces use passwordless Clerk authentication and least-privilege roles (including read-only Accountant Viewer on Business)',
+            'Isolated Cloud Workspaces & Role Controls: Signed-in workspaces use passwordless authentication and 6 least-privilege roles including up to 5 free Accountant & Approver seats on Business',
           ],
         },
       ],
@@ -1660,7 +1660,7 @@ export const BLOG_POSTS: BlogPost[] = [
           bullets: [
             '1-Click JSON Backup: Export your entire invoice history, business profile, client list, and reusable items as a structured JSON file anytime',
             'Zero Deletion on Downgrade: Even if you cancel a paid plan, your saved invoices, clients, and items are never deleted',
-            'Accountant Viewer Access (Business): Invite your external CPA or bookkeeper into your Business workspace with read-only Accountant Viewer permissions for stress-free tax prep',
+            'Free Accountant Access (Business): Invite your external CPA or bookkeeper into your Business workspace across 6 roles (including up to 5 free Accountant & Approver seats) for stress-free tax prep',
           ],
           proTip: 'Download a fresh JSON database export on the last business day of every month as part of your standard accounting routine.',
         },

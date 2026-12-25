@@ -1207,11 +1207,12 @@ export function BusinessSettings({
 
       {mode === 'cloud' && (
         <div className="pt-2 space-y-5">
-          {/* Direct Client Payments (Stripe Connect) */}
-          <section
-            aria-labelledby="stripe-connect-heading"
-            className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
-          >
+          {/* Direct Client Payments (Stripe Connect) — hidden while unconfigured in production */}
+          {(connectStatus.configured || connectStatus.connected) && (
+            <section
+              aria-labelledby="stripe-connect-heading"
+              className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+            >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
@@ -1353,7 +1354,8 @@ export function BusinessSettings({
                 </div>
               </div>
             )}
-          </section>
+            </section>
+          )}
 
           <TaxRatesManager mode="cloud" role={planInfo.role} />
         </div>

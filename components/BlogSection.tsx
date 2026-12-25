@@ -163,7 +163,7 @@ export function BlogSection() {
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
             Draft invoices in Private Guest Mode with zero signup, or explore Free, Pro, and Business plans with custom
-            logo PDFs, Hosted Client Links, WhatsApp/Email delivery, and Accountant Viewer seats.
+            logo PDFs, Hosted Client Links, WhatsApp/Email delivery, and up to 5 free Accountant &amp; Approver seats.
           </p>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
