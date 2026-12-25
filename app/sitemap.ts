@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next';
-import { BLOG_POSTS } from '../lib/blogs';
+import { BLOG_POSTS, getLatestBlogDate, parseBlogDateMs } from '../lib/blogs';
 import { COMPARISON_GUIDES, COMPARISONS_LAST_MODIFIED_ISO } from '../lib/comparisons';
 import { BUYER_GUIDES, BUYER_GUIDES_LAST_MODIFIED_ISO } from '../lib/buyerGuides';
 import { TOOL_PRESETS, TOOL_PRESETS_LAST_MODIFIED_ISO } from '../lib/toolPresets';
@@ -7,8 +7,8 @@ import { TOOL_PRESETS, TOOL_PRESETS_LAST_MODIFIED_ISO } from '../lib/toolPresets
 export const revalidate = 86400;
 
 function parseBlogDate(raw: string): Date {
-  const parsed = new Date(raw);
-  return Number.isNaN(parsed.getTime()) ? new Date('2026-12-01T00:00:00.000Z') : parsed;
+  const ms = parseBlogDateMs(raw);
+  return ms > 0 ? new Date(ms) : new Date('2026-12-01T00:00:00.000Z');
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -57,9 +57,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/pricing`,
-      lastModified: new Date('2026-12-22T00:00:00.000Z'),
+      lastModified: new Date('2026-12-25T00:00:00.000Z'),
       changeFrequency: 'weekly',
       priority: 0.95,
+    },
+    {
+      url: `${baseUrl}/pricing.md`,
+      lastModified: new Date('2026-12-25T00:00:00.000Z'),
+      changeFrequency: 'weekly',
+      priority: 0.6,
     },
     {
       url: `${baseUrl}/alternatives`,
@@ -90,8 +96,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...toolRoutes,
     {
       url: `${baseUrl}/blog`,
-      lastModified: new Date('2026-12-15T00:00:00.000Z'),
-      changeFrequency: 'weekly',
+      lastModified: getLatestBlogDate(),
+      changeFrequency: 'daily',
       priority: 0.85,
     },
     {

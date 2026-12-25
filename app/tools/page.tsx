@@ -80,29 +80,40 @@ export default function ToolsHubPage() {
       />
 
       <header className="no-print bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
           <Link
             href="/builder"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors"
+            className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-[36px] text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Back to Invoice Builder</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="sm:hidden">Builder</span>
+            <span className="hidden sm:inline">Back to Invoice Builder</span>
           </Link>
-          <div className="flex items-center gap-3 text-xs font-semibold">
-            <Link href="/pricing" className="text-slate-600 hover:text-slate-950">
+          <div className="flex items-center gap-2 sm:gap-3 text-xs font-semibold shrink-0">
+            <Link
+              href="/pricing"
+              className="hidden sm:inline-flex items-center min-h-[36px] px-2 text-slate-600 hover:text-slate-950 whitespace-nowrap"
+            >
               Pricing
             </Link>
             <Link
-              href="/answers"
-              className="hidden sm:inline text-slate-600 hover:text-slate-950"
+              href="/compare"
+              className="hidden md:inline-flex items-center min-h-[36px] px-2 text-slate-600 hover:text-slate-950 whitespace-nowrap"
             >
-              Guides
+              Compare
+            </Link>
+            <Link
+              href="/blog"
+              className="hidden sm:inline-flex items-center min-h-[36px] px-2 text-slate-600 hover:text-slate-950 whitespace-nowrap"
+            >
+              Blog
             </Link>
             <Link
               href="/builder"
-              className="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
+              className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white transition-colors whitespace-nowrap shrink-0"
             >
-              Open Full Builder
+              <span className="sm:hidden">Open Builder</span>
+              <span className="hidden sm:inline">Open Full Builder</span>
             </Link>
           </div>
         </div>
@@ -114,10 +125,10 @@ export default function ToolsHubPage() {
       >
         <nav
           aria-label="Breadcrumb"
-          className="no-print flex items-center gap-2 text-xs text-slate-500 font-medium"
+          className="no-print flex items-center gap-2 text-xs text-slate-600 font-medium"
         >
           <Link href="/" className="hover:text-slate-900 transition-colors">
-            Free Invoice
+            Home
           </Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page" className="text-slate-900 font-semibold">
@@ -129,7 +140,7 @@ export default function ToolsHubPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
             Free Browser Generators · Zero Signup
           </p>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight leading-tight">
+          <h1 className="font-serif text-3xl sm:text-5xl font-normal text-slate-950 tracking-tight leading-[1.1]">
             Free Invoice, Receipt &amp; Purchase Order Generators
           </h1>
           <p className="text-base text-slate-700 leading-relaxed">

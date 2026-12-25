@@ -1,7 +1,32 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { HOME_FAQS } from '../components/HomeSeoOverview';
 import { LandingPage } from '../components/LandingPage';
 import { safeJsonLd } from '../lib/safeJsonLd';
+
+export const metadata: Metadata = {
+  title: 'Free Invoice Generator — No-Signup PDF Maker (0% Fees)',
+  description:
+    'Free PDF invoice generator for small businesses & freelancers. 2/day free with no signup, 10/mo watermark-free, or $10/mo Pro with WhatsApp, Email & 0% fees.',
+  alternates: {
+    canonical: 'https://www.freeinvoice.live',
+  },
+  openGraph: {
+    title: 'Free Invoice Generator for Small Business — No-Signup PDF Invoice Maker',
+    description:
+      'Create and download crisp PDF invoices in 60 seconds with zero signup. $0 Free Account removes watermarks (10/mo); Pro ($10/mo) unlocks unlimited PDFs, custom logos, Email & WhatsApp.',
+    url: 'https://www.freeinvoice.live',
+    siteName: 'Free Invoice',
+    locale: 'en_US',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Free Invoice Generator for Small Business — No-Signup PDF Maker',
+    description:
+      'Build and download small-business PDF invoices in 60s. $0 no-signup Guest Mode, $0 Free Account (10 watermark-free PDFs/mo), $10/mo Pro unlimited + Email & WhatsApp.',
+  },
+};
 
 const WORKSPACE_QUERY_KEYS = ['tour', 'edit', 'tab', 'email_verify', 'invoice'] as const;
 

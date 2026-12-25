@@ -5,12 +5,14 @@ import Link from 'next/link';
 import {
   Clock,
   Calendar,
+  Check,
   CheckCircle2,
   FileText,
   BookOpen,
   ArrowRight,
   Info,
   Lightbulb,
+  Link2,
   Sparkles,
 } from 'lucide-react';
 import { getBlogPostBySlug, getBlogPosts, POSTS_WITH_UPDATE_NOTE } from '../lib/blogs';
@@ -27,7 +29,21 @@ interface BlogPostClientProps {
 export function BlogPostClient({ slug }: BlogPostClientProps) {
   const { appLanguage, t } = useTranslation();
   const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const post = getBlogPostBySlug(slug, appLanguage);
+
+  const handleCopyArticleLink = async () => {
+    try {
+      const shareUrl = `https://www.freeinvoice.live/blog/${slug}`;
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2500);
+      }
+    } catch {
+      // Clipboard blocked in restricted browsers; ignore cleanly.
+    }
+  };
 
   if (!post) {
     return (
@@ -44,7 +60,10 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
   }
 
   const allPosts = getBlogPosts(appLanguage);
-  const relatedPosts = allPosts.filter((p) => p.id !== post.id).slice(0, 3);
+  const otherPosts = allPosts.filter((p) => p.id !== post.id);
+  const sameCategory = otherPosts.filter((p) => p.category === post.category);
+  const differentCategory = otherPosts.filter((p) => p.category !== post.category);
+  const relatedPosts = [...sameCategory, ...differentCategory].slice(0, 3);
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900 font-sans antialiased">
@@ -52,18 +71,18 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
 
       <main id="main-content" className="flex-1 py-10 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-7 w-full">
         {/* Breadcrumb Trail */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-          <Link href="/" className="hover:text-slate-900 transition-colors">
-            {t('appName')}
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 font-medium">
+          <Link href="/" className="hover:text-slate-900 transition-colors whitespace-nowrap">
+            Home
           </Link>
           <span aria-hidden="true">/</span>
-          <Link href="/blog" className="hover:text-slate-900 transition-colors">
-            {t('blogTitle')}
+          <Link href="/blog" className="hover:text-slate-900 transition-colors whitespace-nowrap">
+            Blog
           </Link>
           <span aria-hidden="true">/</span>
           <span
             aria-current="page"
-            className="text-slate-900 font-semibold truncate max-w-[200px] sm:max-w-xs"
+            className="text-slate-900 font-semibold truncate max-w-[220px] sm:max-w-md"
           >
             {post.title}
           </span>
@@ -71,19 +90,39 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
 
         {/* Article Title Header */}
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4 shadow-2xs">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200">
-              {post.category}
-            </span>
-            <span className="text-slate-500 flex items-center gap-1 font-mono text-[11px]">
-              <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-              {post.readTime}
-            </span>
-            <span aria-hidden="true" className="text-slate-300">·</span>
-            <span className="text-slate-500 flex items-center gap-1 font-mono text-[11px]">
-              <Calendar className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-              {post.date}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200">
+                {post.category}
+              </span>
+              <span className="text-slate-600 flex items-center gap-1 font-mono text-[11px]">
+                <Clock className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                {post.readTime}
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
+              <span className="text-slate-600 flex items-center gap-1 font-mono text-[11px]">
+                <Calendar className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                {post.date}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleCopyArticleLink()}
+              aria-live="polite"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                  <span>Link copied</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                  <span>Copy link</span>
+                </>
+              )}
+            </button>
           </div>
 
           <h1 className="font-serif text-3xl sm:text-4xl font-normal text-slate-900 tracking-tight leading-tight">
@@ -196,15 +235,15 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <Link
-              href="/"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
+              href="/builder"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
             >
               <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Open Free Invoice Builder</span>
             </Link>
             <Link
               href="/pricing"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs sm:text-sm font-semibold rounded-xl transition-colors"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs sm:text-sm font-semibold rounded-xl transition-colors"
             >
               <span>Compare Pro &amp; Business Plans</span>
               <ArrowRight className="w-4 h-4 shrink-0 text-emerald-700" aria-hidden="true" />
@@ -295,7 +334,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
                 <Link
                   key={rel.id}
                   href={`/blog/${rel.slug}`}
-                  className="group bg-white border border-slate-200 hover:border-emerald-600 p-5 rounded-2xl transition-all flex flex-col justify-between shadow-2xs"
+                  className="group bg-white border border-slate-200 hover:border-emerald-600 p-5 rounded-2xl transition-[border-color,box-shadow] flex flex-col justify-between shadow-2xs hover:shadow-md"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">

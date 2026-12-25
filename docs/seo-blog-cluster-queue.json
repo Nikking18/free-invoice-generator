@@ -1,0 +1,626 @@
+{
+  "project": "FreeInvoice (https://www.freeinvoice.live)",
+  "generatedAt": "2026-12-25",
+  "targetMarkets": ["US", "CA", "UK", "AU", "NZ", "IE"],
+  "language": "en",
+  "editorialPolicy": {
+    "recommendedCadence": "1 deeply researched article/day (or 3-5/week) to avoid Google Scaled Content Abuse",
+    "maxSafeCadence": "2 articles/day strictly capped to verified non-cannibalizing clusters",
+    "aiSeoStandards": [
+      "40-60 word direct-answer intro for AEO/GEO extraction",
+      "At least 1 dated statutory fact, numerical example, or real calculation with source attribution",
+      "Zero keyword stuffing (Princeton GEO -8% penalty)",
+      "Educational disclaimer on tax/legal topics",
+      "Natural internal links to /builder, /tools/*, /answers/*, or /pricing without hard sales pitch",
+      "Cross-check lib/blogs.ts, lib/buyerGuides.ts, lib/comparisons.ts, and lib/toolPresets.ts before writing to guarantee 0 duplicate slugs or intent overlap"
+    ],
+    "allowedCategories": [
+      "Invoicing 101",
+      "Payment Terms",
+      "Late Payments",
+      "Privacy & Security"
+    ]
+  },
+  "clusters": [
+    {
+      "id": "cluster-01",
+      "priority": 1,
+      "pillar": "Country Tax & Compliance",
+      "market": "UK",
+      "slug": "uk-making-tax-digital-invoicing-checklist-sole-traders",
+      "title": "UK Making Tax Digital (MTD) Invoicing Checklist for Sole Traders (2026–2027)",
+      "primaryKeyword": "making tax digital invoice requirements uk sole trader",
+      "secondaryKeywords": [
+        "mtd for income tax 2026 50000 threshold",
+        "hmrc digital record keeping invoices",
+        "sole trader vat invoice requirements uk"
+      ],
+      "searchIntent": "Informational / Compliance",
+      "category": "Invoicing 101",
+      "customerPainSource": "HMRC MTD ITSA rollout (Apr 2026 £50k, Apr 2027 £30k, Apr 2028 £20k); sole traders unsure whether PDFs + CSV exports satisfy digital record-keeping.",
+      "internalLinks": ["/builder", "/answers/export-invoices-csv-for-accountant", "/answers/give-accountant-read-only-invoice-access"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-02",
+      "priority": 2,
+      "pillar": "Country Tax & Compliance",
+      "market": "AU",
+      "slug": "australia-abn-gst-tax-invoice-requirements-guide",
+      "title": "Australia Tax Invoice Requirements (2026): ABN, GST Threshold & $1,000 Rules",
+      "primaryKeyword": "australia tax invoice requirements abn gst",
+      "secondaryKeywords": [
+        "ato tax invoice under 1000 vs over 1000",
+        "sole trader invoice without gst australia",
+        "75000 gst threshold australia invoicing"
+      ],
+      "searchIntent": "Informational / Compliance",
+      "category": "Invoicing 101",
+      "customerPainSource": "ATO compliance rules: 11-digit ABN, mandatory Tax Invoice title only when GST-registered ($75k AUD threshold), buyer ABN/identity required at $1,000+ AUD.",
+      "internalLinks": ["/builder", "/answers/invoice-generator-global-tax-vat-gst", "/tools/invoice-generator-freelancer"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-03",
+      "priority": 3,
+      "pillar": "Country Tax & Compliance",
+      "market": "CA",
+      "slug": "canada-gst-hst-invoice-requirements-small-business",
+      "title": "Canada GST/HST Invoice Requirements (2026): CRA $30,000 Threshold & Tiered Rules",
+      "primaryKeyword": "canada gst hst invoice requirements cra",
+      "secondaryKeywords": [
+        "cra invoice requirements 100 500 input tax credit",
+        "canadian small supplier 30000 gst threshold",
+        "provincial hst gst pst invoice breakdown"
+      ],
+      "searchIntent": "Informational / Compliance",
+      "category": "Invoicing 101",
+      "customerPainSource": "CRA tiered ITC thresholds (<$100, $100-$499.99, $500+ CAD) and provincial GST/HST/PST/QST confusion for Canadian small businesses.",
+      "internalLinks": ["/builder", "/answers/quebec-gst-qst-invoice-generator", "/answers/invoice-generator-global-tax-vat-gst"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-04",
+      "priority": 4,
+      "pillar": "Country Tax & Compliance",
+      "market": "US",
+      "slug": "us-1099-nec-w9-contractor-invoicing-checklist",
+      "title": "US Contractor Invoicing & Form 1099-NEC (2026–2027): W-9 & $2,000 Rules",
+      "primaryKeyword": "1099 contractor invoice requirements w9 us",
+      "secondaryKeywords": [
+        "1099 nec 2000 threshold 2026 2027",
+        "do independent contractors need to put ssn on invoice",
+        "1099 nec vs 1099 k ach wire credit card"
+      ],
+      "searchIntent": "Informational / Compliance",
+      "category": "Invoicing 101",
+      "customerPainSource": "US freelancers putting SSNs directly on PDFs instead of separate W-9s + updated $2,000 1099-NEC threshold and Feb 1 2027 filing deadline.",
+      "internalLinks": ["/builder", "/tools/invoice-generator-freelancer", "/answers/export-invoices-csv-for-accountant"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-05",
+      "priority": 5,
+      "pillar": "Real Trade & Service Workflows",
+      "market": "US/CA/UK/AU",
+      "slug": "estimate-vs-quote-vs-invoice-small-business-guide",
+      "title": "Estimate vs. Quote vs. Invoice: Exact Differences & When to Use Each",
+      "primaryKeyword": "estimate vs quote vs invoice small business",
+      "secondaryKeywords": [
+        "is an estimate legally binding contractor",
+        "how to turn a quote into an invoice",
+        "quote validity period wording example"
+      ],
+      "searchIntent": "Informational / Workflow",
+      "category": "Invoicing 101",
+      "customerPainSource": "Reddit r/smallbusiness #1 contractor dispute: homeowners treating ballpark estimates as fixed quotes when hidden job conditions appear.",
+      "internalLinks": ["/builder", "/tools/invoice-generator-construction", "/tools/invoice-generator-auto-repair"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-06",
+      "priority": 6,
+      "pillar": "Payment Rails & 0%-Fee Cash Flow",
+      "market": "US/CA/UK/AU",
+      "slug": "ach-vs-wire-vs-credit-card-invoice-fees-small-business",
+      "title": "ACH vs. Bank Transfer vs. Card Fees on Invoices: Save $2,000+/Year",
+      "primaryKeyword": "avoid credit card fees on invoices small business",
+      "secondaryKeywords": [
+        "ach vs credit card invoice processing fees",
+        "0 percent fee invoice payment options",
+        "interac faster payments payid b2b invoicing"
+      ],
+      "searchIntent": "Commercial / Cash Flow",
+      "category": "Payment Terms",
+      "customerPainSource": "Reddit & small-agency pain: paying 2.9%-3.5% on $60k-$100k annual B2B invoices hands $1,800-$3,500/yr to payment middlemen.",
+      "internalLinks": ["/builder", "/answers/multi-currency-invoice-zero-payment-fees", "/pricing"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-07",
+      "priority": 7,
+      "pillar": "Real Trade & Service Workflows",
+      "market": "US/CA/UK/AU",
+      "slug": "how-to-pause-work-for-unpaid-invoices-professionally",
+      "title": "Client Asking for New Work With an Overdue Invoice? How to Pause Politely",
+      "primaryKeyword": "how to pause work for unpaid invoice email template",
+      "secondaryKeywords": [
+        "client wont pay previous invoice wants more work",
+        "stop work notice overdue invoice freelancer",
+        "non apologetic payment follow up script"
+      ],
+      "searchIntent": "Informational / Problem-Solving",
+      "category": "Late Payments",
+      "customerPainSource": "Reddit r/freelance & r/smallbusiness top recurring leverage dilemma: continuing deliverables while prior invoices are overdue.",
+      "internalLinks": ["/builder", "/blog/polite-invoice-payment-reminder-email-templates", "/blog/handle-unpaid-invoices-late-fee-email-templates"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-08",
+      "priority": 8,
+      "pillar": "Payment Rails & 0%-Fee Cash Flow",
+      "market": "US/CA/UK/AU",
+      "slug": "how-to-switch-invoicing-software-without-losing-history",
+      "title": "How to Switch Invoicing Software Without Losing Client History or Tax Records",
+      "primaryKeyword": "how to switch invoicing software export invoices",
+      "secondaryKeywords": [
+        "export invoices csv pdf before canceling",
+        "leave expensive invoicing app checklist",
+        "avoid vendor lock in invoice history"
+      ],
+      "searchIntent": "Commercial Investigation",
+      "category": "Privacy & Security",
+      "customerPainSource": "Reddit complaints on Wave payment holds, Invoice2go annual price hikes, Invoice Simple caps, and FreshBooks client-tier lock-in.",
+      "internalLinks": ["/alternatives", "/answers/export-invoices-csv-for-accountant", "/builder"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-09",
+      "priority": 9,
+      "pillar": "Real Trade & Service Workflows",
+      "market": "US/CA/UK/AU",
+      "slug": "progress-billing-milestone-invoicing-guide-contractors",
+      "title": "Progress Billing & Milestone Invoicing for Contractors (30/40/30 Schedule Guide)",
+      "primaryKeyword": "progress billing invoice example contractors",
+      "secondaryKeywords": [
+        "milestone invoicing schedule construction",
+        "how to show deposit paid on final invoice",
+        "draw schedule billing small contractor"
+      ],
+      "searchIntent": "Informational / Workflow",
+      "category": "Payment Terms",
+      "customerPainSource": "Contractors financing materials out of pocket and confusing clients when deducting deposits from final invoices.",
+      "internalLinks": ["/tools/invoice-generator-construction", "/builder", "/blog/request-upfront-deposits-retainers-freelancers"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-10",
+      "priority": 10,
+      "pillar": "Real Trade & Service Workflows",
+      "market": "US/CA/UK/AU",
+      "slug": "change-order-invoicing-stop-scope-creep-contractors",
+      "title": "How to Invoice Change Orders Without Client Pushback (Template & Rules)",
+      "primaryKeyword": "how to invoice a change order contractor",
+      "secondaryKeywords": [
+        "stop scope creep small business billing",
+        "verbal change order disputes construction",
+        "add extra work to existing invoice"
+      ],
+      "searchIntent": "Informational / Problem-Solving",
+      "category": "Payment Terms",
+      "customerPainSource": "Verbal 'quick extra' requests destroying contractor & agency margins because extras are added to final invoices without written sign-off.",
+      "internalLinks": ["/tools/invoice-generator-construction", "/builder", "/tools/invoice-generator-consultant"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-11",
+      "priority": 11,
+      "pillar": "Real Trade & Service Workflows",
+      "market": "US/CA/UK/AU",
+      "slug": "credit-note-vs-refund-vs-void-invoice-accounting",
+      "title": "Credit Note vs. Void Invoice vs. Refund: How to Fix an Invoice Mistake Cleanly",
+      "primaryKeyword": "credit note vs void invoice vs refund",
+      "secondaryKeywords": [
+        "how to correct an invoice already sent",
+        "should you delete a sent invoice",
+        "void invoice sequential numbering rules"
+      ],
+      "searchIntent": "Informational / Accounting",
+      "category": "Invoicing 101",
+      "customerPainSource": "Small business owners deleting issued invoices, breaking sequential numbering and creating audit headaches for accountants.",
+      "internalLinks": ["/builder", "/answers/export-invoices-csv-for-accountant", "/answers/give-accountant-read-only-invoice-access"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-12",
+      "priority": 12,
+      "pillar": "Country Tax & Compliance",
+      "market": "NZ",
+      "slug": "new-zealand-ird-gst-taxable-supply-information-guide",
+      "title": "New Zealand GST Invoicing (2026): IRD Taxable Supply Information Guide",
+      "primaryKeyword": "new zealand gst invoice requirements ird taxable supply information",
+      "secondaryKeywords": [
+        "nz gst invoice rules over 200 over 1000",
+        "supply correction information nz ird",
+        "nzbn on invoice requirements"
+      ],
+      "searchIntent": "Informational / Compliance",
+      "category": "Invoicing 101",
+      "customerPainSource": "NZ IRD replaced traditional tax invoice terminology with Taxable Supply Information ($200 & $1,000 tiers, 28-day rule).",
+      "internalLinks": ["/builder", "/answers/invoice-generator-global-tax-vat-gst", "/answers/multi-currency-invoice-zero-payment-fees"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-13",
+      "priority": 13,
+      "pillar": "Country Tax & Compliance",
+      "market": "IE",
+      "slug": "ireland-revenue-vat-invoice-requirements-small-business",
+      "title": "Ireland Revenue VAT Invoice Requirements (2026): Rates, Deadlines & Retention",
+      "primaryKeyword": "ireland vat invoice requirements revenue",
+      "secondaryKeywords": [
+        "ireland vat invoice 15th of following month",
+        "irish simplified vat invoice 100 euro",
+        "ireland 6 year invoice retention rule"
+      ],
+      "searchIntent": "Informational / Compliance",
+      "category": "Invoicing 101",
+      "customerPainSource": "Irish SMBs navigating 23%/13.5% VAT splits, 15th-of-following-month issue rule, foreign currency EUR display, and 6-year Revenue retention.",
+      "internalLinks": ["/builder", "/answers/invoice-generator-global-tax-vat-gst", "/blog/best-practices-storing-tax-invoices-5-year-rule"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-14",
+      "priority": 14,
+      "pillar": "Payment Rails & 0%-Fee Cash Flow",
+      "market": "US/CA/UK/AU",
+      "slug": "how-to-get-paid-faster-b2b-corporate-ap-departments",
+      "title": "Why Corporate Accounts Payable Delays Your Invoice (7-Point Approval Checklist)",
+      "primaryKeyword": "how to get invoices paid faster by corporate accounts payable",
+      "secondaryKeywords": [
+        "corporate ap invoice rejection reasons",
+        "vendor onboarding packet checklist small business",
+        "how to beat net 60 payment run delays"
+      ],
+      "searchIntent": "Informational / B2B Cash Flow",
+      "category": "Late Payments",
+      "customerPainSource": "Reddit B2B pain: invoices stuck in corporate AP 'black holes' due to missing POs, vendor packets, or missed monthly check runs.",
+      "internalLinks": ["/builder", "/tools/purchase-order-generator", "/blog/net-15-vs-net-30-payment-terms-explained"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-15",
+      "priority": 15,
+      "pillar": "Payment Rails & 0%-Fee Cash Flow",
+      "market": "US/CA/UK/AU",
+      "slug": "purchase-order-number-on-invoice-b2b-guide",
+      "title": "Purchase Order (PO) Numbers on Invoices: Why Missing One Freezes B2B Payment",
+      "primaryKeyword": "purchase order number on invoice explained",
+      "secondaryKeywords": [
+        "difference between purchase order and invoice",
+        "where to put po number on an invoice",
+        "three way matching accounts payable small business"
+      ],
+      "searchIntent": "Informational / Workflow",
+      "category": "Invoicing 101",
+      "customerPainSource": "Small agencies and contractors getting invoices silently rejected by enterprise AP because the PO number is omitted or misplaced.",
+      "internalLinks": ["/tools/purchase-order-generator", "/builder", "/blog/essential-elements-every-professional-invoice-must-have"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-16",
+      "priority": 16,
+      "pillar": "Payment Rails & 0%-Fee Cash Flow",
+      "market": "US/CA/UK/AU",
+      "slug": "payment-receipt-vs-paid-invoice-when-to-send",
+      "title": "Payment Receipt vs. Paid Invoice: Which One Does Your Client Need?",
+      "primaryKeyword": "payment receipt vs paid invoice difference",
+      "secondaryKeywords": [
+        "how to mark an invoice paid and send receipt",
+        "when to issue a receipt small business",
+        "client asking for paid receipt for reimbursement"
+      ],
+      "searchIntent": "Informational / Workflow",
+      "category": "Invoicing 101",
+      "customerPainSource": "Clients requesting 'Paid Receipts' for expense reimbursements after settling an invoice.",
+      "internalLinks": ["/tools/receipt-generator", "/builder", "/answers/free-invoice-generator-without-watermark"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-17",
+      "priority": 17,
+      "pillar": "Payment Rails & 0%-Fee Cash Flow",
+      "market": "US/CA/UK/AU",
+      "slug": "partial-payments-installment-invoices-tracking-guide",
+      "title": "How to Track Partial Payments & Split Invoices Without Messing Up Your Books",
+      "primaryKeyword": "how to invoice partial payments balance due",
+      "secondaryKeywords": [
+        "show deposit already paid on invoice",
+        "track installment payments small business",
+        "partial payment receipt wording"
+      ],
+      "searchIntent": "Informational / Workflow",
+      "category": "Payment Terms",
+      "customerPainSource": "Clients paying 50% upfront or in installments, leaving small operators confused on how to display remaining balance due.",
+      "internalLinks": ["/builder", "/tools/receipt-generator", "/blog/request-upfront-deposits-retainers-freelancers"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-18",
+      "priority": 18,
+      "pillar": "Real Trade & Service Workflows",
+      "market": "US/CA/UK/AU",
+      "slug": "proforma-invoice-vs-commercial-invoice-explained",
+      "title": "Proforma Invoice vs. Commercial Invoice vs. Final Invoice: Complete Guide",
+      "primaryKeyword": "proforma invoice vs commercial invoice vs regular invoice",
+      "secondaryKeywords": [
+        "when to send a proforma invoice",
+        "is a proforma invoice recorded in accounting",
+        "proforma invoice vs quote difference"
+      ],
+      "searchIntent": "Informational / B2B",
+      "category": "Invoicing 101",
+      "customerPainSource": "Businesses mixing up proforma invoices (pre-shipment/pre-payment estimate) with final legal tax invoices.",
+      "internalLinks": ["/builder", "/blog/international-invoicing-guide-vat-currency-conversion", "/tools/purchase-order-generator"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-19",
+      "priority": 19,
+      "pillar": "Industry Playbooks",
+      "market": "US/CA/UK/AU",
+      "slug": "how-to-invoice-as-a-plumber-electrician-hvac-tech",
+      "title": "Plumbing, Electrical & HVAC Invoicing: Parts, Call-Out Fees & Same-Day Payment",
+      "primaryKeyword": "how to write an invoice for plumbing electrical hvac",
+      "secondaryKeywords": [
+        "contractor parts and labor invoice breakdown",
+        "service call fee wording on invoice",
+        "trade business invoicing checklist"
+      ],
+      "searchIntent": "Informational / Vertical",
+      "category": "Invoicing 101",
+      "customerPainSource": "Home-service trades losing hours invoicing at night or facing pushback over un-itemized parts + dispatch fees.",
+      "internalLinks": ["/tools/invoice-generator-construction", "/builder", "/answers/whatsapp-invoice-generator-small-business"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-20",
+      "priority": 20,
+      "pillar": "Industry Playbooks",
+      "market": "US/CA/UK/AU",
+      "slug": "cleaning-business-invoicing-guide-recurring-clients",
+      "title": "Cleaning & Janitorial Business Invoicing: Recurring Visits, Supplies & Fast Pay",
+      "primaryKeyword": "how to invoice cleaning clients small business",
+      "secondaryKeywords": [
+        "commercial cleaning invoice line items",
+        "residential cleaning cancellation fee invoice",
+        "recurring monthly cleaning billing workflow"
+      ],
+      "searchIntent": "Informational / Vertical",
+      "category": "Payment Terms",
+      "customerPainSource": "Cleaning business owners manually rebuilding weekly/bi-weekly invoices and chasing residential/office clients.",
+      "internalLinks": ["/builder", "/blog/best-recurring-invoicing-practices-retainer-clients", "/answers/whatsapp-invoice-generator-small-business"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-21",
+      "priority": 21,
+      "pillar": "Industry Playbooks",
+      "market": "US/CA/UK/AU",
+      "slug": "graphic-design-creative-agency-invoicing-guide",
+      "title": "Graphic Design & Creative Agency Invoicing: Milestones, Revisions & Kill Fees",
+      "primaryKeyword": "graphic design invoice breakdown revisions kill fee",
+      "secondaryKeywords": [
+        "creative agency milestone invoicing",
+        "copyright transfer upon final payment invoice clause",
+        "freelance designer invoice example"
+      ],
+      "searchIntent": "Informational / Vertical",
+      "category": "Payment Terms",
+      "customerPainSource": "Designers getting trapped in endless unpaid revision rounds or releasing final source files before settlement.",
+      "internalLinks": ["/tools/invoice-generator-freelancer", "/builder", "/blog/free-invoice-generator-with-logo-branding-guide"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-22",
+      "priority": 22,
+      "pillar": "Industry Playbooks",
+      "market": "US/CA/UK/AU",
+      "slug": "software-developer-it-consultant-invoicing-guide",
+      "title": "Software Developer & IT Consultant Invoicing: Sprints, Retainers & Cross-Border Clients",
+      "primaryKeyword": "freelance software developer invoice example",
+      "secondaryKeywords": [
+        "it consultant sprint billing invoice",
+        "invoice us client from canada uk australia",
+        "hourly vs milestone dev invoice"
+      ],
+      "searchIntent": "Informational / Vertical",
+      "category": "Invoicing 101",
+      "customerPainSource": "Independent engineers billing cross-border USD/CAD/GBP/AUD clients and losing 3%+ to bad FX/payment rails.",
+      "internalLinks": ["/tools/invoice-generator-consultant", "/answers/multi-currency-invoice-zero-payment-fees", "/builder"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-23",
+      "priority": 23,
+      "pillar": "Industry Playbooks",
+      "market": "US/CA/UK/AU",
+      "slug": "photographer-videographer-invoicing-deposit-guide",
+      "title": "Photography & Video Production Invoicing: Booking Retainers, Expenses & Delivery",
+      "primaryKeyword": "photography invoice breakdown retainer usage rights",
+      "secondaryKeywords": [
+        "videography equipment rental line items invoice",
+        "non refundable booking retainer wording",
+        "wedding event photographer payment schedule"
+      ],
+      "searchIntent": "Informational / Vertical",
+      "category": "Payment Terms",
+      "customerPainSource": "Photographers/videographers dealing with last-minute cancellations and unbilled travel/gear pass-through costs.",
+      "internalLinks": ["/tools/invoice-generator-freelancer", "/builder", "/blog/request-upfront-deposits-retainers-freelancers"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-24",
+      "priority": 24,
+      "pillar": "Industry Playbooks",
+      "market": "US/CA/UK/AU",
+      "slug": "landscaping-lawn-care-seasonal-invoicing-guide",
+      "title": "Landscaping & Lawn Care Invoicing: Seasonal Contracts, Materials & Batch Billing",
+      "primaryKeyword": "landscaping lawn care invoice guide small business",
+      "secondaryKeywords": [
+        "how to bill seasonal lawn maintenance monthly",
+        "landscaping materials and labor invoice",
+        "lawn care invoice payment terms"
+      ],
+      "searchIntent": "Informational / Vertical",
+      "category": "Payment Terms",
+      "customerPainSource": "Lawn/landscaping crews spending Sunday evenings typing repetitive monthly mowing bills and chasing seasonal balances.",
+      "internalLinks": ["/tools/invoice-generator-construction", "/builder", "/answers/whatsapp-invoice-generator-small-business"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-25",
+      "priority": 25,
+      "pillar": "Industry Playbooks",
+      "market": "US/CA/UK/AU",
+      "slug": "bookkeeper-virtual-assistant-invoicing-workflow",
+      "title": "Virtual Assistant & Bookkeeper Invoicing: Time Blocks, Retainers & Clean Exports",
+      "primaryKeyword": "virtual assistant invoice template workflow",
+      "secondaryKeywords": [
+        "fractional bookkeeper billing best practices",
+        "prepaid hourly block invoice wording",
+        "send csv invoice ledger to accountant"
+      ],
+      "searchIntent": "Informational / Vertical",
+      "category": "Invoicing 101",
+      "customerPainSource": "VAs and bookkeepers billing prepaid hour bundles and needing clean CSV exports + read-only accountant access.",
+      "internalLinks": ["/tools/invoice-generator-consultant", "/answers/give-accountant-read-only-invoice-access", "/answers/export-invoices-csv-for-accountant"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-26",
+      "priority": 26,
+      "pillar": "Industry Playbooks",
+      "market": "US/CA/UK/AU",
+      "slug": "auto-mechanic-mobile-detailing-invoice-checklist",
+      "title": "Auto Repair & Mobile Detailing Invoicing: Labor Hours, Parts & Shop Disclaimers",
+      "primaryKeyword": "auto repair shop invoice requirements checklist",
+      "secondaryKeywords": [
+        "mobile car detailing invoice breakdown",
+        "mechanic invoice vin mileage warranty wording",
+        "parts vs labor tax on auto repair invoice"
+      ],
+      "searchIntent": "Informational / Vertical",
+      "category": "Invoicing 101",
+      "customerPainSource": "Independent mechanics and mobile detailers missing VIN/odometer/parts-warranty notes that prevent chargebacks and disputes.",
+      "internalLinks": ["/tools/invoice-generator-auto-repair", "/builder", "/tools/receipt-generator"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-27",
+      "priority": 27,
+      "pillar": "Bookkeeping Handoff & Sanity",
+      "market": "US/CA/UK/AU",
+      "slug": "invoice-numbering-systems-small-business-examples",
+      "title": "Invoice Numbering Systems Accountants Love: Sequential, Date & Client Formats",
+      "primaryKeyword": "best invoice numbering system small business",
+      "secondaryKeywords": [
+        "should invoice numbers reset every year",
+        "separate quote numbers from invoice numbers",
+        "what to do with gaps in invoice numbering"
+      ],
+      "searchIntent": "Informational / Accounting",
+      "category": "Invoicing 101",
+      "customerPainSource": "Mixing quote numbers with invoice numbers or restarting numbering incorrectly causes quarterly reconciliation chaos.",
+      "internalLinks": ["/builder", "/blog/professional-freelance-invoicing-guide", "/answers/export-invoices-csv-for-accountant"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-28",
+      "priority": 28,
+      "pillar": "Bookkeeping Handoff & Sanity",
+      "market": "US/CA/UK/AU",
+      "slug": "year-end-invoice-reconciliation-checklist-accountant",
+      "title": "Year-End Invoice Checklist: What Your Accountant Actually Wants in CSV & PDF",
+      "primaryKeyword": "year end invoice checklist for accountant",
+      "secondaryKeywords": [
+        "prepare invoices for tax season small business",
+        "csv invoice export columns bookkeeper",
+        "reconcile unpaid year end invoices"
+      ],
+      "searchIntent": "Informational / Accounting",
+      "category": "Privacy & Security",
+      "customerPainSource": "Small business owners paying extra CPA hours because they send a messy zip of random PDFs instead of an indexed CSV ledger + PDF pack.",
+      "internalLinks": ["/answers/export-invoices-csv-for-accountant", "/answers/give-accountant-read-only-invoice-access", "/builder"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-29",
+      "priority": 29,
+      "pillar": "Bookkeeping Handoff & Sanity",
+      "market": "US/CA/UK/AU",
+      "slug": "billable-expenses-reimbursable-costs-on-invoices",
+      "title": "How to Put Reimbursable Expenses & Travel Costs on a Client Invoice",
+      "primaryKeyword": "how to put reimbursable expenses on an invoice",
+      "secondaryKeywords": [
+        "charge tax on reimbursed expenses invoice",
+        "pass through costs line item wording",
+        "attach receipts to client invoice"
+      ],
+      "searchIntent": "Informational / Workflow",
+      "category": "Invoicing 101",
+      "customerPainSource": "Consultants and contractors unsure whether to tax pass-through expenses or how to itemize travel/materials transparently.",
+      "internalLinks": ["/builder", "/blog/itemized-billing-vs-flat-rate-invoicing-comparison", "/tools/invoice-generator-consultant"],
+      "status": "queued",
+      "publishedDate": null
+    },
+    {
+      "id": "cluster-30",
+      "priority": 30,
+      "pillar": "Bookkeeping Handoff & Sanity",
+      "market": "US/CA/UK/AU/NZ",
+      "slug": "multi-currency-invoicing-usd-cad-gbp-aud-guide",
+      "title": "Multi-Currency Invoicing Across US, Canada, UK & Australia Without FX Loss",
+      "primaryKeyword": "multi currency invoicing usd cad gbp aud guide",
+      "secondaryKeywords": [
+        "how to avoid dollar sign confusion usd cad aud",
+        "which currency to invoice international clients",
+        "bank wire vs wise international invoice"
+      ],
+      "searchIntent": "Informational / International",
+      "category": "Payment Terms",
+      "customerPainSource": "Using bare '$' on US/CA/AU/NZ cross-border bills causes short-payments and surprise 3-5% bank FX spreads.",
+      "internalLinks": ["/answers/multi-currency-invoice-zero-payment-fees", "/builder", "/blog/international-invoicing-guide-vat-currency-conversion"],
+      "status": "queued",
+      "publishedDate": null
+    }
+  ]
+}

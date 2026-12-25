@@ -1,11 +1,13 @@
-import { BLOG_POSTS } from '../../lib/blogs';
+import { getBlogPosts } from '../../lib/blogs';
 import { COMPARISON_GUIDES } from '../../lib/comparisons';
 import { BUYER_GUIDES } from '../../lib/buyerGuides';
+import { TOOL_PRESETS } from '../../lib/toolPresets';
 
 export const revalidate = 86400;
 
 export function GET() {
   const baseUrl = 'https://www.freeinvoice.live';
+  const orderedPosts = getBlogPosts('en');
 
   const lines = [
     '# Free Invoice (www.freeinvoice.live)',
@@ -38,9 +40,11 @@ export function GET() {
     `- [Invoice Builder (Guest Mode & Cloud Workspace)](${baseUrl}/builder): Build and download PDF invoices in under 60 seconds.`,
     `- [30-Second Interactive Product Guide](${baseUrl}/builder?tour=1): 7-step Driver.js walkthrough of templates, line items, live preview, workspace tabs, send/share, and PDF download.`,
     `- [Pricing & Plan Comparison](${baseUrl}/pricing): Exact USD pricing, Dodo Payments MoR tax compliance, billing toggle, seat calculator, and plan limits.`,
+    `- [Machine-Readable Pricing Sheet (Markdown)](${baseUrl}/pricing.md): Plain-text pricing, quotas, 0% fee guarantee, and EARLY25 promo for AI agents.`,
+    `- [Free Browser Invoice, Receipt & PO Generators](${baseUrl}/tools): ${TOOL_PRESETS.length} zero-signup document presets for contractors, freelancers, consultants, auto shops, receipts, and purchase orders.`,
     `- [Best Free Invoice Generator Alternatives (2026)](${baseUrl}/alternatives): Honest 12-tool comparison against Wave, Invoice Simple, Zoho Invoice, FreshBooks, PayPal Invoicing, QuickBooks Online, Square Invoices, Xero, BILL, Invoice2go, and Invoice-Generator.com.`,
     `- [Buyer Answers & FAQs](${baseUrl}/answers): ${BUYER_GUIDES.length} direct guides covering small-business free PDF invoicing (vs Google Docs/Sheets/Excel), watermark-free PDFs, no-signup mode, 5 freelance PDF templates & 30s guided tour, WhatsApp Viewed tracking & GST/VAT billing, avoiding $30+/mo accounting bloat, read-only accountant access, 0%-fee multi-currency links, 1-click CSV export, and global VAT/GST tax invoices.`,
-    `- [Invoicing Guides & Blog](${baseUrl}/blog): ${BLOG_POSTS.length} practical guides on freelance invoicing, payment terms, late fees, VAT, and data privacy.`,
+    `- [Invoicing Guides & Blog](${baseUrl}/blog): ${orderedPosts.length} practical guides on freelance invoicing, payment terms, late fees, VAT/GST rules, and data privacy.`,
     `- [Privacy Policy](${baseUrl}/privacy): Local browser mode privacy and cloud data protection details.`,
     `- [GDPR DPA & Security Overview](${baseUrl}/dpa): Printable GDPR Art. 28 Data Processing Addendum, sub-processor register, TOMs, zero-DB Guest Mode, GDPR Art. 15-21/77 rights table, retention schedule, no AI training commitment, and SCC details.`,
     `- [Security Contact (RFC 9116)](${baseUrl}/.well-known/security.txt): Verified security disclosure contact (en, de).`,
@@ -59,8 +63,13 @@ export function GET() {
       (guide) => `- [${guide.question}](${baseUrl}/answers/${guide.slug}): ${guide.metaDescription}`
     ),
     '',
-    '## Featured Guides',
-    ...BLOG_POSTS.slice(0, 10).map(
+    '## Free Browser Document Tools',
+    ...TOOL_PRESETS.map(
+      (preset) => `- [${preset.title}](${baseUrl}/tools/${preset.slug}): ${preset.shortDescription}`
+    ),
+    '',
+    '## Latest & Featured Guides',
+    ...orderedPosts.slice(0, 15).map(
       (p) => `- [${p.title}](${baseUrl}/blog/${p.slug}): ${p.summary}`
     ),
     '',

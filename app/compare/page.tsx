@@ -89,26 +89,46 @@ export default function CompareIndexPage() {
       />
 
       <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
           <Link
             href="/builder"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors"
+            className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-[36px] text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Invoice Generator</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="sm:hidden">Builder</span>
+            <span className="hidden sm:inline">Back to Invoice Generator</span>
           </Link>
-          <div className="flex items-center gap-3 text-xs font-semibold">
-            <Link href="/alternatives" className="text-slate-600 hover:text-slate-950">
+          <div className="flex items-center gap-2 sm:gap-3 text-xs font-semibold shrink-0">
+            <Link
+              href="/alternatives"
+              className="hidden md:inline-flex items-center min-h-[36px] px-2 text-slate-600 hover:text-slate-950 whitespace-nowrap"
+            >
               All {MARKET_ALTERNATIVES_TABLE.length} Alternatives
             </Link>
-            <Link href="/pricing" className="text-slate-600 hover:text-slate-950">
+            <Link
+              href="/tools"
+              className="hidden sm:inline-flex items-center min-h-[36px] px-2 text-slate-600 hover:text-slate-950 whitespace-nowrap"
+            >
+              Free Tools
+            </Link>
+            <Link
+              href="/pricing"
+              className="hidden sm:inline-flex items-center min-h-[36px] px-2 text-slate-600 hover:text-slate-950 whitespace-nowrap"
+            >
               Pricing
             </Link>
             <Link
-              href="/builder"
-              className="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
+              href="/blog"
+              className="hidden md:inline-flex items-center min-h-[36px] px-2 text-slate-600 hover:text-slate-950 whitespace-nowrap"
             >
-              Try Free (No Signup)
+              Blog
+            </Link>
+            <Link
+              href="/builder"
+              className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] px-3.5 py-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              <span className="sm:hidden">Start Free</span>
+              <span className="hidden sm:inline">Try Free (No Signup)</span>
             </Link>
           </div>
         </div>
@@ -123,7 +143,7 @@ export default function CompareIndexPage() {
             <Scale className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Head-to-Head Comparisons · Prices verified {PRICES_VERIFIED_DATE}</span>
           </p>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight leading-tight">
+          <h1 className="font-serif text-3xl sm:text-5xl font-normal text-slate-950 tracking-tight leading-[1.1]">
             Compare Free Invoice vs Top Invoicing Tools (2026)
           </h1>
           <p className="text-base text-slate-700 leading-relaxed">
@@ -134,17 +154,17 @@ export default function CompareIndexPage() {
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Link
-              href="/alternatives"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:border-emerald-400 text-xs font-semibold text-slate-900 transition-colors"
+              href="/builder"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-xs font-semibold text-white transition-colors"
             >
-              <span>View Full {MARKET_ALTERNATIVES_TABLE.length}-Tool Matrix</span>
+              <span>Open Free Invoice Builder</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
             <Link
-              href="/builder"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#047857] hover:bg-[#065F46] text-xs font-semibold text-white transition-colors"
+              href="/alternatives"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:border-emerald-400 text-xs font-semibold text-slate-900 transition-colors"
             >
-              <span>Open Free Invoice Builder</span>
+              <span>View Full {MARKET_ALTERNATIVES_TABLE.length}-Tool Matrix</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -155,7 +175,7 @@ export default function CompareIndexPage() {
             <Link
               key={guide.slug}
               href={`/compare/${guide.slug}`}
-              className="group bg-white border border-slate-200 hover:border-emerald-300 rounded-2xl p-6 space-y-2.5 shadow-2xs transition-all flex flex-col justify-between"
+              className="group bg-white border border-slate-200 hover:border-emerald-300 rounded-2xl p-6 space-y-2.5 shadow-2xs hover:shadow-md transition-[border-color,box-shadow] flex flex-col justify-between"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
@@ -170,7 +190,7 @@ export default function CompareIndexPage() {
                 <h2 className="text-base font-bold text-slate-950 group-hover:text-emerald-900">
                   {guide.title}
                 </h2>
-                <p className="text-xs text-slate-600 leading-relaxed">{guide.directAnswer}</p>
+                <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">{guide.directAnswer}</p>
               </div>
               <p className="pt-2 border-t border-slate-100 text-[11px] text-slate-500">
                 Updated {guide.lastUpdated} · Verified {guide.priceCheckedDate}

@@ -383,37 +383,50 @@ export function PricingPageClient() {
       </Suspense>
       {/* Top Bar */}
       <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <Link
             href="/builder"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors"
+            className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-[36px] text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Invoice Generator</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="sm:hidden">Builder</span>
+            <span className="hidden sm:inline">Back to Invoice Generator</span>
           </Link>
 
-          <div className="flex items-center gap-2 text-xs font-semibold">
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-5 text-xs font-semibold text-slate-600">
+            <Link href="/tools" className="hover:text-slate-950 transition-colors">
+              Free Tools
+            </Link>
+            <Link href="/compare" className="hover:text-slate-950 transition-colors">
+              Compare
+            </Link>
+            <Link href="/blog" className="hover:text-slate-950 transition-colors">
+              Blog
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-2 text-xs font-semibold shrink-0">
             {session?.user ? (
               <>
                 <Link
                   href="/settings/billing"
-                  className="px-3 py-2 min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-2 min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 >
-                  <CreditCard className="w-3.5 h-3.5 text-slate-500" />
+                  <CreditCard className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                   <span>Billing</span>
                 </Link>
                 <Link
                   href="/settings/team"
-                  className="px-3 py-2 min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-2 min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 >
-                  <Users className="w-3.5 h-3.5 text-slate-500" />
+                  <Users className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                   <span>Team</span>
                 </Link>
               </>
             ) : (
               <Link
                 href="/login?next=/pricing"
-                className="px-3.5 py-2 min-h-[36px] rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white inline-flex items-center transition-colors"
+                className="px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white inline-flex items-center transition-colors whitespace-nowrap"
               >
                 Sign in free
               </Link>
@@ -447,7 +460,7 @@ export function PricingPageClient() {
               <button
                 type="button"
                 onClick={() => setInterval('month')}
-                className={`px-4 py-2 min-h-[36px] rounded-lg transition-colors cursor-pointer ${
+                className={`px-4 py-2 min-h-[44px] sm:min-h-[36px] rounded-lg transition-colors cursor-pointer ${
                   interval === 'month'
                     ? 'bg-[#0F172A] text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -458,7 +471,7 @@ export function PricingPageClient() {
               <button
                 type="button"
                 onClick={() => setInterval('year')}
-                className={`px-4 py-2 min-h-[36px] rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer ${
+                className={`px-4 py-2 min-h-[44px] sm:min-h-[36px] rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer ${
                   interval === 'year'
                     ? 'bg-[#0F172A] text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -508,7 +521,7 @@ export function PricingPageClient() {
                 <button
                   type="button"
                   onClick={() => setShowPromoInput(true)}
-                  className="text-xs font-medium text-slate-500 hover:text-emerald-800 underline underline-offset-2 transition-colors cursor-pointer"
+                  className="text-xs font-medium text-slate-600 hover:text-emerald-800 underline underline-offset-2 min-h-[44px] sm:min-h-[32px] px-2 transition-colors cursor-pointer"
                 >
                   Have an early-adopter promo code?
                 </button>
@@ -526,7 +539,7 @@ export function PricingPageClient() {
                     value={promoDraft}
                     onChange={(e) => setPromoDraft(e.target.value)}
                     placeholder="Enter code (e.g. EARLY25)"
-                    className="px-2.5 py-1.5 text-xs font-mono uppercase text-slate-900 placeholder:text-slate-400 focus:outline-none w-44"
+                    className="px-2.5 py-2 text-xs font-mono uppercase text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-md w-44"
                   />
                   <button
                     type="submit"
@@ -649,12 +662,17 @@ export function PricingPageClient() {
               </ul>
             </div>
 
-            <Link
-              href="/builder"
-              className="w-full py-2.5 px-4 text-center border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl transition-colors min-h-[40px] inline-flex items-center justify-center"
-            >
-              Use as Guest
-            </Link>
+            <div className="space-y-2">
+              <Link
+                href="/builder"
+                className="w-full py-2.5 px-4 text-center border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl transition-colors min-h-[44px] inline-flex items-center justify-center"
+              >
+                Use as Guest
+              </Link>
+              <p className="text-[11px] text-slate-600 text-center leading-snug">
+                No signup · Saved locally in browser
+              </p>
+            </div>
           </div>
 
           {/* 2. Free Account */}
@@ -690,21 +708,26 @@ export function PricingPageClient() {
               </ul>
             </div>
 
-            {session?.user ? (
-              <Link
-                href="/builder"
-                className="w-full py-2.5 px-4 text-center border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold rounded-xl min-h-[40px] inline-flex items-center justify-center transition-colors"
-              >
-                {effectivePlan === 'free' ? 'Current Plan' : 'Open Workspace'}
-              </Link>
-            ) : (
-              <Link
-                href="/sign-up"
-                className="w-full py-2.5 px-4 text-center border border-slate-900 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl min-h-[40px] inline-flex items-center justify-center transition-colors"
-              >
-                Create Free Account
-              </Link>
-            )}
+            <div className="space-y-2">
+              {session?.user ? (
+                <Link
+                  href="/builder"
+                  className="w-full py-2.5 px-4 text-center border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold rounded-xl min-h-[44px] inline-flex items-center justify-center transition-colors"
+                >
+                  {effectivePlan === 'free' ? 'Current Plan' : 'Open Workspace'}
+                </Link>
+              ) : (
+                <Link
+                  href="/sign-up"
+                  className="w-full py-2.5 px-4 text-center border border-slate-900 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl min-h-[44px] inline-flex items-center justify-center transition-colors"
+                >
+                  Create Free Account
+                </Link>
+              )}
+              <p className="text-[11px] text-slate-600 text-center leading-snug">
+                No credit card · Free forever
+              </p>
+            </div>
           </div>
 
           {/* 3. Pro (Most Popular) */}
@@ -784,7 +807,7 @@ export function PricingPageClient() {
                   type="button"
                   disabled={loadingAction !== null}
                   onClick={() => void handleCheckout('pro')}
-                  className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs min-h-[42px]"
+                  className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs min-h-[44px]"
                 >
                   {loadingAction === 'pro' ? (
                     <>
@@ -875,7 +898,7 @@ export function PricingPageClient() {
                       onClick={() =>
                         setBusinessSeats((s) => Math.max(BUSINESS_INCLUDED_SEATS, s - 1))
                       }
-                      className="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                      className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
@@ -889,7 +912,7 @@ export function PricingPageClient() {
                       onClick={() =>
                         setBusinessSeats((s) => Math.min(MAX_BUSINESS_SEATS, s + 1))
                       }
-                      className="w-7 h-7 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                      className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 flex items-center justify-center disabled:opacity-40 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -927,7 +950,7 @@ export function PricingPageClient() {
                   type="button"
                   disabled={loadingAction !== null}
                   onClick={() => void handleCheckout('business')}
-                  className="w-full py-2.5 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer min-h-[42px]"
+                  className="w-full py-2.5 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer min-h-[44px]"
                 >
                   {loadingAction === 'business' ? (
                     <>
