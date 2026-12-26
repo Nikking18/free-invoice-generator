@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.freeinvoice.live/privacy' },
 };
 
-const LAST_UPDATED = 'December 22, 2026';
+const LAST_UPDATED = 'December 26, 2026';
 const SUPPORT_EMAIL = 'support@freeinvoice.live';
 const FEEDBACK_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLScUP7c8Av1NXwCB5oKcO51P0cdisGfSnpc8kVa6osjpa37jZQ/viewform?usp=header';
@@ -367,7 +367,40 @@ export default function PrivacyPolicyPage() {
             </p>
           </Section>
 
-          <Section title="10. Retention, children&apos;s privacy &amp; policy updates">
+          <Section id="chrome-extension" title="10. Chrome browser extension (Quick Invoice)">
+            <p>
+              Our optional Chrome browser extension,{' '}
+              <strong>Free Invoice — Quick Invoice &amp; Tax Calculator</strong>, runs entirely on your device. It
+              performs <strong>zero automatic data collection</strong>, includes no analytics or tracking scripts, never
+              reads your browsing history, never reads webpages in the background, and requests zero host permissions.
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>
+                <strong>storage:</strong> saves your preferred currency, tax preset, default hourly rate, and active
+                billable timer state locally on your device via{' '}
+                <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">chrome.storage.local</code>{' '}
+                so your progress stays intact when you reopen the popup.
+              </li>
+              <li>
+                <strong>contextMenus:</strong> adds the right-click <em>Send to Free Invoice</em> menu item so only
+                text you explicitly highlight is parsed in-memory on your device.
+              </li>
+              <li>
+                <strong>alarms:</strong> clears the brief &quot;OK&quot; confirmation badge on the toolbar icon
+                roughly 30 seconds after you trigger <em>Send to Free Invoice</em>.
+              </li>
+            </ul>
+            <p>
+              Calculated totals, timer entries, or highlighted text are passed via URL parameters to{' '}
+              <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded-xs">
+                https://www.freeinvoice.live/builder
+              </code>{' '}
+              <strong>only</strong> when you explicitly click a button inside the popup or select{' '}
+              <em>Send to Free Invoice</em> from the right-click menu.
+            </p>
+          </Section>
+
+          <Section title="11. Retention, children&apos;s privacy &amp; policy updates">
             <p>
               <strong>Data Retention:</strong> Guest Mode localStorage/IndexedDB persists until you clear your browser
               or click <strong>Clear Local Data</strong>. Daily guest fair-use HMAC IP hashes expire automatically via

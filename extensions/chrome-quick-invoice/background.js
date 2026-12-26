@@ -22,7 +22,10 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
     const parsed = parseSelectionText(info.selectionText || '');
     const url = buildPrefillUrl(parsed);
     await chrome.tabs.create({ url });
-    await chrome.action.setBadgeBackgroundColor({ color: '#047857' });
+    await chrome.action.setBadgeBackgroundColor({ color: '#112A1F' });
+    if (typeof chrome.action.setBadgeTextColor === 'function') {
+      await chrome.action.setBadgeTextColor({ color: '#9FE870' });
+    }
     await chrome.action.setBadgeText({ text: 'OK' });
     await chrome.alarms.create(CLEAR_BADGE_ALARM, { delayInMinutes: 0.5 });
   } catch (err) {
