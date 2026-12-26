@@ -44,10 +44,15 @@ English
 
 | Asset | Dimensions | Status | Filename |
 |-------|-----------|--------|----------|
-| Store Icon | 128×128 PNG | Ready | `icons/icon-128.png` |
+| Store Icon | 128×128 PNG (96×96 artwork + 16px margin) | Ready | `READY-TO-UPLOAD/store-icon-128x128.png` |
+| Toolbar Icon 128 | 128×128 PNG | Ready | `icons/icon-128.png` |
 | Toolbar Icon 48 | 48×48 PNG | Ready | `icons/icon-48.png` |
 | Toolbar Icon 16 | 16×16 PNG | Ready | `icons/icon-16.png` |
-| Screenshot 1 | 1280×800 PNG | Ready | `C:\Users\nikhi\Documents\FreeInvoice-Chrome-Extension\store-screenshot-1280x800.png` |
+| Screenshot 1 (Calculator) | 1280×800 PNG (24-bit opaque) | Ready | `READY-TO-UPLOAD/screenshot-1-calculator-1280x800.png` |
+| Screenshot 2 (Billable Timer) | 1280×800 PNG (24-bit opaque) | Ready | `READY-TO-UPLOAD/screenshot-2-timer-1280x800.png` |
+| Screenshot 3 (Quick Paste) | 1280×800 PNG (24-bit opaque) | Ready | `READY-TO-UPLOAD/screenshot-3-quick-paste-1280x800.png` |
+| Small Promo Tile | 440×280 PNG (24-bit opaque) | Ready | `READY-TO-UPLOAD/promo-small-440x280.png` |
+| Marquee Promo Tile | 1400×560 PNG (24-bit opaque) | Ready | `READY-TO-UPLOAD/promo-marquee-1400x560.png` |
 
 ## Permissions Justification
 
@@ -86,4 +91,4 @@ English
 https://www.freeinvoice.live/privacy
 
 ## Version History
-- **1.0.0** (2026-12-26): Initial release — tax calculator (18 currencies + 7 regional tax presets), persistent billable hours timer, Quick Paste preview, and right-click "Send to Free Invoice".
+- **1.0.0** (2026-12-26): Initial release — tax calculator (18 currencies + 7 regional tax presets with combined Quebec GST+QST handoff), persistent billable hours timer, Quick Paste preview, right-click "Send to Free Invoice", VOLT LEDGER Split-Zero icons & badge styling, and dedicated Chrome Extension disclosure on `/privacy`.

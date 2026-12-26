@@ -182,4 +182,44 @@ Sarah Chen`;
     expect(parsedBack?.lineItems[0]?.quantity).toBe(3);
     expect(parsedBack?.lineItems[0]?.unitPrice).toBe(120);
   });
+
+  it('preserves Quebec dual-tax totals on builder handoff, keeps icons clean, and discloses extension on /privacy', async () => {
+    const popupJs = fs.readFileSync(path.join(EXT_DIR, 'popup/popup.js'), 'utf8');
+    expect(popupJs).toContain('getCombinedTaxPayload');
+    expect(popupJs).not.toMatch(/taxRate:\s*tax\.primary\b/);
+
+    const parserMod = (await import(
+      pathToFileURL(path.join(EXT_DIR, 'shared/parser.js')).href
+    )) as {
+      buildPrefillUrl: (fields: Record<string, unknown>) => string;
+    };
+    const qcUrl = parserMod.buildPrefillUrl({
+      currencyCode: 'CAD',
+      taxRate: Math.round((5 + 9.975) * 1000) / 1000,
+      notes: 'Includes 5% GST + 9.975% QST',
+      description: 'Advisory sprint',
+      quantity: 2,
+      unitPrice: 500,
+      unitType: 'item',
+    });
+    const qcParsed = parseBuilderPrefillParams(new URL(qcUrl).searchParams);
+    expect(qcParsed?.currencyCode).toBe('CAD');
+    expect(qcParsed?.taxRate).toBe(14.975);
+    expect(qcParsed?.notes).toContain('5% GST + 9.975% QST');
+
+    const manifestRaw = fs.readFileSync(path.join(EXT_DIR, 'manifest.json'), 'utf8');
+    const manifest = JSON.parse(manifestRaw) as { icons: Record<string, string> };
+    const expectedIcons = Object.values(manifest.icons)
+      .map((p) => path.basename(p))
+      .sort();
+    const actualIcons = fs.readdirSync(path.join(EXT_DIR, 'icons')).sort();
+    expect(actualIcons).toEqual(expectedIcons);
+
+    const privacyPage = fs.readFileSync(path.join(REPO_ROOT, 'app/privacy/page.tsx'), 'utf8');
+    expect(privacyPage).toContain('Quick Invoice');
+    expect(privacyPage).toContain('contextMenus');
+    expect(privacyPage).toContain('storage');
+    expect(privacyPage).toContain('alarms');
+    expect(privacyPage).toContain('chrome.storage.local');
+  });
 });

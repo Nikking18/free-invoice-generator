@@ -63,6 +63,16 @@ function getActiveTax() {
   return preset;
 }
 
+function getCombinedTaxPayload() {
+  const tax = getActiveTax();
+  const taxRate = Math.round((tax.primary + (tax.secondary || 0)) * 1000) / 1000;
+  const notes =
+    tax.secondary > 0
+      ? `Includes ${tax.primary}% GST + ${tax.secondary}% ${tax.secondaryLabel || 'Tax 2'}`
+      : undefined;
+  return { taxRate, notes };
+}
+
 function fmtMoney(amount) {
   const cur = getCurrency();
   return `${cur.symbol}${amount.toLocaleString('en-US', {
@@ -73,7 +83,11 @@ function fmtMoney(amount) {
 
 async function saveState() {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-    await chrome.storage.local.set({ [STORAGE_KEY]: state });
+    try {
+      await chrome.storage.local.set({ [STORAGE_KEY]: state });
+    } catch {
+      /* ignore storage quota errors */
+    }
   }
 }
 
@@ -237,14 +251,15 @@ async function init() {
   rateInput.addEventListener('input', renderCalculator);
 
   calcOpenBtn.addEventListener('click', async () => {
-    const tax = getActiveTax();
+    const taxPayload = getCombinedTaxPayload();
     const url = buildPrefillUrl({
       currencyCode: state.currency,
-      taxRate: tax.primary,
+      taxRate: taxPayload.taxRate,
+      notes: taxPayload.notes,
       description: descInput.value.trim() || 'Services rendered',
       quantity: Number(qtyInput.value) || 1,
-      unitPrice: Number(rateInput.value) || 0,
       unitType: 'item',
+      unitPrice: Number(rateInput.value) || 0,
     });
     await openTabUrl(url);
   });
@@ -290,11 +305,12 @@ async function init() {
 
   timerBillBtn.addEventListener('click', async () => {
     const hours = Math.max(0.25, Math.round((getTimerElapsedMs() / 3600000) * 100) / 100);
-    const tax = getActiveTax();
+    const taxPayload = getCombinedTaxPayload();
     const url = buildPrefillUrl({
       clientName: timerClientInput.value.trim(),
       currencyCode: state.currency,
-      taxRate: tax.primary,
+      taxRate: taxPayload.taxRate,
+      notes: taxPayload.notes,
       description: timerTaskInput.value.trim() || 'Tracked billable time',
       quantity: hours,
       unitType: 'hour',
