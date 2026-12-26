@@ -179,6 +179,28 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
   }, []);
 
   const hasCurrentInvoice = Boolean(ws.currentInvoice);
+  const hasHandledEditParamRef = useRef(false);
+
+  // Support deep-link `/builder?edit=<invoiceId>` from the Money-in-Flight dashboard
+  useEffect(() => {
+    if (hasHandledEditParamRef.current || ws.isWorkspaceLoading || ws.invoices.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get('edit')?.trim();
+    if (!editId) return;
+    const target = ws.invoices.find((inv) => inv.id === editId);
+    hasHandledEditParamRef.current = true;
+    params.delete('edit');
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+    if (target) {
+      const id = requestAnimationFrame(() => {
+        ws.showInBuilder(target, { resetEditor: true });
+        setActiveTab('builder');
+      });
+      return () => cancelAnimationFrame(id);
+    }
+  }, [ws]);
 
   // Support deep-link `/?tour=1` for welcome emails, launch demos & onboarding links
   useEffect(() => {

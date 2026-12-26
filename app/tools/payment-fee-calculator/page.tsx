@@ -114,10 +114,10 @@ export default function PaymentFeeCalculatorPage() {
         className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12"
       >
         <section className="space-y-4 max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#1A6E35]">
             Free Browser Calculator · No Signup
           </p>
-          <h1 className="font-serif text-3xl sm:text-5xl font-normal text-slate-950 tracking-tight leading-[1.1]">
+          <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#0D1912] tracking-[-0.035em] leading-[1.06]">
             Invoice Payment Fee Savings Calculator
           </h1>
           <p className="text-base text-slate-700 leading-relaxed">

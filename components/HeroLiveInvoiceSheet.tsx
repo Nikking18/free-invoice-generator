@@ -94,10 +94,17 @@ export function HeroLiveInvoiceSheet() {
 
   const builderHref = useMemo(() => {
     const params = new URLSearchParams();
-    params.set('currency', currencyCode);
-    if (clientName.trim()) params.set('clientName', clientName.trim());
+    params.set('sp_currency', currencyCode);
+    if (clientName.trim()) params.set('sp_client', clientName.trim());
+    if (taxRate > 0) params.set('sp_tax', String(taxRate));
+    if (items[0]) {
+      if (items[0].description.trim()) params.set('sp_desc', items[0].description.trim());
+      if (Number(items[0].qty) > 0) params.set('sp_qty', String(items[0].qty));
+      if (Number(items[0].rate) >= 0) params.set('sp_rate', String(items[0].rate));
+    }
+    params.set('sp_source', 'home_sheet');
     return `/builder?${params.toString()}`;
-  }, [currencyCode, clientName]);
+  }, [currencyCode, clientName, taxRate, items]);
 
   return (
     <section

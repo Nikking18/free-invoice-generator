@@ -25,14 +25,13 @@ export function BlogSection() {
 
   return (
     <div className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8 text-slate-900">
-      {/* Clean Editorial Header */}
+      {/* Clean Editorial Header — Zero eyebrow pills */}
       <div className="space-y-3 max-w-3xl">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
-          <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{t('blogKnowledgeHub')}</span>
-        </div>
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#1A6E35]">
+          {t('blogKnowledgeHub')}
+        </p>
 
-        <h1 className="font-serif text-4xl sm:text-5xl font-normal text-slate-900 tracking-tight leading-[1.1]">
+        <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-[#0D1912] tracking-[-0.035em] leading-[1.06]">
           {t('blogTitle')}
         </h1>
 

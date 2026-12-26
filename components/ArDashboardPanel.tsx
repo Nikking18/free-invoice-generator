@@ -96,7 +96,9 @@ export interface AgingCurrencySummary {
   };
   feeSavingsLast6m?: number;
   openInvoices?: OpenInvoiceRow[];
+  openInvoicesTotal?: number;
   signedEstimates?: SignedEstimateRow[];
+  signedEstimatesTotal?: number;
   monthlySettled?: MonthlySettledPoint[];
 }
 
@@ -377,7 +379,7 @@ export function ArDashboardPanel() {
   }, [loadReminderConfig]);
 
   useEffect(() => {
-    if (requiresAuth) return;
+    if (loading || requiresAuth) return;
     let active = true;
     (async () => {
       try {
@@ -397,7 +399,7 @@ export function ArDashboardPanel() {
     return () => {
       active = false;
     };
-  }, [requiresAuth, taxRegime, taxYear]);
+  }, [loading, requiresAuth, taxRegime, taxYear]);
 
   const currencyRows = useMemo(() => normalizeCurrencyBuckets(aging), [aging]);
   const activeEntry = useMemo(() => {
@@ -925,7 +927,7 @@ export function ArDashboardPanel() {
                   Sorted by urgency: overdue first, then viewed live, then drafts.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-1" role="tablist" aria-label="Filter invoices">
+              <div className="flex flex-wrap gap-1" role="group" aria-label="Filter invoices">
                 {(
                   [
                     { id: 'all', label: 'All' },
@@ -938,8 +940,7 @@ export function ArDashboardPanel() {
                   <button
                     key={f.id}
                     type="button"
-                    role="tab"
-                    aria-selected={stageFilter === f.id}
+                    aria-pressed={stageFilter === f.id}
                     onClick={() => setStageFilter(f.id)}
                     className={`px-2.5 h-7 rounded-full font-mono text-[10px] font-semibold transition-colors cursor-pointer ${
                       stageFilter === f.id
@@ -1001,12 +1002,12 @@ export function ArDashboardPanel() {
                                     ? 'bg-[#EBF9E1] text-[#1A6E35]'
                                     : inv.status === 'Draft'
                                       ? 'bg-[#EFF5F0] text-[#4A5D52]'
-                                      : 'bg-[#FEF4E4] text-[#B46208]'
+                                      : 'bg-[#FEF4E4] text-[#8E4B05]'
                               }`}
                             >
                               {isOverdue ? `${inv.agingBucket}d` : inv.lastViewedAt ? 'Viewed' : inv.status}
                             </span>
-                            <p className="font-mono text-[10px] text-[#6C7E73] mt-0.5">
+                            <p className="font-mono text-[10px] text-[#4A5D52] mt-0.5">
                               Due {inv.dueDate}
                             </p>
                           </td>
@@ -1038,6 +1039,19 @@ export function ArDashboardPanel() {
                     })}
                   </tbody>
                 </table>
+              </div>
+            )}
+            {(activeEntry?.openInvoicesTotal ?? 0) > (activeEntry?.openInvoices?.length ?? 0) && (
+              <div className="px-5 py-2.5 bg-[#F5F8F5] border-t border-[#E7EEE9] flex items-center justify-between gap-2 text-[11px] text-[#4A5D52]">
+                <span>
+                  Showing top {activeEntry?.openInvoices?.length} of {activeEntry?.openInvoicesTotal} open items (highest urgency first).
+                </span>
+                <Link
+                  href="/builder?tab=saved"
+                  className="font-bold text-[#112A1F] hover:text-[#1A6E35] whitespace-nowrap"
+                >
+                  Open Saved Invoices →
+                </Link>
               </div>
             )}
           </div>
@@ -1117,13 +1131,19 @@ export function ArDashboardPanel() {
 
             {monthlySeries.length > 0 ? (
               <div className="w-full" role="img" aria-label={`Monthly settled cash in ${activeCode} for the last 6 months`}>
-                <svg viewBox="0 0 360 150" className="w-full h-auto overflow-visible">
+                <svg viewBox="0 0 360 150" className="w-full h-auto">
                   <line x1="0" y1="122" x2="360" y2="122" stroke="#D4DFD7" strokeWidth="1" />
                   {monthlySeries.map((pt, idx) => {
                     const barHeight = pt.amount > 0 ? Math.max(8, Math.round((pt.amount / maxMonthly) * 96)) : 3;
                     const x = 14 + idx * 58;
                     const y = 122 - barHeight;
                     const isLatest = idx === monthlySeries.length - 1;
+                    const shortLabel =
+                      pt.amount >= 1_000_000
+                        ? `${(pt.amount / 1_000_000).toFixed(1)}M`
+                        : pt.amount >= 10_000
+                          ? `${Math.round(pt.amount / 1_000)}K`
+                          : Math.round(pt.amount).toLocaleString('en-US');
                     return (
                       <g key={pt.monthKey}>
                         <rect
@@ -1144,7 +1164,7 @@ export function ArDashboardPanel() {
                             fill="#0D1912"
                             fontFamily="var(--font-mono), monospace"
                           >
-                            {Math.round(pt.amount).toLocaleString('en-US')}
+                            {shortLabel}
                           </text>
                         )}
                         <text
@@ -1166,6 +1186,19 @@ export function ArDashboardPanel() {
               <p className="text-xs text-[#4A5D52] py-6 text-center">
                 Record a payment to populate your 6-month velocity chart.
               </p>
+            )}
+            {(activeEntry?.openInvoicesTotal ?? 0) > (activeEntry?.openInvoices?.length ?? 0) && (
+              <div className="px-5 py-2.5 bg-[#F5F8F5] border-t border-[#E7EEE9] flex items-center justify-between gap-2 text-[11px] text-[#4A5D52]">
+                <span>
+                  Showing top {activeEntry?.openInvoices?.length} of {activeEntry?.openInvoicesTotal} open items (highest urgency first).
+                </span>
+                <Link
+                  href="/builder?tab=saved"
+                  className="font-bold text-[#112A1F] hover:text-[#1A6E35] whitespace-nowrap"
+                >
+                  Open Saved Invoices →
+                </Link>
+              </div>
             )}
           </div>
         </section>
@@ -1235,7 +1268,7 @@ export function ArDashboardPanel() {
                       </td>
                       <td className="py-3 px-4 text-[#0D1912] whitespace-nowrap font-mono tabular-nums">
                         <div>{item.nextRunDate}</div>
-                        <div className="text-[10px] text-[#6C7E73]">
+                        <div className="text-[10px] text-[#4A5D52]">
                           {item.runCount}
                           {item.maxRuns ? ` / ${item.maxRuns}` : ''} runs
                         </div>
@@ -1418,7 +1451,7 @@ export function ArDashboardPanel() {
                     </div>
                     <div className="bg-white rounded-lg border border-[#E7EEE9] p-2.5">
                       <p className="font-mono text-[9.5px] font-semibold uppercase text-[#4A5D52]">Withholding</p>
-                      <p className="font-mono font-bold tabular-nums text-[#B46208] mt-0.5">
+                      <p className="font-mono font-bold tabular-nums text-[#8E4B05] mt-0.5">
                         {formatCurrency(item.withholdingTaxTotal, item.currencyCode, item.currencyCode)}
                       </p>
                     </div>
@@ -1478,7 +1511,7 @@ export function ArDashboardPanel() {
               placeholder="-3, 1, 7, 14"
               className="w-full rounded-lg border border-[#D4DFD7] px-3 py-2 text-xs font-mono text-[#0D1912] focus:outline-none focus:border-[#112A1F]"
             />
-            <p className="text-[11px] text-[#6C7E73] mt-1">
+            <p className="text-[11px] text-[#4A5D52] mt-1">
               Comma-separated days (-60 to 180). Default: -3, 1, 7, 14.
             </p>
           </div>

@@ -102,28 +102,28 @@ export default function AcceptInvitePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center text-xs text-slate-500 gap-2">
-        <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
+      <main id="main-content" className="min-h-screen bg-[#F5F8F5] flex items-center justify-center text-xs text-[#4A5D52] gap-2">
+        <Loader2 className="w-4 h-4 animate-spin text-[#112A1F]" />
         <span>Checking invitation...</span>
-      </div>
+      </main>
     );
   }
 
   if (loadError || !invite) {
     return (
-      <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+      <main id="main-content" className="min-h-screen bg-[#F5F8F5] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white border border-[#D4DFD7] rounded-2xl p-8 text-center space-y-4 shadow-sm">
           <AlertCircle className="w-8 h-8 text-rose-600 mx-auto" />
-          <h1 className="text-lg font-bold text-slate-900">Invitation Unavailable</h1>
-          <p className="text-xs text-slate-600 leading-relaxed">{loadError}</p>
+          <h1 className="font-display text-lg font-bold text-[#0D1912]">Invitation Unavailable</h1>
+          <p className="text-xs text-[#4A5D52] leading-relaxed">{loadError}</p>
           <Link
             href="/builder"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-bold rounded-full transition-colors"
           >
             Go to FreeInvoice
           </Link>
         </div>
-      </div>
+      </main>
     );
   }
 

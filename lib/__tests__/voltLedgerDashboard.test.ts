@@ -56,15 +56,33 @@ describe('VOLT LEDGER Design System, Pipeline Math & Accessibility Contracts', (
     expect(new Set(maskIds).size).toBe(2);
   });
 
-  it('renders the W3 live editable homepage invoice sheet with Pro template badges and zero Stripe/competitor copy', () => {
+  it('renders the W3 live editable homepage invoice sheet with Pro template badges, sp_* prefill keys, and zero Stripe/competitor copy', () => {
     const html = renderToStaticMarkup(React.createElement(HeroLiveInvoiceSheet));
     expect(html).toContain('Open in Full Builder');
     expect(html).toContain('Classic');
     expect(html).toContain('Modern');
     expect(html).toContain('Bold');
     expect(html).toContain('Pro');
-    expect(html).toContain('href="/builder?');
+    expect(html).toContain('sp_currency=USD');
+    expect(html).toContain('sp_client=');
+    expect(html).toContain('sp_desc=');
     expect(html).not.toMatch(/stripe|invoice2go|bill\.com|trustpilot/i);
+  });
+
+  it('wires /builder?edit= deep link handling in HomeWorkspaceClient and omits old 2-bar box logos', () => {
+    const wsSrc = readRepoFile('components/HomeWorkspaceClient.tsx');
+    expect(wsSrc).toContain("params.get('edit')");
+    expect(wsSrc).toContain('ws.showInBuilder(target, { resetEditor: true })');
+
+    for (const rel of [
+      'components/Header.tsx',
+      'components/BlogHeader.tsx',
+      'components/SiteFooter.tsx',
+      'app/login/[[...login]]/page.tsx',
+      'app/sign-up/[[...sign-up]]/page.tsx',
+    ]) {
+      expect(readRepoFile(rel), rel).not.toContain('bg-emerald-400 rounded-full');
+    }
   });
 
   it('disallows /dashboard in robots.ts private paths', () => {

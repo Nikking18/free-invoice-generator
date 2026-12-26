@@ -73,7 +73,9 @@ interface CurrencyAgingSummary {
   };
   feeSavingsLast6m: number;
   openInvoices: OpenInvoiceRow[];
+  openInvoicesTotal: number;
   signedEstimates: SignedEstimateRow[];
+  signedEstimatesTotal: number;
   monthlySettled: MonthlySettledPoint[];
 }
 
@@ -141,6 +143,7 @@ export async function GET(req: Request) {
         db
           .select({
             currencyCode: schema.payments.currencyCode,
+            provider: schema.payments.provider,
             amountMu: schema.payments.amountMu,
             refundedMu: schema.payments.refundedMu,
             paidAt: schema.payments.paidAt,
@@ -180,6 +183,7 @@ export async function GET(req: Request) {
 
     const map = new Map<string, CurrencyAgingSummary>();
     const monthlyMaps = new Map<string, Map<string, number>>();
+    const zeroFeeSettledMuMap = new Map<string, number>();
     const ensure = (codeRaw: string): CurrencyAgingSummary => {
       const code = codeRaw.trim().toUpperCase() || 'USD';
       let item = map.get(code);
@@ -201,7 +205,9 @@ export async function GET(req: Request) {
           },
           feeSavingsLast6m: 0,
           openInvoices: [],
+          openInvoicesTotal: 0,
           signedEstimates: [],
+          signedEstimatesTotal: 0,
           monthlySettled: velocityBuckets.map((b) => ({
             monthKey: b.monthKey,
             label: b.label,
@@ -338,6 +344,12 @@ export async function GET(req: Request) {
 
       entry.pipeline.settledLast6m.count += 1;
       entry.pipeline.settledLast6m.amountMu += netMu;
+      if (p.provider !== 'stripe_connect') {
+        zeroFeeSettledMuMap.set(
+          entry.currencyCode,
+          (zeroFeeSettledMuMap.get(entry.currencyCode) ?? 0) + netMu
+        );
+      }
 
       if (paidDate >= thirtyDaysAgo) {
         entry.paidLast30DaysMu += netMu;
@@ -362,6 +374,7 @@ export async function GET(req: Request) {
       }
       const mMap = monthlyMaps.get(code) ?? new Map<string, number>();
       const settledLast6mAmt = fromMinorUnits(entry.pipeline.settledLast6m.amountMu, code);
+      const zeroFeeSettledAmt = fromMinorUnits(zeroFeeSettledMuMap.get(code) ?? 0, code);
       const sortedOpen = [...entry.openInvoices]
         .sort((a, b) => {
           const rankDiff = urgencyRank(a) - urgencyRank(b);
@@ -397,9 +410,11 @@ export async function GET(req: Request) {
             amount: settledLast6mAmt,
           },
         },
-        feeSavingsLast6m: computeFeeSavings(settledLast6mAmt, 0.035),
+        feeSavingsLast6m: computeFeeSavings(zeroFeeSettledAmt, 0.035),
         openInvoices: sortedOpen,
+        openInvoicesTotal: entry.openInvoices.length,
         signedEstimates: entry.signedEstimates.slice(0, 6),
+        signedEstimatesTotal: entry.signedEstimates.length,
         monthlySettled: velocityBuckets.map((b) => {
           const amtMu = mMap.get(b.monthKey) ?? 0;
           return {

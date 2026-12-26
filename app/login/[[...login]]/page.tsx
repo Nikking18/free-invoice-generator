@@ -35,6 +35,7 @@ import {
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
 import { useTurnstile } from '../../../components/TurnstileWidget';
 import { MarketingHeader } from '../../../components/MarketingHeader';
+import { BrandMark } from '../../../components/BrandMark';
 
 interface AuthProvidersInfo {
   clerkEnabled: boolean;
@@ -513,22 +514,17 @@ function LoginPageContent() {
           <div className="order-2 lg:order-1 lg:col-span-5 bg-[#112A1F] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
             <div className="space-y-5">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-white/10 border border-white/15 text-white flex items-center justify-center rounded-lg shrink-0">
-                  <div className="flex flex-col gap-1 w-4">
-                    <span className="h-[2px] w-4 bg-white rounded-full" />
-                    <span className="h-[2px] w-2.5 bg-emerald-400 rounded-full" />
-                  </div>
-                </div>
+                <BrandMark variant="dark" size={30} />
                 <div>
-                  <p className="text-sm font-bold tracking-tight text-white">{t('appName')}</p>
-                  <p className="text-[11px] text-emerald-300 font-medium">
+                  <p className="font-display text-base font-bold tracking-[-0.02em] text-white">{t('appName')}</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#9FE870] font-semibold">
                     {upgradeContext ? upgradeContext.panelBadge : 'Cloud Workspace'}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <h2 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white leading-tight">
+                <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-[-0.035em] text-white leading-[1.08]">
                   {upgradeContext ? upgradeContext.panelTitle : t('loginTitle')}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
