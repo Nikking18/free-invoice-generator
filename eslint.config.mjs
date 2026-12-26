@@ -10,7 +10,7 @@ const jsxA11yPlugin = require("eslint-plugin-jsx-a11y");
 
 export default defineConfig([
   {
-    ignores: [".next/**", "out/**", "build/**", "node_modules/**", "next-env.d.ts"],
+    ignores: [".next/**", "out/**", "build/**", "node_modules/**", "next-env.d.ts", "extensions/**"],
   },
   reactPlugin.configs.flat.recommended,
   reactPlugin.configs.flat["jsx-runtime"],

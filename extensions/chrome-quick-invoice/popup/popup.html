@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Free Invoice Quick Tool</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="fi-header">
+      <div class="fi-brand">
+        <span class="fi-logo" aria-hidden="true">FI</span>
+        <div>
+          <h1>Free Invoice</h1>
+          <p>0%-fee quick tool</p>
+        </div>
+      </div>
+      <a
+        id="open-builder-link"
+        class="fi-header-link"
+        href="https://www.freeinvoice.live/builder?utm_source=chrome_ext&utm_medium=extension"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Open App ↗
+      </a>
+    </header>
+
+    <nav class="fi-tabs" role="tablist" aria-label="Quick tool modes">
+      <button type="button" class="fi-tab active" role="tab" aria-selected="true" data-tab="calc">
+        Calculator
+      </button>
+      <button type="button" class="fi-tab" role="tab" aria-selected="false" data-tab="timer">
+        Timer
+      </button>
+      <button type="button" class="fi-tab" role="tab" aria-selected="false" data-tab="paste">
+        Quick Paste
+      </button>
+    </nav>
+
+    <main class="fi-body">
+      <!-- TAB 1: CALCULATOR -->
+      <section id="panel-calc" class="fi-panel active" role="tabpanel">
+        <div class="fi-row">
+          <div class="fi-field">
+            <label for="calc-currency">Currency</label>
+            <select id="calc-currency"></select>
+          </div>
+          <div class="fi-field fi-grow">
+            <label for="calc-preset">Tax Preset</label>
+            <select id="calc-preset"></select>
+          </div>
+        </div>
+
+        <div class="fi-row">
+          <div class="fi-field">
+            <label for="calc-qty">Qty / Hours</label>
+            <input id="calc-qty" type="number" min="0" step="0.25" value="1" />
+          </div>
+          <div class="fi-field fi-grow">
+            <label for="calc-rate">Rate / Subtotal</label>
+            <input id="calc-rate" type="number" min="0" step="1" value="1000" />
+          </div>
+        </div>
+
+        <div id="custom-tax-row" class="fi-field hidden">
+          <label for="calc-custom-tax">Custom Tax Rate (%)</label>
+          <input id="calc-custom-tax" type="number" min="0" max="100" step="0.001" value="8.875" />
+        </div>
+
+        <div class="fi-field">
+          <label for="calc-desc">Item Description (optional)</label>
+          <input id="calc-desc" type="text" placeholder="e.g. Consulting sprint" maxlength="160" />
+        </div>
+
+        <div class="fi-summary" aria-live="polite">
+          <div class="fi-sum-line">
+            <span>Subtotal</span>
+            <strong id="sum-subtotal">$1,000.00</strong>
+          </div>
+          <div class="fi-sum-line">
+            <span id="sum-tax-label">Tax</span>
+            <strong id="sum-tax">$0.00</strong>
+          </div>
+          <div id="sum-secondary-row" class="fi-sum-line hidden">
+            <span id="sum-secondary-label">QST</span>
+            <strong id="sum-secondary">$0.00</strong>
+          </div>
+          <div class="fi-sum-line fi-total">
+            <span>Total</span>
+            <strong id="sum-total">$1,000.00</strong>
+          </div>
+        </div>
+
+        <button id="calc-open-btn" type="button" class="fi-btn-primary">
+          Create PDF Invoice →
+        </button>
+      </section>
+
+      <!-- TAB 2: BILLABLE TIMER -->
+      <section id="panel-timer" class="fi-panel" role="tabpanel">
+        <div class="fi-field">
+          <label for="timer-client">Client Name</label>
+          <input id="timer-client" type="text" placeholder="e.g. Harborview Studio" maxlength="120" />
+        </div>
+        <div class="fi-row">
+          <div class="fi-field fi-grow">
+            <label for="timer-task">Task / Service</label>
+            <input id="timer-task" type="text" placeholder="e.g. Electrical inspection" maxlength="160" />
+          </div>
+          <div class="fi-field fi-narrow">
+            <label for="timer-rate">Rate / hr</label>
+            <input id="timer-rate" type="number" min="0" step="1" value="100" />
+          </div>
+        </div>
+
+        <div class="fi-timer-display" aria-live="polite">
+          <div id="timer-clock" class="fi-clock">00:00:00</div>
+          <div id="timer-earned" class="fi-earned">$0.00 earned</div>
+        </div>
+
+        <div class="fi-row">
+          <button id="timer-toggle-btn" type="button" class="fi-btn-dark fi-grow">Start Timer</button>
+          <button id="timer-reset-btn" type="button" class="fi-btn-ghost">Reset</button>
+        </div>
+
+        <button id="timer-bill-btn" type="button" class="fi-btn-primary">
+          Bill These Hours →
+        </button>
+      </section>
+
+      <!-- TAB 3: QUICK PASTE -->
+      <section id="panel-paste" class="fi-panel" role="tabpanel">
+        <div class="fi-field">
+          <label for="paste-input">Paste email, message, or signature</label>
+          <textarea
+            id="paste-input"
+            rows="4"
+            placeholder="From: Alex <alex@acme.co>&#10;PO #4821 · GST 5%&#10;3 hrs @ $120/hr - Setup"
+          ></textarea>
+        </div>
+
+        <div id="paste-preview" class="fi-preview">
+          Detected fields will appear here as you paste.
+        </div>
+
+        <button id="paste-open-btn" type="button" class="fi-btn-primary" disabled>
+          Open Pre-Filled Invoice →
+        </button>
+      </section>
+    </main>
+
+    <footer class="fi-footer">
+      All data stays on your device · No browsing history collected
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

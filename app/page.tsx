@@ -28,7 +28,17 @@ export const metadata: Metadata = {
   },
 };
 
-const WORKSPACE_QUERY_KEYS = ['tour', 'edit', 'tab', 'email_verify', 'invoice'] as const;
+const WORKSPACE_QUERY_KEYS = [
+  'tour',
+  'edit',
+  'tab',
+  'email_verify',
+  'invoice',
+  'sp_source',
+  'sp_client',
+  'sp_desc',
+  'sp_rate',
+] as const;
 
 interface HomePageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
