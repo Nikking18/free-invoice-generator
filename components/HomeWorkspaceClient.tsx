@@ -179,6 +179,28 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
   }, []);
 
   const hasCurrentInvoice = Boolean(ws.currentInvoice);
+  const hasHandledEditParamRef = useRef(false);
+
+  // Support deep-link `/builder?edit=<invoiceId>` from the Money-in-Flight dashboard
+  useEffect(() => {
+    if (hasHandledEditParamRef.current || ws.isWorkspaceLoading || ws.invoices.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get('edit')?.trim();
+    if (!editId) return;
+    const target = ws.invoices.find((inv) => inv.id === editId);
+    hasHandledEditParamRef.current = true;
+    params.delete('edit');
+    const nextSearch = params.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+    if (target) {
+      const id = requestAnimationFrame(() => {
+        ws.showInBuilder(target, { resetEditor: true });
+        setActiveTab('builder');
+      });
+      return () => cancelAnimationFrame(id);
+    }
+  }, [ws]);
 
   // Support deep-link `/?tour=1` for welcome emails, launch demos & onboarding links
   useEffect(() => {
@@ -268,7 +290,11 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
       : undefined;
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] text-slate-900 font-sans flex flex-col">
+    <div
+      className={`min-h-screen text-[#0D1912] font-sans flex flex-col ${
+        activeTab === 'builder' ? 'bg-studio-mat' : 'bg-[#F5F8F5]'
+      }`}
+    >
       {/* Main Header & Tab Navigation */}
       <Header
         activeTab={activeTab}
@@ -288,7 +314,7 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
       />
 
       {/* Main Container */}
-      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 min-h-[820px]">
+      <main id="main-content" className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4 min-h-[820px]">
         {/* Fallback privacy strip only when Guest QuotaBanner is unavailable (prevents 5-bar chrome stacking) */}
         {ws.mode === 'guest' &&
           activeTab === 'builder' &&
@@ -318,7 +344,7 @@ export function HomeWorkspaceClient({ seoOverview }: HomeWorkspaceClientProps) {
               <button
                 type="button"
                 onClick={() => handleTabChange('saved')}
-                className="shrink-0 px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="shrink-0 px-3.5 py-1.5 rounded-full bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-bold transition-colors cursor-pointer"
               >
                 Open Saved Invoices
               </button>

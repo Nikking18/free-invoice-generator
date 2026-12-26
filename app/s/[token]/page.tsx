@@ -52,7 +52,7 @@ export default async function PublicStatementPage(context: {
 
   if (!bundle) {
     return (
-      <main className="min-h-screen bg-[var(--bg-desk)] flex items-center justify-center p-6">
+      <main id="main-content" className="min-h-screen bg-studio-mat flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-sm">
           <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto">
             <FileText className="w-6 h-6 text-slate-500" />
@@ -63,7 +63,7 @@ export default async function PublicStatementPage(context: {
           </p>
           <Link
             href="/"
-            className="inline-flex items-center justify-center px-5 py-2.5 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors"
+            className="inline-flex items-center justify-center px-5 py-2.5 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-xl transition-colors"
           >
             Visit FreeInvoice
           </Link>
@@ -126,7 +126,7 @@ export default async function PublicStatementPage(context: {
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl transition-colors shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-xl transition-colors shadow-xs cursor-pointer"
                 >
                   <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Pay Full Open Balance</span>
@@ -136,7 +136,7 @@ export default async function PublicStatementPage(context: {
 
             <a
               href={pdfHref}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-xl transition-colors shadow-xs"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Download Statement PDF</span>
@@ -145,7 +145,7 @@ export default async function PublicStatementPage(context: {
         </div>
       </header>
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
+      <main id="main-content" className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-5">
         {query.payment === 'success' && (
           <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 text-xs flex items-center gap-2.5 shadow-2xs">
             <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
@@ -271,7 +271,7 @@ export default async function PublicStatementPage(context: {
                         />
                         <button
                           type="submit"
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl transition-colors shadow-xs cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-xl transition-colors shadow-xs cursor-pointer whitespace-nowrap"
                         >
                           <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>
@@ -313,7 +313,7 @@ export default async function PublicStatementPage(context: {
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex-1 min-w-[130px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
                   isActive
-                    ? 'bg-[#0F172A] text-white shadow-2xs'
+                    ? 'bg-[#112A1F] text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
@@ -377,7 +377,7 @@ export default async function PublicStatementPage(context: {
                           <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
                             <Link
                               href={invoiceUrl}
-                              className="text-[#047857] hover:underline"
+                              className="text-[#1A6E35] hover:underline"
                             >
                               {inv.invoiceNumber}
                             </Link>
@@ -417,7 +417,7 @@ export default async function PublicStatementPage(context: {
                                   <input type="hidden" name="invoiceId" value={inv.id} />
                                   <button
                                     type="submit"
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#047857] hover:bg-[#065F46] text-white text-[11px] font-semibold rounded-lg transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-[11px] font-semibold rounded-lg transition-colors cursor-pointer"
                                   >
                                     <span>Pay</span>
                                   </button>
@@ -427,7 +427,7 @@ export default async function PublicStatementPage(context: {
                                   href={inv.paymentLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#047857] hover:bg-[#065F46] text-white text-[11px] font-semibold rounded-lg transition-colors"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-[11px] font-semibold rounded-lg transition-colors"
                                 >
                                   <span>Pay</span>
                                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -486,7 +486,7 @@ export default async function PublicStatementPage(context: {
                           <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
                             <Link
                               href={invoiceUrl}
-                              className="text-[#047857] hover:underline"
+                              className="text-[#1A6E35] hover:underline"
                             >
                               {inv.invoiceNumber}
                             </Link>
@@ -574,7 +574,7 @@ export default async function PublicStatementPage(context: {
                           <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
                             <Link
                               href={estUrl}
-                              className="text-[#047857] hover:underline"
+                              className="text-[#1A6E35] hover:underline"
                             >
                               {est.invoiceNumber}
                             </Link>
@@ -606,7 +606,7 @@ export default async function PublicStatementPage(context: {
                           <td className="py-3 px-4 text-right whitespace-nowrap">
                             <Link
                               href={estUrl}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#0F172A] hover:bg-slate-800 text-white text-[11px] font-semibold rounded-lg transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-[11px] font-semibold rounded-lg transition-colors"
                             >
                               <span>{est.estimateApprovedAt ? 'View' : 'Review & Sign'}</span>
                             </Link>

@@ -90,7 +90,7 @@ export function AccountMenu({
   if (isSessionPending) {
     return (
       <div
-        className="h-9 w-20 sm:w-24 rounded-lg bg-slate-100 animate-pulse shrink-0"
+        className="h-9 w-20 sm:w-24 rounded-full bg-white/10 animate-pulse shrink-0"
         aria-hidden="true"
       />
     );
@@ -101,7 +101,7 @@ export function AccountMenu({
       <Link
         href="/login"
         onClick={() => flushDraftInvoice()}
-        className="bg-[#0F172A] hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold px-2 sm:px-3.5 py-1.5 sm:py-2 min-h-[34px] sm:min-h-[36px] rounded-lg inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors shadow-xs shrink-0"
+        className="bg-[#9FE870] hover:bg-[#B1F087] text-[#0B1F16] text-[11px] sm:text-xs font-bold px-3 sm:px-4 py-1.5 sm:py-2 min-h-[34px] sm:min-h-[34px] rounded-full inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors shrink-0 focus-visible:outline-[#9FE870]"
       >
         <LogIn className="hidden sm:inline w-3.5 h-3.5 shrink-0" />
         <span className="sm:hidden">{t('btnSignIn')}</span>
@@ -178,7 +178,7 @@ export function AccountMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Account menu"
-        className="inline-flex items-center gap-2 px-2.5 py-1.5 min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-2 px-2 py-1 min-h-[36px] rounded-full border border-[rgba(203,224,210,0.28)] bg-white/10 hover:bg-white/15 transition-colors cursor-pointer focus-visible:outline-[#9FE870]"
       >
         {user.image && !avatarFailed ? (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -187,10 +187,10 @@ export function AccountMenu({
             alt={user.name || user.email}
             referrerPolicy="no-referrer"
             onError={() => setAvatarFailed(true)}
-            className="w-6 h-6 rounded-full object-cover border border-slate-200 shrink-0"
+            className="w-6 h-6 rounded-full object-cover border border-white/30 shrink-0"
           />
         ) : (
-          <span className="w-6 h-6 rounded-full bg-[#0F172A] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+          <span className="w-6 h-6 rounded-full bg-[#9FE870] text-[#0B1F16] text-[10px] font-bold flex items-center justify-center shrink-0">
             {initials}
           </span>
         )}
@@ -201,7 +201,7 @@ export function AccountMenu({
           {planBadge.shortLabel}
         </span>
 
-        <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+        <ChevronDown className="w-3.5 h-3.5 text-[#CBE0D2] shrink-0" />
       </button>
 
       {open && (

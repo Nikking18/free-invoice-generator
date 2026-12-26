@@ -4,13 +4,11 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import Link from 'next/link';
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
   Building2,
   Check,
   ChevronDown,
   Copy,
-  CreditCard,
   Loader2,
   Mail,
   Minus,
@@ -50,6 +48,7 @@ import {
 } from '../../../lib/roles';
 import type { WorkspaceApiResponse, WorkspaceSummary } from '../../../lib/repo/types';
 import { SiteFooter } from '../../../components/SiteFooter';
+import { VoltAppNav } from '../../../components/VoltAppNav';
 import { WorkspaceAuditLogPanel } from '../../../components/WorkspaceAuditLogPanel';
 
 interface TeamMember {
@@ -510,21 +509,21 @@ export default function TeamSettingsPage() {
 
   if (isSessionPending || (session?.user && loading)) {
     return (
-      <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center text-xs text-slate-500 gap-2">
-        <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
+      <main id="main-content" className="min-h-screen bg-[#F5F8F5] flex items-center justify-center text-xs text-[#4A5D52] gap-2">
+        <Loader2 className="w-4 h-4 animate-spin text-[#112A1F]" />
         <span>Loading team settings...</span>
-      </div>
+      </main>
     );
   }
 
   if (session?.user && loadError && !team) {
     return (
-      <div className="min-h-screen bg-[var(--bg-canvas)] flex flex-col items-center justify-center p-6 text-center space-y-4">
+      <main id="main-content" className="min-h-screen bg-[#F5F8F5] flex flex-col items-center justify-center p-6 text-center space-y-4">
         <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center shadow-2xs">
           <AlertTriangle className="w-6 h-6 text-amber-700" />
         </div>
-        <h1 className="text-xl font-bold text-slate-900">Unable to load team settings</h1>
-        <p className="text-xs text-slate-600 max-w-sm leading-relaxed">{loadError}</p>
+        <h1 className="text-xl font-bold text-[#0D1912]">Unable to load team settings</h1>
+        <p className="text-xs text-[#4A5D52] max-w-sm leading-relaxed">{loadError}</p>
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -532,39 +531,39 @@ export default function TeamSettingsPage() {
               setLoading(true);
               void loadTeam();
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-bold rounded-full cursor-pointer transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Retry</span>
           </button>
           <Link
             href="/"
-            className="px-4 py-2.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold rounded-xl transition-colors"
+            className="px-4 py-2.5 border border-[#D4DFD7] bg-white hover:bg-[#EFF5F0] text-[#0D1912] text-xs font-semibold rounded-full transition-colors"
           >
             Back to Workspace
           </Link>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!session?.user || !team) {
     return (
-      <div className="min-h-screen bg-[var(--bg-canvas)] flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-2xs">
-          <Users className="w-6 h-6 text-slate-700" />
+      <main id="main-content" className="min-h-screen bg-[#F5F8F5] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-white border border-[#D4DFD7] flex items-center justify-center shadow-2xs">
+          <Users className="w-6 h-6 text-[#112A1F]" />
         </div>
-        <h1 className="text-xl font-bold text-slate-900">Sign in to manage your team</h1>
-        <p className="text-xs text-slate-600 max-w-sm leading-relaxed">
+        <h1 className="font-display text-2xl font-extrabold text-[#0D1912]">Sign in to manage your team</h1>
+        <p className="text-xs text-[#4A5D52] max-w-sm leading-relaxed">
           Sign in to invite teammates, manage workspace roles, or upgrade to the Business plan.
         </p>
         <Link
           href="/login?next=/settings/team"
-          className="px-4 py-2.5 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors"
+          className="px-5 py-2.5 bg-[#9FE870] hover:bg-[#B1F087] text-[#0B1F16] text-xs font-bold rounded-full transition-colors"
         >
           Sign in
         </Link>
-      </div>
+      </main>
     );
   }
 
@@ -575,29 +574,10 @@ export default function TeamSettingsPage() {
   const extraSeatRate = team.organization.billingInterval === 'year' ? '$48/yr' : '$4.99/mo';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900">
-      <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Workspace</span>
-          </Link>
-          <div className="flex items-center gap-2 text-xs font-semibold">
-            <Link
-              href="/settings/billing"
-              className="px-3 py-2 min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors"
-            >
-              <CreditCard className="w-3.5 h-3.5 text-slate-500" />
-              <span>Billing &amp; Plan</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen flex flex-col bg-[#F5F8F5] text-[#0D1912]">
+      <VoltAppNav active="team" />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+      <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">

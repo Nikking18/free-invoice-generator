@@ -136,7 +136,7 @@ export default async function ToolPresetDetailPage({ params }: PageProps) {
             </Link>
             <Link
               href="/builder"
-              className="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
+              className="px-3.5 py-2 rounded-lg bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] transition-colors"
             >
               Open Full Builder
             </Link>
@@ -215,7 +215,7 @@ export default async function ToolPresetDetailPage({ params }: PageProps) {
         </section>
 
         {/* Full Builder CTA Banner */}
-        <section className="no-print bg-[#0F172A] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="no-print bg-[#112A1F] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-lg font-bold">Ready to save history, send by Email, or share on WhatsApp?</h2>
             <p className="text-xs sm:text-sm text-slate-300">

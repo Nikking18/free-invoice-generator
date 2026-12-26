@@ -25,14 +25,13 @@ export function BlogSection() {
 
   return (
     <div className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8 text-slate-900">
-      {/* Clean Editorial Header */}
+      {/* Clean Editorial Header — Zero eyebrow pills */}
       <div className="space-y-3 max-w-3xl">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
-          <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{t('blogKnowledgeHub')}</span>
-        </div>
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#1A6E35]">
+          {t('blogKnowledgeHub')}
+        </p>
 
-        <h1 className="font-serif text-4xl sm:text-5xl font-normal text-slate-900 tracking-tight leading-[1.1]">
+        <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-[#0D1912] tracking-[-0.035em] leading-[1.06]">
           {t('blogTitle')}
         </h1>
 
@@ -77,7 +76,7 @@ export function BlogSection() {
               onClick={() => setSelectedCategory(cat)}
               className={`px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                 selectedCategory === cat
-                  ? 'bg-[#0F172A] text-white'
+                  ? 'bg-[#112A1F] text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
               }`}
             >
@@ -169,7 +168,7 @@ export function BlogSection() {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
           <Link
             href="/builder"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
           >
             <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Open Free Invoice Builder</span>

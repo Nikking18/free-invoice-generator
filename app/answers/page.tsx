@@ -148,7 +148,7 @@ export default function AnswersHubPage() {
             </Link>
             <Link
               href="/builder"
-              className="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
+              className="px-3.5 py-2 rounded-lg bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] transition-colors"
             >
               Try Free (No Signup)
             </Link>
@@ -453,7 +453,7 @@ export default function AnswersHubPage() {
           </Link>
           <Link
             href="/builder"
-            className="px-3.5 py-2 rounded-lg bg-[#0F172A] text-white hover:bg-slate-800 font-semibold"
+            className="px-3.5 py-2 rounded-lg bg-[#112A1F] text-[#9FE870] hover:bg-[#1B3E2E] font-semibold"
           >
             Open Invoice Builder
           </Link>

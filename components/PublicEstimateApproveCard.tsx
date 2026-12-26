@@ -123,7 +123,7 @@ export function PublicEstimateApproveCard({
     if (!ctx) return;
     canvas.setPointerCapture(e.pointerId);
     const { x, y } = getCanvasPoint(e);
-    ctx.strokeStyle = '#0F172A';
+    ctx.strokeStyle = '#112A1F';
     ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -377,7 +377,7 @@ export function PublicEstimateApproveCard({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[38px] bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
             <span>Sign &amp; Approve {label}</span>

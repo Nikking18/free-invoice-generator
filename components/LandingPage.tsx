@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
   BellRing,
-  Building2,
   Check,
   CheckCircle2,
   Compass,
@@ -14,16 +13,17 @@ import {
   FileSpreadsheet,
   FileText,
   Lock,
-  Menu,
   Paperclip,
+  Play,
   Receipt,
   ShieldCheck,
-  Sparkles,
   Users,
   Wrench,
-  X,
 } from 'lucide-react';
+import { BrandMark } from './BrandMark';
+import { HeroLiveInvoiceSheet } from './HeroLiveInvoiceSheet';
 import { HOME_FAQS } from './HomeSeoOverview';
+import { MarketingHeader } from './MarketingHeader';
 import { SiteFooter } from './SiteFooter';
 import {
   getActivePromoCodeSnapshot,
@@ -139,8 +139,20 @@ const INDUSTRY_TOOLS = [
   },
 ] as const;
 
+const VOLUME_PRESETS = [
+  { val: 24000, label: '$24K' },
+  { val: 60000, label: '$60K' },
+  { val: 120000, label: '$120K' },
+  { val: 250000, label: '$250K' },
+  { val: 500000, label: '$500K' },
+] as const;
+
+function formatUsdWhole(val: number): string {
+  return `$${Math.round(val).toLocaleString('en-US')}`;
+}
+
 export function LandingPage() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [annualVolume, setAnnualVolume] = useState(60000);
 
   const storedPromoCode = useSyncExternalStore(
     subscribePromoChange,
@@ -149,369 +161,400 @@ export function LandingPage() {
   );
   const activePromo = normalizePromoCode(storedPromoCode);
 
+  const feeMath = useMemo(() => {
+    const vol = Math.max(12000, Math.min(500000, annualVolume));
+    const platformFee = Math.round(vol * 0.029);
+    const payoutSpread = Math.round(vol * 0.006);
+    const totalFee = platformFee + payoutSpread;
+    const competitorNet = vol - totalFee;
+    const sliderPct = ((vol - 12000) / (500000 - 12000)) * 100;
+    return { vol, platformFee, payoutSpread, totalFee, competitorNet, sliderPct };
+  }, [annualVolume]);
+
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900 font-sans">
-      {/* Top Marketing Header */}
-      <header className="no-print bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 hover:opacity-90 transition-opacity shrink-0"
-          >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 bg-[#0F172A] text-white flex items-center justify-center rounded-lg shadow-xs shrink-0">
-              <div className="flex flex-col gap-1 w-3.5 sm:w-4">
-                <span className="h-[2px] w-full bg-white rounded-full" />
-                <span className="h-[2px] w-2.5 bg-emerald-400 rounded-full" />
-              </div>
-            </div>
-            <span className="text-sm sm:text-base font-bold text-slate-950 tracking-tight">
-              Free Invoice
-            </span>
-          </Link>
-
-          {/* Desktop Navigation */}
-          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-600">
-            <a href="#features" className="hover:text-slate-950 transition-colors">
-              Features
-            </a>
-            <a href="#workflow" className="hover:text-slate-950 transition-colors">
-              How It Works
-            </a>
-            <Link href="/tools" className="hover:text-slate-950 transition-colors">
-              Free Tools
-            </Link>
-            <Link href="/pricing" className="hover:text-slate-950 transition-colors">
-              Pricing
-            </Link>
-            <Link href="/alternatives" className="hover:text-slate-950 transition-colors">
-              Compare
-            </Link>
-            <Link href="/blog" className="hover:text-slate-950 transition-colors">
-              Blog
-            </Link>
-          </nav>
-
-          {/* Header Actions */}
-          <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href="/login"
-              className="hidden sm:inline-flex items-center justify-center px-3 py-2 min-h-[38px] text-xs font-semibold text-slate-700 hover:text-slate-950 rounded-lg hover:bg-slate-100 transition-colors"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/builder"
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 min-h-[44px] sm:min-h-[38px] rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold shadow-xs transition-colors whitespace-nowrap"
-            >
-              <span>Start Free Invoice</span>
-              <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <nav
-            aria-label="Mobile navigation"
-            className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 text-sm font-semibold text-slate-700"
-          >
-            <a
-              href="#features"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center min-h-[44px] px-2.5 rounded-lg hover:bg-slate-50"
-            >
-              Features
-            </a>
-            <a
-              href="#workflow"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center min-h-[44px] px-2.5 rounded-lg hover:bg-slate-50"
-            >
-              How It Works
-            </a>
-            <Link href="/tools" className="flex items-center min-h-[44px] px-2.5 rounded-lg hover:bg-slate-50">
-              Free Tools
-            </Link>
-            <Link href="/pricing" className="flex items-center min-h-[44px] px-2.5 rounded-lg hover:bg-slate-50">
-              Pricing
-            </Link>
-            <Link href="/alternatives" className="flex items-center min-h-[44px] px-2.5 rounded-lg hover:bg-slate-50">
-              Compare Alternatives
-            </Link>
-            <Link href="/blog" className="flex items-center min-h-[44px] px-2.5 rounded-lg hover:bg-slate-50">
-              Blog
-            </Link>
-            <Link href="/login" className="flex items-center min-h-[44px] px-2.5 rounded-lg hover:bg-slate-50 text-emerald-800">
-              Sign In
-            </Link>
-          </nav>
-        )}
-      </header>
+    <div className="min-h-screen flex flex-col bg-[#F5F8F5] text-[#0D1912] font-sans">
+      <MarketingHeader active="home" />
 
       <main id="main-content" className="flex-1">
-        {/* Hero Section */}
-        <section className="relative overflow-hidden bg-white border-b border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-              {/* Left Copy & Dual CTAs */}
-              <div className="lg:col-span-6 space-y-6">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
-                  <span>0% Platform Fee · No Signup Required to Start</span>
-                </div>
+        {/* COMMITTED DEEP FOREST HERO — VOLT LEDGER */}
+        <section className="relative bg-[#112A1F] bg-forest-grid text-white overflow-hidden">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-10 sm:pt-14 pb-10 sm:pb-12">
+            {/* Monumental Hero Copy — Zero pills or sparkles above H1 */}
+            <div className="text-center max-w-4xl mx-auto">
+              <h1 className="font-display text-5xl sm:text-6xl lg:text-[74px] font-extrabold leading-[0.98] tracking-[-0.045em] text-white">
+                0% FEES.{' '}
+                <span className="text-[#9FE870]">100% YOURS.</span>
+              </h1>
+              <p className="mt-4 sm:mt-5 text-base sm:text-lg text-[#CBE0D2] max-w-2xl mx-auto leading-relaxed">
+                Create crisp invoices for small businesses across US, Canada, UK, Australia, New Zealand, and EU English-speaking teams in 18 ISO currencies. Clients pay your bank or Payment Link directly with 0% Platform Fee.
+              </p>
 
-                <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-normal tracking-tight text-slate-950 leading-[1.06]">
-                  Create &amp; Send Professional Invoices in 60 Seconds — Keep 100% of Every Dollar
-                </h1>
-
-                <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                  Built for small businesses, contractors, and freelancers in the US, Canada, UK,
-                  Australia, New Zealand, and Ireland. Draft and download PDFs across 18 ISO
-                  currencies in Private Guest Mode with zero signup—or unlock client e-signatures,
-                  deposits, payable statements, auto-receipts, and 0%-fee Payment Links.
-                </p>
-
-                {activePromo && (
-                  <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs font-semibold">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
-                    <span>
-                      {activePromo.headline} ({activePromo.code}) locked in for checkout
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
-                  <Link
-                    href="/builder"
-                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-sm font-semibold shadow-sm transition-colors"
-                  >
-                    <span>Create Free Invoice (No Signup)</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  </Link>
-
-                  <Link
-                    href="/builder?tour=1"
-                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold transition-colors"
-                  >
-                    <Compass className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
-                    <span>Take 30s Guided Tour</span>
-                  </Link>
-
-                  <Link
-                    href="/pricing"
-                    className="inline-flex items-center justify-center gap-1 px-3 py-2 min-h-[44px] text-xs font-semibold text-slate-700 hover:text-emerald-800 underline underline-offset-4"
-                  >
-                    <span>View Pricing</span>
-                  </Link>
-                </div>
-
-                <p className="text-xs text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <span className="inline-flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                    No credit card required
-                  </span>
-                  <span aria-hidden="true" className="hidden sm:inline text-slate-300">
-                    ·
-                  </span>
-                  <span>0% FreeInvoice platform fee</span>
-                  <span aria-hidden="true" className="hidden sm:inline text-slate-300">
-                    ·
-                  </span>
-                  <span>1-click CSV &amp; JSON export</span>
-                </p>
-              </div>
-
-              {/* Right Pure CSS/JSX Sample Invoice Preview Card */}
-              <div className="lg:col-span-6">
-                <div className="relative rounded-2xl bg-[#EAEFF5] p-4 sm:p-6 border border-slate-200 shadow-sm">
-                  <div className="bg-white rounded-xl border border-slate-200 shadow-md p-5 sm:p-6 space-y-5">
-                    {/* Preview Top Header */}
-                    <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-[#0F172A] text-white flex items-center justify-center shrink-0">
-                          <div className="flex flex-col gap-1 w-3.5">
-                            <span className="h-[2px] w-full bg-white rounded-full" />
-                            <span className="h-[2px] w-2 bg-emerald-400 rounded-full" />
-                          </div>
-                        </div>
-                        <div>
-                          <p className="text-sm font-bold text-slate-950">Northwind Studio LLC</p>
-                          <p className="text-[11px] text-slate-500 font-mono">INV-2048 · USD ($)</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
-                          Paid
-                        </span>
-                        <span className="px-2.5 py-1 rounded-full bg-[#0F172A] text-white text-[11px] font-semibold">
-                          0% Platform Fee
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Client & Dates */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-xs">
-                      <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                          Bill To
-                        </p>
-                        <p className="font-bold text-slate-900 mt-0.5">Harborview Logistics</p>
-                        <p className="text-slate-600 break-all sm:break-normal">billing@harborview.example</p>
-                      </div>
-                      <div className="sm:text-right">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                          Payment Terms
-                        </p>
-                        <p className="font-semibold text-slate-900 mt-0.5 font-mono">Net 15 · Paid</p>
-                        <p className="text-slate-600">Bank Transfer (ACH) · Receipt Sent</p>
-                      </div>
-                    </div>
-
-                    {/* Sample Line Items */}
-                    <div className="border-y border-slate-100 py-3 space-y-2 text-xs">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-slate-800 font-medium">
-                          Brand Identity &amp; Design System
-                        </span>
-                        <span className="font-mono tabular-nums font-semibold text-slate-900">
-                          $2,450.00
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-slate-800 font-medium">
-                          Frontend Implementation Sprint (14 hrs)
-                        </span>
-                        <span className="font-mono tabular-nums font-semibold text-slate-900">
-                          $1,400.00
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 text-slate-500">
-                        <span>Sales Tax (8.25%)</span>
-                        <span className="font-mono tabular-nums">$317.63</span>
-                      </div>
-                    </div>
-
-                    {/* Total + Feature Capability Pills */}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                          Total Settled
-                        </p>
-                        <p className="text-2xl font-extrabold font-mono tabular-nums text-slate-950">
-                          $4,167.63
-                        </p>
-                      </div>
-                      <Link
-                        href="/builder"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors"
-                      >
-                        <span>Edit This Layout</span>
-                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </Link>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-600">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                        <FileCheck2 className="w-3 h-3 text-emerald-700" aria-hidden="true" />
-                        Estimate E-Signed
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                        <Receipt className="w-3 h-3 text-emerald-700" aria-hidden="true" />
-                        Auto-Receipt PDF
-                      </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                        <Paperclip className="w-3 h-3 text-emerald-700" aria-hidden="true" />
-                        Scope PDF Attached
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Trust & Metric Strip */}
-        <section aria-label="Key FreeInvoice advantages" className="bg-[#0F172A] text-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              {TRUST_METRICS.map((metric) => (
-                <div
-                  key={metric.label}
-                  className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 space-y-0.5"
+              <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                <Link
+                  href="/builder"
+                  className="inline-flex items-center justify-center gap-2.5 w-full sm:w-auto px-7 h-12 rounded-full bg-[#9FE870] hover:bg-[#B1F087] text-[#0B1F16] text-[15px] font-bold tracking-[-0.01em] transition-colors focus-visible:outline-[#9FE870]"
                 >
-                  <p className="text-sm font-bold text-emerald-300">{metric.label}</p>
-                  <p className="text-xs text-slate-300">{metric.detail}</p>
+                  <span>Create Free Invoice (No Signup)</span>
+                  <ArrowRight className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/builder?tour=1"
+                  className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 h-12 rounded-full bg-transparent hover:bg-white/5 text-white border border-[rgba(203,224,210,0.3)] hover:border-[#CBE0D2] text-sm font-semibold transition-colors focus-visible:outline-[#9FE870]"
+                >
+                  <Play className="w-3.5 h-3.5 text-[#9FE870] fill-[#9FE870]" aria-hidden="true" />
+                  <span>Take 30s Tour</span>
+                </Link>
+              </div>
+              {activePromo && (
+                <p className="mt-3 font-mono text-[11px] text-[#9FE870]">
+                  Promo code {activePromo.code} detected — applied automatically at checkout.
+                </p>
+              )}
+            </div>
+
+            {/* Interactive Split-Join Zero-Cut Fee Machine */}
+            <div className="mt-9 sm:mt-11 rounded-2xl overflow-hidden border border-[rgba(203,224,210,0.22)] shadow-[0_26px_54px_rgba(5,16,11,0.5)] bg-[#0B1F16]">
+              <div className="relative grid grid-cols-1 lg:grid-cols-[5fr_8fr]">
+                {/* Vertical Volt-Lime seam beam on desktop */}
+                <div
+                  aria-hidden="true"
+                  className="hidden lg:block absolute top-0 bottom-0 left-[38.46%] -translate-x-1/2 w-[4px] bg-[#9FE870] z-10 shadow-[0_0_18px_rgba(159,232,112,0.45)]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="hidden lg:flex items-center justify-center absolute top-1/2 left-[38.46%] -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#9FE870] text-[#0B1F16] border-[3px] border-[#0B1F16] z-20"
+                >
+                  <ArrowRight className="w-4 h-4 stroke-[2.5]" />
                 </div>
-              ))}
+
+                {/* Left Plane: 3.5% Invoicing Apps */}
+                <div className="bg-[#0B1F16] p-6 sm:p-8 lg:pr-10 flex flex-col justify-between gap-6 border-b lg:border-b-0 border-[#9FE870]/40">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#8EB29C]">
+                        3.5% Invoicing Apps
+                      </span>
+                      <span className="font-mono text-[10px] font-semibold px-2 py-1 rounded bg-[rgba(255,123,107,0.14)] text-[#FF7B6B] border border-[rgba(255,123,107,0.3)]">
+                        3.5% FEE CUT
+                      </span>
+                    </div>
+                    <div className="mt-3 flex items-baseline gap-2.5 flex-wrap">
+                      <span className="text-4xl sm:text-[54px] font-extrabold leading-none tracking-[-0.04em] text-[#FF7B6B] tabular-nums">
+                        -{formatUsdWhole(feeMath.totalFee)}
+                      </span>
+                      <span className="text-base font-semibold text-[#CBE0D2]">/yr lost</span>
+                    </div>
+                    <div className="mt-4">
+                      <div className="h-3 w-full rounded-sm bg-[rgba(203,224,210,0.12)] flex overflow-hidden">
+                        <div className="w-[96.5%] bg-[rgba(203,224,210,0.34)]" />
+                        <div className="w-[3.5%] min-w-[14px] aging-hatch-loss" />
+                      </div>
+                      <div className="flex justify-between mt-1.5 font-mono text-[10px] text-[#8EB29C]">
+                        <span>96.5% reaches your bank</span>
+                        <span className="text-[#FF7B6B]">3.5% skimmed</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-[rgba(203,224,210,0.14)] text-sm">
+                    <div className="flex items-center justify-between py-2.5 border-b border-[rgba(203,224,210,0.08)] text-[#CBE0D2]">
+                      <span>Platform invoice fee (2.9%)</span>
+                      <span className="font-semibold tabular-nums text-[#FF7B6B]">
+                        -{formatUsdWhole(feeMath.platformFee)}/yr
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between py-2.5 border-b border-[rgba(203,224,210,0.08)] text-[#CBE0D2]">
+                      <span>Payout &amp; clearing spread (0.6%)</span>
+                      <span className="font-semibold tabular-nums text-[#FF7B6B]">
+                        -{formatUsdWhole(feeMath.payoutSpread)}/yr
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-2.5 text-white font-semibold">
+                      <span>Net received by your business</span>
+                      <span className="tabular-nums">{formatUsdWhole(feeMath.competitorNet)}/yr</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Plane: Free Invoice $0 Fee + Settled Proof Slip */}
+                <div className="bg-white text-[#0D1912] p-6 sm:p-8 lg:pl-12 grid grid-cols-1 xl:grid-cols-[1fr_290px] gap-6 items-stretch">
+                  <div className="flex flex-col justify-between gap-6">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.07em] text-[#4A5D52]">
+                          Free Invoice · Bank ACH / Wire
+                        </span>
+                        <span className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded bg-[#9FE870] text-[#0B1F16]">
+                          $0.00 FEE
+                        </span>
+                      </div>
+                      <div className="mt-3 flex items-baseline gap-2.5 flex-wrap">
+                        <span className="text-4xl sm:text-[54px] font-extrabold leading-none tracking-[-0.04em] text-[#0B1F16] tabular-nums">
+                          +{formatUsdWhole(feeMath.totalFee)}
+                        </span>
+                        <span className="text-sm font-bold text-[#1A5C2E] bg-[#EBF9E1] px-2.5 py-1 rounded">
+                          kept / yr
+                        </span>
+                      </div>
+                      <div className="mt-4">
+                        <div className="h-3 w-full rounded-sm bg-[#9FE870]" />
+                        <div className="flex justify-between mt-1.5 font-mono text-[10px] font-semibold text-[#215732]">
+                          <span>100.0% reaches your bank</span>
+                          <span>$0.00 cut</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-[#CDD9D0] text-sm">
+                      <div className="flex items-center justify-between py-2.5 border-b border-[#E6EEE8] text-[#4A5D52]">
+                        <span>Platform invoice fee (0.0%)</span>
+                        <span className="font-bold tabular-nums text-[#1A5C2E]">$0.00</span>
+                      </div>
+                      <div className="flex items-center justify-between py-2.5 border-b border-[#E6EEE8] text-[#4A5D52]">
+                        <span>Hidden payout spread (0.0%)</span>
+                        <span className="font-bold tabular-nums text-[#1A5C2E]">$0.00</span>
+                      </div>
+                      <div className="flex items-center justify-between pt-2.5 text-[#0D1912] font-bold">
+                        <span>Net received by your business</span>
+                        <span className="tabular-nums bg-[#9FE870] text-[#0B1F16] px-2 py-0.5 rounded">
+                          {formatUsdWhole(feeMath.vol)}/yr
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Settled Proof Slip INV-2048 */}
+                  <aside
+                    aria-label="Sample settled invoice proof slip"
+                    className="relative bg-[#EFF5F0] border border-[#CDD9D0] rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-3 overflow-hidden"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="absolute top-0 left-4 right-4 h-[3px] bg-[#112A1F] rounded-b-sm"
+                    />
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold text-[#0D1912]">
+                        <BrandMark variant="light" size={16} />
+                        INV-2048
+                      </span>
+                      <span className="font-mono text-[9.5px] font-semibold px-2.5 py-0.5 rounded-full bg-[#112A1F] text-[#9FE870] tracking-[0.05em]">
+                        SETTLED
+                      </span>
+                    </div>
+
+                    <div className="py-2.5 border-b border-dashed border-[#B9CABE]">
+                      <p className="font-mono text-[9.5px] uppercase tracking-[0.07em] text-[#4A5D52]">
+                        Paid by client
+                      </p>
+                      <p className="font-display text-lg font-bold tracking-[-0.02em] text-[#0D1912] mt-0.5">
+                        Alder &amp; Birch Builders
+                      </p>
+                      <p className="text-xs text-[#4A5D52]">Schematic Design · Phase 2</p>
+                    </div>
+
+                    <div className="py-2 border-b border-[#D3DFD6] flex items-baseline justify-between">
+                      <span className="text-2xl sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#0D1912] tabular-nums">
+                        $4,250.00
+                      </span>
+                      <span className="font-mono text-[10.5px] font-semibold text-[#4A5D52]">USD</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                      <div>
+                        <p className="font-mono text-[9px] uppercase tracking-[0.06em] text-[#4A5D52]">
+                          Method
+                        </p>
+                        <p className="font-bold text-[#0D1912]">Bank ACH</p>
+                      </div>
+                      <div>
+                        <p className="font-mono text-[9px] uppercase tracking-[0.06em] text-[#4A5D52]">
+                          Platform Fee
+                        </p>
+                        <p className="font-bold text-[#1A5C2E]">$0.00 Fee</p>
+                      </div>
+                      <div>
+                        <p className="font-mono text-[9px] uppercase tracking-[0.06em] text-[#4A5D52]">
+                          Net Settled
+                        </p>
+                        <p className="font-bold text-[#0D1912] tabular-nums">$4,250.00</p>
+                      </div>
+                      <div>
+                        <p className="font-mono text-[9px] uppercase tracking-[0.06em] text-[#4A5D52]">
+                          Cleared In
+                        </p>
+                        <p className="font-bold text-[#0D1912]">18 hrs</p>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#D3DFD6] flex items-center gap-1.5 text-[11px] font-semibold text-[#1A5C2E]">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Direct to bank · Zero intermediary</span>
+                    </div>
+                  </aside>
+                </div>
+              </div>
+
+              {/* Integrated Live Volume Slider Dock */}
+              <div className="bg-[#143024] border-t border-[rgba(203,224,210,0.16)] px-5 sm:px-8 py-4 sm:py-5 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-7">
+                <div className="lg:min-w-[210px] shrink-0">
+                  <p className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-[#8EB29C]">
+                    Annual Invoiced Volume
+                  </p>
+                  <p className="text-2xl font-extrabold tracking-[-0.02em] text-white tabular-nums leading-tight mt-0.5">
+                    {formatUsdWhole(feeMath.vol)}{' '}
+                    <span className="text-sm font-medium text-[#8EB29C]">/ yr</span>
+                  </p>
+                </div>
+
+                <div className="flex-1 flex flex-col gap-1.5">
+                  <input
+                    type="range"
+                    min={12000}
+                    max={500000}
+                    step={6000}
+                    value={feeMath.vol}
+                    onChange={(e) => setAnnualVolume(Number(e.target.value))}
+                    aria-label="Annual invoiced volume in USD"
+                    className="volt-range w-full"
+                    style={{
+                      background: `linear-gradient(to right, #9FE870 0%, #9FE870 ${feeMath.sliderPct}%, rgba(203,224,210,0.2) ${feeMath.sliderPct}%, rgba(203,224,210,0.2) 100%)`,
+                    }}
+                  />
+                  <div className="flex justify-between font-mono text-[9.5px] text-[#8EB29C]">
+                    <span>$12k</span>
+                    <span>$120k</span>
+                    <span>$250k</span>
+                    <span>$375k</span>
+                    <span>$500k</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0" role="group" aria-label="Volume presets">
+                  {VOLUME_PRESETS.map((preset) => {
+                    const active = feeMath.vol === preset.val;
+                    return (
+                      <button
+                        key={preset.val}
+                        type="button"
+                        onClick={() => setAnnualVolume(preset.val)}
+                        className={`h-8 min-h-[44px] sm:min-h-[32px] px-3 rounded-md font-mono text-[10.5px] border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#9FE870] border-[#9FE870] text-[#0B1F16] font-bold'
+                            : 'bg-white/5 border-[rgba(203,224,210,0.18)] text-[#CBE0D2] hover:border-[#9FE870] hover:text-white'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <p className="mt-3 text-center text-[11.5px] text-[#8EB29C] max-w-3xl mx-auto">
+              Worked math: illustrative 3.5% total cut (2.9% fee + 0.6% payout spread) vs direct bank/ACH/Wise links with 0% FreeInvoice platform fee. Optional third-party card processors charge their own standard fees.{' '}
+              <Link href="/tools/payment-fee-calculator" className="text-[#9FE870] underline underline-offset-4 hover:text-white">
+                Open full fee calculator →
+              </Link>
+            </p>
+          </div>
+
+          {/* Quiet Bottom Pricing Strip */}
+          <div className="bg-[#0E2319] border-t border-[rgba(203,224,210,0.14)]">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#CBE0D2]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <span>
+                  <strong className="text-white tabular-nums">$0</strong> Guest
+                </span>
+                <span className="text-[rgba(203,224,210,0.3)]" aria-hidden="true">·</span>
+                <span>
+                  <strong className="text-white tabular-nums">$0</strong> Free Cloud
+                </span>
+                <span className="text-[rgba(203,224,210,0.3)]" aria-hidden="true">·</span>
+                <span>
+                  <strong className="text-[#9FE870] tabular-nums">$10/mo</strong> Pro
+                </span>
+                <span className="text-[rgba(203,224,210,0.3)]" aria-hidden="true">·</span>
+                <span>
+                  <strong className="text-white tabular-nums">$19.99/mo</strong> Business
+                </span>
+                <span className="text-[rgba(203,224,210,0.3)] hidden md:inline" aria-hidden="true">·</span>
+                <span className="hidden md:inline">18 ISO Currencies · 15-Col CSV Export</span>
+              </div>
+              <p className="font-mono text-[10.5px] text-[#8EB29C]">
+                Billing via <strong className="text-[#CBE0D2]">Dodo Payments</strong> · Cancel anytime
+              </p>
             </div>
           </div>
         </section>
 
-        {/* Core Capability Showcase (6-card grid) */}
-        <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-10">
-          <div className="max-w-2xl space-y-2.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-              Everything You Need to Bill &amp; Get Paid
+        {/* W3 LIVE SHEET STEAL: Try editing directly on the invoice paper */}
+        <HeroLiveInvoiceSheet />
+
+        {/* Trust Metrics Strip */}
+        <section aria-label="Platform highlights" className="bg-white border-b border-[#D4DFD7]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+            {TRUST_METRICS.map((item) => (
+              <div key={item.label} className="space-y-1">
+                <p className="font-display text-base font-bold text-[#0D1912] tracking-[-0.02em]">
+                  {item.label}
+                </p>
+                <p className="text-xs text-[#4A5D52] leading-relaxed">{item.detail}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Core Capabilities */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20">
+          <div className="max-w-2xl mb-10">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1A6E35] mb-2">
+              Everything small teams need
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight">
-              Built for fast cash flow without accounting bloat
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-[-0.035em] text-[#0D1912]">
+              Clean invoicing, minus bloated accounting overhead.
             </h2>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Send clean invoices in under a minute, track client views, automate follow-ups, and
-              accept payments with zero platform markup.
-            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {CORE_CAPABILITIES.map((cap) => {
               const Icon = cap.icon;
               return (
-                <div
+                <article
                   key={cap.title}
-                  className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3 shadow-2xs"
+                  className="bg-white border border-[#D4DFD7] rounded-2xl p-6 flex flex-col gap-3 hover:border-[#112A1F] transition-colors"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-[#EFF5F0] border border-[#D4DFD7] flex items-center justify-center text-[#112A1F]">
                     <Icon className="w-5 h-5" aria-hidden="true" />
                   </div>
-                  <h3 className="text-base font-bold text-slate-950">{cap.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {cap.description}
-                  </p>
-                </div>
+                  <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-[#0D1912]">
+                    {cap.title}
+                  </h3>
+                  <p className="text-sm text-[#4A5D52] leading-relaxed">{cap.description}</p>
+                </article>
               );
             })}
           </div>
         </section>
 
-        {/* 3-Step Workflow Highlights */}
-        <section id="workflow" className="bg-white border-y border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-10">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-              <div className="max-w-2xl space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+        {/* How It Works */}
+        <section id="how-it-works" className="bg-white border-y border-[#D4DFD7] py-16 sm:py-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+              <div>
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1A6E35] mb-2">
                   How It Works
                 </p>
-                <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight">
-                  From blank draft to paid receipt in three simple steps
+                <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-[-0.035em] text-[#0D1912]">
+                  From blank draft to paid invoice in three steps.
                 </h2>
               </div>
               <Link
-                href="/builder"
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-800 hover:text-emerald-950"
+                href="/builder?tour=1"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#112A1F] hover:text-[#1A6E35] underline underline-offset-4 self-start md:self-auto"
               >
-                <span>Open Invoice Builder</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <Compass className="w-4 h-4" aria-hidden="true" />
+                <span>Launch interactive 30s tour</span>
               </Link>
             </div>
 
@@ -519,330 +562,176 @@ export function LandingPage() {
               {WORKFLOW_STEPS.map((item) => (
                 <div
                   key={item.step}
-                  className="rounded-2xl border border-slate-200 bg-[var(--bg-canvas)] p-6 space-y-3"
+                  className="bg-[#F5F8F5] border border-[#D4DFD7] rounded-2xl p-6 space-y-3"
                 >
-                  <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-[#0F172A] text-emerald-300 font-mono text-xs font-bold">
-                    Step {item.step}
+                  <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#112A1F] text-[#9FE870] font-mono text-xs font-semibold">
+                    {item.step}
                   </span>
-                  <h3 className="text-base font-bold text-slate-950">{item.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {item.description}
-                  </p>
+                  <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-[#0D1912]">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-[#4A5D52] leading-relaxed">{item.description}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 4-Tier Pricing & Comparison Summary */}
-        <section id="pricing" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="max-w-2xl space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                Simple, Transparent Pricing
+        {/* Industry Templates & Free Tools */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-20">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1A6E35] mb-2">
+                Free Tools &amp; Templates
               </p>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight">
-                Start free with zero signup. Upgrade only when you grow.
+              <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-[-0.035em] text-[#0D1912]">
+                Purpose-built starters for your trade.
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Paid subscriptions are billed via Dodo Payments (Merchant of Record) with global
-                tax receipts and a 7-day free trial for eligible new subscribers. Optional code{' '}
-                <strong className="text-slate-900">EARLY25</strong> takes 25% off Pro &amp; Business.
-              </p>
-              <p className="text-xs sm:text-sm font-medium text-slate-800 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5 leading-relaxed">
-                <strong>Worked math:</strong> On a $4,000 invoice paid by bank transfer or your
-                Payment Link, you pay <strong>$0</strong> to Free Invoice ($0–$10/mo flat) instead
-                of $116–$140 in 2.9%–3.5% invoicing app fees.{' '}
-                <Link
-                  href="/tools/payment-fee-calculator"
-                  className="font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
-                >
-                  Calculate your annual savings →
-                </Link>
-              </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+            <div className="flex flex-wrap items-center gap-4 text-sm font-bold">
               <Link
-                href="/pricing"
-                className="px-4 py-2.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
+                href="/tools"
+                className="inline-flex items-center gap-1.5 text-[#112A1F] hover:text-[#1A6E35] underline underline-offset-4"
               >
-                Full Pricing &amp; Seat Calculator
+                <Wrench className="w-4 h-4" aria-hidden="true" />
+                <span>Browse all free tools</span>
               </Link>
               <Link
                 href="/alternatives"
-                className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 transition-colors"
+                className="inline-flex items-center gap-1.5 text-[#4A5D52] hover:text-[#0D1912] underline underline-offset-4"
               >
-                Compare 12 Tools
-              </Link>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-5">
-              <div className="space-y-3">
-                <p className="text-xs font-semibold text-slate-500">No signup</p>
-                <h3 className="text-lg font-bold text-slate-950">Guest Mode</h3>
-                <p className="text-2xl font-extrabold font-mono tabular-nums text-slate-950">
-                  $0 <span className="text-xs font-sans font-medium text-slate-500">forever</span>
-                </p>
-                <ul className="space-y-2 text-xs text-slate-600">
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>2 PDF downloads/day (browser local)</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Classic, Minimal &amp; Compact templates</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>18 ISO currencies + CSV/JSON export</span>
-                  </li>
-                </ul>
-              </div>
-              <Link
-                href="/builder"
-                className="w-full py-2.5 px-4 text-center rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold transition-colors"
-              >
-                Open Builder Free
-              </Link>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-5">
-              <div className="space-y-3">
-                <p className="text-xs font-semibold text-slate-500">No credit card</p>
-                <h3 className="text-lg font-bold text-slate-950">Free Cloud</h3>
-                <p className="text-2xl font-extrabold font-mono tabular-nums text-slate-950">
-                  $0 <span className="text-xs font-sans font-medium text-slate-500">/mo</span>
-                </p>
-                <ul className="space-y-2 text-xs text-slate-600">
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>10 watermark-free PDFs / month</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Cloud sync (25 invoices, 5 clients, 10 items)</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>1-click browser draft import</span>
-                  </li>
-                </ul>
-              </div>
-              <Link
-                href="/sign-up"
-                className="w-full py-2.5 px-4 text-center rounded-xl border border-slate-900 bg-white hover:bg-slate-50 text-slate-950 text-xs font-semibold transition-colors"
-              >
-                Create Free Account
-              </Link>
-            </div>
-
-            <div className="bg-white border-2 border-emerald-700 rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-md">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-emerald-700">Freelancers &amp; solo</p>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">
-                    Most Popular
-                  </span>
-                </div>
-                <h3 className="text-lg font-bold text-slate-950">Pro</h3>
-                <p className="text-2xl font-extrabold font-mono tabular-nums text-slate-950">
-                  $10<span className="text-xs font-sans font-medium text-slate-500">/mo</span>{' '}
-                  <span className="text-xs font-sans font-semibold text-emerald-800">($96/yr)</span>
-                </p>
-                <ul className="space-y-2 text-xs text-slate-600">
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Unlimited clean PDFs + custom logos</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>All 5 templates, Email &amp; WhatsApp send</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>E-signed estimates, deposits, recurring, reminders &amp; 0%-fee Payment Links</span>
-                  </li>
-                </ul>
-              </div>
-              <Link
-                href="/pricing?plan=pro"
-                className="w-full py-2.5 px-4 text-center rounded-xl bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors"
-              >
-                Start Pro 7-Day Trial
-              </Link>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-5">
-              <div className="space-y-3">
-                <p className="text-xs font-semibold text-slate-500">Teams &amp; agencies</p>
-                <h3 className="text-lg font-bold text-slate-950 flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-slate-700" aria-hidden="true" />
-                  <span>Business</span>
-                </h3>
-                <p className="text-2xl font-extrabold font-mono tabular-nums text-slate-950">
-                  $19.99<span className="text-xs font-sans font-medium text-slate-500">/mo</span>{' '}
-                  <span className="text-xs font-sans font-medium text-slate-500">($192/yr)</span>
-                </p>
-                <ul className="space-y-2 text-xs text-slate-600">
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>3 paid seats included (+$4.99/mo extra)</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Up to 5 free Accountant &amp; Approver seats</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Multi-currency AR aging &amp; recurring</span>
-                  </li>
-                </ul>
-              </div>
-              <Link
-                href="/pricing?plan=business"
-                className="w-full py-2.5 px-4 text-center rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
-              >
-                Explore Business
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* 6 Free Industry Tools Strip */}
-        <section id="tools" className="bg-white border-y border-slate-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-8">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-1.5 max-w-2xl">
-                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                  Free Industry Generators
-                </p>
-                <h2 className="text-2xl font-bold text-slate-950 tracking-tight">
-                  Ready-to-print templates by trade and document type
-                </h2>
-              </div>
-              <Link
-                href="/tools"
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-emerald-800 hover:text-emerald-950"
-              >
-                <span>Browse All 6 Free Tools</span>
+                <span>Compare alternatives</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {INDUSTRY_TOOLS.map((tool) => (
-                <Link
-                  key={tool.slug}
-                  href={`/tools/${tool.slug}`}
-                  className="group bg-[var(--bg-canvas)] border border-slate-200 hover:border-emerald-400 rounded-xl p-5 flex flex-col justify-between gap-3 transition-colors"
-                >
-                  <div className="space-y-1.5">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
-                      <Wrench className="w-3 h-3" aria-hidden="true" />
-                      {tool.category}
-                    </span>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-950 group-hover:text-emerald-900">
-                      {tool.title}
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{tool.description}</p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800">
-                    <span>Open preset</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {INDUSTRY_TOOLS.map((tool) => (
+              <Link
+                key={tool.slug}
+                href={`/tools/${tool.slug}`}
+                className="group bg-white border border-[#D4DFD7] hover:border-[#112A1F] rounded-2xl p-6 flex flex-col justify-between gap-4 transition-colors"
+              >
+                <div className="space-y-2">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1A6E35]">
+                    {tool.category}
                   </span>
-                </Link>
-              ))}
+                  <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-[#0D1912] group-hover:text-[#1A6E35] transition-colors">
+                    {tool.title}
+                  </h3>
+                  <p className="text-sm text-[#4A5D52] leading-relaxed">{tool.description}</p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#112A1F]">
+                  <span>Open template</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Honest Privacy & Billing Summary */}
+        <section className="bg-[#EFF5F0] border-y border-[#D4DFD7] py-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-[#112A1F] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <h3 className="font-bold text-[#0D1912]">Privacy-first by default</h3>
+                <p className="text-xs text-[#4A5D52] leading-relaxed">
+                  Guest Mode stores drafts locally in your browser. Analytics are opt-in in EEA, UK, and Switzerland, with TLS encryption on every request.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <Users className="w-5 h-5 text-[#112A1F] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <h3 className="font-bold text-[#0D1912]">Built for solo pros &amp; small teams</h3>
+                <p className="text-xs text-[#4A5D52] leading-relaxed">
+                  Business ($19.99/mo or $192/yr) includes 3 paid seats plus up to 5 free Accountant &amp; Approver seats across 6 roles with audit logs.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <FileSpreadsheet className="w-5 h-5 text-[#112A1F] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <h3 className="font-bold text-[#0D1912]">Your data stays portable</h3>
+                <p className="text-xs text-[#4A5D52] leading-relaxed">
+                  Export a 15-column CSV ledger or JSON backup for free anytime. Paid plans are billed transparently via Dodo Payments—cancel whenever you like.
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Trust Commitments & Visible FAQs (Synced with HOME_FAQS JSON-LD) */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-12">
-          {/* Trust Commitments */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-2">
-              <Lock className="w-5 h-5 text-emerald-700" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-slate-950">Privacy-First Guest Mode</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Drafts, clients, and items stay in your browser in Guest Mode with no signup
-                required. No third-party ad cookies, and site analytics never reads your invoice
-                data (opt-in in EEA, UK, and Switzerland).
-              </p>
-            </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-2">
-              <FileSpreadsheet className="w-5 h-5 text-emerald-700" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-slate-950">Zero Vendor Lock-In</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Export a clean 15-column CSV spreadsheet for Excel, QuickBooks, or Xero and full
-                JSON backups anytime—even in Guest Mode or after canceling a paid plan.
-              </p>
-            </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-2">
-              <Users className="w-5 h-5 text-emerald-700" aria-hidden="true" />
-              <h3 className="text-sm font-bold text-slate-950">Built for Teams &amp; Bookkeepers</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                English-first interface across 18 ISO currencies with 6 granular roles and up to 5
-                free Accountant &amp; Approver seats on Business plans.
-              </p>
-            </div>
+        {/* Frequently Asked Questions */}
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+          <div className="text-center mb-10">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1A6E35] mb-2">
+              Buyer Answers
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-[-0.035em] text-[#0D1912]">
+              Frequently Asked Questions
+            </h2>
           </div>
 
-          {/* Visible FAQ Grid matching HOME_FAQS JSON-LD */}
-          <div className="space-y-5">
-            <div className="space-y-1.5">
-              <h2 className="text-2xl font-bold text-slate-950 tracking-tight">
-                Frequently Asked Questions
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600">
-                Clear answers about no-signup PDFs, removing watermarks, direct delivery, and data
-                ownership.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {HOME_FAQS.map((item) => (
-                <div
-                  key={item.q}
-                  className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 shadow-2xs"
-                >
-                  <h3 className="text-sm font-bold text-slate-950 flex items-start gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{item.q}</span>
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pl-6">{item.a}</p>
-                </div>
-              ))}
-            </div>
+          <div className="space-y-3">
+            {HOME_FAQS.map((faq) => (
+              <details
+                key={faq.q}
+                className="group bg-white border border-[#D4DFD7] rounded-xl px-5 py-4 open:border-[#112A1F] transition-colors"
+              >
+                <summary className="cursor-pointer font-semibold text-sm sm:text-base text-[#0D1912] list-none flex items-center justify-between gap-4">
+                  <span>{faq.q}</span>
+                  <span className="font-mono text-xs text-[#4A5D52] group-open:rotate-45 transition-transform shrink-0">
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 text-sm text-[#4A5D52] leading-relaxed border-t border-[#EFF5F0] pt-3">
+                  {faq.a}
+                </p>
+              </details>
+            ))}
           </div>
+        </section>
 
-          {/* Final Dark Slate CTA Banner */}
-          <div className="bg-[#0F172A] text-white rounded-2xl p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-lg">
-            <div className="space-y-2 max-w-2xl">
-              <h2 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white">
-                Start Invoicing Free Today
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Open the no-signup invoice builder right now, customize your template, and download a
-                clean PDF in under a minute—with 0% FreeInvoice platform fees.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+        {/* Closing Deep Forest CTA */}
+        <section className="bg-[#112A1F] bg-forest-grid text-white py-16 sm:py-20">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-6">
+            <h2 className="font-display text-3xl sm:text-5xl font-extrabold tracking-[-0.035em]">
+              Start Invoicing Free Today
+            </h2>
+            <p className="text-base text-[#CBE0D2] max-w-xl mx-auto">
+              Zero signup required to create and download your first PDF invoice. Keep 100% of every client payment with 0% Platform Fee.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
                 href="/builder"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold transition-colors"
+                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-7 h-12 rounded-full bg-[#9FE870] hover:bg-[#B1F087] text-[#0B1F16] text-[15px] font-bold transition-colors focus-visible:outline-[#9FE870]"
               >
-                <span>Create Free Invoice</span>
-                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Open Free Builder</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
-                href="/builder?tour=1"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-3 rounded-xl border border-slate-600 hover:bg-slate-800 text-white text-sm font-semibold transition-colors"
+                href="/pricing"
+                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 h-12 rounded-full border border-[rgba(203,224,210,0.32)] hover:border-white text-white text-sm font-semibold transition-colors focus-visible:outline-[#9FE870]"
               >
-                <Compass className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-                <span>30s Guided Tour</span>
+                <span>View Pricing Plans</span>
               </Link>
+            </div>
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[#8EB29C]">
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[#9FE870]" aria-hidden="true" />
+                No credit card required
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#9FE870]" aria-hidden="true" />
+                TLS encrypted
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-[#9FE870]" aria-hidden="true" />
+                Cancel anytime via Dodo Payments
+              </span>
             </div>
           </div>
         </section>

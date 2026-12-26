@@ -143,7 +143,7 @@ export default async function BuyerGuideDetailPage({ params }: PageProps) {
             </Link>
             <Link
               href="/builder"
-              className="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
+              className="px-3.5 py-2 rounded-lg bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] transition-colors"
             >
               Open Invoice Builder
             </Link>
@@ -224,7 +224,7 @@ export default async function BuyerGuideDetailPage({ params }: PageProps) {
                 id={`step-${index + 1}`}
                 className="bg-white border border-slate-200 rounded-2xl p-5 flex items-start gap-4 shadow-2xs"
               >
-                <span className="w-7 h-7 rounded-full bg-[#0F172A] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-7 h-7 rounded-full bg-[#112A1F] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                   {index + 1}
                 </span>
                 <div className="space-y-1">
@@ -301,7 +301,7 @@ export default async function BuyerGuideDetailPage({ params }: PageProps) {
         </section>
 
         {/* Calm CTA Banner */}
-        <section className="bg-[#0F172A] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="bg-[#112A1F] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-lg font-bold">Try Free Invoice directly in your browser</h2>
             <p className="text-xs sm:text-sm text-slate-300">

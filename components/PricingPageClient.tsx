@@ -4,11 +4,9 @@ import React, { Suspense, useEffect, useState, useSyncExternalStore } from 'reac
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft,
   ArrowRight,
   Building2,
   Check,
-  CreditCard,
   FileSpreadsheet,
   Globe,
   Info,
@@ -20,7 +18,6 @@ import {
   Receipt,
   ShieldCheck,
   Sparkles,
-  Users,
   X,
 } from 'lucide-react';
 import {
@@ -46,6 +43,7 @@ import { trackBeginCheckout, trackSignUpIfPending } from '../lib/analytics';
 import { useSession } from '../lib/auth-client';
 import { PRICING_FAQS, type PricingFaqItem } from '../lib/pricingFaqs';
 import type { WorkspaceApiResponse } from '../lib/repo/types';
+import { MarketingHeader } from './MarketingHeader';
 import { SiteFooter } from './SiteFooter';
 
 interface ComparisonRow {
@@ -367,75 +365,22 @@ export function PricingPageClient() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F5F8F5] text-[#0D1912]">
       <Suspense fallback={null}>
         <PricingQuerySync onSync={handleSyncQuery} />
       </Suspense>
-      {/* Top Bar */}
-      <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <Link
-            href="/builder"
-            className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] sm:min-h-[36px] text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="sm:hidden">Builder</span>
-            <span className="hidden sm:inline">Back to Invoice Generator</span>
-          </Link>
-
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-5 text-xs font-semibold text-slate-600">
-            <Link href="/tools" className="hover:text-slate-950 transition-colors">
-              Free Tools
-            </Link>
-            <Link href="/compare" className="hover:text-slate-950 transition-colors">
-              Compare
-            </Link>
-            <Link href="/blog" className="hover:text-slate-950 transition-colors">
-              Blog
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-2 text-xs font-semibold shrink-0">
-            {session?.user ? (
-              <>
-                <Link
-                  href="/settings/billing"
-                  className="px-3 py-2 min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                >
-                  <CreditCard className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-                  <span>Billing</span>
-                </Link>
-                <Link
-                  href="/settings/team"
-                  className="px-3 py-2 min-h-[44px] sm:min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                >
-                  <Users className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-                  <span>Team</span>
-                </Link>
-              </>
-            ) : (
-              <Link
-                href="/login?next=/pricing"
-                className="px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white inline-flex items-center transition-colors whitespace-nowrap"
-              >
-                Sign in free
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
+      <MarketingHeader active="pricing" />
 
       <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
-        {/* Hero */}
-        <section className="text-center max-w-3xl mx-auto space-y-5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
-            <span>Simple, transparent pricing</span>
-          </div>
-          <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-normal tracking-tight text-slate-900 leading-[1.08]">
+        {/* Hero — Zero sparkle pills */}
+        <section className="text-center max-w-3xl mx-auto space-y-4">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1A6E35]">
+            Transparent Pricing · 0% Platform Fee
+          </p>
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-extrabold tracking-[-0.035em] text-[#0D1912] leading-[1.06]">
             Start free. Scale when your invoicing grows.
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-[#4A5D52] leading-relaxed max-w-2xl mx-auto">
             Generate invoices privately without an account, sign in for 10 clean PDFs every month, or unlock unlimited
             branded invoicing, direct delivery, and team collaboration.
           </p>
@@ -452,8 +397,8 @@ export function PricingPageClient() {
                 onClick={() => setInterval('month')}
                 className={`px-4 py-2 min-h-[44px] sm:min-h-[36px] rounded-lg transition-colors cursor-pointer ${
                   interval === 'month'
-                    ? 'bg-[#0F172A] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#112A1F] text-[#9FE870]'
+                    : 'text-[#4A5D52] hover:text-[#0D1912]'
                 }`}
               >
                 Monthly
@@ -463,15 +408,15 @@ export function PricingPageClient() {
                 onClick={() => setInterval('year')}
                 className={`px-4 py-2 min-h-[44px] sm:min-h-[36px] rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer ${
                   interval === 'year'
-                    ? 'bg-[#0F172A] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#112A1F] text-[#9FE870]'
+                    : 'text-[#4A5D52] hover:text-[#0D1912]'
                 }`}
               >
                 <span>Yearly</span>
                 <span
                   className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
                     interval === 'year'
-                      ? 'bg-emerald-700 text-white'
+                      ? 'bg-[#112A1F] text-[#9FE870]'
                       : 'bg-emerald-100 text-emerald-800'
                   }`}
                 >
@@ -498,7 +443,7 @@ export function PricingPageClient() {
               className="max-w-xl mx-auto px-4 py-3 bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs rounded-xl flex items-center justify-between gap-3 text-left shadow-2xs"
             >
               <div className="flex items-start gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-[#047857] text-white inline-flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-6 h-6 rounded-full bg-[#112A1F] text-[#9FE870] inline-flex items-center justify-center shrink-0 mt-0.5">
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
                 <div>
@@ -543,7 +488,7 @@ export function PricingPageClient() {
                   />
                   <button
                     type="submit"
-                    className="px-3 py-1.5 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Apply
                   </button>
@@ -585,7 +530,7 @@ export function PricingPageClient() {
                 type="button"
                 disabled={loadingAction !== null}
                 onClick={() => void handleCheckout(requestedPlan)}
-                className="shrink-0 px-3.5 py-2 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="shrink-0 px-3.5 py-2 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 {loadingAction === requestedPlan ? (
                   <>
@@ -730,9 +675,9 @@ export function PricingPageClient() {
             </div>
           </div>
 
-          {/* 3. Pro (Most Popular) */}
-          <div className="order-1 lg:order-3 bg-white border-2 border-emerald-700 rounded-2xl p-6 flex flex-col justify-between space-y-6 relative shadow-lg ring-4 ring-emerald-500/10">
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-[#047857] text-white text-[11px] font-semibold rounded-full whitespace-nowrap shadow-xs">
+          {/* 3. Pro (Most Popular) — Crisp Volt Ledger card, zero glow ring */}
+          <div className="order-1 lg:order-3 bg-white border-2 border-[#112A1F] rounded-2xl p-6 flex flex-col justify-between space-y-6 relative shadow-[0_12px_28px_rgba(11,31,22,0.1)]">
+            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3.5 py-0.5 bg-[#112A1F] text-[#9FE870] font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] rounded-full whitespace-nowrap">
               Most Popular
             </div>
             <div className="space-y-4">
@@ -797,7 +742,7 @@ export function PricingPageClient() {
                 type="button"
                 disabled={loadingAction !== null}
                 onClick={() => void handleOpenPortal()}
-                className="w-full py-2.5 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[42px]"
+                className="w-full py-2.5 px-4 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[42px]"
               >
                 <span>{loadingAction === 'portal' ? 'Opening...' : 'Manage Pro Plan'}</span>
               </button>
@@ -807,7 +752,7 @@ export function PricingPageClient() {
                   type="button"
                   disabled={loadingAction !== null}
                   onClick={() => void handleCheckout('pro')}
-                  className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs min-h-[44px]"
+                  className="w-full py-2.5 px-4 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs min-h-[44px]"
                 >
                   {loadingAction === 'pro' ? (
                     <>
@@ -940,7 +885,7 @@ export function PricingPageClient() {
             {effectivePlan === 'business' && hasActivePaidSub ? (
               <Link
                 href="/settings/team"
-                className="w-full py-2.5 px-4 text-center bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl transition-colors min-h-[42px] inline-flex items-center justify-center"
+                className="w-full py-2.5 px-4 text-center bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-xl transition-colors min-h-[42px] inline-flex items-center justify-center"
               >
                 Manage Team &amp; Seats
               </Link>
@@ -950,7 +895,7 @@ export function PricingPageClient() {
                   type="button"
                   disabled={loadingAction !== null}
                   onClick={() => void handleCheckout('business')}
-                  className="w-full py-2.5 px-4 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer min-h-[44px]"
+                  className="w-full py-2.5 px-4 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer min-h-[44px]"
                 >
                   {loadingAction === 'business' ? (
                     <>

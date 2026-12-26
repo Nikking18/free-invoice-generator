@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BlogHeader } from './BlogHeader';
+import { MarketingHeader } from './MarketingHeader';
 import { BlogSection } from './BlogSection';
 import { FeedbackWidget } from './FeedbackWidget';
 import { PrivacyModal } from './PrivacyBanner';
@@ -11,8 +11,8 @@ export function BlogPageClient() {
   const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900 font-sans antialiased">
-      <BlogHeader backLink="/builder" backTextKey="btnBackToApp" defaultBackText="Back to Builder" />
+    <div className="min-h-screen flex flex-col bg-[#F5F8F5] text-[#0D1912] font-sans antialiased">
+      <MarketingHeader active="blog" />
 
       <main id="main-content" className="flex-1">
         <BlogSection />

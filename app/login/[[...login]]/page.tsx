@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SignIn } from '@clerk/nextjs';
 import {
-  ArrowLeft,
   Check,
   Mail,
   MailCheck,
@@ -35,6 +34,8 @@ import {
 } from '../../../lib/billing/promo';
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
 import { useTurnstile } from '../../../components/TurnstileWidget';
+import { MarketingHeader } from '../../../components/MarketingHeader';
+import { BrandMark } from '../../../components/BrandMark';
 
 interface AuthProvidersInfo {
   clerkEnabled: boolean;
@@ -407,36 +408,17 @@ function LoginPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-slate-900 flex flex-col">
-      <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link
-            href="/builder"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t('btnBackToGenerator')}</span>
-          </Link>
+    <div className="min-h-screen bg-[#F5F8F5] text-[#0D1912] flex flex-col">
+      <MarketingHeader />
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/pricing"
-              className="hidden sm:inline-flex items-center px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
-            >
-              Pricing
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
+      <main id="main-content" className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
         <div className="w-full max-w-5xl space-y-5">
           {activePromo && (
             <div
               role="status"
               className="w-full rounded-2xl bg-emerald-50 border border-emerald-300 px-4 sm:px-5 py-3 shadow-2xs flex items-center gap-2.5"
             >
-              <span className="w-6 h-6 rounded-full bg-[#047857] text-white flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded-full bg-[#112A1F] text-[#9FE870] flex items-center justify-center shrink-0">
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
               <p className="text-xs sm:text-sm text-emerald-950 leading-snug">
@@ -455,7 +437,7 @@ function LoginPageContent() {
               className="w-full rounded-2xl bg-emerald-50 border border-emerald-200 px-4 sm:px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
             >
               <div className="flex items-start gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-[#047857] text-white flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-6 h-6 rounded-full bg-[#112A1F] text-[#9FE870] flex items-center justify-center shrink-0 mt-0.5">
                   <Sparkles className="w-3.5 h-3.5" />
                 </span>
                 <div className="space-y-0.5">
@@ -529,25 +511,20 @@ function LoginPageContent() {
 
           <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* Left: Dark Slate & Emerald Editorial Trust Panel (below sign-in card on mobile so CTA stays above the fold) */}
-          <div className="order-2 lg:order-1 lg:col-span-5 bg-[#0F172A] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
+          <div className="order-2 lg:order-1 lg:col-span-5 bg-[#112A1F] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
             <div className="space-y-5">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-white/10 border border-white/15 text-white flex items-center justify-center rounded-lg shrink-0">
-                  <div className="flex flex-col gap-1 w-4">
-                    <span className="h-[2px] w-4 bg-white rounded-full" />
-                    <span className="h-[2px] w-2.5 bg-emerald-400 rounded-full" />
-                  </div>
-                </div>
+                <BrandMark variant="dark" size={30} />
                 <div>
-                  <p className="text-sm font-bold tracking-tight text-white">{t('appName')}</p>
-                  <p className="text-[11px] text-emerald-300 font-medium">
+                  <p className="font-display text-base font-bold tracking-[-0.02em] text-white">{t('appName')}</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#9FE870] font-semibold">
                     {upgradeContext ? upgradeContext.panelBadge : 'Cloud Workspace'}
                   </p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <h2 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-white leading-tight">
+                <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-[-0.035em] text-white leading-[1.08]">
                   {upgradeContext ? upgradeContext.panelTitle : t('loginTitle')}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
@@ -607,7 +584,7 @@ function LoginPageContent() {
                   fallbackRedirectUrl={effectiveNext}
                   appearance={{
                     variables: {
-                      colorPrimary: '#047857',
+                      colorPrimary: '#112A1F',
                       borderRadius: '0.75rem',
                     },
                     elements: {
@@ -616,7 +593,7 @@ function LoginPageContent() {
                       headerTitle: 'text-slate-900 font-bold tracking-tight',
                       headerSubtitle: 'text-slate-600',
                       formButtonPrimary:
-                        'bg-[#047857] hover:bg-[#065F46] text-white rounded-lg text-xs font-semibold shadow-xs',
+                        'bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] rounded-lg text-xs font-semibold shadow-xs',
                       socialButtonsBlockButton:
                         'border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-800 font-medium',
                       formFieldInput:
@@ -662,7 +639,7 @@ function LoginPageContent() {
                     {devMagicLinkUrl && (
                       <a
                         href={devMagicLinkUrl}
-                        className="w-full py-2.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-lg inline-flex items-center justify-center gap-1.5"
+                        className="w-full py-2.5 px-3 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] font-semibold rounded-lg inline-flex items-center justify-center gap-1.5"
                       >
                         <span>Open Dev Sign-In Link</span>
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -713,7 +690,7 @@ function LoginPageContent() {
                     <button
                       type="submit"
                       disabled={isSendingLink || !providersLoaded}
-                      className="w-full py-2.5 px-4 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs min-h-[42px]"
+                      className="w-full py-2.5 px-4 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer shadow-xs min-h-[42px]"
                     >
                       {isSendingLink ? (
                         <>

@@ -129,7 +129,7 @@ export function ToolPresetGenerator({ preset }: ToolPresetGeneratorProps) {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white text-sm font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-sm font-semibold transition-colors cursor-pointer"
           >
             <Printer className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Print / Save as PDF</span>
@@ -147,7 +147,7 @@ export function ToolPresetGenerator({ preset }: ToolPresetGeneratorProps) {
 
         <Link
           href="/builder"
-          className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors"
+          className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-lg bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs sm:text-sm font-semibold transition-colors"
         >
           <span>Open Full Invoice Builder (Save, Email &amp; WhatsApp)</span>
           <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />

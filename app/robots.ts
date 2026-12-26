@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 
-const PRIVATE_PATHS = ['/api/', '/admin', '/settings/', '/invite/', '/i/', '/s/'];
+const PRIVATE_PATHS = ['/api/', '/admin', '/dashboard', '/settings/', '/invite/', '/i/', '/s/'];
 
 const AI_AND_SEARCH_BOTS = [
   'Googlebot',

@@ -129,7 +129,7 @@ export default async function ComparisonDetailPage({ params }: PageProps) {
             </Link>
             <Link
               href="/builder"
-              className="px-3.5 py-2 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white transition-colors"
+              className="px-3.5 py-2 rounded-lg bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] transition-colors"
             >
               Open Invoice Builder
             </Link>
@@ -253,7 +253,7 @@ export default async function ComparisonDetailPage({ params }: PageProps) {
         </section>
 
         {/* CTA Banner */}
-        <section className="bg-[#0F172A] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="bg-[#112A1F] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-lg font-bold">Test Free Invoice right now — no account needed</h2>
             <p className="text-xs sm:text-sm text-slate-300">

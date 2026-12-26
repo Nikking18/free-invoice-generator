@@ -45,26 +45,26 @@ export function PaymentFeeCalculator() {
   return (
     <section
       aria-label="Invoice payment fee savings calculator"
-      className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"
+      className="bg-white border border-[#D4DFD7] rounded-2xl shadow-sm overflow-hidden"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12">
         {/* Controls Column */}
         <div className="lg:col-span-7 p-6 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700">
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#1A6E35]">
               <Calculator className="w-4 h-4" aria-hidden="true" />
               <span>Your Annual Billing Numbers</span>
             </div>
 
             <div className="flex items-center gap-2">
-              <label htmlFor="fee-calc-currency" className="text-xs font-semibold text-slate-600">
+              <label htmlFor="fee-calc-currency" className="font-mono text-[10.5px] font-semibold text-[#4A5D52]">
                 Currency
               </label>
               <select
                 id="fee-calc-currency"
                 value={currencyCode}
                 onChange={(e) => setCurrencyCode(e.target.value as CalculatorCurrency['code'])}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                className="rounded-lg border border-[#D4DFD7] bg-white px-2.5 py-1.5 text-xs font-mono font-semibold text-[#0D1912] focus:outline-none focus:border-[#112A1F] focus:ring-2 focus:ring-[#9FE870]/45"
               >
                 {CALCULATOR_CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -108,7 +108,7 @@ export function PaymentFeeCalculator() {
               step={5000}
               value={Math.min(500000, Math.max(5000, annualRevenue))}
               onChange={(e) => setAnnualRevenue(Number(e.target.value))}
-              className="w-full accent-[#047857] cursor-pointer"
+              className="w-full accent-[#112A1F] cursor-pointer"
             />
             <div className="flex justify-between text-[11px] font-mono text-slate-500">
               <span>{currency.symbol}5,000</span>
@@ -133,8 +133,8 @@ export function PaymentFeeCalculator() {
                     onClick={() => selectPreset(preset)}
                     className={`rounded-xl border px-3 py-2.5 text-left text-xs transition-colors cursor-pointer ${
                       active
-                        ? 'border-[#047857] bg-emerald-50 text-emerald-950 font-semibold'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                        ? 'border-[#112A1F] bg-[#EBF9E1] text-[#0D1912] font-semibold'
+                        : 'border-[#D4DFD7] bg-white text-[#4A5D52] hover:border-[#112A1F]/60'
                     }`}
                   >
                     <span className="block font-bold">{preset.shortLabel}</span>
@@ -213,49 +213,49 @@ export function PaymentFeeCalculator() {
           </p>
         </div>
 
-        {/* Live Result Column */}
+        {/* Live Result Column — Deep Forest Volt Ledger */}
         <div
           aria-live="polite"
-          className="lg:col-span-5 bg-[#0F172A] text-white p-6 sm:p-8 flex flex-col justify-between gap-6"
+          className="lg:col-span-5 bg-[#112A1F] text-white p-6 sm:p-8 flex flex-col justify-between gap-6"
         >
           <div className="space-y-5">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300">
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#FF7B6B]">
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
               <span>Estimated Annual Fee Leak</span>
             </div>
 
             <div>
-              <p className="text-4xl sm:text-5xl font-extrabold font-mono tabular-nums text-amber-300 tracking-tight">
+              <p className="text-4xl sm:text-5xl font-extrabold font-mono tabular-nums text-[#FF7B6B] tracking-tight">
                 {formatCalcCurrency(result.annualFeeLeak, currency)}
               </p>
-              <p className="text-xs text-slate-300 mt-2">
+              <p className="text-xs text-[#CBE0D2] mt-2">
                 lost every year across ~{result.invoicesPerYear.toLocaleString('en-US')} invoices
                 ({formatCalcCurrency(result.feePerInvoice, currency)} avg. fee per invoice).
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
-              <div className="rounded-xl bg-white/5 border border-white/10 p-3.5">
-                <p className="text-[10px] uppercase tracking-wider font-semibold text-slate-300">
+            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[rgba(203,224,210,0.14)]">
+              <div className="rounded-xl bg-[#0B1F16] border border-[rgba(203,224,210,0.14)] p-3.5">
+                <p className="font-mono text-[9.5px] uppercase tracking-wider font-semibold text-[#8EB29C]">
                   5-Year Total Loss
                 </p>
                 <p className="text-lg font-bold font-mono tabular-nums text-white mt-1">
                   {formatCalcCurrency(result.fiveYearFeeLeak, currency)}
                 </p>
               </div>
-              <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/30 p-3.5">
-                <p className="text-[10px] uppercase tracking-wider font-semibold text-emerald-200">
+              <div className="rounded-xl bg-[rgba(159,232,112,0.12)] border border-[rgba(159,232,112,0.3)] p-3.5">
+                <p className="font-mono text-[9.5px] uppercase tracking-wider font-semibold text-[#9FE870]">
                   Free Invoice Fee
                 </p>
-                <p className="text-lg font-bold font-mono tabular-nums text-emerald-300 mt-1">
+                <p className="text-lg font-bold font-mono tabular-nums text-[#9FE870] mt-1">
                   {currency.symbol}0 (0%)
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl bg-white/5 border border-white/10 p-4 text-xs leading-relaxed text-slate-200 space-y-1.5">
+            <div className="rounded-xl bg-[#0B1F16] border border-[rgba(203,224,210,0.14)] p-4 text-xs leading-relaxed text-[#CBE0D2] space-y-1.5">
               <p className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <CheckCircle2 className="w-4 h-4 text-[#9FE870] shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   Those annual fees alone would pay for{' '}
                   <strong className="text-white">
@@ -266,7 +266,7 @@ export function PaymentFeeCalculator() {
                 </span>
               </p>
               {currency.code !== 'USD' && (
-                <p className="text-[11px] text-slate-400 pl-6">
+                <p className="text-[11px] text-[#8EB29C] pl-6">
                   Note: Free Invoice Pro ($96/yr) is billed in USD; this ratio compares the numeric
                   fee amount directly for a quick ballpark.
                 </p>
@@ -277,14 +277,14 @@ export function PaymentFeeCalculator() {
           <div className="space-y-2.5">
             <Link
               href="/builder?utm_source=fee_calculator&utm_medium=free_tool"
-              className="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-3 px-4 rounded-full bg-[#9FE870] hover:bg-[#B1F087] text-[#0B1F16] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
             >
               <span>Create a 0%-Fee Invoice Free</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
             <Link
               href="/pricing"
-              className="w-full py-2.5 px-4 rounded-xl border border-slate-600 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center transition-colors"
+              className="w-full py-2.5 px-4 rounded-full border border-[rgba(203,224,210,0.3)] hover:bg-white/10 text-white text-xs font-semibold inline-flex items-center justify-center transition-colors"
             >
               See Pricing ($0 / $10 / $19.99)
             </Link>
