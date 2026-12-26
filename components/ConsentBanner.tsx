@@ -21,9 +21,9 @@ function isEuUkChTimezone(): boolean {
 function applyGtagConsent(choice: ConsentChoice) {
   if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
     window.gtag('consent', 'update', {
-      ad_storage: choice,
-      ad_user_data: choice,
-      ad_personalization: choice,
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
       analytics_storage: choice,
     });
   }
