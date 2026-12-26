@@ -4,9 +4,9 @@ import { PRICING_FAQS } from '../../lib/pricingFaqs';
 import { safeJsonLd } from '../../lib/safeJsonLd';
 
 export const metadata: Metadata = {
-  title: 'Free Invoice Pricing — $0 Free, $10 Pro, $19.99 Business',
+  title: 'Free Invoice Pricing — $0 Free, $8/mo Pro (0% Fees)',
   description:
-    'Transparent pricing for small businesses in the US, Canada, UK, Australia, New Zealand, and Ireland: $0 Guest, $0 Free Cloud (10/mo), $10/mo Pro, $19.99/mo Business.',
+    'Compare $0 Guest (2 PDFs/day), $0 Free Cloud (10 clean PDFs/mo), $10/mo Pro ($8/mo yearly), and $19.99/mo Business with 3 paid + 5 free advisor seats.',
   keywords: [
     'free invoice generator pricing',
     'cheap invoice software for freelancers',

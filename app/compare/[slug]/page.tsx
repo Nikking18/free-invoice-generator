@@ -261,7 +261,13 @@ export default async function ComparisonDetailPage({ params }: PageProps) {
               watermark-free PDFs/month.
             </p>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href="/tools/payment-fee-calculator"
+              className="px-4 py-2.5 rounded-lg border border-emerald-500/50 text-xs font-semibold text-emerald-200 hover:bg-emerald-950 transition-colors"
+            >
+              Calculate 0%-Fee Savings
+            </Link>
             <Link
               href="/pricing"
               className="px-4 py-2.5 rounded-lg border border-slate-600 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"

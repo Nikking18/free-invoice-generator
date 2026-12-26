@@ -10,9 +10,9 @@ import { SiteFooter } from '../../components/SiteFooter';
 import { safeJsonLd } from '../../lib/safeJsonLd';
 
 export const metadata: Metadata = {
-  title: 'Compare Free Invoice vs Top Invoicing Tools (2026)',
+  title: 'Free Invoice vs Top 10 Invoicing Apps (2026 Comparison)',
   description:
-    'Head-to-head 2026 comparisons of Free Invoice vs Wave, QuickBooks, FreshBooks, Xero, Zoho, PayPal, Square, Invoice Simple, BILL & Invoice2go.',
+    'Compare Free Invoice (0% fees, $0 free tier, $8/mo yearly Pro) vs Wave, QuickBooks, FreshBooks, Xero, Zoho, PayPal, Square, Invoice Simple, BILL & Invoice2go.',
   keywords: [
     'compare invoice generators 2026',
     'free invoice vs wave',

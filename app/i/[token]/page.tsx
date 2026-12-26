@@ -541,9 +541,11 @@ export default async function PublicInvoicePage(context: {
           <span className="text-slate-300">·</span>
           <span className="inline-flex items-center gap-1">
             <Lock className="w-3 h-3 text-slate-400" />
-            <span>Hosted securely via</span>
-            <Link href="/" className="font-semibold text-slate-700 hover:text-slate-900 underline underline-offset-2">
-              freeinvoice.live
+            <Link
+              href="/builder?utm_source=public_invoice&utm_medium=plg"
+              className="font-semibold text-slate-700 hover:text-emerald-800 underline underline-offset-2"
+            >
+              Sent with Free Invoice — create clean 0%-fee invoices free →
             </Link>
           </span>
         </div>
