@@ -60,8 +60,9 @@
       "category": "Invoicing 101",
       "customerPainSource": "ATO compliance rules: 11-digit ABN, mandatory Tax Invoice title only when GST-registered ($75k AUD threshold), buyer ABN/identity required at $1,000+ AUD.",
       "internalLinks": ["/builder", "/answers/invoice-generator-global-tax-vat-gst", "/tools/invoice-generator-freelancer"],
-      "status": "queued",
-      "publishedDate": null
+      "status": "published",
+      "publishedDate": "2026-12-26",
+      "publishedUrl": "https://www.freeinvoice.live/blog/australia-abn-gst-tax-invoice-requirements-guide"
     },
     {
       "id": "cluster-03",
