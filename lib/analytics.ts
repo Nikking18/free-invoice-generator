@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Privacy-respecting Google Analytics 4 (GA4), Google Ads conversion tracking,
- * and OpenAEO AI-assistant referral attribution.
+ * Privacy-respecting Google Analytics 4 (GA4) and OpenAEO AI-assistant
+ * referral attribution. No paid-ad conversion pixels are loaded.
  *
  * Strictly zero invoice PII (client names, emails, line items, or invoice amounts)
  * is ever transmitted to analytics. Only product funnel milestones and SaaS plan
@@ -10,8 +10,6 @@
  */
 
 const GA4_ID_RE = /^G-[A-Z0-9]{4,20}$/i;
-const GOOGLE_ADS_ID_RE = /^AW-[0-9]{6,15}$/i;
-const ADS_LABEL_RE = /^[A-Za-z0-9_-]{4,40}$/;
 
 const PENDING_SIGNUP_KEY = 'fig_pending_signup_v1';
 const TRACKED_SIGNUP_PREFIX = 'fig_tracked_signup_v1:';
@@ -43,10 +41,6 @@ const AI_UTM_MAP: Record<string, string> = {
 
 export interface AnalyticsConfig {
   ga4Id: string | null;
-  googleAdsId: string | null;
-  signUpLabel: string | null;
-  checkoutLabel: string | null;
-  purchaseLabel: string | null;
   primaryScriptId: string | null;
   enabled: boolean;
 }
@@ -60,25 +54,13 @@ function sanitizeId(raw: string | undefined, re: RegExp): string | null {
 export function getAnalyticsConfig(
   env: Record<string, string | undefined> = {
     NEXT_PUBLIC_GA4_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID,
-    NEXT_PUBLIC_GOOGLE_ADS_ID: process.env.NEXT_PUBLIC_GOOGLE_ADS_ID,
-    NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL: process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL,
-    NEXT_PUBLIC_GOOGLE_ADS_CHECKOUT_LABEL: process.env.NEXT_PUBLIC_GOOGLE_ADS_CHECKOUT_LABEL,
-    NEXT_PUBLIC_GOOGLE_ADS_PURCHASE_LABEL: process.env.NEXT_PUBLIC_GOOGLE_ADS_PURCHASE_LABEL,
   }
 ): AnalyticsConfig {
   const ga4Id = sanitizeId(env.NEXT_PUBLIC_GA4_MEASUREMENT_ID, GA4_ID_RE);
-  const googleAdsId = sanitizeId(env.NEXT_PUBLIC_GOOGLE_ADS_ID, GOOGLE_ADS_ID_RE);
-  const signUpLabel = sanitizeId(env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL, ADS_LABEL_RE);
-  const checkoutLabel = sanitizeId(env.NEXT_PUBLIC_GOOGLE_ADS_CHECKOUT_LABEL, ADS_LABEL_RE);
-  const purchaseLabel = sanitizeId(env.NEXT_PUBLIC_GOOGLE_ADS_PURCHASE_LABEL, ADS_LABEL_RE);
-  const primaryScriptId = ga4Id ?? googleAdsId;
+  const primaryScriptId = ga4Id;
 
   return {
     ga4Id,
-    googleAdsId,
-    signUpLabel,
-    checkoutLabel,
-    purchaseLabel,
     primaryScriptId,
     enabled: Boolean(primaryScriptId),
   };
@@ -198,8 +180,8 @@ export function markPendingSignUpFlow(): void {
 }
 
 /**
- * Fires GA4 `sign_up` + optional Google Ads Sign-Up conversion ONCE per newly registered
- * account (guarded by `fig_pending_signup_v1` so returning logins never inflate conversions).
+ * Fires GA4 `sign_up` ONCE per newly registered account (guarded by
+ * `fig_pending_signup_v1` so returning logins never inflate conversions).
  */
 export function trackSignUpIfPending(accountKey: string, method = 'clerk'): boolean {
   if (typeof window === 'undefined' || !accountKey) return false;
@@ -223,12 +205,6 @@ export function trackSignUpIfPending(accountKey: string, method = 'clerk'): bool
     method,
     ...(aiSource ? { ai_source: aiSource } : {}),
   });
-
-  if (cfg.googleAdsId && cfg.signUpLabel) {
-    callGtag('event', 'conversion', {
-      send_to: `${cfg.googleAdsId}/${cfg.signUpLabel}`,
-    });
-  }
   return true;
 }
 
@@ -278,14 +254,6 @@ export function trackBeginCheckout(params: {
       },
     ],
   });
-
-  if (cfg.googleAdsId && cfg.checkoutLabel) {
-    callGtag('event', 'conversion', {
-      send_to: `${cfg.googleAdsId}/${cfg.checkoutLabel}`,
-      value,
-      currency: 'USD',
-    });
-  }
 }
 
 export function trackPurchaseOnce(params: {
@@ -327,14 +295,5 @@ export function trackPurchaseOnce(params: {
       },
     ],
   });
-
-  if (cfg.googleAdsId && cfg.purchaseLabel) {
-    callGtag('event', 'conversion', {
-      send_to: `${cfg.googleAdsId}/${cfg.purchaseLabel}`,
-      value,
-      currency: 'USD',
-      transaction_id: params.transactionId,
-    });
-  }
   return true;
 }
