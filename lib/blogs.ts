@@ -1844,6 +1844,107 @@ export const BLOG_POSTS: BlogPost[] = [
       conclusion: 'MTD compliance is mostly quiet bookkeeping hygiene: correct legal details on every GBP invoice, clear separation between quotes and bills, and a clean monthly CSV export into your HMRC bridging tool or accountant folder. Nail those habits on your next invoice and quarterly deadlines turn into a 10-minute check.',
     },
   },
+  {
+    id: 'post-23',
+    title: 'Australia Tax Invoice Requirements (2026): ABN, GST Threshold & $1,000 Rules',
+    slug: 'australia-abn-gst-tax-invoice-requirements-guide',
+    category: 'Invoicing 101',
+    readTime: '6 min read',
+    date: 'December 26, 2026',
+    summary: 'In Australia, you can only issue a "Tax invoice" and charge 10% GST once registered for GST (mandatory at $75,000 AUD gross turnover). Sales under $1,000 need 7 ATO details; sales of $1,000 or more add the buyer\'s identity or ABN. Always quote your 11-digit ABN or risk 47% withholding.',
+    content: {
+      intro: 'If you operate as a sole trader or small business in Australia, invoicing comes down to two jobs: getting paid without back-and-forth and keeping your Business Activity Statement (BAS) right. Below is what belongs on your invoice before and after GST registration, what changes at $1,000 AUD, and how to avoid losing 47% of a payment when an ABN is missing. To keep the math concrete, we will follow one example throughout: Tessa Nguyen trading as Harbourline Electrical in Sydney (sample ABN 12 345 678 901). She bills $82,000 AUD a year in gross sales, spends $24,000 on parts, and is invoicing two jobs: a $440 cafe repair and a $1,650 switchboard upgrade for Bayside Dental Pty Ltd.',
+      sections: [
+        {
+          heading: '1. Check Whether You Must Register for GST ($75,000 Gross Turnover, Not Profit)',
+          body: 'The ATO measures GST turnover using gross business income minus GST, not net profit. In our example, Tessa keeps $58,000 after $24,000 in parts, yet she still has to register because gross sales reach $82,000.',
+          bullets: [
+            '$75,000 AUD or more: Standard businesses must register within 21 days of passing (or expecting to pass) $75,000 in rolling 12-month turnover (current month plus the previous 11 months, or current month plus the next 11 months)',
+            '$150,000 AUD or more: Mandatory registration threshold for not-for-profit organisations',
+            'From dollar one: Taxi, limousine, and ride-sourcing drivers must register for GST regardless of turnover; you must also register to claim fuel tax credits',
+            'Below $75,000 AUD: Registration is optional unless one of those exceptions applies',
+          ],
+          proTip: 'Check your rolling 12-month gross sales at the end of every month, not just at June 30 tax time. One commercial contract can push projected turnover past $75,000 mid-year and start your 21-day clock immediately.',
+        },
+        {
+          heading: '2. How to Invoice If You Are Not Registered for GST',
+          body: 'Can you title a bill "Tax invoice" or charge 10% GST while below $75,000 or waiting for your GST registration to come through? No. Never charge GST until registered, and GST-registered clients cannot claim a credit from your invoice anyway.',
+          bullets: [
+            'Title the document "Invoice", never "Tax invoice"',
+            'Do not add a 10% GST line or suggest the price includes GST',
+            'Include your legal or trading name, your 11-digit ABN, the issue date, a unique sequential invoice number, line-item descriptions with prices in AUD, and payment details',
+            'Add a plain note near the total: "No GST has been charged." That stops business clients from holding payment while asking if you forgot a tax line',
+          ],
+          proTip: 'When quoting against GST-registered competitors, remind B2B buyers that you do not charge GST. A registered competitor charging $1,100 incl. GST costs a registered client $1,000 net after their $100 GST credit, which matches a $1,000 non-GST quote.',
+        },
+        {
+          heading: '3. Under $1,000 vs. $1,000+ Tax Invoices (7 vs. 8 ATO Details)',
+          body: 'Once registered for GST, the ATO splits tax invoice rules at $1,000 AUD (including GST). Compare Tessa\'s $440 cafe repair against her $1,650 switchboard upgrade for Bayside Dental Pty Ltd.',
+          table: {
+            headers: ['Requirement', 'Not GST-Registered', 'GST-Registered: Under $1,000', 'GST-Registered: $1,000 or More'],
+            rows: [
+              ['Document title', '"Invoice"', '"Tax invoice"', '"Tax invoice"'],
+              ['Seller identity & ABN', 'Name and 11-digit ABN (avoids 47% withholding)', 'Business/trading name and 11-digit ABN', 'Business/trading name and 11-digit ABN'],
+              ['Date & line items', 'Issue date, description, and AUD price', 'Issue date, description, quantity (if applicable), and price', 'Issue date, description, quantity (if applicable), and price'],
+              ['GST amount', 'None ("No GST has been charged")', 'GST per line, or "Total price includes GST" if strictly 1/11th', 'GST per line, or "Total price includes GST" if strictly 1/11th'],
+              ['Taxable extent', 'Not applicable', 'Clearly mark which lines are taxable vs. GST-free', 'Clearly mark which lines are taxable vs. GST-free'],
+              ['Buyer name or ABN', 'Helpful, not required for GST', 'Not required', 'Required (buyer\'s legal name or ABN)'],
+            ],
+          },
+          bullets: [
+            'Tessa\'s $440.00 cafe repair (7 details): Show "Tax invoice", Harbourline Electrical, ABN 12 345 678 901, issue date, "Replace 2 smoke alarms and 1 power point, $440.00", and "Total price includes GST" (because $40.00 GST is exactly 1/11th of $440.00)',
+            'Tessa\'s $1,650.00 Bayside Dental job (8 details): Include all 7 items above plus "Bayside Dental Pty Ltd" or their ABN. Without buyer details, Bayside Dental cannot claim the $150.00 GST credit',
+            'Purchases of $82.50 or less (incl. GST): Do buyers need a Tax invoice to claim a GST credit at $82.50 or less? No, a receipt or register docket works as proof. Above $82.50, a valid Tax invoice is required',
+          ],
+          proTip: 'Put the buyer\'s legal name and ABN on every B2B invoice, even under $1,000. Using one template stops a $920 quote that grows past $1,000 with extra parts from failing a GST audit.',
+        },
+        {
+          heading: '4. Mixed Supplies, GST Rounding & the 28-Day Request Rule',
+          body: 'The shortcut wording "Total price includes GST" only works when GST equals exactly 1/11th of the whole invoice total. Whenever an invoice mixes taxable and GST-free items, break out GST at the line level.',
+          bullets: [
+            'Mixed supplies: Suppose Tessa bills $1,100.00 of taxable electrical work ($100.00 GST included) plus a $150.00 GST-free line item ($0.00 GST). Label each line taxable or GST-free, show $100.00 total GST, and state $1,250.00 total due. Do not write "Total price includes GST" on a mixed bill',
+            'GST rounding (0.5 cents rounds up): Three $5.00 GST-inclusive lines divided by 11 give $0.4545 each ($0.45 x 3 = $1.35 if rounded per line). Added first, $15.00 / 11 = $1.3636, which rounds to $1.36. The ATO allows either the taxable supply rule (round each line, then sum) or the total invoice rule (sum first, then round once). Pick one method and stick with it',
+            '28-day request deadline: If a GST-registered buyer asks for a Tax invoice on a taxable sale over $82.50 (incl. GST), you must provide it within 28 days of their request',
+            'Never delete a sent Tax invoice: If you overbill Bayside Dental by $220.00, keep the original invoice number in your sequence and issue a credit note or adjustment note instead so your BAS trail stays clean',
+          ],
+        },
+        {
+          heading: '5. Always Quote Your 11-Digit ABN (Or Lose 47% to Withholding)',
+          body: 'Leaving your ABN off an invoice is expensive. If you run a business in Australia and forget to quote a valid 11-digit ABN, the buyer may be legally required to withhold 47% of the payment and remit it straight to the ATO.',
+          bullets: [
+            'Real impact on Tessa\'s $1,650.00 invoice: At 47%, the buyer withholds $775.50 for the ATO. Tessa receives only $874.50 and has to claim the missing $775.50 back on her tax return later',
+            'Small payment exception ($75 ex-GST / $82.50 incl. GST): No withholding applies to payments of $75.00 or less excluding GST ($82.50 incl. GST). Splitting one $300 job into four $75 invoices to dodge the rule is not allowed',
+            'Hobbies and exempt suppliers: If someone is not carrying on an enterprise (for example, a private one-off sale or an individual under 18 earning $350 or less a week), they sign the ATO "Statement by a supplier not quoting an ABN" form instead. Keep signed forms for 5 years',
+          ],
+          proTip: 'Before paying a new subcontractor over $82.50, check their ABN is active on the Australian Business Register (ABR) so you do not inherit a 47% withholding obligation.',
+        },
+        {
+          heading: '6. Getting Paid With 0% Fees, BAS Handoff & 5-Year Storage',
+          body: 'Card fees quietly eat contractor margins: a 2% card fee costs $1,640 a year on Tessa\'s $82,000 turnover. Putting Australian bank transfer details right on the invoice lets clients pay with 0% fees via BSB and Account Number or PayID.',
+          bullets: [
+            'Include BSB, Account Number, PayID (ABN, email, or phone), and your invoice number as the transfer reference next to the total due',
+            'Setting up AUD and GST in Free Invoice (freeinvoice.live/builder): Select AUD (A$), apply the built-in AU GST 10% preset, switch to Tax Inclusive calculation for exact 1/11th extraction, toggle Taxable off per line for mixed supplies, and enter ABNs in Seller Tax ID and Client Tax ID. One straight caveat: its default English PDF heading prints "INVOICE", not "TAX INVOICE", so if you are GST-registered and a buyer requires the literal words "Tax invoice" at the top, verify the PDF header or add a compliant tax invoice label before sending',
+            '0% platform fees and CSV BAS export: Paste your own payment URL into the Payment Link field (0% fee charged by Free Invoice) or list PayID details in Payment Instructions. At quarter-end, export a 15-column CSV ledger (included on $0 Guest Mode and $0 Free Cloud Accounts) so your BAS agent can total taxable sales and GST without retyping PDFs',
+            'Keep GST records for 5 years: The ATO requires you to retain sales and purchase invoices for 5 years from whichever is later: when you prepared or obtained the record, or when the transaction finished. For business equipment or capital assets, hold records while you own the asset plus 5 years after disposal',
+          ],
+        },
+        {
+          heading: '7. 30-Second Check Before Sending Your Next Australian Invoice',
+          body: 'Before Tessa sends her $1,650.00 Bayside Dental bill, seven quick checks prevent both rejected invoices and BAS mistakes.',
+          bullets: [
+            'Title matches your status: "Tax invoice" when GST-registered, or "Invoice" plus "No GST has been charged" when not',
+            'Your legal or trading name, contact details, and valid 11-digit ABN appear in the header',
+            'Buyer\'s legal name or ABN is included whenever the total hits $1,000.00 AUD or more',
+            'Unique sequential invoice number, issue date, and explicit due date (such as Net 14)',
+            'Each line item shows description, quantity (if applicable), price, and whether GST applies',
+            'Currency explicitly reads AUD (A$) and shows GST per line or "Total price includes GST" only when GST is strictly 1/11th',
+            'BSB/Account Number or PayID reference sits at the bottom, and the PDF is saved with your quarterly CSV export',
+          ],
+        },
+      ],
+      conclusion: 'Australian tax invoicing comes down to a short checklist: charge 10% GST and label bills "Tax invoice" only once registered (mandatory at $75,000 gross turnover), add the buyer\'s name or ABN at $1,000 or more, always display your 11-digit ABN to avoid 47% withholding, and keep invoices plus a clean CSV backup for 5 years after each job finishes. This guide provides general information for educational purposes and is not tax or legal advice; check complex GST or mixed-supply questions with a registered BAS agent or tax agent.',
+    },
+  },
 ];
 
 // Multilingual Post Translations Map
