@@ -77,7 +77,7 @@ export function BlogSection() {
               onClick={() => setSelectedCategory(cat)}
               className={`px-3.5 py-2 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                 selectedCategory === cat
-                  ? 'bg-[#0F172A] text-white'
+                  ? 'bg-[#112A1F] text-white'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
               }`}
             >
@@ -169,7 +169,7 @@ export function BlogSection() {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
           <Link
             href="/builder"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
           >
             <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Open Free Invoice Builder</span>

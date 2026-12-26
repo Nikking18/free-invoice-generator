@@ -1,4 +1,8 @@
 import { and, eq, gte, notLike } from 'drizzle-orm';
+import {
+  buildMonthlyVelocityBuckets,
+  computeFeeSavings,
+} from '../../../../../lib/arPipeline';
 import { getDb } from '../../../../../lib/server/db';
 import * as schema from '../../../../../lib/server/db/schema';
 import { handleApiError, jsonNoStore } from '../../../../../lib/server/http';
@@ -16,6 +20,42 @@ interface BucketStats {
   amount: number;
 }
 
+interface PipelineStageStats {
+  count: number;
+  amountMu: number;
+  amount: number;
+}
+
+interface OpenInvoiceRow {
+  id: string;
+  invoiceNumber: string;
+  clientName: string;
+  status: string;
+  documentType: string;
+  dueDate: string;
+  lastViewedAt: string | null;
+  grandTotal: number;
+  balanceDue: number;
+  agingBucket: AgingBucketKey;
+  publicToken: string;
+}
+
+interface SignedEstimateRow {
+  id: string;
+  invoiceNumber: string;
+  clientName: string;
+  grandTotal: number;
+  approvedAt: string;
+  approvedBy: string | null;
+}
+
+interface MonthlySettledPoint {
+  monthKey: string;
+  label: string;
+  amountMu: number;
+  amount: number;
+}
+
 interface CurrencyAgingSummary {
   currencyCode: string;
   buckets: Record<AgingBucketKey, BucketStats>;
@@ -25,6 +65,16 @@ interface CurrencyAgingSummary {
   overdueCount: number;
   paidLast30DaysMu: number;
   paidLast30Days: number;
+  pipeline: {
+    drafting: PipelineStageStats;
+    sent: PipelineStageStats;
+    viewed: PipelineStageStats;
+    settledLast6m: PipelineStageStats;
+  };
+  feeSavingsLast6m: number;
+  openInvoices: OpenInvoiceRow[];
+  signedEstimates: SignedEstimateRow[];
+  monthlySettled: MonthlySettledPoint[];
 }
 
 function emptyBuckets(): Record<AgingBucketKey, BucketStats> {
@@ -37,6 +87,20 @@ function emptyBuckets(): Record<AgingBucketKey, BucketStats> {
   };
 }
 
+function emptyStage(): PipelineStageStats {
+  return { count: 0, amountMu: 0, amount: 0 };
+}
+
+function urgencyRank(inv: OpenInvoiceRow): number {
+  if (inv.agingBucket === '90+') return 0;
+  if (inv.agingBucket === '61-90') return 1;
+  if (inv.agingBucket === '31-60') return 2;
+  if (inv.agingBucket === '1-30') return 3;
+  if (inv.lastViewedAt) return 4;
+  if (inv.status === 'Sent') return 5;
+  return 6;
+}
+
 export async function GET(req: Request) {
   try {
     const ctx = await requireOrgContext(req);
@@ -46,19 +110,30 @@ export async function GET(req: Request) {
     const now = new Date();
     const todayIso = now.toISOString().slice(0, 10);
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 86_400_000);
+    const velocityBuckets = buildMonthlyVelocityBuckets(now, 6);
+    const oldestMonthKey = velocityBuckets[0].monthKey;
+    const sixMonthsStart = new Date(`${oldestMonthKey}-01T00:00:00.000Z`);
 
-    const [invRows, recentPayments, clientsCount, defaultProfile, orgRow, anyPaymentRows] =
+    const [invRows, sixMonthPayments, clientsCount, defaultProfile, orgRow, anyPaymentRows] =
       await Promise.all([
         db
           .select({
             id: schema.invoices.id,
+            invoiceNumber: schema.invoices.invoiceNumber,
+            clientSnapshot: schema.invoices.clientSnapshot,
             status: schema.invoices.status,
             dueDate: schema.invoices.dueDate,
             currencyCode: schema.invoices.currencyCode,
+            grandTotalMu: schema.invoices.grandTotalMu,
             balanceDueMu: schema.invoices.balanceDueMu,
             amountPaidMu: schema.invoices.amountPaidMu,
             sentAt: schema.invoices.sentAt,
             voidedAt: schema.invoices.voidedAt,
+            lastViewedAt: schema.invoices.lastViewedAt,
+            estimateApprovedAt: schema.invoices.estimateApprovedAt,
+            estimateApprovedBy: schema.invoices.estimateApprovedBy,
+            convertedFromId: schema.invoices.convertedFromId,
+            publicToken: schema.invoices.publicToken,
             issuerSnapshot: schema.invoices.issuerSnapshot,
           })
           .from(schema.invoices)
@@ -68,6 +143,7 @@ export async function GET(req: Request) {
             currencyCode: schema.payments.currencyCode,
             amountMu: schema.payments.amountMu,
             refundedMu: schema.payments.refundedMu,
+            paidAt: schema.payments.paidAt,
           })
           .from(schema.payments)
           .where(
@@ -76,7 +152,7 @@ export async function GET(req: Request) {
               eq(schema.payments.direction, 'inbound'),
               eq(schema.payments.status, 'succeeded'),
               notLike(schema.payments.idempotencyKey, 'deposit_carryover:%'),
-              gte(schema.payments.paidAt, thirtyDaysAgo)
+              gte(schema.payments.paidAt, sixMonthsStart)
             )
           ),
         ctx.scoped.countClients(),
@@ -103,6 +179,7 @@ export async function GET(req: Request) {
       ]);
 
     const map = new Map<string, CurrencyAgingSummary>();
+    const monthlyMaps = new Map<string, Map<string, number>>();
     const ensure = (codeRaw: string): CurrencyAgingSummary => {
       const code = codeRaw.trim().toUpperCase() || 'USD';
       let item = map.get(code);
@@ -116,14 +193,36 @@ export async function GET(req: Request) {
           overdueCount: 0,
           paidLast30DaysMu: 0,
           paidLast30Days: 0,
+          pipeline: {
+            drafting: emptyStage(),
+            sent: emptyStage(),
+            viewed: emptyStage(),
+            settledLast6m: emptyStage(),
+          },
+          feeSavingsLast6m: 0,
+          openInvoices: [],
+          signedEstimates: [],
+          monthlySettled: velocityBuckets.map((b) => ({
+            monthKey: b.monthKey,
+            label: b.label,
+            amountMu: 0,
+            amount: 0,
+          })),
         };
         map.set(code, item);
+        monthlyMaps.set(code, new Map());
       }
       return item;
     };
 
     let hasSentInvoice = false;
     let hasInvoicePaidField = false;
+    const convertedSourceIds = new Set<string>();
+    for (const inv of invRows) {
+      if (inv.convertedFromId) {
+        convertedSourceIds.add(inv.convertedFromId);
+      }
+    }
 
     for (const inv of invRows) {
       if (
@@ -139,18 +238,61 @@ export async function GET(req: Request) {
         hasInvoicePaidField = true;
       }
 
-      if (
-        inv.voidedAt ||
-        inv.status === 'Cancelled' ||
-        inv.status === 'Paid' ||
-        inv.status === 'Draft'
-      ) {
+      if (inv.voidedAt || inv.status === 'Cancelled') {
         continue;
       }
-      if (inv.balanceDueMu <= 0) continue;
 
       const docType = inv.issuerSnapshot?.documentType ?? 'invoice';
-      if (docType === 'quote' || docType === 'estimate') continue;
+      const clientName =
+        (inv.clientSnapshot as { name?: string } | null)?.name?.trim() || 'Unnamed client';
+
+      if (docType === 'quote' || docType === 'estimate') {
+        if (inv.estimateApprovedAt && !convertedSourceIds.has(inv.id)) {
+          const entry = ensure(inv.currencyCode);
+          entry.signedEstimates.push({
+            id: inv.id,
+            invoiceNumber: inv.invoiceNumber,
+            clientName,
+            grandTotal: fromMinorUnits(inv.grandTotalMu, entry.currencyCode),
+            approvedAt:
+              inv.estimateApprovedAt instanceof Date
+                ? inv.estimateApprovedAt.toISOString()
+                : String(inv.estimateApprovedAt),
+            approvedBy: inv.estimateApprovedBy ?? null,
+          });
+        }
+        continue;
+      }
+
+      if (inv.status === 'Draft') {
+        const entry = ensure(inv.currencyCode);
+        entry.pipeline.drafting.count += 1;
+        entry.pipeline.drafting.amountMu += inv.balanceDueMu > 0 ? inv.balanceDueMu : inv.grandTotalMu;
+        entry.openInvoices.push({
+          id: inv.id,
+          invoiceNumber: inv.invoiceNumber,
+          clientName,
+          status: inv.status,
+          documentType: docType,
+          dueDate: inv.dueDate ?? todayIso,
+          lastViewedAt:
+            inv.lastViewedAt instanceof Date
+              ? inv.lastViewedAt.toISOString()
+              : inv.lastViewedAt ?? null,
+          grandTotal: fromMinorUnits(inv.grandTotalMu, entry.currencyCode),
+          balanceDue: fromMinorUnits(
+            inv.balanceDueMu > 0 ? inv.balanceDueMu : inv.grandTotalMu,
+            entry.currencyCode
+          ),
+          agingBucket: 'current',
+          publicToken: inv.publicToken,
+        });
+        continue;
+      }
+
+      if (inv.status === 'Paid' || inv.balanceDueMu <= 0) {
+        continue;
+      }
 
       const entry = ensure(inv.currencyCode);
       const bucket = computeAgingBucket(inv.dueDate, todayIso);
@@ -161,13 +303,51 @@ export async function GET(req: Request) {
       if (bucket !== 'current') {
         entry.overdueCount += 1;
       }
+
+      if (inv.lastViewedAt || inv.status === 'Viewed') {
+        entry.pipeline.viewed.count += 1;
+        entry.pipeline.viewed.amountMu += inv.balanceDueMu;
+      } else {
+        entry.pipeline.sent.count += 1;
+        entry.pipeline.sent.amountMu += inv.balanceDueMu;
+      }
+
+      entry.openInvoices.push({
+        id: inv.id,
+        invoiceNumber: inv.invoiceNumber,
+        clientName,
+        status: inv.status,
+        documentType: docType,
+        dueDate: inv.dueDate ?? todayIso,
+        lastViewedAt:
+          inv.lastViewedAt instanceof Date
+            ? inv.lastViewedAt.toISOString()
+            : inv.lastViewedAt ?? null,
+        grandTotal: fromMinorUnits(inv.grandTotalMu, entry.currencyCode),
+        balanceDue: fromMinorUnits(inv.balanceDueMu, entry.currencyCode),
+        agingBucket: bucket,
+        publicToken: inv.publicToken,
+      });
     }
 
-    for (const p of recentPayments) {
+    for (const p of sixMonthPayments) {
       const netMu = Math.max(0, p.amountMu - p.refundedMu);
       if (netMu <= 0) continue;
       const entry = ensure(p.currencyCode);
-      entry.paidLast30DaysMu += netMu;
+      const paidDate = p.paidAt instanceof Date ? p.paidAt : new Date(p.paidAt);
+
+      entry.pipeline.settledLast6m.count += 1;
+      entry.pipeline.settledLast6m.amountMu += netMu;
+
+      if (paidDate >= thirtyDaysAgo) {
+        entry.paidLast30DaysMu += netMu;
+      }
+
+      const mKey = `${paidDate.getUTCFullYear()}-${String(paidDate.getUTCMonth() + 1).padStart(2, '0')}`;
+      const mMap = monthlyMaps.get(entry.currencyCode);
+      if (mMap) {
+        mMap.set(mKey, (mMap.get(mKey) ?? 0) + netMu);
+      }
     }
 
     const byCurrency: Record<string, CurrencyAgingSummary> = {};
@@ -180,11 +360,55 @@ export async function GET(req: Request) {
           amount: fromMinorUnits(entry.buckets[k].amountMu, code),
         };
       }
+      const mMap = monthlyMaps.get(code) ?? new Map<string, number>();
+      const settledLast6mAmt = fromMinorUnits(entry.pipeline.settledLast6m.amountMu, code);
+      const sortedOpen = [...entry.openInvoices]
+        .sort((a, b) => {
+          const rankDiff = urgencyRank(a) - urgencyRank(b);
+          if (rankDiff !== 0) return rankDiff;
+          return a.dueDate.localeCompare(b.dueDate);
+        })
+        .slice(0, 15);
+
       byCurrency[code] = {
         ...entry,
         buckets: formattedBuckets,
         totalOutstanding: fromMinorUnits(entry.totalOutstandingMu, code),
         paidLast30Days: fromMinorUnits(entry.paidLast30DaysMu, code),
+        pipeline: {
+          drafting: {
+            count: entry.pipeline.drafting.count,
+            amountMu: entry.pipeline.drafting.amountMu,
+            amount: fromMinorUnits(entry.pipeline.drafting.amountMu, code),
+          },
+          sent: {
+            count: entry.pipeline.sent.count,
+            amountMu: entry.pipeline.sent.amountMu,
+            amount: fromMinorUnits(entry.pipeline.sent.amountMu, code),
+          },
+          viewed: {
+            count: entry.pipeline.viewed.count,
+            amountMu: entry.pipeline.viewed.amountMu,
+            amount: fromMinorUnits(entry.pipeline.viewed.amountMu, code),
+          },
+          settledLast6m: {
+            count: entry.pipeline.settledLast6m.count,
+            amountMu: entry.pipeline.settledLast6m.amountMu,
+            amount: settledLast6mAmt,
+          },
+        },
+        feeSavingsLast6m: computeFeeSavings(settledLast6mAmt, 0.035),
+        openInvoices: sortedOpen,
+        signedEstimates: entry.signedEstimates.slice(0, 6),
+        monthlySettled: velocityBuckets.map((b) => {
+          const amtMu = mMap.get(b.monthKey) ?? 0;
+          return {
+            monthKey: b.monthKey,
+            label: b.label,
+            amountMu: amtMu,
+            amount: fromMinorUnits(amtMu, code),
+          };
+        }),
       };
     }
 

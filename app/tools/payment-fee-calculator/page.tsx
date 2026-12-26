@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { PaymentFeeCalculator } from '../../../components/PaymentFeeCalculator';
+import { MarketingHeader } from '../../../components/MarketingHeader';
 import { SiteFooter } from '../../../components/SiteFooter';
 import { safeJsonLd } from '../../../lib/safeJsonLd';
 
@@ -92,7 +93,7 @@ export default function PaymentFeeCalculatorPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F5F8F5] text-[#0D1912]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }}
@@ -106,28 +107,7 @@ export default function PaymentFeeCalculatorPage() {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }}
       />
 
-      <header className="no-print bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <Link
-            href="/tools"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>All Free Tools</span>
-          </Link>
-          <div className="flex items-center gap-3 text-xs font-semibold">
-            <Link href="/pricing" className="text-slate-600 hover:text-slate-950">
-              Pricing
-            </Link>
-            <Link
-              href="/builder?utm_source=fee_calculator&utm_medium=free_tool"
-              className="px-3.5 py-2 rounded-lg bg-[#047857] hover:bg-[#065F46] text-white transition-colors"
-            >
-              Open Builder Free
-            </Link>
-          </div>
-        </div>
-      </header>
+      <MarketingHeader active="tools" />
 
       <main
         id="main-content"
@@ -211,7 +191,7 @@ export default function PaymentFeeCalculatorPage() {
         <section className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-200 text-xs font-semibold">
           <Link
             href="/builder?utm_source=fee_calculator&utm_medium=free_tool"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870]"
           >
             <span>Open Invoice Builder</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

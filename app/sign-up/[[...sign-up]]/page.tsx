@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SignUp } from '@clerk/nextjs';
-import { AlertCircle, ArrowLeft, Check, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertCircle, Check, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { isClerkEnabled, useSession } from '../../../lib/auth-client';
 import {
   clampBusinessSeats,
@@ -24,6 +24,7 @@ import {
 } from '../../../lib/billing/promo';
 import { useTranslation } from '../../../lib/i18n/LanguageContext';
 import { markPendingSignUpFlow } from '../../../lib/analytics';
+import { MarketingHeader } from '../../../components/MarketingHeader';
 
 interface UpgradeContext {
   plan: PaidPlan;
@@ -281,36 +282,17 @@ function SignUpContent() {
   }, [isSessionPending, router, effectiveNext, session?.user]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-slate-900 flex flex-col">
-      <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link
-            href="/builder"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Invoice Generator</span>
-          </Link>
+    <div className="min-h-screen bg-[#F5F8F5] text-[#0D1912] flex flex-col">
+      <MarketingHeader />
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/pricing"
-              className="hidden sm:inline-flex items-center px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
-            >
-              Pricing
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
+      <main id="main-content" className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
         <div className="w-full max-w-5xl space-y-5">
           {activePromo && (
             <div
               role="status"
               className="w-full rounded-2xl bg-emerald-50 border border-emerald-300 px-4 sm:px-5 py-3 shadow-2xs flex items-center gap-2.5"
             >
-              <span className="w-6 h-6 rounded-full bg-[#047857] text-white flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded-full bg-[#112A1F] text-[#9FE870] flex items-center justify-center shrink-0">
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
               <p className="text-xs sm:text-sm text-emerald-950 leading-snug">
@@ -327,7 +309,7 @@ function SignUpContent() {
               className="w-full rounded-2xl bg-emerald-50 border border-emerald-200 px-4 sm:px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
             >
               <div className="flex items-start gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-[#047857] text-white flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-6 h-6 rounded-full bg-[#112A1F] text-[#9FE870] flex items-center justify-center shrink-0 mt-0.5">
                   <Sparkles className="w-3.5 h-3.5" />
                 </span>
                 <div className="space-y-0.5">
@@ -403,7 +385,7 @@ function SignUpContent() {
 
           <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
           {/* Left: Editorial Trust Panel (below sign-up card on mobile so CTA stays above the fold) */}
-          <div className="order-2 lg:order-1 lg:col-span-5 bg-[#0F172A] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
+          <div className="order-2 lg:order-1 lg:col-span-5 bg-[#112A1F] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between space-y-6 shadow-xl border border-slate-800">
             <div className="space-y-5">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 bg-white/10 border border-white/15 text-white flex items-center justify-center rounded-lg shrink-0">
@@ -480,7 +462,7 @@ function SignUpContent() {
                   fallbackRedirectUrl={effectiveNext}
                   appearance={{
                     variables: {
-                      colorPrimary: '#047857',
+                      colorPrimary: '#112A1F',
                       borderRadius: '0.75rem',
                     },
                     elements: {
@@ -489,7 +471,7 @@ function SignUpContent() {
                       headerTitle: 'text-slate-900 font-bold tracking-tight',
                       headerSubtitle: 'text-slate-600',
                       formButtonPrimary:
-                        'bg-[#047857] hover:bg-[#065F46] text-white rounded-lg text-xs font-semibold shadow-xs',
+                        'bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] rounded-lg text-xs font-semibold shadow-xs',
                       socialButtonsBlockButton:
                         'border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-800 font-medium',
                       formFieldInput:
@@ -509,7 +491,7 @@ function SignUpContent() {
                 </p>
                 <Link
                   href={signInHref}
-                  className="inline-flex items-center justify-center px-5 py-2.5 bg-[#047857] hover:bg-[#065F46] text-white text-xs font-semibold rounded-lg transition-colors"
+                  className="inline-flex items-center justify-center px-5 py-2.5 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs font-semibold rounded-lg transition-colors"
                 >
                   Continue to Sign In
                 </Link>

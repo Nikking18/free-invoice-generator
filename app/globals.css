@@ -5,45 +5,79 @@
   --color-white: #ffffff;
   --color-black: #000000;
   --color-transparent: transparent;
-  --color-gray-50: #f9fafb;
-  --color-gray-100: #f3f4f6;
-  --color-gray-200: #e5e7eb;
-  --color-gray-300: #d1d5db;
-  --color-gray-400: #9ca3af;
-  --color-gray-500: #6b7280;
-  --color-gray-600: #4b5563;
-  --color-gray-700: #374151;
-  --color-gray-800: #1f2937;
-  --color-gray-900: #111827;
-  --color-gray-950: #030712;
-  --color-emerald-50: #ecfdf5;
-  --color-emerald-100: #d1fae5;
-  --color-emerald-200: #a7f3d0;
-  --color-emerald-500: #10b981;
-  --color-emerald-600: #059669;
-  --color-emerald-700: #047857;
-  --color-amber-50: #fffbeb;
-  --color-amber-100: #fef3c7;
-  --color-amber-200: #fde68a;
-  --color-amber-700: #b45309;
-  --color-amber-800: #92400e;
-  --color-amber-900: #78350f;
-  --color-red-50: #fef2f2;
-  --color-red-500: #ef4444;
-  --color-red-600: #dc2626;
+  --color-gray-50: #f5f8f5;
+  --color-gray-100: #eff5f0;
+  --color-gray-200: #d4dfd7;
+  --color-gray-300: #b9cabe;
+  --color-gray-400: #8ea396;
+  --color-gray-500: #6c7e73;
+  --color-gray-600: #4a5d52;
+  --color-gray-700: #2f4338;
+  --color-gray-800: #1b3e2e;
+  --color-gray-900: #112a1f;
+  --color-gray-950: #0b1f16;
+  --color-forest: #112a1f;
+  --color-forest-deep: #0b1f16;
+  --color-forest-surface: #163628;
+  --color-forest-soft: #1b3e2e;
+  --color-volt: #9fe870;
+  --color-volt-hover: #b1f087;
+  --color-volt-tint: #ebf9e1;
+  --color-sage-mist: #eff5f0;
+  --color-studio-mat: #ecf2ed;
+  --color-sage-border: #d4dfd7;
+  --color-emerald-50: #ebf9e1;
+  --color-emerald-100: #d9f3c8;
+  --color-emerald-200: #b7e999;
+  --color-emerald-500: #228844;
+  --color-emerald-600: #1a6e35;
+  --color-emerald-700: #112a1f;
+  --color-amber-50: #fef4e4;
+  --color-amber-100: #fce7c3;
+  --color-amber-200: #f7d090;
+  --color-amber-700: #b46208;
+  --color-amber-800: #8e4b05;
+  --color-amber-900: #6c3704;
+  --color-red-50: #fdece9;
+  --color-red-500: #dc4c3a;
+  --color-red-600: #c93726;
   --color-red-700: #b91c1c;
 }
 
 :root {
-  --bg-canvas: #F6F7F9;
+  --forest: #112A1F;
+  --forest-deep: #0B1F16;
+  --forest-surface: #163628;
+  --forest-soft: #1B3E2E;
+  --forest-line: rgba(203, 224, 210, 0.14);
+  --volt: #9FE870;
+  --volt-hover: #B1F087;
+  --volt-tint: #EBF9E1;
+  --white: #FFFFFF;
+  --canvas-bg: #F5F8F5;
+  --sage-mist: #EFF5F0;
+  --mat: #ECF2ED;
+  --border: #D4DFD7;
+  --ink: #0D1912;
+  --ink-muted: #4A5D52;
+  --mist-text: #CBE0D2;
+  --mist-dim: #8EB29C;
+  --live-green: #1A6E35;
+  --loss-coral: #FF7B6B;
+  --amber: #B46208;
+  --amber-bg: #FEF4E4;
+  --rust: #B91C1C;
+  --rust-bg: #FDECE9;
+
+  /* Compatibility aliases */
+  --bg-canvas: #F5F8F5;
   --bg-surface: #FFFFFF;
-  --bg-desk: #EAEFF5;
-  --ink-primary: #0F172A;
-  --ink-secondary: #475569;
-  --ink-muted: #64748B;
-  --accent-emerald: #047857;
-  --accent-emerald-hover: #065F46;
-  --border-hairline: #E2E8F0;
+  --bg-desk: #ECF2ED;
+  --ink-primary: #0D1912;
+  --ink-secondary: #4A5D52;
+  --accent-emerald: #112A1F;
+  --accent-emerald-hover: #1B3E2E;
+  --border-hairline: #D4DFD7;
 }
 
 @layer base {
@@ -70,7 +104,7 @@
   body {
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
-    font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans), 'Figtree', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;
@@ -82,9 +116,17 @@
   select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid var(--accent-emerald);
+    outline: 2px solid var(--forest);
     outline-offset: 2px;
   }
+}
+
+.font-display {
+  font-family: var(--font-display), 'Bricolage Grotesque', var(--font-sans), system-ui, sans-serif;
+}
+
+.font-sans {
+  font-family: var(--font-sans), 'Figtree', system-ui, -apple-system, sans-serif;
 }
 
 .font-serif {
@@ -92,11 +134,101 @@
 }
 
 .font-mono {
-  font-family: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--font-mono), 'Martian Mono', ui-monospace, monospace;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Warm-Sage dot-grid studio mat behind editable invoice sheets */
+.bg-studio-mat {
+  background-color: var(--mat);
+  background-image: radial-gradient(rgba(17, 42, 31, 0.085) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Architectural vertical hairline grid for Deep Forest hero */
+.bg-forest-grid {
+  background-image: linear-gradient(
+    to right,
+    rgba(203, 224, 210, 0.045) 1px,
+    transparent 1px
+  );
+  background-size: 120px 100%;
+}
+
+/* Diagonal-hatched overdue aging bar (encodes overdue risk by texture + color) */
+.aging-hatch-overdue {
+  background: repeating-linear-gradient(
+    -45deg,
+    #B91C1C,
+    #B91C1C 4px,
+    #112A1F 4px,
+    #112A1F 7px
+  );
+}
+
+.aging-hatch-loss {
+  background: repeating-linear-gradient(
+    -45deg,
+    #FF7B6B,
+    #FF7B6B 3px,
+    #C94C3C 3px,
+    #C94C3C 6px
+  );
+}
+
+/* Direct-on-paper hover & focus cues inside the Volt Ledger studio */
+.paper-editable {
+  border-radius: 5px;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.paper-editable:hover {
+  background-color: rgba(159, 232, 112, 0.14);
+}
+
+.paper-editable:focus-within {
+  background-color: #F4FBEF;
+  box-shadow: 0 0 0 1.5px var(--forest), 0 0 0 4px rgba(159, 232, 112, 0.28);
+}
+
+/* Volt range slider styling (Hero Fee Machine) */
+input[type="range"].volt-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].volt-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #9FE870;
+  border: 4px solid #0B1F16;
+  box-shadow: 0 0 0 2px #9FE870;
+  cursor: grab;
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].volt-range::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type="range"].volt-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #9FE870;
+  border: 4px solid #0B1F16;
+  box-shadow: 0 0 0 2px #9FE870;
+  cursor: grab;
 }
 
 .scrollbar-none {
@@ -203,19 +335,19 @@
   scroll-margin-bottom: 100px;
 }
 
-/* Free Invoice editorial theme for Driver.js interactive product guide */
+/* Free Invoice Volt Ledger theme for Driver.js interactive product guide */
 .driver-popover.fig-driver-popover {
   background-color: #ffffff;
   opacity: 1 !important;
   backdrop-filter: none;
   isolation: isolate;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
+  color: #0d1912;
+  border: 1px solid #cdd9d0;
   border-radius: 14px;
   padding: 18px 20px;
   max-width: min(340px, calc(100vw - 24px));
-  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28), 0 6px 16px -4px rgba(15, 23, 42, 0.12);
-  font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  box-shadow: 0 24px 48px -12px rgba(11, 31, 22, 0.28), 0 6px 16px -4px rgba(11, 31, 22, 0.12);
+  font-family: var(--font-sans), 'Figtree', system-ui, -apple-system, sans-serif;
 }
 
 .driver-fade .driver-popover.fig-driver-popover {
@@ -224,25 +356,25 @@
 }
 
 .driver-popover.fig-driver-popover .driver-popover-title {
-  font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-display), 'Bricolage Grotesque', system-ui, sans-serif;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.35;
-  color: #0f172a;
-  letter-spacing: -0.01em;
+  color: #0d1912;
+  letter-spacing: -0.02em;
   padding-right: 26px;
 }
 
 .driver-popover.fig-driver-popover .driver-popover-description {
-  font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans), 'Figtree', system-ui, -apple-system, sans-serif;
   font-size: 13px;
   line-height: 1.55;
-  color: #475569;
+  color: #4a5d52;
   margin-top: 6px;
 }
 
 .driver-popover.fig-driver-popover .driver-popover-close-btn {
-  color: #64748b;
+  color: #4a5d52;
   width: 28px;
   height: 28px;
   top: 12px;
@@ -253,23 +385,23 @@
 
 .driver-popover.fig-driver-popover .driver-popover-close-btn:hover,
 .driver-popover.fig-driver-popover .driver-popover-close-btn:focus-visible {
-  color: #0f172a;
-  background-color: #f1f5f9;
+  color: #0d1912;
+  background-color: #eff5f0;
 }
 
 .driver-popover.fig-driver-popover .driver-popover-footer {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #e7eee9;
   align-items: center;
   gap: 8px;
 }
 
 .driver-popover.fig-driver-popover .driver-popover-progress-text {
-  font-family: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px;
+  font-family: var(--font-mono), 'Martian Mono', ui-monospace, monospace;
+  font-size: 10.5px;
   font-weight: 600;
-  color: #64748b;
+  color: #4a5d52;
   font-variant-numeric: tabular-nums;
 }
 
@@ -279,9 +411,9 @@
 
 .driver-popover.fig-driver-popover .driver-popover-prev-btn {
   background-color: #ffffff;
-  color: #334155;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  color: #0d1912;
+  border: 1px solid #d4dfd7;
+  border-radius: 999px;
   padding: 6px 12px;
   font-size: 12px;
   font-weight: 600;
@@ -290,26 +422,26 @@
 }
 
 .driver-popover.fig-driver-popover .driver-popover-prev-btn:hover {
-  background-color: #f8fafc;
-  border-color: #94a3b8;
-  color: #0f172a;
+  background-color: #eff5f0;
+  border-color: #112a1f;
+  color: #0d1912;
 }
 
 .driver-popover.fig-driver-popover .driver-popover-next-btn {
-  background-color: #047857;
-  color: #ffffff;
-  border: 1px solid #047857;
-  border-radius: 8px;
+  background-color: #9fe870;
+  color: #0b1f16;
+  border: 1px solid #9fe870;
+  border-radius: 999px;
   padding: 6px 14px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   text-shadow: none;
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .driver-popover.fig-driver-popover .driver-popover-next-btn:hover {
-  background-color: #065f46;
-  border-color: #065f46;
+  background-color: #b1f087;
+  border-color: #b1f087;
 }
 
 .driver-popover.fig-driver-popover .driver-popover-arrow-side-left {

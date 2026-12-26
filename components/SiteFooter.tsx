@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ShieldCheck, Linkedin, Lock, Mail } from 'lucide-react';
 import { useTranslation } from '../lib/i18n/LanguageContext';
+import { BrandMark } from './BrandMark';
 
 const SUPPORT_EMAIL = 'support@freeinvoice.live';
 
@@ -14,34 +15,32 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
   const { t } = useTranslation();
 
   return (
-    <footer className="no-print bg-white text-slate-700 border-t border-slate-200 mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-8 border-b border-slate-100">
+    <footer className="no-print bg-[#0B1F16] text-[#CBE0D2] border-t border-[rgba(203,224,210,0.14)] mt-auto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-9 border-b border-[rgba(203,224,210,0.14)]">
           {/* Brand & Trust Column */}
           <div className="lg:col-span-5 space-y-4">
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="w-8 h-8 bg-[#0F172A] text-white flex items-center justify-center rounded-lg shrink-0">
-                <div className="flex flex-col gap-1 w-3.5">
-                  <span className="h-[2px] w-3.5 bg-white rounded-full" />
-                  <span className="h-[2px] w-2 bg-emerald-400 rounded-full" />
-                </div>
-              </div>
-              <span className="text-sm font-bold text-slate-900 tracking-tight">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity focus-visible:outline-[#9FE870]"
+            >
+              <BrandMark variant="dark" size={28} />
+              <span className="font-display text-base font-bold tracking-[-0.03em]">
                 Free Invoice Generator
               </span>
             </Link>
 
-            <p className="text-xs text-slate-600 leading-relaxed max-w-sm">
+            <p className="text-xs text-[#8EB29C] leading-relaxed max-w-sm">
               Create crisp, accountant-ready PDF invoices in seconds. Start privately in Guest Mode with zero signup, or sync across devices with an optional cloud workspace.
             </p>
 
-            {/* Product Hunt Recognition (moved out of top navigation for calm header clarity) */}
+            {/* Product Hunt Recognition */}
             <div className="pt-1">
               <a
                 href="https://www.producthunt.com/products/free-invoice-generator-23?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-free-invoice-generator-5b070a33-64e9-4f15-b14b-a0653c2d0ffd"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center transition-opacity hover:opacity-85"
+                className="inline-flex items-center transition-opacity hover:opacity-85 focus-visible:outline-[#9FE870]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -49,7 +48,7 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
                   alt="Free Invoice Generator on Product Hunt"
                   width={185}
                   height={40}
-                  className="w-[185px] h-[40px]"
+                  className="w-[185px] h-[40px] rounded-md"
                 />
               </a>
             </div>
@@ -57,25 +56,32 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
 
           {/* Product Column */}
           <div className="lg:col-span-2 space-y-3">
-            <h2 className="text-xs font-semibold text-slate-900">Product</h2>
-            <ul className="space-y-2 text-xs text-slate-600">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9FE870]">
+              Product
+            </h2>
+            <ul className="space-y-2 text-xs text-[#CBE0D2]">
               <li>
-                <Link href="/builder" className="hover:text-slate-900 transition-colors">
+                <Link href="/builder" className="hover:text-[#9FE870] transition-colors">
                   Invoice Builder
                 </Link>
               </li>
               <li>
-                <Link href="/pricing" className="hover:text-slate-900 transition-colors">
+                <Link href="/dashboard" className="hover:text-[#9FE870] transition-colors">
+                  Money-in-Flight Dashboard
+                </Link>
+              </li>
+              <li>
+                <Link href="/pricing" className="hover:text-[#9FE870] transition-colors">
                   Pricing &amp; Plans
                 </Link>
               </li>
               <li>
-                <Link href="/settings/billing" className="hover:text-slate-900 transition-colors">
+                <Link href="/settings/billing" className="hover:text-[#9FE870] transition-colors">
                   Billing &amp; Plan
                 </Link>
               </li>
               <li>
-                <Link href="/settings/team" className="hover:text-slate-900 transition-colors">
+                <Link href="/settings/team" className="hover:text-[#9FE870] transition-colors">
                   Team &amp; Seats
                 </Link>
               </li>
@@ -84,35 +90,37 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
 
           {/* Resources Column */}
           <div className="lg:col-span-2 space-y-3">
-            <h2 className="text-xs font-semibold text-slate-900">Resources</h2>
-            <ul className="space-y-2 text-xs text-slate-600">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9FE870]">
+              Resources
+            </h2>
+            <ul className="space-y-2 text-xs text-[#CBE0D2]">
               <li>
-                <Link href="/blog" className="hover:text-slate-900 transition-colors">
+                <Link href="/blog" className="hover:text-[#9FE870] transition-colors">
                   {t('blogTitle')}
                 </Link>
               </li>
               <li>
-                <Link href="/tools" className="hover:text-slate-900 transition-colors">
+                <Link href="/tools" className="hover:text-[#9FE870] transition-colors">
                   Free Invoice Tools
                 </Link>
               </li>
               <li>
-                <Link href="/alternatives" className="hover:text-slate-900 transition-colors">
+                <Link href="/alternatives" className="hover:text-[#9FE870] transition-colors">
                   Compare Alternatives (2026)
                 </Link>
               </li>
               <li>
-                <Link href="/answers" className="hover:text-slate-900 transition-colors">
+                <Link href="/answers" className="hover:text-[#9FE870] transition-colors">
                   Buyer Answers &amp; FAQs
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="hover:text-slate-900 transition-colors">
+                <Link href="/login" className="hover:text-[#9FE870] transition-colors">
                   Sign In
                 </Link>
               </li>
               <li>
-                <Link href="/sign-up" className="hover:text-slate-900 transition-colors">
+                <Link href="/sign-up" className="hover:text-[#9FE870] transition-colors">
                   Create Free Account
                 </Link>
               </li>
@@ -121,9 +129,9 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
                   <button
                     type="button"
                     onClick={onShowPrivacy}
-                    className="inline-flex items-center gap-1.5 min-h-[28px] py-1 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer text-left"
+                    className="inline-flex items-center gap-1.5 min-h-[28px] py-1 text-[#CBE0D2] hover:text-[#9FE870] transition-colors cursor-pointer text-left"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#9FE870] shrink-0" />
                     <span>{t('footerPrivacyNotice')}</span>
                   </button>
                 </li>
@@ -133,94 +141,72 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
 
           {/* Legal & Support Column */}
           <div className="lg:col-span-3 space-y-3">
-            <h2 className="text-xs font-semibold text-slate-900">Legal &amp; Support</h2>
-            <ul className="space-y-2 text-xs text-slate-600">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9FE870]">
+              Legal &amp; Support
+            </h2>
+            <ul className="space-y-2 text-xs text-[#CBE0D2]">
               <li>
-                <Link href="/privacy" className="hover:text-slate-900 transition-colors">
+                <Link href="/privacy" className="hover:text-[#9FE870] transition-colors">
                   {t('footerPrivacyPolicy')}
                 </Link>
               </li>
               <li>
-                <Link href="/dpa" className="hover:text-slate-900 transition-colors">
+                <Link href="/dpa" className="hover:text-[#9FE870] transition-colors">
                   DPA &amp; Security
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-slate-900 transition-colors">
+                <Link href="/terms" className="hover:text-[#9FE870] transition-colors">
                   Terms of Service
                 </Link>
               </li>
               <li>
-                <Link href="/refund-policy" className="hover:text-slate-900 transition-colors">
+                <Link href="/refund-policy" className="hover:text-[#9FE870] transition-colors">
                   Refund Policy
                 </Link>
               </li>
               <li>
-                <Link href="/accessibility" className="hover:text-slate-900 transition-colors">
+                <Link href="/accessibility" className="hover:text-[#9FE870] transition-colors">
                   Accessibility Statement
                 </Link>
               </li>
-              <li>
+              <li className="pt-1">
                 <a
                   href={`mailto:${SUPPORT_EMAIL}`}
-                  className="inline-flex items-center gap-1.5 font-medium text-emerald-700 hover:text-emerald-900 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-white hover:text-[#9FE870] font-medium transition-colors"
                 >
-                  <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <Mail className="w-3.5 h-3.5 text-[#9FE870] shrink-0" />
                   <span>{SUPPORT_EMAIL}</span>
                 </a>
               </li>
-            </ul>
-
-            <div className="pt-2 space-y-2">
-              <p className="text-xs text-slate-600">
-                Independent web SaaS · Operated from India
-              </p>
-              <div className="flex items-center gap-2">
+              <li>
                 <a
                   href="https://www.linkedin.com/company/freeinvoice-live/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Free Invoice on LinkedIn"
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900 transition-colors border border-slate-200"
+                  className="inline-flex items-center gap-1.5 hover:text-[#9FE870] transition-colors"
                 >
-                  <Linkedin className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Linkedin className="w-3.5 h-3.5 shrink-0" />
+                  <span>LinkedIn</span>
                 </a>
-              </div>
-            </div>
+              </li>
+            </ul>
           </div>
         </div>
 
-        {/* Understated Trust & Support Bar */}
-        <div className="py-4 border-b border-slate-100 flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-2 text-xs text-slate-600">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1.5">
-            <span className="inline-flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
-              <span>Dodo Payments-secured billing</span>
+        {/* Bottom Legal Strip */}
+        <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[11px] text-[#8EB29C]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <span>© {new Date().getFullYear()} Free Invoice Generator</span>
+            <span className="hidden sm:inline text-[rgba(203,224,210,0.3)]" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 text-[#CBE0D2]">
+              <Lock className="w-3 h-3 text-[#9FE870] shrink-0" />
+              TLS encrypted · Free CSV &amp; JSON export
             </span>
-            <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
-            <span>Clerk authentication</span>
-            <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
-            <span>JSON &amp; CSV data portability</span>
           </div>
-          <span className="text-[11px] text-slate-500">1–2 business day support response</span>
-        </div>
-
-        {/* Bottom Copyright Bar */}
-        <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-          <p>
-            © {new Date().getFullYear()} {t('footerCopyrightNotice')}
+          <p className="text-[11px] text-[#8EB29C] font-mono">
+            0% FreeInvoice Fee · Billing via Dodo Payments · 18 ISO Currencies
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-slate-600">
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event('fi:open-cookie-consent'))}
-              className="underline underline-offset-2 hover:text-slate-900 transition-colors cursor-pointer min-h-[36px] sm:min-h-[24px] px-1"
-            >
-              Cookie preferences
-            </button>
-            <span aria-hidden="true" className="hidden sm:inline text-slate-300">·</span>
-            <span>No invoice data sent to analytics · TLS encrypted</span>
-          </div>
         </div>
       </div>
     </footer>

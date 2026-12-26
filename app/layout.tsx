@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { ClerkProvider } from '@clerk/nextjs';
-import { Plus_Jakarta_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
+import { Bricolage_Grotesque, Figtree, Instrument_Serif, Martian_Mono } from 'next/font/google';
 import './globals.css';
 import { LanguageProvider } from '../lib/i18n/LanguageContext';
 import { AuthBridgeProvider } from '../components/AuthBridgeProvider';
@@ -9,21 +9,31 @@ import { GoogleAnalytics } from '../components/GoogleAnalytics';
 import { ConsentBanner } from '../components/ConsentBanner';
 import { safeJsonLd } from '../lib/safeJsonLd';
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  display: 'swap',
+  variable: '--font-display',
+});
+
+const figtree = Figtree({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
   display: 'swap',
   variable: '--font-sans',
 });
 
 const instrumentSerif = Instrument_Serif({
   weight: ['400'],
+  style: ['normal', 'italic'],
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-serif',
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const martianMono = Martian_Mono({
   subsets: ['latin'],
+  weight: ['400', '500', '600'],
   display: 'swap',
   variable: '--font-mono',
 });
@@ -199,7 +209,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${plusJakartaSans.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={`${bricolageGrotesque.variable} ${figtree.variable} ${instrumentSerif.variable} ${martianMono.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -213,11 +223,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body
         suppressHydrationWarning
-        className="bg-[var(--bg-canvas)] text-[var(--ink-primary)] antialiased selection:bg-emerald-100 selection:text-emerald-950"
+        className="bg-[var(--bg-canvas)] text-[var(--ink-primary)] antialiased selection:bg-[#9FE870]/40 selection:text-[#0B1F16]"
       >
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0F172A] focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-[#112A1F] focus:text-[#9FE870] focus:text-sm focus:font-bold focus:shadow-lg"
         >
           Skip to main content
         </a>

@@ -51,7 +51,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
         <h1 className="text-2xl font-bold">Article Not Found</h1>
         <Link
           href="/blog"
-          className="px-4 py-2.5 bg-[#0F172A] hover:bg-slate-800 text-white rounded-xl text-xs font-semibold"
+          className="px-4 py-2.5 bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] rounded-xl text-xs font-semibold"
         >
           {t('btnAllArticles')}
         </Link>
@@ -222,7 +222,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
           ))}
 
           {/* Key Takeaway Box */}
-          <div className="bg-[#0F172A] text-white p-6 rounded-2xl space-y-2">
+          <div className="bg-[#112A1F] text-white p-6 rounded-2xl space-y-2">
             <h3 className="font-bold text-base flex items-center gap-2 text-white">
               <CheckCircle2 className="w-5 h-5 text-emerald-400" aria-hidden="true" />
               {t('lblKeyTakeaway')}
@@ -235,7 +235,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
             <div className="flex items-center gap-3">
               <div
                 aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-[#0F172A] text-white font-bold flex items-center justify-center text-sm shrink-0"
+                className="w-10 h-10 rounded-full bg-[#112A1F] text-white font-bold flex items-center justify-center text-sm shrink-0"
               >
                 FI
               </div>
@@ -273,7 +273,7 @@ export function BlogPostClient({ slug }: BlogPostClientProps) {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <Link
               href="/builder"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-[#047857] hover:bg-[#065F46] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-[#112A1F] hover:bg-[#1B3E2E] text-[#9FE870] text-xs sm:text-sm font-semibold rounded-xl transition-colors shadow-xs"
             >
               <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Open Free Invoice Builder</span>

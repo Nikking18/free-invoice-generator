@@ -224,8 +224,8 @@ function swapDocumentTypePrefix(invoiceNumber: string, nextType: DocumentType): 
 }
 
 const INPUT_CLS =
-  'w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-3 py-2 text-xs transition-colors focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10';
-const LABEL_CLS = 'block text-[11px] font-semibold text-slate-600 mb-1.5';
+  'w-full rounded-lg border border-[#D4DFD7] bg-white text-[#0D1912] px-3 py-2 text-xs transition-colors hover:border-[#8EA396] focus:outline-none focus:bg-[#F4FBEF] focus:border-[#112A1F] focus:ring-2 focus:ring-[#9FE870]/45';
+const LABEL_CLS = 'block font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#4A5D52] mb-1.5';
 
 export function InvoiceBuilder({
   initialInvoice,
@@ -1515,17 +1515,6 @@ export function InvoiceBuilder({
     }
   };
 
-  const statusTone =
-    invoice.status === 'Paid'
-      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-      : invoice.status === 'Overdue'
-        ? 'bg-rose-50 text-rose-800 border-rose-200'
-        : invoice.status === 'Viewed'
-          ? 'bg-sky-50 text-sky-800 border-sky-200'
-          : invoice.status === 'Sent'
-            ? 'bg-slate-100 text-slate-700 border-slate-200'
-            : 'bg-amber-50 text-amber-800 border-amber-200';
-
   const isUsingSampleBusiness = localProfile.name.trim() === DEFAULT_BUSINESS_PROFILE.name;
   const activeDocType: DocumentType = invoice.documentType || 'invoice';
   const isSecondaryTaxOpen =
@@ -1538,40 +1527,40 @@ export function InvoiceBuilder({
 
   return (
     <div className="space-y-2.5 sm:space-y-3.5 pb-6 lg:pb-0 font-sans">
-      {/* Top Action Toolbar */}
-      <div className="no-print bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 sm:px-5 sm:py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      {/* Volt Ledger Studio Action Toolbar */}
+      <div className="no-print bg-[#112A1F] text-white border border-[rgba(203,224,210,0.16)] rounded-2xl px-3 py-2 sm:px-5 sm:py-2.5 shadow-[0_10px_28px_rgba(11,31,22,0.18)]">
         <div className="flex flex-row flex-nowrap overflow-x-auto scrollbar-none sm:flex-col sm:overflow-visible xl:flex-row xl:items-center justify-between gap-1.5 sm:gap-2.5 xl:gap-3">
-          <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 shrink-0 sm:shrink">
-            <h2 className="hidden sm:block text-sm sm:text-base font-bold text-slate-900 tracking-tight shrink-0 whitespace-nowrap">
+          <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0 sm:shrink">
+            <h2 className="hidden sm:block font-display text-sm sm:text-base font-bold text-white tracking-[-0.02em] shrink-0 whitespace-nowrap">
               {t('tabNewInvoice')}
             </h2>
-            <span className="shrink-0 sm:min-w-0 truncate text-xs font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md tabular-nums whitespace-nowrap">
+            <span className="shrink-0 sm:min-w-0 truncate text-xs font-mono font-semibold text-[#9FE870] bg-[rgba(159,232,112,0.12)] border border-[rgba(159,232,112,0.3)] px-2.5 py-0.5 rounded-md tabular-nums whitespace-nowrap">
               #{invoice.invoiceNumber || 'INV-0001'}
             </span>
             <span
-              className={`shrink-0 px-2 py-0.5 text-[11px] font-semibold border rounded-full whitespace-nowrap ${statusTone}`}
+              className="shrink-0 px-2 py-0.5 text-[10.5px] font-mono font-semibold bg-white/10 text-[#CBE0D2] border border-[rgba(203,224,210,0.2)] rounded-full whitespace-nowrap"
             >
               {invoice.status}
             </span>
-            <span className="hidden lg:inline-flex items-center text-xs text-slate-400 shrink-0">·</span>
-            <span className="hidden lg:inline-flex items-center text-xs font-mono font-bold text-slate-900 tabular-nums shrink-0 whitespace-nowrap">
+            <span className="hidden lg:inline-flex items-center text-xs text-[#8EB29C] shrink-0">·</span>
+            <span className="hidden lg:inline-flex items-center text-xs font-mono font-bold text-white tabular-nums shrink-0 whitespace-nowrap">
               {formatCurrency(computedTotals.grandTotal, currencyCode, currencySymbol)}
             </span>
           </div>
 
-          <div className="sm:hidden h-5 w-px bg-slate-200 shrink-0 self-center" aria-hidden="true" />
+          <div className="sm:hidden h-5 w-px bg-white/20 shrink-0 self-center" aria-hidden="true" />
 
-          {/* 3-Tier Action Hierarchy: Ghost Utilities -> Secondary Actions -> Bold Emerald Primary PDF CTA */}
+          {/* Action Hierarchy: Ghost Utilities -> Secondary Actions -> Volt-Lime Primary PDF CTA */}
           <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 shrink-0 xl:flex-nowrap xl:justify-end">
           {showTourCue && onStartTour && (
-            <div className="shrink-0 inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50/90 text-emerald-900 overflow-hidden">
+            <div className="shrink-0 inline-flex items-center rounded-full border border-[rgba(159,232,112,0.45)] bg-[#1B3E2E] text-white overflow-hidden">
               <button
                 type="button"
                 onClick={onStartTour}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-2 text-xs font-semibold hover:bg-emerald-100/80 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1.5 text-xs font-semibold hover:bg-[#224C39] transition-colors cursor-pointer whitespace-nowrap"
                 title="Take a quick 30-second interactive walkthrough"
               >
-                <Compass className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+                <Compass className="w-3.5 h-3.5 text-[#9FE870] shrink-0" aria-hidden="true" />
                 <span>{t('btnTakeTour')}</span>
               </button>
               {onDismissTourCue && (
@@ -1579,7 +1568,7 @@ export function InvoiceBuilder({
                   type="button"
                   onClick={onDismissTourCue}
                   aria-label="Dismiss tour suggestion"
-                  className="px-1.5 py-1.5 sm:py-2 text-emerald-700 hover:bg-emerald-100/80 hover:text-emerald-950 border-l border-emerald-200/80 transition-colors cursor-pointer"
+                  className="px-1.5 py-1.5 text-[#CBE0D2] hover:bg-[#224C39] hover:text-white border-l border-[rgba(203,224,210,0.2)] transition-colors cursor-pointer"
                 >
                   <X className="w-3 h-3" aria-hidden="true" />
                 </button>
@@ -1592,7 +1581,7 @@ export function InvoiceBuilder({
               <button
                 type="button"
                 onClick={onNewInvoice}
-                className="shrink-0 inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                className="shrink-0 inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-xs font-medium text-[#CBE0D2] hover:text-white hover:bg-white/10 rounded-full transition-colors cursor-pointer whitespace-nowrap"
                 title="Start new invoice"
               >
                 <RotateCcw className="w-3.5 h-3.5 shrink-0" />
@@ -1603,23 +1592,23 @@ export function InvoiceBuilder({
                 type="button"
                 onClick={() => void handleDuplicateInvoice()}
                 disabled={isSaving}
-                className="shrink-0 inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                className="shrink-0 inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-xs font-medium text-[#CBE0D2] hover:text-white hover:bg-white/10 rounded-full transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 title="Duplicate invoice"
               >
                 <Copy className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('btnDuplicate')}</span>
               </button>
 
-              <div className="hidden sm:block h-5 w-px bg-slate-200 mx-0.5 shrink-0" aria-hidden="true" />
+              <div className="hidden sm:block h-5 w-px bg-white/15 mx-0.5 shrink-0" aria-hidden="true" />
 
               {invoice.status !== 'Paid' && (
                 <button
                   type="button"
                   onClick={() => void handleMarkAsPaid()}
                   disabled={isSaving}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#9FE870] bg-[rgba(159,232,112,0.12)] hover:bg-[rgba(159,232,112,0.2)] border border-[rgba(159,232,112,0.3)] rounded-full transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
-                  <CheckCircle className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <CheckCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{t('btnMarkPaid')}</span>
                 </button>
               )}
@@ -1631,21 +1620,17 @@ export function InvoiceBuilder({
                   void flushProfileSave();
                   setShowSendModal(true);
                 }}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
-                  isSendLocked
-                    ? 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200'
-                    : 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border-emerald-300'
-                }`}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border border-[rgba(203,224,210,0.3)] bg-transparent hover:bg-white/10 text-white transition-colors cursor-pointer whitespace-nowrap"
                 title={
                   isSendLocked
                     ? 'Send via Email, WhatsApp or Hosted Link (Pro feature)'
                     : 'Send via Email, WhatsApp or Hosted Link'
                 }
               >
-                <Send className={`w-3.5 h-3.5 shrink-0 ${isSendLocked ? 'text-slate-500' : 'text-emerald-700'}`} />
+                <Send className="w-3.5 h-3.5 shrink-0 text-[#9FE870]" />
                 <span>{t('btnSend')}</span>
                 {isSendLocked && (
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100/90 text-amber-900 border border-amber-200 text-[9px] font-bold uppercase tracking-wide leading-none">
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#9FE870]/20 text-[#9FE870] border border-[#9FE870]/40 text-[9px] font-mono font-bold uppercase tracking-wide leading-none">
                     <Lock className="w-2.5 h-2.5" aria-hidden="true" />
                     <span>Pro</span>
                   </span>
@@ -1656,9 +1641,9 @@ export function InvoiceBuilder({
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="shrink-0 inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-white/10 hover:bg-white/15 border border-[rgba(203,224,210,0.28)] rounded-full transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
-                <Save className="w-3.5 h-3.5 text-slate-700 shrink-0" />
+                <Save className="w-3.5 h-3.5 shrink-0" />
                 <span>{isSaving ? t('btnSaving') : t('btnSaveInvoice')}</span>
               </button>
             </>
@@ -1669,15 +1654,15 @@ export function InvoiceBuilder({
               data-tour="download-pdf-desktop"
               onClick={handleDirectPdfExport}
               disabled={isDownloadingPdf}
-              className="hidden lg:inline-flex shrink-0 items-center gap-1.5 px-3.5 xl:px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="hidden lg:inline-flex shrink-0 items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#0B1F16] bg-[#9FE870] hover:bg-[#B1F087] rounded-full transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-3.5 h-3.5 shrink-0" />
+              <Download className="w-3.5 h-3.5 shrink-0 stroke-[2.25]" />
               <span>{isDownloadingPdf ? t('btnGeneratingPdf') : t('btnDownloadPdf')}</span>
             </button>
           </div>
         </div>
         {isGuestMode && (
-          <p className="hidden lg:block text-right text-[10px] leading-none text-slate-500 mt-1.5">
+          <p className="hidden lg:block text-right font-mono text-[10px] leading-none text-[#8EB29C] mt-1.5">
             Guest PDF includes small watermark · Free account removes it
           </p>
         )}
@@ -3507,19 +3492,19 @@ export function InvoiceBuilder({
             mobileView === 'preview' ? 'block' : 'hidden lg:block print:block'
           }`}
         >
-          {/* Template Selector Swatch Card */}
+          {/* Template Selector Swatch Card — Volt Ledger Studio Inspector */}
           <div
             data-tour="templates-preview"
-            className="no-print bg-white border border-slate-200 rounded-xl p-2.5 sm:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-2 sm:space-y-3"
+            className="no-print bg-white border border-[#CFDBD1] rounded-2xl p-3 sm:p-4 shadow-[0_8px_22px_rgba(11,31,22,0.06)] space-y-2.5 sm:space-y-3"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                <span className="text-xs font-bold text-slate-900">{t('secLivePreview')}</span>
+                <span className="w-2 h-2 rounded-full bg-[#1A6E35]" aria-hidden="true" />
+                <span className="font-display text-xs font-bold text-[#0D1912]">{t('secLivePreview')}</span>
               </div>
-              <span className="text-[11px] font-mono text-slate-500">
+              <span className="text-[10.5px] font-mono text-[#4A5D52]">
                 {t('lblTemplateStyle')}:{' '}
-                <strong className="text-slate-900 capitalize">{invoice.templateStyle || 'classic'}</strong>
+                <strong className="text-[#0D1912] capitalize">{invoice.templateStyle || 'classic'}</strong>
               </span>
             </div>
 
@@ -3535,31 +3520,31 @@ export function InvoiceBuilder({
                     key={style}
                     type="button"
                     onClick={() => handleStyleChange(style)}
-                    className={`shrink-0 min-w-[64px] sm:min-w-0 min-h-[44px] flex flex-col items-center justify-center text-center gap-1 sm:gap-1.5 px-1.5 py-1.5 sm:py-2.5 rounded-lg border transition-all cursor-pointer ${
+                    className={`shrink-0 min-w-[64px] sm:min-w-0 min-h-[44px] flex flex-col items-center justify-center text-center gap-1 sm:gap-1.5 px-1.5 py-1.5 sm:py-2.5 rounded-xl border transition-all cursor-pointer ${
                       isActive
-                        ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
-                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
+                        ? 'border-[#112A1F] bg-[#EBF9E1]/50 ring-1 ring-[#112A1F]'
+                        : 'border-[#D4DFD7] bg-white hover:border-[#112A1F]/50 hover:bg-[#EFF5F0]/60'
                     }`}
                   >
                     <TemplateMiniSwatch style={style} active={isActive} accent={brandAccent} />
                     <div className="flex flex-col items-center gap-0.5">
-                      <span className="text-[10.5px] sm:text-[11px] font-semibold text-slate-900 whitespace-nowrap leading-tight">
+                      <span className="text-[10.5px] sm:text-[11px] font-semibold text-[#0D1912] whitespace-nowrap leading-tight">
                         {meta.label}
                       </span>
                       {locked ? (
                         <span
                           aria-label="Pro template"
-                          className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-700 leading-none whitespace-nowrap"
+                          className="inline-flex items-center gap-0.5 text-[9.5px] font-mono font-bold uppercase text-[#112A1F] bg-[#EBF9E1] px-1.5 py-0.5 rounded leading-none whitespace-nowrap"
                         >
                           <Lock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
                           <span>Pro</span>
                         </span>
                       ) : pro && planInfo.isTrial ? (
-                        <span className="text-[10px] font-semibold text-emerald-700 leading-none whitespace-nowrap">
+                        <span className="text-[10px] font-semibold text-[#1A6E35] leading-none whitespace-nowrap">
                           Trial
                         </span>
                       ) : (
-                        <span className="text-[10px] text-slate-500 leading-none whitespace-nowrap">
+                        <span className="text-[10px] text-[#4A5D52] leading-none whitespace-nowrap">
                           {meta.desc}
                         </span>
                       )}
@@ -3619,8 +3604,8 @@ export function InvoiceBuilder({
             })()}
           </div>
 
-          {/* Matte #EAEFF5 Drafting-Desk Backdrop */}
-          <div className="bg-[#EAEFF5] border border-slate-200/80 rounded-xl p-1.5 sm:p-5 print:bg-transparent print:border-0 print:p-0">
+          {/* Crisp floating sheet frame on warm-sage studio mat */}
+          <div className="bg-white/60 border border-[#CFDBD1] rounded-2xl p-2 sm:p-5 shadow-[0_18px_42px_rgba(11,31,22,0.1)] print:bg-transparent print:border-0 print:p-0 print:shadow-none">
             <InvoicePreview
               invoice={invoice}
               businessProfile={localProfile}
@@ -3720,18 +3705,18 @@ export function InvoiceBuilder({
       )}
 
       {/* Sticky Mobile Bottom Action Bar (< lg) */}
-      <div className="lg:hidden no-print fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2 shadow-lg">
+      <div className="lg:hidden no-print fixed bottom-0 inset-x-0 z-30 bg-[#112A1F]/95 backdrop-blur border-t border-[rgba(203,224,210,0.16)] px-3 py-2 shadow-lg">
         {isGuestMode && (
-          <p className="max-w-7xl mx-auto text-center text-[10px] leading-tight text-slate-500 mb-1.5 truncate">
+          <p className="max-w-7xl mx-auto text-center font-mono text-[10px] leading-tight text-[#8EB29C] mb-1.5 truncate">
             Guest PDF includes small watermark · Free account removes it
           </p>
         )}
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <span className="block text-[9px] uppercase tracking-wider font-semibold text-slate-500 leading-none">
+            <span className="block font-mono text-[9px] uppercase tracking-wider font-semibold text-[#8EB29C] leading-none">
               Total
             </span>
-            <span className="block text-sm font-mono font-bold text-slate-900 tabular-nums truncate mt-0.5">
+            <span className="block text-sm font-mono font-bold text-white tabular-nums truncate mt-0.5">
               {formatCurrency(computedTotals.grandTotal, currencyCode, currencySymbol)}
             </span>
           </div>
@@ -3743,16 +3728,16 @@ export function InvoiceBuilder({
                 hasToggledMobileViewRef.current = true;
                 setMobileView((prev) => (prev === 'edit' ? 'preview' : 'edit'));
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] rounded-full border border-[rgba(203,224,210,0.3)] bg-transparent hover:bg-white/10 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               {mobileView === 'edit' ? (
                 <>
-                  <Eye className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  <Eye className="w-3.5 h-3.5 text-[#9FE870] shrink-0" />
                   <span>{t('btnPreview')}</span>
                 </>
               ) : (
                 <>
-                  <PenLine className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  <PenLine className="w-3.5 h-3.5 text-[#9FE870] shrink-0" />
                   <span>{t('btnEdit')}</span>
                 </>
               )}
@@ -3763,9 +3748,9 @@ export function InvoiceBuilder({
               data-tour="download-pdf-mobile"
               onClick={handleDirectPdfExport}
               disabled={isDownloadingPdf}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-lg bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-full bg-[#9FE870] hover:bg-[#B1F087] active:bg-[#8ED660] text-[#0B1F16] text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-3.5 h-3.5 shrink-0" />
+              <Download className="w-3.5 h-3.5 shrink-0 stroke-[2.25]" />
               <span>{isDownloadingPdf ? t('btnGeneratingPdf') : t('btnDownloadPdf')}</span>
             </button>
           </div>

@@ -4,13 +4,11 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import Link from 'next/link';
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
   Building2,
   Check,
   ChevronDown,
   Copy,
-  CreditCard,
   Loader2,
   Mail,
   Minus,
@@ -50,6 +48,7 @@ import {
 } from '../../../lib/roles';
 import type { WorkspaceApiResponse, WorkspaceSummary } from '../../../lib/repo/types';
 import { SiteFooter } from '../../../components/SiteFooter';
+import { VoltAppNav } from '../../../components/VoltAppNav';
 import { WorkspaceAuditLogPanel } from '../../../components/WorkspaceAuditLogPanel';
 
 interface TeamMember {
@@ -575,29 +574,10 @@ export default function TeamSettingsPage() {
   const extraSeatRate = team.organization.billingInterval === 'year' ? '$48/yr' : '$4.99/mo';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-slate-900">
-      <header className="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-20">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800 hover:text-slate-950 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Workspace</span>
-          </Link>
-          <div className="flex items-center gap-2 text-xs font-semibold">
-            <Link
-              href="/settings/billing"
-              className="px-3 py-2 min-h-[36px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1.5 transition-colors"
-            >
-              <CreditCard className="w-3.5 h-3.5 text-slate-500" />
-              <span>Billing &amp; Plan</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen flex flex-col bg-[#F5F8F5] text-[#0D1912]">
+      <VoltAppNav active="team" />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+      <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">

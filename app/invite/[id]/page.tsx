@@ -6,13 +6,13 @@ import { useParams, useRouter } from 'next/navigation';
 import {
   AlertCircle,
   ArrowRight,
-  Building2,
   CheckCircle2,
   Loader2,
   LogOut,
   Users,
 } from 'lucide-react';
 import { useSignOut } from '../../../lib/auth-client';
+import { BrandMark } from '../../../components/BrandMark';
 
 interface InviteInfo {
   id: string;
@@ -130,11 +130,11 @@ export default function AcceptInvitePage() {
   const isPending = invite.status === 'pending' && !invite.expired;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl shadow-lg p-6 sm:p-8 space-y-6">
+    <main id="main-content" className="min-h-screen bg-[#F5F8F5] flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-white border border-[#D4DFD7] rounded-2xl shadow-lg p-6 sm:p-8 space-y-6">
         <div className="space-y-2.5 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-[#0F172A] text-white flex items-center justify-center mx-auto shadow-xs">
-            <Building2 className="w-5 h-5 text-emerald-400" />
+          <div className="w-12 h-12 rounded-2xl bg-[#112A1F] text-white flex items-center justify-center mx-auto shadow-xs">
+            <BrandMark variant="dark" size={26} />
           </div>
           <p className="text-xs font-semibold text-emerald-700">Team Workspace Invitation</p>
           <h1 className="text-xl font-bold text-slate-900">{invite.organizationName}</h1>
@@ -230,6 +230,6 @@ export default function AcceptInvitePage() {
           </p>
         )}
       </div>
-    </div>
+    </main>
   );
 }

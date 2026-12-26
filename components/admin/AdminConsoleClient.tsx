@@ -999,8 +999,8 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-slate-900 flex flex-col">
-      {/* Executive Dark Slate Header */}
-      <header className="bg-[#0F172A] text-white border-b border-slate-800 sticky top-0 z-20">
+      {/* Deep Forest Executive Header */}
+      <header className="bg-[#112A1F] text-white border-b border-[rgba(203,224,210,0.14)] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link
@@ -1083,11 +1083,11 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                 onClick={() => setTab(item.id)}
                 className={`px-3.5 py-3 border-b-2 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   active
-                    ? 'border-emerald-400 text-white'
-                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                    ? 'border-[#9FE870] text-[#9FE870]'
+                    : 'border-transparent text-[#CBE0D2] hover:text-white'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${active ? 'text-emerald-400' : ''}`} />
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#9FE870]' : ''}`} />
                 <span>{item.label}</span>
               </button>
             );
@@ -1095,7 +1095,7 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         {actionToast && (
           <div
             role="status"

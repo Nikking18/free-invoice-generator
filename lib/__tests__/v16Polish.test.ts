@@ -61,7 +61,7 @@ describe('v16 Polish & Regression Contracts', () => {
     const builder = readRepoFile('components/InvoiceBuilder.tsx');
 
     expect(builder).toContain('flex flex-row flex-nowrap overflow-x-auto scrollbar-none sm:flex-col sm:overflow-visible xl:flex-row xl:items-center justify-between gap-1.5 sm:gap-2.5 xl:gap-3');
-    expect(builder).toContain('flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 shrink-0 sm:shrink');
+    expect(builder).toContain('flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0 sm:shrink');
     expect(builder).not.toContain('flex-wrap xl:flex-nowrap items-center gap-2 min-w-0');
     expect(builder).toContain('flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 shrink-0 xl:flex-nowrap xl:justify-end');
     expect(builder).not.toContain('flex-wrap items-center gap-1.5 sm:gap-2 xl:shrink-0');
