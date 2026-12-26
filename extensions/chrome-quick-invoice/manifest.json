@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Free Invoice — Quick Invoice & Tax Calculator",
+  "version": "1.0.0",
+  "description": "Calculate invoice tax, track billable hours, and right-click text to pre-fill 0%-fee PDF invoices on Free Invoice.",
+  "permissions": ["contextMenus", "storage", "alarms"],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Free Invoice Quick Tool",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
+}

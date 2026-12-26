@@ -47,7 +47,11 @@ import {
   normalizePromoCode,
   subscribePromoChange,
 } from '../lib/billing/promo';
-import { trackPdfGenerated } from '../lib/analytics';
+import { trackEvent, trackPdfGenerated } from '../lib/analytics';
+import {
+  parseBuilderPrefillParams,
+  type SmartPasteResult,
+} from '../lib/smartPasteParser';
 import { getEntitlements, isProTemplate, isTemplateAllowed } from '../lib/entitlements';
 import {
   downloadInvoicePdf,
@@ -66,6 +70,7 @@ import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
 import { PaymentsAndCreditsDrawer } from './PaymentsAndCreditsDrawer';
 import { RecurringScheduleModal } from './RecurringScheduleModal';
 import { SendInvoiceModal } from './SendInvoiceModal';
+import { SmartPasteModal } from './SmartPasteModal';
 import { useTurnstile } from './TurnstileWidget';
 import {
   Plus,
@@ -99,6 +104,7 @@ import {
   Upload,
   FileText,
   Loader2,
+  ClipboardPaste,
 } from 'lucide-react';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -295,6 +301,8 @@ export function InvoiceBuilder({
   const [showSendModal, setShowSendModal] = useState<boolean>(false);
   const [showPaymentsDrawer, setShowPaymentsDrawer] = useState<boolean>(false);
   const [showRecurringModal, setShowRecurringModal] = useState<boolean>(false);
+  const [showSmartPasteModal, setShowSmartPasteModal] = useState<boolean>(false);
+  const hasAppliedUrlPrefillRef = useRef<boolean>(false);
   const [isConvertingEstimate, setIsConvertingEstimate] = useState<boolean>(false);
   const [attachments, setAttachments] = useState<InvoiceAttachment[]>(
     () => initialInvoice.attachments ?? []
@@ -484,6 +492,123 @@ export function InvoiceBuilder({
   const { code: currencyCode, symbol: currencySymbol } = getInvoiceCurrency(invoice, localProfile);
   const entitlements = getEntitlements(planInfo.effectivePlan);
   const isReadOnlyViewer = mode === 'cloud' && isReadOnlyRole(planInfo.role);
+
+  const applySmartPaste = (result: SmartPasteResult, via: 'modal' | 'url' = 'modal') => {
+    if (isReadOnlyViewer || result.matchedFieldCount === 0) return;
+
+    setInvoice((prev) => {
+      const matchedCurrency = result.currencyCode
+        ? CURRENCIES.find((c) => c.code === result.currencyCode)
+        : undefined;
+
+      const isPlaceholderOnly =
+        prev.lineItems.length === 1 &&
+        !prev.lineItems[0].description.trim() &&
+        (prev.lineItems[0].unitPrice === 0 || !Number.isFinite(prev.lineItems[0].unitPrice));
+
+      const nextLineItems =
+        result.lineItems.length > 0
+          ? [
+              ...(isPlaceholderOnly ? [] : prev.lineItems),
+              ...result.lineItems.map((item, idx) => ({
+                id: makeLocalId('sp', `-${idx}`),
+                description: item.description,
+                quantity: item.quantity,
+                unitType: item.unitType,
+                unitPrice: item.unitPrice,
+                discount: 0,
+                taxable: true,
+              })),
+            ]
+          : prev.lineItems;
+
+      const nextTaxRate = result.taxRate !== undefined ? result.taxRate : prev.taxRate;
+      const nextTaxRatePpm =
+        result.taxRate !== undefined ? Math.round(result.taxRate * 10000) : prev.taxRatePpm;
+
+      const updated: Invoice = {
+        ...prev,
+        ...(result.clientName ? { clientName: result.clientName } : {}),
+        ...(result.clientEmail ? { clientEmail: result.clientEmail } : {}),
+        ...(result.clientPhone ? { clientPhone: result.clientPhone } : {}),
+        ...(result.clientAddress ? { clientAddress: result.clientAddress } : {}),
+        ...(result.poNumber ? { poNumber: result.poNumber } : {}),
+        ...(matchedCurrency
+          ? { currencyCode: matchedCurrency.code, currencySymbol: matchedCurrency.symbol }
+          : {}),
+        ...(result.taxRate !== undefined
+          ? { taxRate: nextTaxRate, taxRatePpm: nextTaxRatePpm }
+          : {}),
+        ...(result.paymentTerms
+          ? {
+              paymentTerms: result.paymentTerms,
+              dueDate: computeDueDate(prev.date || localToday(), result.paymentTerms),
+            }
+          : {}),
+        ...(result.notes ? { notes: result.notes } : {}),
+        lineItems: nextLineItems,
+      };
+      onChangeInvoice?.(updated);
+      return updated;
+    });
+
+    if (result.clientName || result.clientEmail) {
+      setSelectedClientId('');
+    }
+
+    trackEvent('smart_paste_applied', {
+      via,
+      field_count: result.matchedFieldCount,
+      item_count: result.lineItems.length,
+    });
+
+    setNotification({
+      type: 'success',
+      message:
+        via === 'url'
+          ? result.source === 'extension'
+            ? 'Pre-filled from Free Invoice Quick Extension. Review details and download PDF.'
+            : 'Pre-filled invoice fields applied. Review details and download PDF.'
+          : `Smart Paste applied ${result.matchedFieldCount} detected field${result.matchedFieldCount === 1 ? '' : 's'}.`,
+    });
+  };
+
+  const applySmartPasteRef = useRef(applySmartPaste);
+  useEffect(() => {
+    applySmartPasteRef.current = applySmartPaste;
+  });
+
+  useEffect(() => {
+    if (hasAppliedUrlPrefillRef.current || isReadOnlyViewer) return;
+    if (typeof window === 'undefined' || !window.location.search) return;
+    const params = new URLSearchParams(window.location.search);
+    const parsed = parseBuilderPrefillParams(params);
+    if (!parsed) return;
+    hasAppliedUrlPrefillRef.current = true;
+    for (const key of [
+      'sp_client',
+      'sp_email',
+      'sp_phone',
+      'sp_address',
+      'sp_po',
+      'sp_currency',
+      'sp_tax',
+      'sp_desc',
+      'sp_qty',
+      'sp_unit',
+      'sp_rate',
+      'sp_notes',
+      'sp_source',
+    ]) {
+      params.delete(key);
+    }
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+    requestAnimationFrame(() => {
+      applySmartPasteRef.current(parsed, 'url');
+    });
+  }, [isReadOnlyViewer]);
   const isSavedCloudInvoice = mode === 'cloud' && UUID_RE.test(invoice.id);
   const attachmentsLoading = isSavedCloudInvoice && attachmentsLoadedId !== invoice.id;
   const isVoidedOrCancelled = Boolean(invoice.voidedAt) || invoice.status === 'Cancelled';
@@ -2017,11 +2142,23 @@ export function InvoiceBuilder({
                 </span>
                 <h3 className="text-sm font-bold text-slate-900">{t('secClientInfo').replace(/^\d+\.\s*/, '')}</h3>
               </div>
-              {clients.length > 0 && (
-                <span className="text-[11px] text-slate-500 font-mono tabular-nums">
-                  {clients.length} saved
-                </span>
-              )}
+              <div className="flex items-center gap-2">
+                {clients.length > 0 && (
+                  <span className="text-[11px] text-slate-500 font-mono tabular-nums">
+                    {clients.length} saved
+                  </span>
+                )}
+                {!isReadOnlyViewer && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSmartPasteModal(true)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-[11px] font-semibold transition-colors cursor-pointer"
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                    <span>Smart Paste</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             <div>
@@ -3690,6 +3827,12 @@ export function InvoiceBuilder({
           />
         </>
       )}
+
+      <SmartPasteModal
+        open={showSmartPasteModal}
+        onClose={() => setShowSmartPasteModal(false)}
+        onApply={(result) => applySmartPaste(result, 'modal')}
+      />
 
       {mode === 'guest' && turnstile.widget}
     </div>
