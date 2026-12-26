@@ -481,6 +481,16 @@ export function PricingPageClient() {
             </div>
           </div>
 
+          <p className="text-xs text-slate-600">
+            Paying 2.9%–3.5% on client invoices?{' '}
+            <Link
+              href="/tools/payment-fee-calculator"
+              className="font-semibold text-emerald-700 hover:text-emerald-900 underline underline-offset-2"
+            >
+              Calculate your annual fee savings →
+            </Link>
+          </p>
+
           {/* Early Adopter 25% Promo Banner or Subtle Promo Code Input */}
           {activePromo ? (
             <div

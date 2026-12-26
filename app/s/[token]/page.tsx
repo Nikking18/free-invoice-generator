@@ -631,12 +631,11 @@ export default async function PublicStatementPage(context: {
           <span className="text-slate-300">·</span>
           <span className="inline-flex items-center gap-1">
             <Lock className="w-3 h-3 text-slate-400" aria-hidden="true" />
-            <span>Hosted securely via</span>
             <Link
-              href="/"
-              className="font-semibold text-slate-700 hover:text-slate-900 underline underline-offset-2"
+              href="/builder?utm_source=client_hub&utm_medium=plg"
+              className="font-semibold text-slate-700 hover:text-emerald-800 underline underline-offset-2"
             >
-              freeinvoice.live
+              Sent with Free Invoice — create clean 0%-fee invoices free →
             </Link>
           </span>
         </div>

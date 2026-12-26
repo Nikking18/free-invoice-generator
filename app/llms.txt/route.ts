@@ -64,6 +64,7 @@ export function GET() {
     ),
     '',
     '## Free Browser Document Tools',
+    `- [Invoice Payment Fee Savings Calculator (0% vs 3.5%)](${baseUrl}/tools/payment-fee-calculator): Free browser calculator showing annual payment-link fee leaks vs 0% Free Invoice platform fees.`,
     ...TOOL_PRESETS.map(
       (preset) => `- [${preset.title}](${baseUrl}/tools/${preset.slug}): ${preset.shortDescription}`
     ),

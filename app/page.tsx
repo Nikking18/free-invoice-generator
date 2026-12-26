@@ -5,9 +5,9 @@ import { LandingPage } from '../components/LandingPage';
 import { safeJsonLd } from '../lib/safeJsonLd';
 
 export const metadata: Metadata = {
-  title: 'Free Invoice Generator — No-Signup PDF Maker (0% Fees)',
+  title: 'Free Invoice Generator — 0% Fees, No Signup PDF (2026)',
   description:
-    'Free PDF invoice generator for small businesses & freelancers. 2/day free with no signup, 10/mo watermark-free, or $10/mo Pro with WhatsApp, Email & 0% fees.',
+    'Make crisp PDF invoices in 60 seconds with 0% platform fees. 2 PDFs/day free with no signup, 10 clean PDFs/mo free, or $8/mo Pro billed yearly.',
   alternates: {
     canonical: 'https://www.freeinvoice.live',
   },

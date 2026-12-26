@@ -164,6 +164,29 @@ export default function ToolsHubPage() {
           </div>
         </section>
 
+        <section aria-labelledby="fee-calc-banner-heading">
+          <Link
+            href="/tools/payment-fee-calculator"
+            className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#0F172A] text-white p-6 hover:bg-slate-900 transition-colors"
+          >
+            <div className="space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                Free Savings Calculator · Zero Signup
+              </p>
+              <h2 id="fee-calc-banner-heading" className="text-lg font-bold">
+                Invoice Payment Fee Savings Calculator
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300">
+                See how much 2.9%–3.5% payment fees cost you each year vs 0% Free Invoice platform fees.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 group-hover:bg-emerald-400 text-slate-950 text-xs font-bold shrink-0">
+              <span>Calculate Savings</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
+          </Link>
+        </section>
+
         <section aria-labelledby="tools-grid-heading" className="space-y-5">
           <h2 id="tools-grid-heading" className="text-xl font-bold text-slate-950 tracking-tight">
             {TOOL_PRESETS.length} Ready-to-Use Document Generators

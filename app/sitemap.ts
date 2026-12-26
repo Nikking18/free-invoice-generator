@@ -93,6 +93,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.85,
     },
+    {
+      url: `${baseUrl}/tools/payment-fee-calculator`,
+      lastModified: new Date('2026-12-26T00:00:00.000Z'),
+      changeFrequency: 'monthly',
+      priority: 0.85,
+    },
     ...toolRoutes,
     {
       url: `${baseUrl}/blog`,

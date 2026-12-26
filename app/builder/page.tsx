@@ -3,9 +3,9 @@ import { HomeWorkspaceClient } from '../../components/HomeWorkspaceClient';
 import { HomeSeoOverview } from '../../components/HomeSeoOverview';
 
 export const metadata: Metadata = {
-  title: 'Free Invoice Builder — Create & Download PDF Invoices | Free Invoice',
+  title: 'Free PDF Invoice Builder — No Signup, 0% Fees | Free Invoice',
   description:
-    'Create and download crisp PDF invoices in 60 seconds with zero signup. Private Guest Mode (2 PDFs/day) or Free Cloud Account (10 watermark-free PDFs/mo) with 0% fees.',
+    'Create and download PDF invoices in 60 seconds with zero signup. 2 PDFs/day free locally, 10 clean PDFs/mo free in cloud, and 0% Free Invoice fees.',
   openGraph: {
     title: 'Free Invoice Builder — Create & Download PDF Invoices | Free Invoice',
     description:

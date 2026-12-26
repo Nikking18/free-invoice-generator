@@ -552,7 +552,13 @@ export function LandingPage() {
               <p className="text-xs sm:text-sm font-medium text-slate-800 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5 leading-relaxed">
                 <strong>Worked math:</strong> On a $4,000 invoice paid by bank transfer or your
                 Payment Link, you pay <strong>$0</strong> to Free Invoice ($0–$10/mo flat) instead
-                of $116–$140 in 2.9%–3.5% invoicing app fees.
+                of $116–$140 in 2.9%–3.5% invoicing app fees.{' '}
+                <Link
+                  href="/tools/payment-fee-calculator"
+                  className="font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+                >
+                  Calculate your annual savings →
+                </Link>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
