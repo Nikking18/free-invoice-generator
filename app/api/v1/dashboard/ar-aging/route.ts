@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, notLike, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, isNull, notLike, sql } from 'drizzle-orm';
 import {
   buildMonthlyVelocityBuckets,
   computeFeeSavings,
@@ -123,8 +123,15 @@ export async function GET(req: Request) {
     const oldestMonthKey = velocityBuckets[0].monthKey;
     const sixMonthsStart = new Date(`${oldestMonthKey}-01T00:00:00.000Z`);
 
-    const [invRows, sixMonthPayments, clientsCount, defaultProfile, orgRow, anyPaymentRows] =
-      await Promise.all([
+    const [
+      invRows,
+      sixMonthPayments,
+      clientsCount,
+      defaultProfile,
+      orgRow,
+      anyPaymentRows,
+      paidWithoutPaymentRows,
+    ] = await Promise.all([
         db
           .select({
             id: schema.invoices.id,
@@ -195,6 +202,27 @@ export async function GET(req: Request) {
             )
           )
           .limit(1),
+        // Imported or directly-marked-Paid invoices have amountPaidMu but no payment rows;
+        // without this they'd show as $0 settled. Invoices with any payment row are counted above.
+        db
+          .select({
+            currencyCode: schema.invoices.currencyCode,
+            amountPaidMu: schema.invoices.amountPaidMu,
+            updatedAt: schema.invoices.updatedAt,
+            issueDate: schema.invoices.issueDate,
+            issuerSnapshot: schema.invoices.issuerSnapshot,
+          })
+          .from(schema.invoices)
+          .where(
+            and(
+              ctx.scoped.eqOrg(schema.invoices),
+              eq(schema.invoices.status, 'Paid'),
+              gt(schema.invoices.amountPaidMu, 0),
+              isNull(schema.invoices.voidedAt),
+              sql`not exists (select 1 from ${schema.payments} where ${schema.payments.invoiceId} = ${schema.invoices.id})`
+            )
+          )
+          .limit(5000),
       ]);
 
     const map = new Map<string, CurrencyAgingSummary>();
@@ -375,6 +403,29 @@ export async function GET(req: Request) {
       const mMap = monthlyMaps.get(entry.currencyCode);
       if (mMap && p.monthKey) {
         mMap.set(p.monthKey, (mMap.get(p.monthKey) ?? 0) + netMu);
+      }
+    }
+
+    for (const inv of paidWithoutPaymentRows) {
+      const docType = inv.issuerSnapshot?.documentType ?? 'invoice';
+      if (docType === 'quote' || docType === 'estimate') continue;
+      const updatedAt = inv.updatedAt instanceof Date ? inv.updatedAt : null;
+      const settledAt =
+        updatedAt && !Number.isNaN(updatedAt.getTime())
+          ? updatedAt
+          : new Date(`${inv.issueDate}T00:00:00.000Z`);
+      if (Number.isNaN(settledAt.getTime()) || settledAt < sixMonthsStart) continue;
+      const amountMu = Number(inv.amountPaidMu);
+      const entry = ensure(inv.currencyCode);
+      entry.pipeline.settledLast6m.count += 1;
+      entry.pipeline.settledLast6m.amountMu += amountMu;
+      if (settledAt >= thirtyDaysAgo) {
+        entry.paidLast30DaysMu += amountMu;
+      }
+      const monthKey = settledAt.toISOString().slice(0, 7);
+      const mMap = monthlyMaps.get(entry.currencyCode);
+      if (mMap) {
+        mMap.set(monthKey, (mMap.get(monthKey) ?? 0) + amountMu);
       }
     }
 

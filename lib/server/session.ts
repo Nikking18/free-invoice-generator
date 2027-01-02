@@ -13,7 +13,10 @@ import { ensureDbReady, isDatabaseConfigured, type DbOrTx } from './db';
 import { withOrgScope } from './db/orgScope';
 import * as schema from './db/schema';
 import { isFreeSeatRole, MAX_FREE_OBSERVER_SEATS, type OrgRole } from '../roles';
-import { ApiError } from './http';
+import { ApiError, sanitizeErrorForLog } from './http';
+
+/** Returned when Clerk has a signed-in user but no verified email yet. */
+const CLERK_EMAIL_UNVERIFIED = Symbol('clerk_email_unverified');
 
 export type { OrgRole };
 
@@ -118,7 +121,10 @@ async function resolveOrProvisionClerkUser(clerkUserId: string) {
         return null;
       }
       const verifiedEmail = extractVerifiedClerkEmail(cUser);
-      if (!verifiedEmail || verifiedEmail !== existing.email.trim().toLowerCase()) {
+      if (!verifiedEmail) {
+        return CLERK_EMAIL_UNVERIFIED;
+      }
+      if (verifiedEmail !== existing.email.trim().toLowerCase()) {
         return null;
       }
       const [verifiedRow] = await db
@@ -163,7 +169,7 @@ async function resolveOrProvisionClerkUser(clerkUserId: string) {
 
   const primaryEmail = extractVerifiedClerkEmail(cUser);
   if (!primaryEmail) {
-    return null;
+    return CLERK_EMAIL_UNVERIFIED;
   }
 
   const displayName =
@@ -291,7 +297,8 @@ async function resolveOrProvisionClerkUser(clerkUserId: string) {
  * to Better Auth sessions (used in local dev without Clerk keys & Vitest integration tests).
  */
 export async function getAuthenticatedIdentity(
-  req: Request
+  req: Request,
+  opts: { rejectUnverifiedEmail?: boolean } = {}
 ): Promise<AuthenticatedIdentity | null> {
   if (!isDatabaseConfigured()) {
     return null;
@@ -301,19 +308,33 @@ export async function getAuthenticatedIdentity(
   // Never fall back to legacy Better Auth cookies while Clerk is configured so Clerk Sign-Out
   // always revokes access completely.
   if (isClerkServerConfigured()) {
+    let dbUser: Awaited<ReturnType<typeof resolveOrProvisionClerkUser>>;
     try {
       const { userId: clerkUserId } = await clerkAuth();
       if (!clerkUserId) return null;
-      const dbUser = await resolveOrProvisionClerkUser(clerkUserId);
-      if (!dbUser) return null;
-      return {
-        user: dbUser,
-        sessionId: null,
-        provider: 'clerk',
-      };
-    } catch {
+      dbUser = await resolveOrProvisionClerkUser(clerkUserId);
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      // A signed-in user must not be treated as signed out because Clerk or the DB blipped.
+      console.error('[session] Clerk identity lookup failed:', sanitizeErrorForLog(err));
+      throw new ApiError(503, 'service_unavailable', 'Temporary sign-in issue. Please try again.');
+    }
+    if (dbUser === CLERK_EMAIL_UNVERIFIED) {
+      if (opts.rejectUnverifiedEmail) {
+        throw new ApiError(
+          403,
+          'email_unverified',
+          'Please verify your email address before continuing.'
+        );
+      }
       return null;
     }
+    if (!dbUser) return null;
+    return {
+      user: dbUser,
+      sessionId: null,
+      provider: 'clerk',
+    };
   }
 
   // 2. Better Auth cookie fallback
@@ -415,7 +436,10 @@ export async function isMemberSeatActive(
     .some((m) => m.id === memberId);
 }
 
-export async function getOptionalOrgContext(req: Request): Promise<OrgContext | null> {
+export async function getOptionalOrgContext(
+  req: Request,
+  opts: { rejectUnverifiedEmail?: boolean } = {}
+): Promise<OrgContext | null> {
   if (!hasSessionCookie(req.headers) && !isClerkServerConfigured()) {
     return null;
   }
@@ -428,7 +452,7 @@ export async function getOptionalOrgContext(req: Request): Promise<OrgContext | 
     return null;
   }
 
-  const identity = await getAuthenticatedIdentity(req);
+  const identity = await getAuthenticatedIdentity(req, opts);
   if (!identity || !identity.user.emailVerified) return null;
 
   const db = await ensureDbReady();
@@ -580,7 +604,8 @@ export async function getOptionalOrgContext(req: Request): Promise<OrgContext | 
 }
 
 export async function requireOrgContext(req: Request): Promise<OrgContext> {
-  const ctx = await getOptionalOrgContext(req);
+  // Optional callers (guest PDF) keep treating unverified Clerk users as guests; required ones get 403.
+  const ctx = await getOptionalOrgContext(req, { rejectUnverifiedEmail: true });
   if (!ctx) {
     throw new ApiError(
       401,

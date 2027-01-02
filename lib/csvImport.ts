@@ -5,7 +5,7 @@
  * Excel headers (plus EgretBill's own exports), and turns rows into a merge-only backup payload
  * for the existing `importBackup(..., 'merge')` path. Nothing here touches the network.
  */
-import { calculateInvoiceTotals, formatCurrency, localToday, roundToCurrency } from './calculations';
+import { calculateInvoiceTotals, formatCurrency, roundToCurrency } from './calculations';
 import { escapeCsvField, UTF8_BOM } from './csvExport';
 import { computeDueDate, isValidISODate } from './invoiceDefaults';
 import type { ImportBackupInput } from './repo/types';
@@ -24,6 +24,7 @@ export type CsvImportKind = 'clients' | 'items' | 'invoices';
 
 export const CSV_IMPORT_MAX_BYTES = 2 * 1024 * 1024;
 export const CSV_IMPORT_MAX_ROWS = 500;
+export const CSV_IMPORT_MAX_COLUMNS = 200;
 const MAX_WARNINGS = 40;
 const MAX_LINES_PER_INVOICE = 100;
 const PREVIEW_ROWS = 5;
@@ -159,7 +160,7 @@ export function getCsvImportFields(kind: CsvImportKind): readonly CsvFieldDef[] 
   return FIELDS_BY_KIND[kind];
 }
 
-export function normalizeCsvHeader(header: string): string {
+function normalizeCsvHeader(header: string): string {
   return header.replace(/^\uFEFF/, '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
@@ -259,6 +260,11 @@ export function parseCsvFile(text: string): CsvParsedFile {
   const all = parseCsvRows(text);
   if (all.length === 0) {
     throw new CsvImportError('This file is empty. Export your spreadsheet as CSV and try again.');
+  }
+  if (all.some((r) => r.length > CSV_IMPORT_MAX_COLUMNS)) {
+    throw new CsvImportError(
+      `This file has more than ${CSV_IMPORT_MAX_COLUMNS} columns. Remove the extra columns and keep only names, contact details, items, and amounts.`
+    );
   }
   const [headerRow, ...dataRows] = all;
   const headers = headerRow.map((h) => cleanText(h, 120));
@@ -366,6 +372,12 @@ export function parseCsvDate(raw: string | undefined): string {
   return '';
 }
 
+/** True for dd/mm-vs-mm/dd ambiguous dates such as 03/04/2026 (both parts 1-12 and different). */
+function isAmbiguousDayMonth(raw: string): boolean {
+  const m = /^\s*(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b/.exec(raw);
+  return Boolean(m && Number(m[1]) <= 12 && Number(m[2]) <= 12 && Number(m[1]) !== Number(m[2]));
+}
+
 function parseBool(raw: string | undefined): boolean | null {
   const s = (raw ?? '').trim().toLowerCase();
   if (!s) return null;
@@ -429,7 +441,7 @@ function cleanEmail(raw: string | undefined): { value: string; invalid: boolean 
   const s = cleanText(raw, 640).replace(/^mailto:/i, '');
   if (!s) return { value: '', invalid: false };
   const first = s.split(/[;,\s]+/).find((part) => EMAIL_RE.test(part));
-  return first && first.length <= 320 ? { value: first, invalid: false } : { value: '', invalid: true };
+  return first && first.length <= 254 ? { value: first, invalid: false } : { value: '', invalid: true };
 }
 
 function cleanPaymentLink(raw: string | undefined): { value: string; invalid: boolean } {
@@ -673,7 +685,9 @@ export function buildCsvImport(
   });
 
   const invoices: Invoice[] = [];
-  const today = localToday();
+  const nowDate = options.now ?? new Date();
+  const today = toIsoDate(nowDate.getFullYear(), nowDate.getMonth() + 1, nowDate.getDate());
+  let sawAmbiguousDate = false;
   for (const group of groups.values()) {
     const firstRowNo = group.rows[0].rowNo;
     const pick = (key: string): string => {
@@ -700,7 +714,10 @@ export function buildCsvImport(
 
     const taxRaw = pick('taxRate');
     let taxRate = parseCsvNumber(taxRaw) ?? 0;
-    if (!taxRaw.includes('%') && taxRate > 0 && taxRate < 1) taxRate *= 100;
+    if (!taxRaw.includes('%') && taxRate > 0 && taxRate < 1 && (taxRaw.split(/[.,]/)[1]?.replace(/\D/g, '').length ?? 0) >= 3) {
+      taxRate *= 100;
+      warnings.add(`Invoice ${group.number}: read tax rate “${cleanText(taxRaw, 20)}” as ${Math.round(taxRate * 10_000) / 10_000}%.`);
+    }
     if (taxRate < 0 || taxRate > 100) {
       warnings.add(`Invoice ${group.number}: tax rate “${cleanText(taxRaw, 20)}” is out of range — set to 0%.`);
       taxRate = 0;
@@ -747,13 +764,18 @@ export function buildCsvImport(
         itemName && desc && itemName.toLowerCase() !== desc.toLowerCase()
           ? `${itemName} — ${desc}`
           : itemName || desc || 'Imported line item';
+      const discountRaw = get(row, 'discount');
+      const discount = parseCsvNumber(discountRaw);
+      if (discountRaw.trim() && discount === null) {
+        warnings.add(`Row ${rowNo}: couldn’t read the discount “${cleanText(discountRaw, 30)}” — used no discount.`);
+      }
       lines.push({
         id: newId('line'),
         description: label.slice(0, 1000),
         quantity: Math.min(quantity, 1e9),
         unitType: 'item',
         unitPrice: Math.min(unitPrice, 1e11),
-        discount: Math.min(Math.abs(parseCsvNumber(get(row, 'discount')) ?? 0), 1e11),
+        discount: Math.min(Math.abs(discount ?? 0), 1e11),
         taxable: parseBool(get(row, 'taxable')) ?? taxRate > 0,
       });
     }
@@ -770,13 +792,14 @@ export function buildCsvImport(
     }
 
     const dateRaw = pick('date');
+    const dueRaw = pick('dueDate');
+    if (isAmbiguousDayMonth(dateRaw) || isAmbiguousDayMonth(dueRaw)) sawAmbiguousDate = true;
     let date = parseCsvDate(dateRaw);
     if (!date) {
       if (dateRaw.trim()) warnings.add(`Invoice ${group.number}: couldn’t read the date “${cleanText(dateRaw, 30)}” — used today.`);
       date = today;
     }
     const paymentTerms = cleanText(pick('paymentTerms'), 60) || 'Net 15 Days';
-    const dueRaw = pick('dueDate');
     const parsedDue = parseCsvDate(dueRaw);
     if (dueRaw.trim() && !parsedDue) {
       warnings.add(`Invoice ${group.number}: couldn’t read the due date “${cleanText(dueRaw, 30)}” — calculated it from the payment terms.`);
@@ -837,6 +860,9 @@ export function buildCsvImport(
       `Skipped ${duplicateInvoices.size} ${duplicateInvoices.size === 1 ? 'invoice number that already exists' : 'invoice numbers that already exist'} in your workspace.`
     );
   }
+  if (sawAmbiguousDate) {
+    warnings.add('Dates like 03/04/2026 were read as month/day (US style). Use YYYY-MM-DD if your file uses day/month.');
+  }
 
   return {
     ...base,
@@ -845,13 +871,14 @@ export function buildCsvImport(
     skippedRows: skipped,
     warnings: warnings.finish(),
     preview: {
-      columns: ['Invoice #', 'Client', 'Date', 'Lines', 'Total'],
+      columns: ['Invoice #', 'Client', 'Date', 'Status', 'Lines', 'Total'],
       rows: invoices
         .slice(0, PREVIEW_ROWS)
         .map((inv) => [
           inv.invoiceNumber,
           inv.clientName || inv.clientCompany || '',
           inv.date,
+          inv.status,
           String(inv.lineItems.length),
           formatCurrency(inv.grandTotal, inv.currencyCode, inv.currencySymbol),
         ]),

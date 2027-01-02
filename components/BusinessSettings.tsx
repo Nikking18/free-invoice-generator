@@ -841,7 +841,7 @@ export function BusinessSettings({
                             type="button"
                             disabled={verifyingEmail || isSaving}
                             onClick={() => void handleVerifyReplyToEmail()}
-                            className="px-2 py-0.5 rounded-md bg-amber-900 hover:bg-amber-800 text-white text-[10px] font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+                            className="px-2 py-0.5 min-h-[44px] lg:min-h-0 rounded-md bg-amber-900 hover:bg-amber-800 text-white text-[10px] font-semibold transition-colors disabled:opacity-60 cursor-pointer"
                           >
                             {verifyingEmail ? 'Sending...' : 'Verify Reply-To Email'}
                           </button>

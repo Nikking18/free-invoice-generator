@@ -730,9 +730,9 @@ export function BackupRestore({
                 value={csvFormat}
                 onChange={(e) => setCsvFormat(e.target.value as CsvExportFormat)}
                 aria-label="CSV export format"
-                className="sm:w-44 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none"
+                className="sm:w-44 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#112A1F] focus-visible:ring-offset-2"
               >
-                <option value="standard">Standard CSV</option>
+                <option value="standard">Standard CSV (20-column)</option>
                 <option value="qbo">QuickBooks Online CSV</option>
                 <option value="xero">Xero Sales CSV</option>
               </select>
@@ -822,7 +822,7 @@ export function BackupRestore({
               value={zipRegime}
               onChange={(e) => setZipRegime(e.target.value as TaxYearRegime)}
               disabled={mode !== 'cloud' || zipYear === 'all'}
-              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none disabled:opacity-50"
+              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#112A1F] focus-visible:ring-offset-2 disabled:opacity-50"
             >
               {TAX_YEAR_REGIMES.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -841,7 +841,7 @@ export function BackupRestore({
               value={zipYear}
               onChange={(e) => setZipYear(e.target.value)}
               disabled={mode !== 'cloud'}
-              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none disabled:opacity-50"
+              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#112A1F] focus-visible:ring-offset-2 disabled:opacity-50"
             >
               <option value="all">All Time (Full Offboarding)</option>
               {listTaxYears(new Date().getFullYear(), 5).map((y) => (
@@ -861,7 +861,7 @@ export function BackupRestore({
               value={zipCsvFormat}
               onChange={(e) => setZipCsvFormat(e.target.value as CsvExportFormat)}
               disabled={mode !== 'cloud'}
-              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none disabled:opacity-50"
+              className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 font-medium focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#112A1F] focus-visible:ring-offset-2 disabled:opacity-50"
             >
               <option value="standard">Standard Ledger CSV</option>
               <option value="qbo">QuickBooks Online CSV</option>
@@ -929,7 +929,7 @@ export function BackupRestore({
             <button
               type="button"
               onClick={() => handleToggleAutoBackup(!autoConfig.enabled)}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#112A1F] focus-visible:ring-offset-2 ${
                 autoConfig.enabled ? 'bg-emerald-600' : 'bg-slate-200'
               }`}
               role="switch"
@@ -948,13 +948,14 @@ export function BackupRestore({
         {/* Frequency & Folder Picker */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1">
           <div className="space-y-2">
-            <label className="block text-[11px] font-semibold text-slate-700">
+            <label htmlFor="auto-backup-interval" className="block text-[11px] font-semibold text-slate-700">
               {t('lblBackupFrequency')}
             </label>
             <select
+              id="auto-backup-interval"
               value={autoConfig.interval}
               onChange={(e) => handleIntervalChange(e.target.value as AutoBackupInterval)}
-              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-medium focus:border-slate-900 focus:outline-none"
+              className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-medium focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#112A1F] focus-visible:ring-offset-2"
             >
               <option value="off">{t('optDisabled')}</option>
               <option value="30m">{t('opt30Mins')}</option>

@@ -110,6 +110,7 @@ describe('EgretBill rebrand & zero-downtime Clerk CSP helper', () => {
         destination: '/tools/invoice-generator-freelancer',
         permanent: true,
       },
+      { source: '/signup', destination: '/sign-up', permanent: true },
     ]);
   });
 

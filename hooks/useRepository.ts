@@ -391,6 +391,10 @@ export function hasClientSessionHint(): boolean {
     if (rawUat && rawUat !== '0') {
       return true;
     }
+    // Clerk's short-lived session JWT (plain or suffixed `__session_<id>`) also means "signed in".
+    if (/(?:^|;\s*)__session(?:_[^=;]+)?=[^;\s]+/.test(document.cookie || '')) {
+      return true;
+    }
   } catch {
     /* cookie read blocked */
   }

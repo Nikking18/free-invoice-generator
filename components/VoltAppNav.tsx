@@ -680,7 +680,7 @@ export function VoltAppSidebar({
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open workspace menu"
                 aria-expanded={drawerOpen}
-                className="inline-flex items-center justify-center w-10 h-10 rounded-lg text-[#CBE0D2] hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus-visible:outline-[#9FE870]"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-lg text-[#CBE0D2] hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0 focus-visible:outline-[#9FE870]"
               >
                 <Menu className="w-5 h-5" aria-hidden="true" />
               </button>

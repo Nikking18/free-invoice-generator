@@ -463,6 +463,13 @@ input[type="range"].volt-range::-moz-range-thumb {
   border-color: #b1f087;
 }
 
+.driver-popover.fig-driver-popover .driver-popover-close-btn:focus-visible,
+.driver-popover.fig-driver-popover .driver-popover-prev-btn:focus-visible,
+.driver-popover.fig-driver-popover .driver-popover-next-btn:focus-visible {
+  outline: 2px solid #112a1f;
+  outline-offset: 2px;
+}
+
 .driver-popover.fig-driver-popover .driver-popover-arrow-side-left {
   border-left-color: #ffffff;
 }

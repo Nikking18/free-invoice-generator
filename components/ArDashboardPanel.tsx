@@ -253,7 +253,11 @@ function normalizeCurrencyBuckets(data: ArAgingResponse | null): AgingCurrencySu
 
 export function ArDashboardPanel() {
   const { data: authData, isPending: authPending } = useAuthBridge();
+  // Key fetches on the stable user id: the bridge hands out a new user object on token refresh.
+  const authUserId = authData?.user?.id ?? null;
   const [aging, setAging] = useState<ArAgingResponse | null>(null);
+  // Signed in, but ar-aging failed (503 / network): show Retry, never the sign-in card.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [schedules, setSchedules] = useState<RecurringScheduleItem[]>([]);
   const [effectivePlan, setEffectivePlan] = useState<'free' | 'pro' | 'business' | null>(null);
   const [workspaceRole, setWorkspaceRole] = useState<string | null>(null);
@@ -370,9 +374,11 @@ export function ArDashboardPanel() {
       if (agingRes.ok) {
         const agingJson = (await agingRes.json()) as ArAgingResponse;
         setAging(agingJson);
+        setLoadFailed(false);
         setFtuDismissed(Boolean(agingJson.ftu?.dismissed));
       } else {
         const agingErr = (await agingRes.json().catch(() => ({}))) as { message?: string };
+        setLoadFailed(true);
         setError(
           agingErr.message || 'Could not load dashboard balances right now. Please try refreshing.'
         );
@@ -389,6 +395,7 @@ export function ArDashboardPanel() {
       void loadReminderConfig();
       void loadWorkspacePlan();
     } catch (err) {
+      setLoadFailed(true);
       setError(err instanceof Error ? err.message : 'Unable to load your overview.');
     } finally {
       setLoading(false);
@@ -399,7 +406,7 @@ export function ArDashboardPanel() {
     if (authPending) return;
     let active = true;
     (async () => {
-      if (!authData?.user) {
+      if (!authUserId) {
         if (active) {
           setRequiresAuth(true);
           setLoading(false);
@@ -429,11 +436,13 @@ export function ArDashboardPanel() {
           const agingJson = (await agingRes.json()) as ArAgingResponse;
           if (!active) return;
           setAging(agingJson);
+          setLoadFailed(false);
           setFtuDismissed(Boolean(agingJson.ftu?.dismissed));
         } else {
           const agingErr = (await agingRes.json().catch(() => ({}))) as { message?: string };
           if (!active) return;
-          setAging(null);
+          // Keep any data already on screen; just flag the failed refresh.
+          setLoadFailed(true);
           setError(
             agingErr.message || 'Could not load dashboard balances right now. Please try refreshing.'
           );
@@ -450,6 +459,7 @@ export function ArDashboardPanel() {
         void loadWorkspacePlan();
       } catch (err) {
         if (!active) return;
+        setLoadFailed(true);
         setError(err instanceof Error ? err.message : 'Unable to load your overview.');
       } finally {
         if (active) setLoading(false);
@@ -458,10 +468,10 @@ export function ArDashboardPanel() {
     return () => {
       active = false;
     };
-  }, [authData?.user, authPending, loadReminderConfig, loadWorkspacePlan]);
+  }, [authUserId, authPending, loadReminderConfig, loadWorkspacePlan]);
 
   useEffect(() => {
-    if (authPending || !authData?.user || loading || requiresAuth) return;
+    if (authPending || !authUserId || loading || requiresAuth) return;
     let active = true;
     (async () => {
       try {
@@ -481,7 +491,7 @@ export function ArDashboardPanel() {
     return () => {
       active = false;
     };
-  }, [authData?.user, authPending, loading, requiresAuth, taxRegime, taxYear]);
+  }, [authUserId, authPending, loading, requiresAuth, taxRegime, taxYear]);
 
   const currencyRows = useMemo(() => normalizeCurrencyBuckets(aging), [aging]);
   const activeEntry = useMemo(() => {
@@ -690,7 +700,8 @@ export function ArDashboardPanel() {
 
   const isUnauthenticated = !authPending && !authData?.user;
 
-  if (authPending || (loading && !requiresAuth && !isUnauthenticated)) {
+  // Once data is on screen, refreshes (or a brief auth re-check) keep it visible instead of a spinner.
+  if ((authPending && !aging) || (loading && !aging && !requiresAuth && !isUnauthenticated)) {
     return (
       <div className="flex items-center justify-center py-20 text-[#4A5D52] gap-2.5 text-sm font-medium">
         <Loader2 className="w-4 h-4 animate-spin text-[#112A1F]" aria-hidden="true" />
@@ -731,6 +742,27 @@ export function ArDashboardPanel() {
             Back to Invoice Builder
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  if (loadFailed && !aging) {
+    return (
+      <div
+        role="alert"
+        className="max-w-lg mx-auto bg-white border border-[#D4DFD7] rounded-2xl p-8 text-center shadow-xs mt-6"
+      >
+        <p className="text-sm text-[#4A5D52] mb-4 leading-relaxed">
+          {error || 'Could not load your overview right now.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => void loadDashboard()}
+          className="inline-flex items-center justify-center gap-1.5 px-6 min-h-[44px] bg-[#112A1F] hover:bg-[#1B3E2E] text-white text-sm font-semibold rounded-full transition-colors cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+          Retry
+        </button>
       </div>
     );
   }
@@ -1294,7 +1326,7 @@ export function ArDashboardPanel() {
                   onClick={() => void handleDismissFtu()}
                   disabled={dismissingFtu}
                   aria-label="Dismiss setup checklist"
-                  className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#5A6C61] hover:text-[#0D1912] px-2 py-1 rounded-lg hover:bg-[#EFF5F0] cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 text-[11.5px] font-medium text-[#5A6C61] hover:text-[#0D1912] px-2 py-1 rounded-lg hover:bg-[#EFF5F0] cursor-pointer disabled:opacity-50"
                 >
                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                   Dismiss
@@ -1344,7 +1376,7 @@ export function ArDashboardPanel() {
                       </div>
                       <Link
                         href={task.href}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[#112A1F] hover:text-[#1A6E35] pl-6"
+                        className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-0 text-xs font-bold text-[#112A1F] hover:text-[#1A6E35] pl-6"
                       >
                         {task.cta}
                         <ArrowRight className="w-3 h-3" aria-hidden="true" />

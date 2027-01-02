@@ -122,9 +122,11 @@ export const BoldTemplate = memo(function BoldTemplate({ invoice, businessProfil
             <div className="pt-1">
               <span
                 className={`inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full ${
-                  isVoidedOrCancelled
+                  isVoidedOrCancelled || invoice.status === 'Overdue'
                     ? 'bg-rose-200 text-rose-950'
-                    : 'bg-emerald-400 text-slate-950'
+                    : invoice.status === 'Paid'
+                      ? 'bg-emerald-400 text-slate-950'
+                      : 'bg-slate-200 text-slate-900'
                 }`}
               >
                 {invoice.status}
