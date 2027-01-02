@@ -702,6 +702,7 @@ describe('Admin Hardening: Webhooks, Postgres Audit Logs, SQL Aggregates, Pagina
     expect(ciSrc).toContain('npm ci');
     expect(ciSrc).toContain('npm run typecheck');
     expect(ciSrc).toContain('npm run lint');
-    expect(ciSrc).toContain('npm test');
+    expect(ciSrc).toContain('npx vitest run --maxWorkers=2');
+    expect(ciSrc).toContain('npm run build');
   });
 });
