@@ -27,8 +27,7 @@ import { markPendingSignUpFlow } from '../../../lib/analytics';
 import { MarketingHeader } from '../../../components/MarketingHeader';
 import { BrandMark } from '../../../components/BrandMark';
 
-const TERMS_VERSION = '2026-12-28-v2';
-const TERMS_STORAGE_KEY = 'eb_terms_accepted_v2';
+import { TERMS_STORAGE_KEY, TERMS_VERSION } from '../../../lib/terms';
 
 interface UpgradeContext {
   plan: PaidPlan;

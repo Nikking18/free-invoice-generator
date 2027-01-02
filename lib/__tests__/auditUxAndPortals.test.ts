@@ -98,11 +98,11 @@ describe('Milestone M3: App UX, Auth-Gating, Portals & Confirmation Dialogs', ()
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(pendingHtml).toContain('Loading your overview...');
 
-    // Verify source gates fetches on authPending & !authData?.user and shows concise Pro nudge on Free
+    // Verify source gates fetches on authPending & !authUserId and shows concise Pro nudge on Free
     const arSrc = readFileSync(path.join(REPO_ROOT, 'components/ArDashboardPanel.tsx'), 'utf8');
     expect(arSrc).toContain('useAuthBridge');
     expect(arSrc).toContain('if (authPending) return;');
-    expect(arSrc).toContain('if (!authData?.user)');
+    expect(arSrc).toContain('if (!authUserId)');
     expect(arSrc).toContain("effectivePlan === 'free'");
     expect(arSrc).toContain('href="/pricing?plan=pro"');
     expect(arSrc).toContain('Upgrade to Pro');

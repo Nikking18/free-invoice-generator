@@ -2594,7 +2594,7 @@ export function InvoiceBuilder({
                   }}
                   placeholder="INV-0001"
                   aria-invalid={Boolean(invoiceNumberError)}
-                  className={`w-full font-mono tabular-nums rounded-lg border bg-white text-slate-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 ${
+                  className={`w-full font-mono tabular-nums rounded-lg border bg-white text-slate-900 placeholder:text-[#5A6C61] px-3 py-2 text-xs focus:outline-none focus:ring-2 ${
                     invoiceNumberError
                       ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-500/15'
                       : 'border-slate-200 focus:border-slate-900 focus:ring-slate-900/10'
@@ -2879,7 +2879,7 @@ export function InvoiceBuilder({
                           onFocus={(e) => e.target.select()}
                           placeholder="1"
                           aria-label={`Item ${idx + 1} Quantity`}
-                          className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-2.5 py-2 text-right font-mono tabular-nums focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-[#9FE870]/45"
+                          className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 placeholder:text-[#5A6C61] px-2.5 py-2 text-right font-mono tabular-nums focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-[#9FE870]/45"
                         />
                       </div>
 
@@ -2937,7 +2937,7 @@ export function InvoiceBuilder({
                           onFocus={(e) => e.target.select()}
                           placeholder={isZeroDecimalCurrency ? '0' : '0.00'}
                           aria-label={`Item ${idx + 1} Unit Price`}
-                          className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-2.5 py-2 text-right font-mono tabular-nums focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-[#9FE870]/45"
+                          className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 placeholder:text-[#5A6C61] px-2.5 py-2 text-right font-mono tabular-nums focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-[#9FE870]/45"
                         />
                       </div>
 
@@ -2972,7 +2972,7 @@ export function InvoiceBuilder({
                           onFocus={(e) => e.target.select()}
                           placeholder={isZeroDecimalCurrency ? '0' : '0.00'}
                           aria-label={`Item ${idx + 1} Discount`}
-                          className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-2.5 py-2 text-right font-mono tabular-nums focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-[#9FE870]/45"
+                          className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 placeholder:text-[#5A6C61] px-2.5 py-2 text-right font-mono tabular-nums focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-[#9FE870]/45"
                         />
                       </div>
 

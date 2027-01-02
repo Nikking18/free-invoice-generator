@@ -347,7 +347,7 @@ export function ArDashboardPanel() {
 
   const loadDashboard = useCallback(async () => {
     if (authPending) return;
-    if (!authData?.user) {
+    if (!authUserId) {
       setRequiresAuth(true);
       setLoading(false);
       return;
@@ -400,7 +400,7 @@ export function ArDashboardPanel() {
     } finally {
       setLoading(false);
     }
-  }, [authData?.user, authPending, loadReminderConfig, loadTaxSummary, loadWorkspacePlan, taxRegime, taxYear]);
+  }, [authUserId, authPending, loadReminderConfig, loadTaxSummary, loadWorkspacePlan, taxRegime, taxYear]);
 
   useEffect(() => {
     if (authPending) return;

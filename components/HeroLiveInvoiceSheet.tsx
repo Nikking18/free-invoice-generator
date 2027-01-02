@@ -391,7 +391,7 @@ export function HeroLiveInvoiceSheet() {
                             Number.isFinite(parsed) ? Math.min(100, Math.max(0, parsed)) : 0
                           );
                         }}
-                        className="w-16 min-w-[64px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none px-1.5 py-0.5 border border-[#D4DFD7] rounded text-xs font-mono tabular-nums text-right text-[#0D1912] bg-white"
+                        className="w-16 min-w-[64px] min-h-[28px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none px-1.5 py-1 border border-[#D4DFD7] rounded text-xs font-mono tabular-nums text-right text-[#0D1912] bg-white"
                       />
                     </label>
                     <span className="font-mono tabular-nums font-medium text-[#0D1912]">
@@ -417,7 +417,7 @@ export function HeroLiveInvoiceSheet() {
             </span>
             <Link
               href={builderHref}
-              className="inline-flex items-center gap-1.5 font-bold text-[#112A1F] hover:text-[#1A6E35] underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 min-h-[28px] font-bold text-[#112A1F] hover:text-[#1A6E35] underline underline-offset-4"
             >
               Continue Editing &amp; Download PDF
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

@@ -40,29 +40,29 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
             <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9FE870]">
               Product
             </h2>
-            <ul className="space-y-2 text-xs text-[#CBE0D2]">
+            <ul className="space-y-0.5 text-xs text-[#CBE0D2]">
               <li>
-                <Link href="/builder" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/builder" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Invoice Builder
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/dashboard" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Money-in-Flight Dashboard
                 </Link>
               </li>
               <li>
-                <Link href="/pricing" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/pricing" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Pricing &amp; Plans
                 </Link>
               </li>
               <li>
-                <Link href="/settings/billing" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/settings/billing" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Billing &amp; Plan
                 </Link>
               </li>
               <li>
-                <Link href="/settings/team" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/settings/team" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Team &amp; Seats
                 </Link>
               </li>
@@ -74,34 +74,34 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
             <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9FE870]">
               Resources
             </h2>
-            <ul className="space-y-2 text-xs text-[#CBE0D2]">
+            <ul className="space-y-0.5 text-xs text-[#CBE0D2]">
               <li>
-                <Link href="/blog" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/blog" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   {t('blogTitle')}
                 </Link>
               </li>
               <li>
-                <Link href="/tools" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/tools" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Free Tools
                 </Link>
               </li>
               <li>
-                <Link href="/alternatives" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/alternatives" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Compare Alternatives
                 </Link>
               </li>
               <li>
-                <Link href="/answers" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/answers" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Buyer Answers &amp; FAQs
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/login" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Sign In
                 </Link>
               </li>
               <li>
-                <Link href="/sign-up" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/sign-up" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Create Free Account
                 </Link>
               </li>
@@ -125,49 +125,49 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
             <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9FE870]">
               Legal &amp; Support
             </h2>
-            <ul className="space-y-2 text-xs text-[#CBE0D2]">
+            <ul className="space-y-0.5 text-xs text-[#CBE0D2]">
               <li>
-                <Link href="/privacy" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/privacy" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   {t('footerPrivacyPolicy')}
                 </Link>
               </li>
               <li>
-                <Link href="/dpa" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/dpa" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   DPA &amp; Security
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/terms" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Terms of Service
                 </Link>
               </li>
               <li>
-                <Link href="/refund-policy" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/refund-policy" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Refund Policy
                 </Link>
               </li>
               <li>
-                <Link href="/accessibility" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/accessibility" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Accessibility Statement
                 </Link>
               </li>
               <li>
-                <Link href="/cookies" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/cookies" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Cookie Policy
                 </Link>
               </li>
               <li>
-                <Link href="/security" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/security" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Security
                 </Link>
               </li>
               <li>
-                <Link href="/dmca" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/dmca" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   DMCA &amp; Acceptable Use
                 </Link>
               </li>
               <li>
-                <Link href="/imprint" className="hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
+                <Link href="/imprint" className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]">
                   Imprint
                 </Link>
               </li>
