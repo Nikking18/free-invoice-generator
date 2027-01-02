@@ -821,6 +821,7 @@ export function buildCsvImport(
       totals = calculateInvoiceTotals(lines, 'flat', 0, taxRate, shippingFee, amountPaid, status, currency);
     }
 
+    const historyIso = date < today ? `${date}T00:00:00.000Z` : nowIso;
     invoices.push({
       id: newId('inv'),
       invoiceNumber: group.number,
@@ -850,8 +851,8 @@ export function buildCsvImport(
       paymentLink: link.value,
       terms: '',
       ...totals,
-      createdAt: nowIso,
-      updatedAt: nowIso,
+      createdAt: historyIso,
+      updatedAt: historyIso,
     });
   }
 

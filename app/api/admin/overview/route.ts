@@ -263,11 +263,14 @@ export async function GET(req: Request) {
         billing: {
           provider: 'dodo',
           configured: Boolean(process.env.DODO_PAYMENTS_API_KEY?.trim()),
-          mode: !process.env.DODO_PAYMENTS_API_KEY?.trim()
-            ? 'disabled'
-            : getDodoEnvironment() === 'live_mode'
-              ? 'live'
-              : 'test',
+          mode: (() => {
+            if (!process.env.DODO_PAYMENTS_API_KEY?.trim()) return 'disabled' as const;
+            try {
+              return getDodoEnvironment() === 'live_mode' ? ('live' as const) : ('test' as const);
+            } catch {
+              return 'misconfigured' as const;
+            }
+          })(),
           catalogConfigured: isDodoCatalogConfigured(),
           webhookConfigured: Boolean(process.env.DODO_PAYMENTS_WEBHOOK_KEY?.trim()),
         },

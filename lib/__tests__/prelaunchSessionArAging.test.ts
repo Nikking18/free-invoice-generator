@@ -161,6 +161,55 @@ describe('Gate 2 prelaunch: session errors, first workspace, ar-aging settled to
     expect(point.amountMu).toBe(25000);
   });
 
+  it('does not count historical imported Paid invoices or edited old Paid invoices in recent totals', async () => {
+    dbHandle = await createTestDb();
+    const ws = await seedWorkspace(dbHandle.db, { email: 'gate2-hist@test.local', plan: 'pro' });
+    const today = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const base = {
+      organizationId: ws.organization.id,
+      createdByUserId: ws.user.id,
+      status: 'Paid' as const,
+      currencyCode: 'USD',
+      currencySymbol: '$',
+      clientSnapshot: { name: 'Legacy Client', email: 'legacy@client.test', address: '' },
+      subtotalMu: 10000,
+      grandTotalMu: 10000,
+      amountPaidMu: 10000,
+      balanceDueMu: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    // Historical 2024 Paid invoice whose updatedAt was stamped today (import or later note edit)
+    await dbHandle.db.insert(schema.invoices).values({
+      ...base,
+      invoiceNumber: 'INV-HIST-2024',
+      publicToken: 'tok_gate2_hist_2024_1',
+      issueDate: '2024-03-15',
+      externalLocalId: 'inv_csv_2024',
+    });
+    // Newly issued Paid invoice created today (no payment row) must still count
+    await dbHandle.db.insert(schema.invoices).values({
+      ...base,
+      invoiceNumber: 'INV-NEW-TODAY',
+      publicToken: 'tok_gate2_new_today_1',
+      issueDate: today,
+      amountPaidMu: 7500,
+      subtotalMu: 7500,
+      grandTotalMu: 7500,
+    });
+
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValueOnce(ws);
+    const res = await AR_AGING_GET(new Request('http://localhost:3000/api/v1/dashboard/ar-aging'));
+    expect(res.status).toBe(200);
+    const usd = (await res.json()).byCurrency.USD;
+    expect(usd.paidLast30DaysMu).toBe(7500);
+    expect(usd.pipeline.settledLast6m.amountMu).toBe(7500);
+    const monthKey = new Date().toISOString().slice(0, 7);
+    const point = usd.monthlySettled.find((m: { monthKey: string }) => m.monthKey === monthKey);
+    expect(point.amountMu).toBe(7500);
+  });
+
   it('treats a Clerk __session cookie as a client session hint', () => {
     const origWindow = (globalThis as { window?: unknown }).window;
     const origDocument = (globalThis as { document?: unknown }).document;

@@ -585,14 +585,14 @@ export function LandingPage() {
               <div className="flex flex-wrap items-center gap-4 text-sm font-bold">
                 <Link
                   href="/autopilot"
-                  className="inline-flex items-center gap-1.5 text-[#112A1F] hover:text-[#1A6E35] underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 min-h-[28px] text-[#112A1F] hover:text-[#1A6E35] underline underline-offset-4"
                 >
                   <span>Explore Autopilot</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/tax-prep"
-                  className="inline-flex items-center gap-1.5 text-[#4A5D52] hover:text-[#0D1912] underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 min-h-[28px] text-[#4A5D52] hover:text-[#0D1912] underline underline-offset-4"
                 >
                   <span>Tax Prep Center</span>
                 </Link>
@@ -637,7 +637,7 @@ export function LandingPage() {
                 </h3>
                 <p className="text-sm text-[#4A5D52] leading-relaxed">
                   Log zero-fee Interac e-Transfer, Zelle, Check, or bank ACH payments in one tap
-                  with 0% EgretBill fee, and install EgretBill as a fast Installable Phone &amp; Desktop App.
+                  with 0% EgretBill fee, and install EgretBill as a fast, installable phone and desktop app.
                 </p>
               </article>
             </div>
@@ -684,7 +684,7 @@ export function LandingPage() {
               </div>
               <Link
                 href="/builder?tour=1"
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#112A1F] hover:text-[#1A6E35] underline underline-offset-4 self-start md:self-auto"
+                className="inline-flex items-center gap-1.5 min-h-[28px] text-sm font-bold text-[#112A1F] hover:text-[#1A6E35] underline underline-offset-4 self-start md:self-auto"
               >
                 <Compass className="w-4 h-4" aria-hidden="true" />
                 <span>Launch interactive 30s tour</span>
@@ -724,14 +724,14 @@ export function LandingPage() {
             <div className="flex flex-wrap items-center gap-4 text-sm font-bold">
               <Link
                 href="/tools"
-                className="inline-flex items-center gap-1.5 text-[#112A1F] hover:text-[#1A6E35] underline underline-offset-4"
+                className="inline-flex items-center gap-1.5 min-h-[28px] text-[#112A1F] hover:text-[#1A6E35] underline underline-offset-4"
               >
                 <Wrench className="w-4 h-4" aria-hidden="true" />
                 <span>Browse all free tools</span>
               </Link>
               <Link
                 href="/alternatives"
-                className="inline-flex items-center gap-1.5 text-[#4A5D52] hover:text-[#0D1912] underline underline-offset-4"
+                className="inline-flex items-center gap-1.5 min-h-[28px] text-[#4A5D52] hover:text-[#0D1912] underline underline-offset-4"
               >
                 <span>Compare alternatives</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />

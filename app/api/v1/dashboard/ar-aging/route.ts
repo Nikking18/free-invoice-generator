@@ -219,9 +219,10 @@ export async function GET(req: Request) {
               eq(schema.invoices.status, 'Paid'),
               gt(schema.invoices.amountPaidMu, 0),
               isNull(schema.invoices.voidedAt),
-              sql`not exists (select 1 from ${schema.payments} where ${schema.payments.invoiceId} = ${schema.invoices.id})`
+              sql`not exists (select 1 from ${schema.payments} where ${schema.payments.organizationId} = ${schema.invoices.organizationId} and ${schema.payments.invoiceId} = ${schema.invoices.id})`
             )
           )
+          .orderBy(desc(schema.invoices.issueDate), desc(schema.invoices.id))
           .limit(5000),
       ]);
 
@@ -409,12 +410,12 @@ export async function GET(req: Request) {
     for (const inv of paidWithoutPaymentRows) {
       const docType = inv.issuerSnapshot?.documentType ?? 'invoice';
       if (docType === 'quote' || docType === 'estimate') continue;
+      // Use issueDate instead of updatedAt so historical CSV/backup imports and later note edits
+      // on directly-marked-Paid invoices never inflate recent 30-day or current-month totals.
+      const issueAt = new Date(`${inv.issueDate}T00:00:00.000Z`);
       const updatedAt = inv.updatedAt instanceof Date ? inv.updatedAt : null;
-      const settledAt =
-        updatedAt && !Number.isNaN(updatedAt.getTime())
-          ? updatedAt
-          : new Date(`${inv.issueDate}T00:00:00.000Z`);
-      if (Number.isNaN(settledAt.getTime()) || settledAt < sixMonthsStart) continue;
+      const settledAt = !Number.isNaN(issueAt.getTime()) ? issueAt : updatedAt;
+      if (!settledAt || Number.isNaN(settledAt.getTime()) || settledAt < sixMonthsStart) continue;
       const amountMu = Number(inv.amountPaidMu);
       const entry = ensure(inv.currencyCode);
       entry.pipeline.settledLast6m.count += 1;

@@ -361,4 +361,17 @@ describe('csvImport: pre-launch audit hardening', () => {
     expect(result.preview.columns).toContain('Status');
     expect(result.preview.rows[0]).toContain('Paid');
   });
+
+  it('stamps historical invoices with their issue date instead of today', () => {
+    const result = importText(
+      'invoices',
+      csv([
+        ['Invoice Number', 'Date', 'Status', 'Amount'],
+        ['HIST-1', '2024-03-15', 'Paid', '250'],
+      ]),
+      { now: new Date(2026, 5, 15, 12) }
+    );
+    expect(result.data.invoices[0].createdAt).toBe('2024-03-15T00:00:00.000Z');
+    expect(result.data.invoices[0].updatedAt).toBe('2024-03-15T00:00:00.000Z');
+  });
 });

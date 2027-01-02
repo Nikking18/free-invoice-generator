@@ -123,7 +123,7 @@ describe('Executive Dashboard & Logged-In App Shell Overhaul', () => {
     expect(arSrc).not.toContain('aging-hatch-overdue');
     expect(arSrc).toContain('useAuthBridge');
     expect(arSrc).toContain('if (authPending) return;');
-    expect(arSrc).toContain('if (!authData?.user)');
+    expect(arSrc).toContain('if (!authUserId)');
     expect(arSrc).toContain("effectivePlan === 'free'");
     expect(arSrc).toContain('href="/pricing?plan=pro"');
     expect(arSrc).toContain('Upgrade to Pro');

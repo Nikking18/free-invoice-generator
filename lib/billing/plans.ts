@@ -39,10 +39,18 @@ export interface DodoProductCatalog {
 }
 
 export function getDodoEnvironment(): DodoEnvironment {
+  const isVercelProd = process.env.VERCEL_ENV?.trim().toLowerCase() === 'production';
   const raw = process.env.DODO_PAYMENTS_ENVIRONMENT?.trim().toLowerCase();
-  if (raw === 'test_mode' || raw === 'test') return 'test_mode';
+  if (raw === 'test_mode' || raw === 'test') {
+    if (isVercelProd) {
+      throw new Error(
+        'DODO_PAYMENTS_ENVIRONMENT cannot be test_mode in production (VERCEL_ENV=production).'
+      );
+    }
+    return 'test_mode';
+  }
   if (raw === 'live_mode' || raw === 'live') return 'live_mode';
-  return process.env.NODE_ENV === 'production' ? 'live_mode' : 'test_mode';
+  return process.env.NODE_ENV === 'production' || isVercelProd ? 'live_mode' : 'test_mode';
 }
 
 export function getDodoProductCatalog(): DodoProductCatalog {

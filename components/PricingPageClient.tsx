@@ -221,8 +221,7 @@ function PricingQuerySync({ onSync }: { onSync: (params: PricingQueryParams) => 
   return null;
 }
 
-const TERMS_VERSION = '2026-12-28-v2';
-const TERMS_STORAGE_KEY = 'eb_terms_accepted_v2';
+import { TERMS_STORAGE_KEY, TERMS_VERSION } from '../lib/terms';
 
 export function PricingPageClient() {
   const { data: session } = useSession();
@@ -536,7 +535,7 @@ export function PricingPageClient() {
                     value={promoDraft}
                     onChange={(e) => setPromoDraft(e.target.value)}
                     placeholder="Enter code (e.g. EARLY25)"
-                    className="px-2.5 py-2 text-xs font-mono uppercase text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-md w-44"
+                    className="px-2.5 py-2 text-xs font-mono uppercase text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-md w-44"
                   />
                   <button
                     type="submit"
@@ -1337,7 +1336,7 @@ export function PricingPageClient() {
             </div>
             <Link
               href="/alternatives"
-              className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 inline-flex items-center gap-1 shrink-0"
+              className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 inline-flex items-center gap-1 min-h-[28px] shrink-0"
             >
               <span>View all comparisons</span>
               <ArrowRight className="w-3.5 h-3.5" />

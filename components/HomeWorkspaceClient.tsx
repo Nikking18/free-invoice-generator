@@ -20,13 +20,19 @@ import { FeedbackWidget } from './FeedbackWidget';
 import { SiteFooter } from './SiteFooter';
 import { VoltAppSidebar, WorkspaceMiniFooter } from './VoltAppNav';
 
+const WorkspaceTabFallback = () => (
+  <div role="status" aria-live="polite" className="py-12 text-center text-xs text-slate-500">
+    Loading…
+  </div>
+);
+
 // Non-default tabs and the migration wizard load on demand so first paint only ships the builder.
 const MigrationWizard = dynamic(() => import('./MigrationWizard').then((m) => m.MigrationWizard), { ssr: false });
-const SavedInvoices = dynamic(() => import('./SavedInvoices').then((m) => m.SavedInvoices), { ssr: false });
-const ClientManagement = dynamic(() => import('./ClientManagement').then((m) => m.ClientManagement), { ssr: false });
-const ItemLibrary = dynamic(() => import('./ItemLibrary').then((m) => m.ItemLibrary), { ssr: false });
-const BusinessSettings = dynamic(() => import('./BusinessSettings').then((m) => m.BusinessSettings), { ssr: false });
-const BackupRestore = dynamic(() => import('./BackupRestore').then((m) => m.BackupRestore), { ssr: false });
+const SavedInvoices = dynamic(() => import('./SavedInvoices').then((m) => m.SavedInvoices), { ssr: false, loading: WorkspaceTabFallback });
+const ClientManagement = dynamic(() => import('./ClientManagement').then((m) => m.ClientManagement), { ssr: false, loading: WorkspaceTabFallback });
+const ItemLibrary = dynamic(() => import('./ItemLibrary').then((m) => m.ItemLibrary), { ssr: false, loading: WorkspaceTabFallback });
+const BusinessSettings = dynamic(() => import('./BusinessSettings').then((m) => m.BusinessSettings), { ssr: false, loading: WorkspaceTabFallback });
+const BackupRestore = dynamic(() => import('./BackupRestore').then((m) => m.BackupRestore), { ssr: false, loading: WorkspaceTabFallback });
 import { useAutoBackupScheduler } from '../hooks/useAutoBackupScheduler';
 import {
   hasClientSessionHint as getClientSessionHintSnapshot,

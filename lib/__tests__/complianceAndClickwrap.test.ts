@@ -96,18 +96,22 @@ describe('Compliance pages, brand hygiene, and clickwrap checkout audit logging'
   });
 
   it('wires clickwrap gates into sign-up, pricing, upgrade modal, footer, and consent banner', () => {
+    const termsSrc = readRepoFile('lib/terms.ts');
+    expect(termsSrc).toContain("TERMS_STORAGE_KEY = 'eb_terms_accepted_v2'");
+    expect(termsSrc).toContain("TERMS_VERSION = '2026-12-28-v2'");
+
     const signUpSrc = readRepoFile('app/sign-up/[[...sign-up]]/page.tsx');
-    expect(signUpSrc).toContain('eb_terms_accepted_v2');
-    expect(signUpSrc).toContain('2026-12-28-v2');
+    expect(signUpSrc).toContain('TERMS_STORAGE_KEY');
+    expect(signUpSrc).toContain('TERMS_VERSION');
     expect(signUpSrc).toContain('termsAccepted');
 
     const pricingSrc = readRepoFile('components/PricingPageClient.tsx');
     expect(pricingSrc).toContain('acceptedTermsVersion: TERMS_VERSION');
-    expect(pricingSrc).toContain('2026-12-28-v2');
+    expect(pricingSrc).toContain("from '../lib/terms'");
 
     const modalSrc = readRepoFile('components/UpgradeModal.tsx');
     expect(modalSrc).toContain('acceptedTermsVersion: TERMS_VERSION');
-    expect(modalSrc).toContain('2026-12-28-v2');
+    expect(modalSrc).toContain("from '../lib/terms'");
 
     const footerSrc = readRepoFile('components/SiteFooter.tsx');
     for (const href of ['/cookies', '/security', '/dmca', '/imprint']) {

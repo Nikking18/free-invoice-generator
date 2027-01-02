@@ -46,8 +46,7 @@ import {
   trackSignUpIfPending,
 } from '../../../lib/analytics';
 
-const TERMS_VERSION = '2026-12-28-v2';
-const TERMS_STORAGE_KEY = 'eb_terms_accepted_v2';
+import { TERMS_STORAGE_KEY, TERMS_VERSION } from '../../../lib/terms';
 
 function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—';

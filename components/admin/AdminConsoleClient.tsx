@@ -76,7 +76,7 @@ interface OverviewResponse {
     billing: {
       provider: string;
       configured: boolean;
-      mode: 'live' | 'test' | 'disabled';
+      mode: 'live' | 'test' | 'misconfigured' | 'disabled';
       catalogConfigured: boolean;
       webhookConfigured: boolean;
     };
@@ -1291,7 +1291,9 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                         ? 'Live Mode'
                         : systemHealth.billing.mode === 'test'
                           ? 'Test Mode'
-                          : 'Disabled'
+                          : systemHealth.billing.mode === 'misconfigured'
+                            ? 'Misconfigured'
+                            : 'Disabled'
                     }
                   />
                 </div>

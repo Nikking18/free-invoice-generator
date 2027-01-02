@@ -1058,7 +1058,7 @@ export function SavedInvoices({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search #, client, PO, or line items..."
               aria-label="Search invoices by number, client, project, PO, or line item description"
-              className="pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 w-full sm:w-56 xl:w-64 focus:outline-none focus:border-slate-900 focus:bg-white transition-colors"
+              className="pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-[#5A6C61] w-full sm:w-56 xl:w-64 focus:outline-none focus:border-slate-900 focus-visible:ring-2 focus-visible:ring-[#112A1F]/30 focus:bg-white transition-colors"
             />
           </div>
 

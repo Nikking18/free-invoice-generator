@@ -59,29 +59,29 @@ export function HomeSeoOverview({
               Mode (2 PDFs/day) or create a $0 account for 10 watermark-free PDFs a month and
               1-click CSV exports.
             </p>
-            <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs font-semibold">
               <Link
                 href="/pricing"
-                className="inline-flex items-center gap-1.5 text-emerald-800 hover:text-emerald-950 underline underline-offset-4"
+                className="inline-flex items-center gap-1.5 min-h-[28px] text-emerald-800 hover:text-emerald-950 underline underline-offset-4"
               >
                 <span>Compare all 4 plans</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <Link
                 href="/builder?tour=1"
-                className="inline-flex items-center gap-1.5 text-emerald-800 hover:text-emerald-950 underline underline-offset-4"
+                className="inline-flex items-center gap-1.5 min-h-[28px] text-emerald-800 hover:text-emerald-950 underline underline-offset-4"
               >
                 <span>30-second interactive guide</span>
               </Link>
               <Link
                 href="/alternatives"
-                className="inline-flex items-center gap-1.5 text-slate-700 hover:text-slate-950 underline underline-offset-4"
+                className="inline-flex items-center gap-1.5 min-h-[28px] text-slate-700 hover:text-slate-950 underline underline-offset-4"
               >
                 <span>Compare vs Wave, Square, Xero, PayPal, QuickBooks &amp; more</span>
               </Link>
               <Link
                 href="/answers"
-                className="inline-flex items-center gap-1.5 text-slate-700 hover:text-slate-950 underline underline-offset-4"
+                className="inline-flex items-center gap-1.5 min-h-[28px] text-slate-700 hover:text-slate-950 underline underline-offset-4"
               >
                 <span>Buyer Answers &amp; FAQs</span>
               </Link>

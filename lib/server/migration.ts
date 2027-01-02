@@ -980,6 +980,11 @@ export async function runMigrationImport(
           );
         }
 
+        const issueDateFallback = new Date(`${issueDate}T00:00:00.000Z`);
+        const importTsFallback = Number.isNaN(issueDateFallback.getTime())
+          ? now
+          : issueDateFallback;
+
         const [insertedInv] = await tx
           .insert(schema.invoices)
           .values({
@@ -993,7 +998,7 @@ export async function runMigrationImport(
             status: finalStatus,
             ...(isCancelled
               ? {
-                  voidedAt: safeTimestamp(inv.updatedAt, now),
+                  voidedAt: safeTimestamp(inv.updatedAt, importTsFallback),
                   voidReason: 'Imported as Cancelled',
                 }
               : {}),
@@ -1055,8 +1060,8 @@ export async function runMigrationImport(
             estimateSignatureType,
             estimateSignatureData,
             estimateSignerTitle,
-            createdAt: safeTimestamp(inv.createdAt, now),
-            updatedAt: safeTimestamp(inv.updatedAt, now),
+            createdAt: safeTimestamp(inv.createdAt, importTsFallback),
+            updatedAt: safeTimestamp(inv.updatedAt, importTsFallback),
           })
           .returning({ id: schema.invoices.id });
 
