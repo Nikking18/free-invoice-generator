@@ -1423,32 +1423,38 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                   <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
                     <div className="space-y-1">
                       <p className="font-bold text-slate-900">Stripe Connect (0% Fee)</p>
-                      <p className="text-[11px] text-slate-600">
-                        API Key:{' '}
-                        {systemHealth.stripeConnect.secretKeyConfigured ? 'Set' : 'Missing'} ·
-                        Webhook: {systemHealth.stripeConnect.webhookConfigured ? 'Active' : 'Missing'}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        Direct client Card &amp; ACH invoice payments
-                      </p>
+                      {systemHealth.stripeConnect.configured ? (
+                        <>
+                          <p className="text-[11px] text-slate-600">
+                            API Key:{' '}
+                            {systemHealth.stripeConnect.secretKeyConfigured ? 'Set' : 'Missing'} ·
+                            Webhook: {systemHealth.stripeConnect.webhookConfigured ? 'Active' : 'Missing'}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            Direct client Card &amp; ACH invoice payments
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-[11px] text-slate-600">
+                          Retired — users connect their own payment links (0% fee)
+                        </p>
+                      )}
                     </div>
-                    <StatusPill
-                      ok={
-                        systemHealth.stripeConnect.configured &&
-                        systemHealth.stripeConnect.mode === 'live'
-                      }
-                      warn={
-                        systemHealth.stripeConnect.configured &&
-                        systemHealth.stripeConnect.mode !== 'live'
-                      }
-                      label={
-                        !systemHealth.stripeConnect.configured
-                          ? 'Unconfigured'
-                          : systemHealth.stripeConnect.mode === 'live'
+                    {!systemHealth.stripeConnect.configured ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 shrink-0">
+                        Retired (BYO Links)
+                      </span>
+                    ) : (
+                      <StatusPill
+                        ok={systemHealth.stripeConnect.mode === 'live'}
+                        warn={systemHealth.stripeConnect.mode !== 'live'}
+                        label={
+                          systemHealth.stripeConnect.mode === 'live'
                             ? 'Live Mode'
                             : 'Test Mode'
-                      }
-                    />
+                        }
+                      />
+                    )}
                   </div>
                 )}
 

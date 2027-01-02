@@ -178,6 +178,63 @@ Exercised `withOrgScope`, `serializeProfile`, `serializeInvoice`, `toMinorUnits`
 
 ---
 
+## 5b. Verified Drill Log — `2027-01-02` (`0000`–`0015`, 34/34 Tables)
+
+- **Window (UTC):** `2027-01-02T16:13:34.812Z` – `2027-01-02T16:14:07.757Z`
+- **Source (read-only `BEGIN READ ONLY`):** `neondb` (`PostgreSQL 18.7 (70668ff2)`, TLS `verify-full` + `rejectUnauthorized: true`)
+- **Target (disposable in-memory restore):** `PGlite` (`PostgreSQL 19.0 (PGlite 0.6.3)`, `diskWrites: 0`, destroyed automatically on exit)
+- **Objects restored:** `2` schemas (`drizzle`, `public`), `0` extensions, `0` enums, `1` sequence, `34` base tables (`33` `public` + `1` `drizzle`), `50` pre-data constraints (PK/UNIQUE/CHECK), `53` FKs, `62` secondary/partial indexes, `1` function (`audit_logs_prevent_mutation`), `1` trigger (`audit_logs_immutable_trg`), `0` extra drill tables
+- **RLS status (`public`):** `enabledCount: 0`, `disabledCount: 33` (multi-tenant isolation enforced in the app query layer via `withOrgScope`)
+- **Zero PII / zero secrets / zero hostnames printed or persisted:** Verified via SHA-256 digests and aggregate counts only; temp env deleted in `finally` (`tempEnvDeleted: true`).
+
+### Table-by-Table Parity (`34/34` Match)
+
+| Table | Prod Rows | Drill Rows | Count Match | SHA-256 Match | Digest Prefix |
+| :--- | ---: | ---: | :---: | :---: | :--- |
+| `drizzle.__drizzle_migrations` | 16 | 16 | Yes | Yes | `4a6615e18200` |
+| `public.account` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.agent_actions` | 2 | 2 | Yes | Yes | `387cd012ff39` |
+| `public.ar_inbox_threads` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.ar_thread_messages` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.audit_logs` | 39 | 39 | Yes | Yes | `f7cd5e650e98` |
+| `public.autopilot_jobs` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.autopilot_policies` | 1 | 1 | Yes | Yes | `efde127e4aba` |
+| `public.billing_events` | 6 | 6 | Yes | Yes | `c6b51dd0688a` |
+| `public.billing_save_offers` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.business_profiles` | 2 | 2 | Yes | Yes | `800ff39b863d` |
+| `public.clients` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.credit_notes` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.expenses` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.inbound_drafts` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.invitation` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.invoice_attachments` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.invoice_deliveries` | 3 | 3 | Yes | Yes | `0fb5fe187abf` |
+| `public.invoice_line_items` | 1 | 1 | Yes | Yes | `e886f0e7c3da` |
+| `public.invoices` | 1 | 1 | Yes | Yes | `fc3c92c3cf63` |
+| `public.member` | 2 | 2 | Yes | Yes | `8474a3ce18ac` |
+| `public.notifications` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.organization` | 2 | 2 | Yes | Yes | `281bf29b22fa` |
+| `public.payments` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.recurring_schedules` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.reusable_items` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.session` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.tax_rates` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.time_entries` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.trial_claims` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.usage_monthly` | 1 | 1 | Yes | Yes | `ffe4d714e8a1` |
+| `public.user` | 2 | 2 | Yes | Yes | `3b843258c072` |
+| `public.verification` | 0 | 0 | Yes | Yes | `e3b0c44298fc` |
+| `public.webhook_events` | 13 | 13 | Yes | Yes | `83f579d33940` |
+
+### Key Financial, Migration, Billing & Trigger Checks
+
+- **`invoices` totals (exact minor units):** Prod `{"cnt":"1","sum_grand":"10000","sum_bal":"10000"}` === Drill `{"cnt":"1","sum_grand":"10000","sum_bal":"10000"}` (`match: true`).
+- **`drizzle.__drizzle_migrations` (`0000`–`0015`):** `16/16` exact match (`digestPrefix: 4a6615e18200`).
+- **`audit_logs_immutable_trg` check (disposable PGlite):** `updateBlocked: true` (`"audit_logs is append-only and cannot be UPDATEd"`), `deleteBlocked: true` (`"audit_logs is append-only and cannot be DELETEd"`).
+- **`billing_events` non-PII summary (`totalRows: 6`):** `dodo/payment.succeeded: 1`, `dodo/subscription.active: 1`, `dodo/subscription.cancelled: 1`, `dodo/subscription.renewed: 1`, `dodo/subscription.updated: 2`.
+
+---
+
 ## 6. Known Quirk: Neon Marketplace Keycloak `VERIFY_EMAIL` SSO
 
 **Symptom:** Opening the Vercel-managed Neon Console (`egretbill-db`) from the Vercel dashboard can land on a Keycloak `VERIFY_EMAIL` / *"Almost there"* email-verification screen where SSO login stalls waiting for a verification email (especially if the Vercel account used a relay/masked email address or freshly federated SSO identity).

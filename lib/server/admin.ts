@@ -1,4 +1,6 @@
 import {
+  BUSINESS_EXTRA_SEAT_MONTHLY_CENTS,
+  BUSINESS_EXTRA_SEAT_YEARLY_CENTS,
   BUSINESS_INCLUDED_SEATS,
   PLAN_PRICING,
 } from '../billing/plans';
@@ -87,8 +89,8 @@ export function estimateOrgMrrCents(
       : PLAN_PRICING.business.monthlyCents;
     const extraSeats = Math.max(0, (org.seatsPurchased || BUSINESS_INCLUDED_SEATS) - BUSINESS_INCLUDED_SEATS);
     const perSeat = isYearly
-      ? Math.round((PLAN_PRICING.business.extraSeatYearlyCents ?? 4800) / 12)
-      : (PLAN_PRICING.business.extraSeatMonthlyCents ?? 499);
+      ? Math.round(BUSINESS_EXTRA_SEAT_YEARLY_CENTS / 12)
+      : BUSINESS_EXTRA_SEAT_MONTHLY_CENTS;
     return base + extraSeats * perSeat;
   }
 

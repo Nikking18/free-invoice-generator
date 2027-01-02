@@ -6,7 +6,7 @@ import { enforceRateLimit, ipRateLimitIdentifier } from '../../../lib/server/rat
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const PROBE_TIMEOUT_MS = 3_000;
+const PROBE_TIMEOUT_MS = 7_000;
 
 /** Lightweight readiness probe: rate-limited, bounded DB ping only, never env values or error details. */
 export async function GET(req: Request) {

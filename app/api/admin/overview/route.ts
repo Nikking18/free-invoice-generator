@@ -1,5 +1,7 @@
 import { count, eq, gte, sql } from 'drizzle-orm';
 import {
+  BUSINESS_EXTRA_SEAT_MONTHLY_CENTS,
+  BUSINESS_EXTRA_SEAT_YEARLY_CENTS,
   BUSINESS_INCLUDED_SEATS,
   getDodoEnvironment,
   isDodoCatalogConfigured,
@@ -198,8 +200,8 @@ export async function GET(req: Request) {
             ? Math.round(PLAN_PRICING.business.yearlyCents / 12)
             : PLAN_PRICING.business.monthlyCents;
           const perExtraSeat = isYearly
-            ? Math.round((PLAN_PRICING.business.extraSeatYearlyCents ?? 4800) / 12)
-            : (PLAN_PRICING.business.extraSeatMonthlyCents ?? 499);
+            ? Math.round(BUSINESS_EXTRA_SEAT_YEARLY_CENTS / 12)
+            : BUSINESS_EXTRA_SEAT_MONTHLY_CENTS;
           const extraSeats = Number(row.extraBusinessSeatsSum ?? 0);
           estimatedMrrCents += n * baseMrr + extraSeats * perExtraSeat;
         }
