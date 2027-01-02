@@ -3,6 +3,7 @@ import {
   autoMapCsvHeaders,
   buildCsvImport,
   buildSampleCsv,
+  CSV_IMPORT_MAX_COLUMNS,
   CSV_IMPORT_MAX_ROWS,
   CsvImportError,
   parseCsvDate,
@@ -295,5 +296,69 @@ describe('csvImport: sample templates & backup contract', () => {
       notes: 'Bills in CAD, "Net 30"',
       address: '45 Rue Sainte-Catherine, Montréal, QC H2X 1K4',
     });
+  });
+});
+
+describe('csvImport: pre-launch audit hardening', () => {
+  it('rejects files wider than the column cap', () => {
+    const wide = `${Array.from({ length: CSV_IMPORT_MAX_COLUMNS + 1 }, (_, i) => `C${i}`).join(',')}\nx`;
+    expect(() => parseCsvFile(wide)).toThrow(/more than 200 columns/);
+    const ok = `${Array.from({ length: CSV_IMPORT_MAX_COLUMNS }, (_, i) => `C${i}`).join(',')}\nx`;
+    expect(parseCsvFile(ok).headers).toHaveLength(200);
+  });
+
+  it('reads 0.0825 as 8.25% (with a note) but keeps 0.5 as 0.5%', () => {
+    const result = importText(
+      'invoices',
+      csv([
+        ['Invoice Number', 'Amount', 'Tax Rate'],
+        ['T-1', '100', '0.0825'],
+        ['T-2', '100', '0.5'],
+      ])
+    );
+    const [t1, t2] = result.data.invoices;
+    expect(t1.taxRate).toBe(8.25);
+    expect(t2.taxRate).toBe(0.5);
+    expect(result.warnings.join(' ')).toMatch(/read tax rate “0.0825” as 8.25%/);
+  });
+
+  it('clamps amount paid to the total, caps 100 lines per invoice, and rejects private-IP payment links', () => {
+    const rows = [['Invoice Number', 'Description', 'Amount', 'Amount Paid', 'Payment Link']];
+    rows.push(['P-1', 'Job', '50', '999', 'http://127.0.0.1/pay']);
+    for (let i = 0; i < 101; i += 1) rows.push(['L-1', `Line ${i}`, '1', '', '']);
+    const result = importText('invoices', csv(rows));
+    const p1 = result.data.invoices.find((i) => i.invoiceNumber === 'P-1')!;
+    expect(p1.amountPaid).toBe(50);
+    expect(p1.paymentLink).toBe('');
+    const l1 = result.data.invoices.find((i) => i.invoiceNumber === 'L-1')!;
+    expect(l1.lineItems).toHaveLength(100);
+    expect(result.warnings.join(' ')).toMatch(/kept the first 100 line items/);
+  });
+
+  it('uses options.now for missing dates, enforces the 254-char email limit, and notes ambiguous slash dates', () => {
+    const longEmail = `${'a'.repeat(245)}@example.com`;
+    const result = importText(
+      'invoices',
+      csv([
+        ['Invoice Number', 'Date', 'Client Email', 'Amount', 'Discount'],
+        ['D-1', '', longEmail, '10', 'lots'],
+        ['D-2', '03/04/2026', 'ok@example.com', '10', ''],
+      ]),
+      { now: new Date(2026, 5, 15, 12) }
+    );
+    const [d1, d2] = result.data.invoices;
+    expect(d1.date).toBe('2026-06-15');
+    expect(d1.clientEmail).toBe('');
+    expect(d2.date).toBe('2026-03-04');
+    const notes = result.warnings.join(' ');
+    expect(notes).toMatch(/left out a client email/);
+    expect(notes).toMatch(/couldn’t read the discount “lots”/);
+    expect(notes).toMatch(/read as month\/day/);
+  });
+
+  it('shows invoice status in the preview', () => {
+    const result = importText('invoices', buildSampleCsv('invoices'));
+    expect(result.preview.columns).toContain('Status');
+    expect(result.preview.rows[0]).toContain('Paid');
   });
 });

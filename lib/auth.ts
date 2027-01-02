@@ -3,7 +3,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
 import { captcha, magicLink, organization } from 'better-auth/plugins';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import { getDb, type AppDb } from './server/db';
 import * as schema from './server/db/schema';
 import { sendMagicLinkEmail } from './server/email';
@@ -99,6 +99,13 @@ export async function ensurePersonalWorkspace(u: {
       userId: u.id,
       role: 'owner',
     });
+
+    // First workspace becomes the active one in the same step, so the next request (or a
+    // refresh) never lands on a user with no active organization.
+    await tx
+      .update(schema.user)
+      .set({ activeOrganizationId: orgId, updatedAt: new Date() })
+      .where(and(eq(schema.user.id, u.id), isNull(schema.user.activeOrganizationId)));
 
     // Clean user-owned profile defaults (never seeds "Acme Services & Consulting")
     await tx.insert(schema.businessProfiles).values({

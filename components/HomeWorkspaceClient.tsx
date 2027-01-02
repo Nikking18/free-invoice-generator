@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import type { Driver } from 'driver.js';
 import {
   AlertCircle,
@@ -14,16 +15,18 @@ import { filterCustomItems, isCustomBusinessProfile } from '../lib/localDataDete
 import { isReadOnlyRole, ROLE_LABELS } from '../lib/roles';
 import { Header, TabType } from './Header';
 import { PrivacyModal, PrivacyStrip } from './PrivacyBanner';
-import { MigrationWizard } from './MigrationWizard';
 import { InvoiceBuilder } from './InvoiceBuilder';
-import { SavedInvoices } from './SavedInvoices';
-import { ClientManagement } from './ClientManagement';
-import { ItemLibrary } from './ItemLibrary';
-import { BusinessSettings } from './BusinessSettings';
-import { BackupRestore } from './BackupRestore';
 import { FeedbackWidget } from './FeedbackWidget';
 import { SiteFooter } from './SiteFooter';
 import { VoltAppSidebar, WorkspaceMiniFooter } from './VoltAppNav';
+
+// Non-default tabs and the migration wizard load on demand so first paint only ships the builder.
+const MigrationWizard = dynamic(() => import('./MigrationWizard').then((m) => m.MigrationWizard), { ssr: false });
+const SavedInvoices = dynamic(() => import('./SavedInvoices').then((m) => m.SavedInvoices), { ssr: false });
+const ClientManagement = dynamic(() => import('./ClientManagement').then((m) => m.ClientManagement), { ssr: false });
+const ItemLibrary = dynamic(() => import('./ItemLibrary').then((m) => m.ItemLibrary), { ssr: false });
+const BusinessSettings = dynamic(() => import('./BusinessSettings').then((m) => m.BusinessSettings), { ssr: false });
+const BackupRestore = dynamic(() => import('./BackupRestore').then((m) => m.BackupRestore), { ssr: false });
 import { useAutoBackupScheduler } from '../hooks/useAutoBackupScheduler';
 import {
   hasClientSessionHint as getClientSessionHintSnapshot,

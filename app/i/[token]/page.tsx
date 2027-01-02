@@ -633,7 +633,7 @@ export default async function PublicInvoicePage(context: {
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
             <span>Verified {docLabelLower} document</span>
           </span>
-          <span className="text-slate-300">·</span>
+          <span className="text-slate-300" aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1">
             <Lock className="w-3 h-3 text-slate-400" />
             <Link

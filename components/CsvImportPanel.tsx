@@ -55,6 +55,7 @@ export function CsvImportPanel({ clients, items, invoices, defaultCurrency, onIm
   const [mapping, setMapping] = useState<CsvColumnMapping>({});
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [showMapping, setShowMapping] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const activeOption = KIND_OPTIONS.find((o) => o.kind === kind) ?? KIND_OPTIONS[0];
@@ -100,6 +101,7 @@ export function CsvImportPanel({ clients, items, invoices, defaultCurrency, onIm
         const parsed = parseCsvFile(String(reader.result ?? ''));
         setFile({ name: selected.name, parsed });
         setMapping(autoMapCsvHeaders(kind, parsed.headers));
+        setShowMapping(false);
       } catch (err) {
         setFile(null);
         setMapping({});
@@ -137,6 +139,8 @@ export function CsvImportPanel({ clients, items, invoices, defaultCurrency, onIm
   };
 
   const readyNoun = result?.readyCount === 1 ? activeOption.noun[0] : activeOption.noun[1];
+  const matchedCount = fields.filter((f) => (mapping[f.key] ?? -1) >= 0).length;
+  const mappingOpen = showMapping || (result?.missingRequired.length ?? 0) > 0;
 
   return (
     <section
@@ -241,6 +245,17 @@ export function CsvImportPanel({ clients, items, invoices, defaultCurrency, onIm
         <div className="space-y-4">
           <fieldset className="space-y-2 min-w-0">
             <legend className="text-xs font-bold text-slate-900">Match your columns</legend>
+            <button
+              type="button"
+              onClick={() => setShowMapping((open) => !open)}
+              aria-expanded={mappingOpen}
+              aria-controls="csv-column-mapping"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] sm:min-h-0 text-[11px] font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112A1F]"
+            >
+              {matchedCount} matched · {fields.length - matchedCount} optional (edit mapping)
+            </button>
+            {mappingOpen && (
+            <div id="csv-column-mapping" className="space-y-2">
             <p className="text-[11px] text-slate-500">
               We matched what we could. Change any dropdown if a column landed in the wrong place.
             </p>
@@ -261,7 +276,7 @@ export function CsvImportPanel({ clients, items, invoices, defaultCurrency, onIm
                     value={mapping[field.key] ?? -1}
                     onChange={(e) => setMapping((prev) => ({ ...prev, [field.key]: Number(e.target.value) }))}
                     aria-required={field.required ? true : undefined}
-                    className="w-full min-w-0 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:border-slate-900 focus:outline-none"
+                    className="w-full min-w-0 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#112A1F] focus-visible:ring-offset-2"
                   >
                     <option value={-1}>— Not imported —</option>
                     {file.parsed.headers.map((header, idx) => (
@@ -273,6 +288,8 @@ export function CsvImportPanel({ clients, items, invoices, defaultCurrency, onIm
                 </div>
               ))}
             </div>
+            </div>
+            )}
           </fieldset>
 
           <div className="space-y-2.5">

@@ -66,7 +66,7 @@ export function GoogleAnalytics() {
       <Script
         id="google-gtag-src"
         src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(cfg.primaryScriptId)}`}
-        strategy="afterInteractive"
+        strategy="lazyOnload"
       />
       <Suspense fallback={null}>
         <AnalyticsRouteObserver />

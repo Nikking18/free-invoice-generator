@@ -605,7 +605,7 @@ export function LandingPage() {
                   <Bot className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-[#0D1912]">
-                  EgretBill Autopilot (Co-Pilot Default)
+                  Optional Autopilot (Drafts Only)
                 </h3>
                 <p className="text-sm text-[#4A5D52] leading-relaxed">
                   Forward client emails or paste rough job notes into instant invoice drafts with a
@@ -637,7 +637,7 @@ export function LandingPage() {
                 </h3>
                 <p className="text-sm text-[#4A5D52] leading-relaxed">
                   Log zero-fee Interac e-Transfer, Zelle, Check, or bank ACH payments in one tap
-                  with 0% EgretBill fee, and install EgretBill as a fast Desktop or Mobile PWA.
+                  with 0% EgretBill fee, and install EgretBill as a fast Installable Phone &amp; Desktop App.
                 </p>
               </article>
             </div>

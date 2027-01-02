@@ -73,7 +73,10 @@ import { CloudCapAlert, type CloudCapResource } from './CloudCapBanner';
 import { useTurnstile } from './TurnstileWidget';
 import { EstimateAgreementPanel } from './EstimateAgreementPanel';
 import { ChangeOrderModal } from './ChangeOrderModal';
-import { XRechnungChecklistModal } from './XRechnungChecklistModal';
+const XRechnungChecklistModal = dynamic(
+  () => import('./XRechnungChecklistModal').then((m) => m.XRechnungChecklistModal),
+  { ssr: false }
+);
 
 const PaymentsAndCreditsDrawer = dynamic(
   () => import('./PaymentsAndCreditsDrawer').then((m) => m.PaymentsAndCreditsDrawer),
@@ -303,7 +306,7 @@ function useScrollFade(el: HTMLDivElement | null, dep?: unknown) {
 }
 
 const INPUT_CLS =
-  'w-full rounded-lg border border-[#D4DFD7] bg-white text-[#0D1912] px-3 py-2 text-xs transition-colors hover:border-[#8EA396] focus:outline-none focus:bg-[#F4FBEF] focus:border-[#112A1F] focus:ring-2 focus:ring-[#9FE870]/45';
+  'w-full rounded-lg border border-[#D4DFD7] bg-white text-[#0D1912] placeholder:text-[#5A6C61] px-3 py-2 text-xs transition-colors hover:border-[#8EA396] focus:outline-none focus:bg-[#F4FBEF] focus:border-[#112A1F] focus:ring-2 focus:ring-[#9FE870]/45';
 const LABEL_CLS = 'block font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#4A5D52] mb-1.5';
 
 export function InvoiceBuilder({
@@ -2388,10 +2391,12 @@ export function InvoiceBuilder({
                   <button
                     type="button"
                     onClick={() => setShowSmartPasteModal(true)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-[11px] font-semibold transition-colors cursor-pointer"
+                    title="Optional AI — only runs when you click"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] lg:min-h-0 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-[11px] font-semibold transition-colors cursor-pointer"
                   >
                     <ClipboardPaste className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
                     <span>Smart Paste</span>
+                    <span className="hidden sm:inline font-normal text-emerald-800">· Optional AI, only runs on click</span>
                   </button>
                 )}
               </div>
@@ -3633,7 +3638,8 @@ export function InvoiceBuilder({
                 />
                 <p className="text-[11px] text-slate-500 mt-1">
                   Paste your PayPal, Wise, Square, or bank checkout link — EgretBill charges 0%
-                  fees and never holds your funds.
+                  fees and never holds your funds. Taking Interac e-Transfer or Zelle? Add your details under
+                  Payment Instructions instead.
                 </p>
               </div>
 

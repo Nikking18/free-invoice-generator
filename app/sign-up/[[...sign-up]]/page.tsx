@@ -513,6 +513,13 @@ function SignUpContent() {
 
           {/* Right: Clickwrap Gate + Clerk SignUp or Magic-Link Redirect */}
           <div className="order-1 lg:order-2 lg:col-span-7 flex flex-col items-center justify-center gap-4">
+            {/* Mobile-only heading above the agreement (the full trust panel with the page h1 sits below on mobile) */}
+            <div className="lg:hidden w-full max-w-md text-center space-y-1" aria-hidden="true">
+              <p className="font-display text-2xl font-extrabold tracking-[-0.03em] text-slate-900">
+                {upgradeContext ? upgradeContext.panelTitle : 'Create your free workspace'}
+              </p>
+              <p className="text-xs text-slate-600">No credit card required · Continue with Google or email code</p>
+            </div>
             <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
               <label className="flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed cursor-pointer">
                 <input

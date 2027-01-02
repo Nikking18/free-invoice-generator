@@ -762,7 +762,7 @@ export function PricingPageClient() {
                   'Simple Expense & Receipt Log (bundled into Tax Prep ZIP)',
                   'Optional Time Tracker → 1-click invoice',
                   'Recurring invoices, reminders, payable statements, auto-receipts, credit notes & attachments',
-                  'Autopilot Co-Pilot, 1-tap Interac/Zelle/Check logging & installable PWA',
+                  'Optional Autopilot (drafts only), 1-tap Interac/Zelle/Check logging & installable phone & desktop app',
                 ].map((f) => (
                   <li key={f} className="flex items-start gap-2">
                     <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
@@ -937,7 +937,7 @@ export function PricingPageClient() {
                   '6 roles: Owner, Admin, Member, Viewer, Accountant & Approver',
                   'Invoice approval workflow & workspace Audit Logs',
                   '1-click CSV Ledger export for accountants',
-                  'Autopilot Co-Pilot, Tax Prep packs, 1-tap Interac/Zelle/Check & PWA',
+                  'Optional Autopilot (drafts only), Tax Prep packs, 1-tap Interac/Zelle/Check & installable app',
                   'Email team invitations & prorated seat changes',
                 ].map((f) => (
                   <li key={f} className="flex items-start gap-2">

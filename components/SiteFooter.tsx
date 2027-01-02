@@ -179,7 +179,7 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
                       window.dispatchEvent(new Event('fi:open-cookie-consent'));
                     }
                   }}
-                  className="hover:text-[#9FE870] transition-colors cursor-pointer text-left focus-visible:outline-[#9FE870]"
+                  className="inline-flex items-center min-h-[28px] py-1 hover:text-[#9FE870] transition-colors cursor-pointer text-left focus-visible:outline-[#9FE870]"
                 >
                   Your Privacy Choices / Cookie preferences
                 </button>
@@ -187,7 +187,7 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
               <li className="pt-1">
                 <a
                   href={`mailto:${SUPPORT_EMAIL}`}
-                  className="inline-flex items-center gap-1.5 text-white hover:text-[#9FE870] font-medium transition-colors focus-visible:outline-[#9FE870]"
+                  className="inline-flex items-center gap-1.5 min-h-[28px] py-1 text-white hover:text-[#9FE870] font-medium transition-colors focus-visible:outline-[#9FE870]"
                 >
                   <Mail className="w-3.5 h-3.5 text-[#9FE870] shrink-0" />
                   <span>{SUPPORT_EMAIL}</span>
@@ -198,7 +198,7 @@ export function SiteFooter({ onShowPrivacy }: SiteFooterProps) {
                   href="https://www.linkedin.com/company/egretbill/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]"
+                  className="inline-flex items-center gap-1.5 min-h-[28px] py-1 hover:text-[#9FE870] transition-colors focus-visible:outline-[#9FE870]"
                 >
                   <Linkedin className="w-3.5 h-3.5 shrink-0" />
                   <span>LinkedIn</span>

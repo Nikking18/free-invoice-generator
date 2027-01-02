@@ -153,6 +153,7 @@ const nextConfig: NextConfig = {
         destination: '/tools/invoice-generator-freelancer',
         permanent: true,
       },
+      { source: '/signup', destination: '/sign-up', permanent: true },
     ];
   },
   async headers() {
