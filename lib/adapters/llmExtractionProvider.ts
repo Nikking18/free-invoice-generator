@@ -141,6 +141,25 @@ function stripControlCharsSingleLine(raw: string): string {
   return raw.replace(/[\u0000-\u001F\u007F]+/g, ' ').trim();
 }
 
+function sanitizeLlmOutputText(
+  raw: string,
+  opts?: { allowNewlines?: boolean }
+): string {
+  const noCtrl = opts?.allowNewlines
+    ? raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+/g, '')
+    : stripControlCharsSingleLine(raw);
+  return stripSensitiveTaxIds(noCtrl).trim();
+}
+
+function sanitizeNullableLlmText(
+  raw: string | null,
+  opts?: { allowNewlines?: boolean }
+): string | null {
+  if (raw === null) return null;
+  const cleaned = sanitizeLlmOutputText(raw, opts);
+  return cleaned.length > 0 ? cleaned : null;
+}
+
 function normalizeEmptyNullableStrings(
   raw: unknown,
   keys: readonly string[]
@@ -559,7 +578,19 @@ export class CloudflareWorkersAIProvider implements LLMExtractionProvider {
         'AI draft failed strict schema validation.'
       );
     }
-    return validated.data;
+    const d = validated.data;
+    return {
+      ...d,
+      clientName: sanitizeNullableLlmText(d.clientName),
+      clientCompany: sanitizeNullableLlmText(d.clientCompany),
+      poNumber: sanitizeNullableLlmText(d.poNumber),
+      paymentTerms: sanitizeNullableLlmText(d.paymentTerms),
+      notes: sanitizeNullableLlmText(d.notes, { allowNewlines: true }),
+      lineItems: d.lineItems.map((li) => ({
+        ...li,
+        description: sanitizeLlmOutputText(li.description) || 'Line item',
+      })),
+    };
   }
 
   async classifyArReply(input: {
@@ -597,7 +628,14 @@ export class CloudflareWorkersAIProvider implements LLMExtractionProvider {
         'AI reply classification failed strict schema validation.'
       );
     }
-    return validated.data;
+    const r = validated.data;
+    return {
+      ...r,
+      summary: sanitizeLlmOutputText(r.summary),
+      suggestedReplyText: sanitizeLlmOutputText(r.suggestedReplyText, {
+        allowNewlines: true,
+      }),
+    };
   }
 }
 

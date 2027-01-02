@@ -7,6 +7,7 @@ import { parseSmartPasteText } from '../smartPasteParser';
 import { CURRENCIES, type LineItem } from '../types';
 import { ApiError } from './http';
 import { bpsToPercent, toMinorUnits } from './money';
+import { enforceRateLimit } from './rateLimit';
 import { CONTROL_CHARS_RE, SINGLE_EMAIL_RE } from './schemas';
 
 const ZERO_DECIMAL_CURRENCY_CODES = [
@@ -272,6 +273,46 @@ export function buildDeterministicPreview(
   };
 }
 
+const STATED_TOTAL_RE =
+  /\btotal\s*[:=]?\s*(?:CA\$|AU\$|NZ\$|C\$|A\$|JP¥|[A-Z]{3}|[$£€₹¥])?\s*([0-9]+(?:[.,][0-9]{3})*(?:[.,][0-9]{1,3})?|[0-9]+(?:[.,][0-9]{1,3})?)/i;
+
+export function getDailyLlmQuotaLimit(
+  plan: string | null | undefined,
+  subscriptionStatus?: string | null
+): number {
+  if (subscriptionStatus === 'trialing') return 15;
+  if (plan === 'business') return 150;
+  return 50;
+}
+
+export async function enforceDailyLlmQuota(opts: {
+  organizationId: string;
+  effectivePlan: string | null | undefined;
+  subscriptionStatus?: string | null;
+  req?: Request;
+}): Promise<void> {
+  const limit = getDailyLlmQuotaLimit(opts.effectivePlan, opts.subscriptionStatus);
+  const utcDay = new Date().toISOString().slice(0, 10);
+  try {
+    await enforceRateLimit({
+      key: `llm-extract-day:${opts.organizationId}:${utcDay}`,
+      limit,
+      windowSeconds: 86_400,
+      req: opts.req,
+    });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 429) {
+      throw new ApiError(
+        429,
+        'quota',
+        'Daily AI extraction limit reached for your workspace. Please try again tomorrow or enter invoice details manually.',
+        err.extra
+      );
+    }
+    throw err;
+  }
+}
+
 /**
  * Extracts structured draft fields from untrusted email/paste/change-order text using
  * `LLMExtractionProvider` (default Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`),
@@ -311,7 +352,15 @@ export async function extractAndComputeDraft(input: {
       fromAddress: input.fromAddress,
       isChangeOrder: input.isChangeOrder,
     });
-    return buildDeterministicPreview(extracted, {
+    const hasStatedTotal =
+      extracted.statedTotalRaw !== null &&
+      extracted.statedTotalRaw !== undefined &&
+      String(extracted.statedTotalRaw).trim() !== '';
+    const crossCheckMatch = hasStatedTotal ? null : STATED_TOTAL_RE.exec(input.rawText);
+    const checkedExtracted = crossCheckMatch
+      ? { ...extracted, statedTotalRaw: crossCheckMatch[1] }
+      : extracted;
+    return buildDeterministicPreview(checkedExtracted, {
       extractionMode: 'llm',
       modelName: llm.modelName,
       fallbackCurrency: input.fallbackCurrency,
@@ -326,10 +375,7 @@ export async function extractAndComputeDraft(input: {
   }
 
   const parsed = parseSmartPasteText(input.rawText);
-  const statedMatch =
-    /\btotal\s*[:=]?\s*(?:CA\$|AU\$|NZ\$|C\$|A\$|JP¥|[A-Z]{3}|[$£€₹¥])?\s*([0-9]+(?:[.,][0-9]{3})*(?:[.,][0-9]{1,3})?|[0-9]+(?:[.,][0-9]{1,3})?)/i.exec(
-      input.rawText
-    );
+  const statedMatch = STATED_TOTAL_RE.exec(input.rawText);
   const rawEmail = parsed.clientEmail?.trim() ?? null;
   const safeClientEmail =
     rawEmail && !CONTROL_CHARS_RE.test(rawEmail) && SINGLE_EMAIL_RE.test(rawEmail)

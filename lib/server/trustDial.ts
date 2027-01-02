@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { lintPaymentDiversion } from '../paymentDiversionLint';
 import type { AutopilotLearnedRule } from './db/schema';
 import { CONTROL_CHARS_RE, SINGLE_EMAIL_RE } from './schemas';
+
+export { lintPaymentDiversion };
 
 export type AutopilotActionCategory =
   | 'routine_reply_or_reminder'
@@ -134,8 +137,9 @@ export function evaluateAutopilotGates(
     failedGates.push('gate_2_confidence_below_threshold');
   }
 
-  // Gate 3: Deterministic safety checks (no math mismatch, valid FK, clean tone, email SPF/DKIM/DMARC pass, single-recipient email)
+  // Gate 3: Deterministic safety checks (no math mismatch, valid FK, clean tone, no payment diversion, email SPF/DKIM/DMARC pass, single-recipient email)
   const toneViolations = lintCollectionTone(input.draftText ?? '');
+  const diversionViolations = lintPaymentDiversion(input.draftText ?? '');
   const emailAuthFailed =
     Boolean(input.triggeredByEmail) && input.senderAuthStatus !== 'pass';
   const recipientProvided = input.recipientEmail !== undefined;
@@ -157,6 +161,9 @@ export function evaluateAutopilotGates(
     invalidRecipientEmail
   ) {
     failedGates.push('gate_3_deterministic_checks_failed');
+  }
+  if (diversionViolations.length > 0) {
+    failedGates.push('gate_3_payment_diversion_detected');
   }
 
   // SEC-D15-01: Never auto-send/auto-queue delayed_invoice_send when recipient was

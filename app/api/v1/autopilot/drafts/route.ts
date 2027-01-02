@@ -2,7 +2,10 @@ import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { stripSensitiveTaxIds } from '../../../../../lib/adapters/llmExtractionProvider';
 import { writeAuditLog } from '../../../../../lib/server/audit';
-import { extractAndComputeDraft } from '../../../../../lib/server/autopilotExtractor';
+import {
+  enforceDailyLlmQuota,
+  extractAndComputeDraft,
+} from '../../../../../lib/server/autopilotExtractor';
 import { getDb } from '../../../../../lib/server/db';
 import * as schema from '../../../../../lib/server/db/schema';
 import {
@@ -72,13 +75,19 @@ export async function POST(req: Request) {
     }
     await enforceRateLimit({
       key: `autopilot-draft:${ctx.organization.id}`,
-      limit: 30,
+      limit: 10,
       windowSeconds: 60,
       req,
     });
 
     const input = await parseJsonBody(req, CreatePasteDraftSchema, 20_000);
     const profile = await ctx.scoped.getDefaultProfile();
+    await enforceDailyLlmQuota({
+      organizationId: ctx.organization.id,
+      effectivePlan: ctx.effectivePlan,
+      subscriptionStatus: ctx.organization.subscriptionStatus,
+      req,
+    });
     const preview = await extractAndComputeDraft({
       rawText: input.rawText,
       subject: input.subject || undefined,

@@ -4,6 +4,7 @@ import { stripSensitiveTaxIds } from '../../../../../../lib/adapters/llmExtracti
 import { writeAuditLog } from '../../../../../../lib/server/audit';
 import {
   buildDeterministicPreview,
+  enforceDailyLlmQuota,
   extractAndComputeDraft,
 } from '../../../../../../lib/server/autopilotExtractor';
 import { getDb } from '../../../../../../lib/server/db';
@@ -48,7 +49,7 @@ export async function POST(
     }
     await enforceRateLimit({
       key: `change-order:${ctx.organization.id}`,
-      limit: 30,
+      limit: 10,
       windowSeconds: 60,
       req,
     });
@@ -118,6 +119,12 @@ export async function POST(
       ratePpm: inheritedRatePpm,
     };
 
+    await enforceDailyLlmQuota({
+      organizationId: ctx.organization.id,
+      effectivePlan: ctx.effectivePlan,
+      subscriptionStatus: ctx.organization.subscriptionStatus,
+      req,
+    });
     const rawPreview = await extractAndComputeDraft({
       rawText: input.scopeText,
       subject: `Change Order for ${sourceInv.invoiceNumber}`,

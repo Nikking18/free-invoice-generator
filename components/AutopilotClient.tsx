@@ -21,6 +21,7 @@ import {
   Undo2,
   XCircle,
 } from 'lucide-react';
+import { lintPaymentDiversion } from '../lib/paymentDiversionLint';
 import { hasPermission } from '../lib/roles';
 import { fromMinorUnits } from '../lib/server/money';
 import { useAuthBridge } from './AuthBridgeProvider';
@@ -77,10 +78,15 @@ interface InboundDraftRow {
   extractedJson: {
     clientName?: string | null;
     clientEmail?: string | null;
+    clientCompany?: string | null;
     poNumber?: string | null;
+    dueDate?: string | null;
+    paymentTerms?: string | null;
+    notes?: string | null;
   } | null;
   computedPreviewJson: {
     currencyCode?: string;
+    taxRatePercent?: number | null;
     grandTotalMu?: number;
     extractionMode?: string;
     modelName?: string;
@@ -324,6 +330,7 @@ export function AutopilotClient() {
   const [loading, setLoading] = useState(true);
   const [signedOutError, setSignedOutError] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [expandedDraftIds, setExpandedDraftIds] = useState<Record<string, boolean>>({});
   const [copiedField, setCopiedField] = useState<'bill' | 'ar' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -1101,8 +1108,34 @@ export function AutopilotClient() {
                     const lines = Array.isArray(d.computedPreviewJson?.lineItems)
                       ? d.computedPreviewJson.lineItems
                       : [];
-                    const previewLines = lines.slice(0, 3);
-                    const extraLines = Math.max(0, lines.length - previewLines.length);
+                    const extraLines = Math.max(0, lines.length - 3);
+                    const isExpanded = Boolean(expandedDraftIds[d.id]);
+                    const previewLines = isExpanded ? lines : lines.slice(0, 3);
+                    const draftScanText = [
+                      d.subject,
+                      d.extractedJson?.clientName,
+                      d.extractedJson?.clientCompany,
+                      d.extractedJson?.poNumber,
+                      d.extractedJson?.paymentTerms,
+                      d.extractedJson?.notes,
+                      ...lines.map((li) => li.description ?? ''),
+                    ]
+                      .filter(Boolean)
+                      .join('\n');
+                    const hasSuspiciousText = lintPaymentDiversion(draftScanText).length > 0;
+                    const metaBits = [
+                      d.extractedJson?.clientCompany
+                        ? `Company: ${d.extractedJson.clientCompany}`
+                        : null,
+                      d.extractedJson?.poNumber ? `PO #${d.extractedJson.poNumber}` : null,
+                      d.extractedJson?.dueDate ? `Due ${d.extractedJson.dueDate}` : null,
+                      d.extractedJson?.paymentTerms
+                        ? `Terms: ${d.extractedJson.paymentTerms}`
+                        : null,
+                      typeof d.computedPreviewJson?.taxRatePercent === 'number'
+                        ? `Tax ${d.computedPreviewJson.taxRatePercent}%`
+                        : null,
+                    ].filter(Boolean) as string[];
 
                     return (
                       <article
@@ -1137,6 +1170,11 @@ export function AutopilotClient() {
                                 : ''}
                               {d.createdAt ? ` · ${formatTimestamp(d.createdAt)}` : ''}
                             </p>
+                            {metaBits.length > 0 && (
+                              <p className="text-[11px] text-[#4A5D52]">
+                                {metaBits.join(' · ')}
+                              </p>
+                            )}
                           </div>
                           <p className="text-lg font-extrabold text-[#0D1912] tabular-nums shrink-0">
                             {total}
@@ -1150,7 +1188,7 @@ export function AutopilotClient() {
                                 key={`${d.id}-li-${idx}`}
                                 className="flex items-baseline justify-between gap-3 text-xs"
                               >
-                                <span className="text-[#283B30] truncate">
+                                <span className="text-[#283B30] break-words">
                                   {li.description || 'Line item'}
                                 </span>
                                 <span className="font-mono text-[11px] text-[#4A5D52] tabular-nums shrink-0">
@@ -1159,10 +1197,43 @@ export function AutopilotClient() {
                               </div>
                             ))}
                             {extraLines > 0 && (
-                              <p className="text-[11px] text-[#4A5D52] font-medium">
-                                +{extraLines} more {extraLines === 1 ? 'line item' : 'line items'}
-                              </p>
+                              <button
+                                type="button"
+                                aria-expanded={isExpanded}
+                                onClick={() =>
+                                  setExpandedDraftIds((prev) => ({
+                                    ...prev,
+                                    [d.id]: !prev[d.id],
+                                  }))
+                                }
+                                className="inline-flex items-center gap-1 min-h-[28px] text-[11px] text-[#112A1F] hover:text-[#1A6E35] font-semibold underline underline-offset-2 cursor-pointer"
+                              >
+                                {isExpanded
+                                  ? 'Show fewer line items'
+                                  : `Show ${extraLines} more ${extraLines === 1 ? 'line item' : 'line items'}`}
+                              </button>
                             )}
+                          </div>
+                        )}
+
+                        {d.extractedJson?.notes && (
+                          <div className="rounded-xl bg-[#F5F8F5] border border-[#E2EAE4] px-3.5 py-2 text-xs text-[#283B30] whitespace-pre-wrap break-words">
+                            <span className="font-semibold text-[#0D1912]">Notes: </span>
+                            {d.extractedJson.notes}
+                          </div>
+                        )}
+
+                        {hasSuspiciousText && (
+                          <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                            <AlertTriangle
+                              className="w-3.5 h-3.5 shrink-0 text-amber-700"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              External link or payment-redirect wording detected. Auto-send is
+                              blocked — review carefully or use Approve Draft to edit before
+                              sending.
+                            </span>
                           </div>
                         )}
 
@@ -1180,47 +1251,60 @@ export function AutopilotClient() {
                         )}
 
                         {canWriteDraft && (
-                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                            {d.reviewStatus === 'pending' && (
-                              <>
+                          <div className="space-y-1.5 pt-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {d.reviewStatus === 'pending' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={busyKey === `approve:${d.id}`}
+                                    onClick={() => void handleApproveDraft(d.id, false)}
+                                    className="rounded-full bg-[#112A1F] hover:bg-[#193B2C] text-white px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50 transition-colors"
+                                  >
+                                    Approve Draft
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      busyKey === `approve:${d.id}` ||
+                                      !d.extractedJson?.clientEmail ||
+                                      hasSuspiciousText ||
+                                      (extraLines > 0 && !isExpanded)
+                                    }
+                                    onClick={() => void handleApproveDraft(d.id, true)}
+                                    className="rounded-full bg-[#9FE870] hover:bg-[#B1F087] text-[#0B1F16] px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50 transition-colors"
+                                  >
+                                    Approve &amp; Queue 10m Send
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busyKey === `reject:${d.id}`}
+                                    onClick={() => void handleRejectDraft(d.id)}
+                                    className="rounded-full border border-[#D4DFD7] hover:bg-rose-50 hover:border-rose-200 hover:text-rose-800 px-3.5 py-1.5 text-xs font-semibold text-[#4A5D52] cursor-pointer disabled:opacity-50 transition-colors"
+                                  >
+                                    Reject
+                                  </button>
+                                </>
+                              )}
+                              {d.reviewStatus === 'auto_queued' && d.scheduledSendJobId && (
                                 <button
                                   type="button"
-                                  disabled={busyKey === `approve:${d.id}`}
-                                  onClick={() => void handleApproveDraft(d.id, false)}
-                                  className="rounded-full bg-[#112A1F] hover:bg-[#193B2C] text-white px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50 transition-colors"
+                                  disabled={busyKey === `cancel:${d.scheduledSendJobId}`}
+                                  onClick={() => void handleCancelJob(d.scheduledSendJobId!)}
+                                  className="rounded-full bg-rose-600 hover:bg-rose-700 text-white px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50 transition-colors"
                                 >
-                                  Approve Draft
+                                  Cancel Before Send
                                 </button>
-                                <button
-                                  type="button"
-                                  disabled={
-                                    busyKey === `approve:${d.id}` || !d.extractedJson?.clientEmail
-                                  }
-                                  onClick={() => void handleApproveDraft(d.id, true)}
-                                  className="rounded-full bg-[#9FE870] hover:bg-[#B1F087] text-[#0B1F16] px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50 transition-colors"
-                                >
-                                  Approve &amp; Queue 10m Send
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={busyKey === `reject:${d.id}`}
-                                  onClick={() => void handleRejectDraft(d.id)}
-                                  className="rounded-full border border-[#D4DFD7] hover:bg-rose-50 hover:border-rose-200 hover:text-rose-800 px-3.5 py-1.5 text-xs font-semibold text-[#4A5D52] cursor-pointer disabled:opacity-50 transition-colors"
-                                >
-                                  Reject
-                                </button>
-                              </>
-                            )}
-                            {d.reviewStatus === 'auto_queued' && d.scheduledSendJobId && (
-                              <button
-                                type="button"
-                                disabled={busyKey === `cancel:${d.scheduledSendJobId}`}
-                                onClick={() => void handleCancelJob(d.scheduledSendJobId!)}
-                                className="rounded-full bg-rose-600 hover:bg-rose-700 text-white px-4 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50 transition-colors"
-                              >
-                                Cancel Before Send
-                              </button>
-                            )}
+                              )}
+                            </div>
+                            {d.reviewStatus === 'pending' &&
+                              (hasSuspiciousText || (extraLines > 0 && !isExpanded)) && (
+                                <p className="text-[11px] text-[#4A5D52]">
+                                  {hasSuspiciousText
+                                    ? 'Use Approve Draft to edit and remove links or payment-redirect text before sending.'
+                                    : 'Expand all line items above before queuing an automatic send, or click Approve Draft.'}
+                                </p>
+                              )}
                           </div>
                         )}
                       </article>
