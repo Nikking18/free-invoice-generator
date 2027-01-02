@@ -21,21 +21,23 @@
 - 🔒 **Private Guest Mode:** No sign-up required. Business profile, clients and invoice history stay in your browser (IndexedDB). PDFs are generated on the server and never stored.
 - 🧾 **Crisp Vector PDFs:** Server-side rendering with `@react-pdf/renderer` and bundled Noto fonts (₹ € £ ¥ supported), selectable text, small files.
 - 🛡️ **Fair-Use Limits:** Guests get 2 watermarked PDFs per day per network, enforced on the server with a privacy-preserving daily IP fingerprint and Cloudflare Turnstile bot protection.
-- 🎨 **5 Templates:** Classic, Minimal and Compact for everyone; Modern and Bold for Pro (coming soon).
+- 🎨 **5 Templates:** Classic, Minimal and Compact for everyone; Modern and Bold for Pro and Business.
 - 👥 **Client Management Directory:** Save recurring client details for 1-click invoice auto-fill.
 - 📦 **Item & Service Library:** Pre-save standard line items, unit pricing, and default taxes.
 - 📊 **Saved Invoices & Status Tracking:** Per-currency dashboard totals; Draft, Sent, Paid, Overdue and Cancelled filters.
 - 🌍 **Multi-Currency & 4 PDF Languages:** Per-invoice currency (18 ISO currencies) and English-only UI (with EN/ES/FR/DE PDF output).
 - 💾 **Backup & Restore:** Export everything as JSON, restore on any device, and schedule automatic backups that run on every tab.
 
-### Plans (rolling out in stages)
+### Plans
 
-| Plan | Price | Invoices | Watermark | Logo on PDF |
+| Plan | Price | Invoices / PDFs | Watermark | Logo on PDF |
 | :--- | :--- | :--- | :--- | :--- |
-| Guest | Free, no login | 2 / day | Yes | No |
-| Free account | Free | 10 / month | No | Preview only |
-| Pro | $10/mo or $96/yr | Unlimited | No | Yes |
-| Business | $19.99/mo incl. 3 seats (+$4.99/seat), up to 5 free Accountant & Approver seats (6 roles: Owner, Admin, Member, Viewer, Accountant, Approver) | Unlimited | No | Yes |
+| Guest | Free, no login | 2 watermarked PDFs / day | Yes | No |
+| Free account | $0 | 10 clean PDFs / month | No | Preview only |
+| Pro | $15/mo or $144/yr | Unlimited | No | Yes |
+| Business | $35/mo or $336/yr (includes 3 seats, +$7/mo or +$60/yr per extra seat) | Unlimited | No | Yes |
+
+All plans include **0% EgretBill platform fees** on invoices, Payment Links, and bank transfers.
 
 
 ---
@@ -58,7 +60,7 @@
 ## 🚀 Getting Started (Local Development)
 
 ### Prerequisites
-- **Node.js:** v18.0.0 or higher
+- **Node.js:** v22.0.0 or higher (pinned in `.nvmrc` and `package.json`)
 - **npm** (standard package manager; `package-lock.json` is the single canonical lockfile)
 
 ### Installation
@@ -128,6 +130,13 @@ egretbill/
     ├── db.ts               # IndexedDB database manager
     └── __tests__/          # Vitest unit tests
 ```
+
+---
+
+## 🛠️ Operations & Runbooks
+
+- [Deploy & Incident Runbook](docs/runbooks/deploy-and-incident.md) — Vercel rollback, database migration rollback, Autopilot kill switches, Dodo billing recovery, and health checks.
+- [Backup & Restore Runbook](docs/runbooks/backup-restore.md) — Neon PITR, read-only logical backups, and `app_runtime` least-privilege checks.
 
 ---
 
