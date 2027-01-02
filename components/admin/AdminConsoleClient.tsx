@@ -99,6 +99,16 @@ interface OverviewResponse {
       configured: boolean;
       schedule: string;
     };
+    autopilot?: {
+      llmConfigured: boolean;
+      qstashConfigured: boolean;
+      killSwitchesActive: string[];
+    };
+    productionReadiness?: {
+      ready: boolean;
+      missing: string[];
+      warnings: string[];
+    };
   };
 }
 
@@ -1461,6 +1471,78 @@ export function AdminConsoleClient({ adminEmail }: { adminEmail: string }) {
                       ok={systemHealth.arCron.configured}
                       warn={!systemHealth.arCron.configured}
                       label={systemHealth.arCron.configured ? 'Armed' : 'Missing Secret'}
+                    />
+                  </div>
+                )}
+
+                {systemHealth.autopilot && (
+                  <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                    <div className="space-y-1 min-w-0">
+                      <p className="font-bold text-slate-900">Autopilot AI &amp; Queue</p>
+                      <p className="text-[11px] text-slate-600">
+                        Workers AI: {systemHealth.autopilot.llmConfigured ? 'Ready' : 'Unset'} ·
+                        QStash: {systemHealth.autopilot.qstashConfigured ? 'Ready' : 'Unset'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 break-words">
+                        {systemHealth.autopilot.killSwitchesActive.length > 0
+                          ? `Paused by: ${systemHealth.autopilot.killSwitchesActive.join(', ')}`
+                          : 'Kill switches: none active'}
+                      </p>
+                    </div>
+                    <StatusPill
+                      ok={
+                        systemHealth.autopilot.killSwitchesActive.length === 0 &&
+                        systemHealth.autopilot.llmConfigured &&
+                        systemHealth.autopilot.qstashConfigured
+                      }
+                      warn={
+                        systemHealth.autopilot.killSwitchesActive.length > 0 ||
+                        !systemHealth.autopilot.llmConfigured ||
+                        !systemHealth.autopilot.qstashConfigured
+                      }
+                      label={
+                        systemHealth.autopilot.killSwitchesActive.length > 0
+                          ? 'Kill Switch'
+                          : systemHealth.autopilot.llmConfigured &&
+                              systemHealth.autopilot.qstashConfigured
+                            ? 'Ready'
+                            : 'Partial'
+                      }
+                    />
+                  </div>
+                )}
+
+                {systemHealth.productionReadiness && (
+                  <div className="p-4 border border-slate-200 rounded-xl flex items-start justify-between gap-3 bg-slate-50/40">
+                    <div className="space-y-1 min-w-0">
+                      <p className="font-bold text-slate-900">Production Env Readiness</p>
+                      <p className="text-[11px] text-slate-600 break-words">
+                        {systemHealth.productionReadiness.missing.length === 0
+                          ? 'All required keys present (values hidden).'
+                          : `Missing (${systemHealth.productionReadiness.missing.length}): ${systemHealth.productionReadiness.missing.join(', ')}`}
+                      </p>
+                      {systemHealth.productionReadiness.warnings.length > 0 && (
+                        <p className="text-[11px] text-amber-800 break-words">
+                          {systemHealth.productionReadiness.warnings.join(' ')}
+                        </p>
+                      )}
+                    </div>
+                    <StatusPill
+                      ok={
+                        systemHealth.productionReadiness.ready &&
+                        systemHealth.productionReadiness.warnings.length === 0
+                      }
+                      warn={
+                        !systemHealth.productionReadiness.ready ||
+                        systemHealth.productionReadiness.warnings.length > 0
+                      }
+                      label={
+                        !systemHealth.productionReadiness.ready
+                          ? 'Missing Keys'
+                          : systemHealth.productionReadiness.warnings.length > 0
+                            ? 'Warnings'
+                            : 'Ready'
+                      }
                     />
                   </div>
                 )}

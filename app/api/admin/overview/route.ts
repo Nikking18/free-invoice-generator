@@ -10,6 +10,7 @@ import { ensureDbReady } from '../../../../lib/server/db';
 import * as schema from '../../../../lib/server/db/schema';
 import { handleApiError, jsonNoStore } from '../../../../lib/server/http';
 import { utcMonth } from '../../../../lib/server/monthlyQuota';
+import { evaluateProductionEnvReadiness } from '../../../../lib/server/prodEnvCheck';
 import { enforceRateLimit, ipRateLimitIdentifier } from '../../../../lib/server/rateLimit';
 import { isStripeConnectConfigured } from '../../../../lib/server/stripeConnect';
 import { isTurnstileConfigured } from '../../../../lib/server/turnstile';
@@ -40,6 +41,7 @@ export async function GET(req: Request) {
       req,
     });
     const db = await ensureDbReady();
+    const prodReadiness = evaluateProductionEnvReadiness();
     const now = new Date();
     const nowIso = now.toISOString();
     const d7 = new Date(now.getTime() - 7 * 86_400_000);
@@ -311,6 +313,12 @@ export async function GET(req: Request) {
         arCron: {
           configured: Boolean(process.env.CRON_SECRET?.trim()),
           schedule: '0 13 * * *',
+        },
+        autopilot: prodReadiness.autopilot,
+        productionReadiness: {
+          ready: prodReadiness.ready,
+          missing: prodReadiness.missing,
+          warnings: prodReadiness.warnings,
         },
       },
     });
