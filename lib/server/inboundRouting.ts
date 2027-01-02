@@ -11,7 +11,9 @@ import { CURRENCIES } from '../types';
 import { writeAuditLog } from './audit';
 import {
   buildDeterministicPreview,
+  enforceDailyLlmQuota,
   extractAndComputeDraft,
+  extractStatedTotalRaw,
   resolveValidCurrencyCode,
 } from './autopilotExtractor';
 import { enqueueAutopilotJob, publishQueuedAutopilotJobToQStash } from './autopilotJobs';
@@ -693,7 +695,8 @@ export async function handleArInboundEmailReply(
     return { handled: false, reason: 'org_not_found' };
   }
 
-  if (!getEntitlements(getEffectivePlan(org, now)).autopilot) {
+  const effectivePlan = getEffectivePlan(org, now);
+  if (!getEntitlements(effectivePlan).autopilot) {
     return {
       handled: false,
       reason: 'plan_required',
@@ -1082,7 +1085,8 @@ export async function handleBillInboundEmail(
     return { handled: false, reason: 'org_not_found' };
   }
 
-  if (!getEntitlements(getEffectivePlan(org, now)).autopilot) {
+  const effectivePlan = getEffectivePlan(org, now);
+  if (!getEntitlements(effectivePlan).autopilot) {
     return {
       handled: false,
       reason: 'plan_required',
@@ -1275,7 +1279,24 @@ export async function handleBillInboundEmail(
 
   let preview: Awaited<ReturnType<typeof extractAndComputeDraft>>;
   try {
-    if (senderAuthStatus === 'pass' && senderIsAuthorizedMember) {
+    let canUseLlm = senderAuthStatus === 'pass' && senderIsAuthorizedMember;
+    if (canUseLlm) {
+      try {
+        await enforceDailyLlmQuota({
+          organizationId: org.id,
+          effectivePlan,
+          subscriptionStatus: org.subscriptionStatus,
+        });
+      } catch (quotaErr) {
+        if (quotaErr instanceof ApiError && quotaErr.status === 429) {
+          canUseLlm = false;
+        } else {
+          throw quotaErr;
+        }
+      }
+    }
+
+    if (canUseLlm) {
       preview = await extractAndComputeDraft({
         rawText: sanitizedText || subject,
         subject,
@@ -1285,14 +1306,11 @@ export async function handleBillInboundEmail(
         allowDeterministicFallback: true,
       });
     } else {
-      // Never invoke external LLM APIs for unauthenticated or external non-member senders;
+      // Never invoke external LLM APIs for unauthenticated, external non-member, or over-quota senders;
       // parse locally with deterministic Smart Paste so drafts remain available for Co-Pilot review.
       const sourceText = sanitizedText || subject;
       const parsed = parseSmartPasteText(sourceText);
-      const statedMatch =
-        /\btotal\s*[:=]?\s*(?:CA\$|AU\$|NZ\$|C\$|A\$|JP¥|[A-Z]{3}|[$£€₹¥])?\s*([0-9]+(?:[.,][0-9]{3})*(?:[.,][0-9]{1,3})?|[0-9]+(?:[.,][0-9]{1,3})?)/i.exec(
-          sourceText
-        );
+      const statedTotalRaw = extractStatedTotalRaw(sourceText);
       const rawEmail = parsed.clientEmail?.trim() ?? null;
       const safeClientEmail =
         rawEmail && !CONTROL_CHARS_RE.test(rawEmail) && SINGLE_EMAIL_RE.test(rawEmail)
@@ -1308,7 +1326,7 @@ export async function handleBillInboundEmail(
         paymentTerms: parsed.paymentTerms ?? null,
         taxRatePercent: parsed.taxRate ?? fallbackTaxRate ?? null,
         notes: parsed.notes ?? null,
-        statedTotalRaw: statedMatch ? statedMatch[1] : null,
+        statedTotalRaw,
         lineItems: parsed.lineItems.map((li) => ({
           description: li.description,
           quantity: li.quantity,
@@ -1447,6 +1465,7 @@ export async function handleBillInboundEmail(
 
     const combinedDraftText = [
       preview.extracted.clientName,
+      preview.extracted.clientCompany,
       preview.extracted.poNumber,
       preview.extracted.paymentTerms,
       preview.extracted.notes,

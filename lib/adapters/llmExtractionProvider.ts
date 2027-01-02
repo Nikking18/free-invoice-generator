@@ -141,13 +141,18 @@ function stripControlCharsSingleLine(raw: string): string {
   return raw.replace(/[\u0000-\u001F\u007F]+/g, ' ').trim();
 }
 
+const INVISIBLE_BIDI_RE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+
 function sanitizeLlmOutputText(
   raw: string,
   opts?: { allowNewlines?: boolean }
 ): string {
+  const stripped = raw.replace(INVISIBLE_BIDI_RE, '');
   const noCtrl = opts?.allowNewlines
-    ? raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+/g, '')
-    : stripControlCharsSingleLine(raw);
+    ? stripped
+        .replace(/\r\n/g, '\n')
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\r\t]+/g, '')
+    : stripControlCharsSingleLine(stripped);
   return stripSensitiveTaxIds(noCtrl).trim();
 }
 
@@ -586,9 +591,14 @@ export class CloudflareWorkersAIProvider implements LLMExtractionProvider {
       poNumber: sanitizeNullableLlmText(d.poNumber),
       paymentTerms: sanitizeNullableLlmText(d.paymentTerms),
       notes: sanitizeNullableLlmText(d.notes, { allowNewlines: true }),
+      statedTotalRaw:
+        typeof d.statedTotalRaw === 'string'
+          ? sanitizeNullableLlmText(d.statedTotalRaw)
+          : d.statedTotalRaw,
       lineItems: d.lineItems.map((li) => ({
         ...li,
         description: sanitizeLlmOutputText(li.description) || 'Line item',
+        unitType: sanitizeLlmOutputText(li.unitType) || 'item',
       })),
     };
   }

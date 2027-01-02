@@ -273,8 +273,43 @@ export function buildDeterministicPreview(
   };
 }
 
-const STATED_TOTAL_RE =
-  /\btotal\s*[:=]?\s*(?:CA\$|AU\$|NZ\$|C\$|A\$|JP¥|[A-Z]{3}|[$£€₹¥])?\s*([0-9]+(?:[.,][0-9]{3})*(?:[.,][0-9]{1,3})?|[0-9]+(?:[.,][0-9]{1,3})?)/i;
+const TOTAL_LABEL_RE = /\btotal(?:\s+(?:due|amount))?/gi;
+const LEADING_CURRENCY_RE =
+  /^(?:CA\$|AU\$|NZ\$|C\$|A\$|JP¥|[A-Z]{3}(?=\s|[0-9])|[$£€₹¥])/i;
+const AMOUNT_PREFIX_RE =
+  /^(?:\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+|\d{1,12})(?:[.,]\d{1,3})?(?![0-9A-Za-z])/;
+const NON_MONEY_UNIT_RE = /^\s*(?:hours?|hrs?|days?|items?|units?|pcs)\b/i;
+
+/**
+ * Zero-backtracking linear-time extractor for a stated invoice total (e.g. "Total: $999.00",
+ * "Total due: CA$1,250.50"). Inspects at most 48 chars after each "total" label and ignores
+ * non-money counts like "Total 40 hours" when no currency symbol or ":"/"=" separator is present.
+ */
+export function extractStatedTotalRaw(rawText: string): string | null {
+  TOTAL_LABEL_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = TOTAL_LABEL_RE.exec(rawText)) !== null) {
+    const end = match.index + match[0].length;
+    const window = rawText.slice(end, end + 48);
+    const sepMatch = /^[:=\s]+/.exec(window);
+    if (!sepMatch) continue;
+    const hasSeparator = /[:=]/.test(sepMatch[0]);
+    let rest = window.slice(sepMatch[0].length);
+    const currMatch = LEADING_CURRENCY_RE.exec(rest);
+    const hasCurrency = Boolean(currMatch);
+    if (currMatch) {
+      rest = rest.slice(currMatch[0].length).replace(/^[ \t]+/, '');
+    }
+    const amtMatch = AMOUNT_PREFIX_RE.exec(rest);
+    if (!amtMatch) continue;
+    const trailing = rest.slice(amtMatch[0].length);
+    if (!hasCurrency && !hasSeparator && NON_MONEY_UNIT_RE.test(trailing)) {
+      continue;
+    }
+    return amtMatch[0];
+  }
+  return null;
+}
 
 export function getDailyLlmQuotaLimit(
   plan: string | null | undefined,
@@ -356,9 +391,9 @@ export async function extractAndComputeDraft(input: {
       extracted.statedTotalRaw !== null &&
       extracted.statedTotalRaw !== undefined &&
       String(extracted.statedTotalRaw).trim() !== '';
-    const crossCheckMatch = hasStatedTotal ? null : STATED_TOTAL_RE.exec(input.rawText);
-    const checkedExtracted = crossCheckMatch
-      ? { ...extracted, statedTotalRaw: crossCheckMatch[1] }
+    const crossCheckTotal = hasStatedTotal ? null : extractStatedTotalRaw(input.rawText);
+    const checkedExtracted = crossCheckTotal
+      ? { ...extracted, statedTotalRaw: crossCheckTotal }
       : extracted;
     return buildDeterministicPreview(checkedExtracted, {
       extractionMode: 'llm',
@@ -375,7 +410,7 @@ export async function extractAndComputeDraft(input: {
   }
 
   const parsed = parseSmartPasteText(input.rawText);
-  const statedMatch = STATED_TOTAL_RE.exec(input.rawText);
+  const statedTotalRaw = extractStatedTotalRaw(input.rawText);
   const rawEmail = parsed.clientEmail?.trim() ?? null;
   const safeClientEmail =
     rawEmail && !CONTROL_CHARS_RE.test(rawEmail) && SINGLE_EMAIL_RE.test(rawEmail)
@@ -391,7 +426,7 @@ export async function extractAndComputeDraft(input: {
     paymentTerms: parsed.paymentTerms ?? null,
     taxRatePercent: parsed.taxRate ?? input.fallbackTaxRate ?? null,
     notes: parsed.notes ?? null,
-    statedTotalRaw: statedMatch ? statedMatch[1] : null,
+    statedTotalRaw,
     lineItems: parsed.lineItems.map((li) => ({
       description: li.description,
       quantity: li.quantity,
