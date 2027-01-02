@@ -1447,6 +1447,7 @@ export async function handleBillInboundEmail(
 
     const combinedDraftText = [
       preview.extracted.clientName,
+      preview.extracted.poNumber,
       preview.extracted.paymentTerms,
       preview.extracted.notes,
       ...preview.lineItems.map((li) => li.description),
