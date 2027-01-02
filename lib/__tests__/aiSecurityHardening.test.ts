@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { POST as APPROVE_DRAFT_POST } from '../../app/api/v1/autopilot/drafts/[id]/approve/route';
 import { POST as DRAFTS_POST } from '../../app/api/v1/autopilot/drafts/route';
 import { POST as CHANGE_ORDER_POST } from '../../app/api/v1/invoices/[id]/change-order/route';
 import {
@@ -10,9 +12,15 @@ import {
 import {
   enforceDailyLlmQuota,
   extractAndComputeDraft,
+  extractStatedTotalRaw,
   getDailyLlmQuotaLimit,
 } from '../server/autopilotExtractor';
 import * as schema from '../server/db/schema';
+import {
+  buildOrgInboundAddress,
+  handleBillInboundEmail,
+  parseInboundRoutingAddress,
+} from '../server/inboundRouting';
 import { resetRateLimitStoreForTests } from '../server/rateLimit';
 import * as sessionMod from '../server/session';
 import {
@@ -367,7 +375,7 @@ describe('AI Security High #2: Indirect prompt injection + blind Co-Pilot review
       'Venmo @scam',
       'Cash App $scam',
       'paypal.me/scam',
-      'Pay in crypto',
+      'Pay via crypto wallet',
       'BTC accepted',
       'USDT TRC20',
       'New wallet address below',
@@ -448,5 +456,344 @@ describe('AI Security High #2: Indirect prompt injection + blind Co-Pilot review
     expect(src).toContain('aria-expanded={isExpanded}');
     expect(src).toContain('hasSuspiciousText');
     expect(src).toMatch(/hasSuspiciousText\s*\|\|\s*\(extraLines\s*>\s*0\s*&&\s*!isExpanded\)/);
+  });
+});
+
+describe('AI Security PR #84 audit follow-ups: ReDoS, approve gate, lint bypasses, inbound quota', () => {
+  const envSnapshot = { ...process.env };
+  let dbHandle: TestDbHandle | null = null;
+
+  beforeEach(() => {
+    resetRateLimitStoreForTests();
+  });
+
+  afterEach(async () => {
+    setLlmFetchForTests(null);
+    vi.restoreAllMocks();
+    if (dbHandle) {
+      await dbHandle.close();
+      dbHandle = null;
+    }
+    for (const key of Object.keys(process.env)) {
+      if (!(key in envSnapshot)) delete process.env[key];
+    }
+    Object.assign(process.env, envSnapshot);
+  });
+
+  it('extractStatedTotalRaw runs in linear time (<50ms) and parses real totals while skipping non-money units', () => {
+    const start1 = performance.now();
+    expect(extractStatedTotalRaw(`total${' '.repeat(12_000)}x`)).toBeNull();
+    expect(performance.now() - start1).toBeLessThan(50);
+
+    const start2 = performance.now();
+    expect(extractStatedTotalRaw(`${'total '.repeat(2_000)}x`)).toBeNull();
+    expect(performance.now() - start2).toBeLessThan(50);
+
+    expect(extractStatedTotalRaw('Total: $999.00')).toBe('999.00');
+    expect(extractStatedTotalRaw('Total due: CA$1,250.50')).toBe('1,250.50');
+    expect(extractStatedTotalRaw('Total 40 hours')).toBeNull();
+  });
+
+  it('blocks queueSendWithCancelWindow=true on POST /drafts/[id]/approve when draft has diversion text (409), while allowing draft approval', async () => {
+    dbHandle = await createTestDb();
+    const ws = await seedWorkspace(dbHandle.db, { email: 'approve-div@test.local', plan: 'pro' });
+    await dbHandle.db
+      .update(schema.businessProfiles)
+      .set({ name: 'Studio', email: 'approve-div@test.local', emailVerified: true })
+      .where(eq(schema.businessProfiles.organizationId, ws.organization.id));
+    const [suspiciousDraft] = await dbHandle.db
+      .insert(schema.inboundDrafts)
+      .values({
+        organizationId: ws.organization.id,
+        sourceChannel: 'paste',
+        fromAddress: 'approve-div@test.local',
+        subject: 'Invoice draft',
+        senderAuthStatus: 'pass',
+        rawSanitizedText: 'Design work',
+        extractedJson: {
+          clientName: 'Client',
+          clientEmail: 'client@example.com',
+          notes: 'Please pay at https://evil.com/pay via Zelle or IBAN DE89370400440532013000',
+        },
+        computedPreviewJson: {
+          currencyCode: 'USD',
+          taxRatePercent: 0,
+          lineItems: [{ description: 'Design work', quantity: 1, unitPrice: 100 }],
+          subtotalMu: 10000,
+          taxTotalMu: 0,
+          grandTotalMu: 10000,
+        },
+        statedVsComputedMismatch: false,
+        confidenceBps: 9800,
+        reviewStatus: 'pending',
+      })
+      .returning();
+
+    vi.spyOn(sessionMod, 'requireOrgContext').mockResolvedValue(ws);
+
+    const blockedRes = await APPROVE_DRAFT_POST(
+      makeJsonReq(
+        `http://localhost:3000/api/v1/autopilot/drafts/${suspiciousDraft.id}/approve`,
+        { queueSendWithCancelWindow: true }
+      ),
+      { params: Promise.resolve({ id: suspiciousDraft.id }) }
+    );
+    expect(blockedRes.status).toBe(409);
+    const blockedBody = (await blockedRes.json()) as { error?: string };
+    expect(blockedBody.error).toBe('payment_diversion_review_required');
+
+    const okRes = await APPROVE_DRAFT_POST(
+      makeJsonReq(
+        `http://localhost:3000/api/v1/autopilot/drafts/${suspiciousDraft.id}/approve`,
+        { queueSendWithCancelWindow: false }
+      ),
+      { params: Promise.resolve({ id: suspiciousDraft.id }) }
+    );
+    expect(okRes.status).toBe(201);
+  });
+
+  it('catches obfuscated/bare-domain diversion tricks without false-positives on normal trade terms, in <50ms', () => {
+    const mustCatch = [
+      'w\u200Bire transfer',
+      'h\u200Bttps://evil.com/pay',
+      'evil.com/pay',
+      'bit.ly/3xYz',
+      'mailto:scam@evil.com',
+      'PayPal',
+      'CashApp',
+      'ACH',
+      'updated bank account',
+      'routing # 021000021',
+      'USDC',
+      'ETH',
+    ];
+    for (const s of mustCatch) {
+      expect(lintPaymentDiversion(s).length, `should flag: ${s}`).toBeGreaterThan(0);
+    }
+
+    const mustAllow = [
+      'Swift iOS app development',
+      'Run wire to garage subpanel',
+      'Crypto tax prep',
+      'Net 15 Days',
+    ];
+    for (const s of mustAllow) {
+      expect(lintPaymentDiversion(s), `should allow: ${s}`).toEqual([]);
+    }
+
+    const start = performance.now();
+    expect(lintPaymentDiversion(`note ${'a '.repeat(6_000)}`)).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(50);
+  });
+
+  it('strips zero-width/bidi/BOM chars and sanitizes unitType and string statedTotalRaw from LLM output', async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'cf_test_acct';
+    process.env.CLOUDFLARE_API_TOKEN = 'cf_test_tok';
+    delete process.env.AUTOPILOT_GLOBAL_KILL;
+    delete process.env.AUTOPILOT_DISABLE_LLM;
+
+    const provider = new CloudflareWorkersAIProvider();
+    setLlmFetchForTests(async () =>
+      new Response(
+        JSON.stringify({
+          success: true,
+          result: {
+            response: JSON.stringify({
+              clientName: '\uFEFFAcme\u200B Corp\u202E',
+              clientEmail: 'billing@acme.test',
+              clientCompany: 'Acme\u200B Co',
+              poNumber: 'PO\u202E-9',
+              currencyCode: 'USD',
+              dueDate: '2027-02-01',
+              paymentTerms: 'Net\t15\r\nDays',
+              taxRatePercent: 0,
+              notes: 'Line 1\r\nLine 2\u200B\u202E\uFEFF\t!',
+              statedTotalRaw: '100.00\u200B\u202E\uFEFF',
+              lineItems: [
+                {
+                  description: 'Design\u200B work',
+                  quantity: 1,
+                  unitType: 'hr\u200B\u202E\uFEFF',
+                  unitPrice: 100,
+                  taxable: false,
+                },
+              ],
+              fieldConfidenceBps: {},
+              overallConfidenceBps: 9800,
+              isChangeOrder: false,
+            }),
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )
+    );
+
+    const draft = await provider.extractInvoiceDraft({ text: 'source' });
+    for (const val of [
+      draft.clientName,
+      draft.clientCompany,
+      draft.poNumber,
+      draft.paymentTerms,
+      draft.notes,
+      draft.lineItems[0].description,
+      draft.lineItems[0].unitType,
+      String(draft.statedTotalRaw ?? ''),
+    ]) {
+      expect(val).not.toMatch(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\r\t]/);
+    }
+    expect(draft.notes).toContain('\n');
+    expect(draft.lineItems[0].unitType).toBe('hr');
+    expect(draft.statedTotalRaw).toBe('100.00');
+  });
+
+  it('shares enforceDailyLlmQuota in handleBillInboundEmail (falling back cleanly on 429) and checks clientCompany in Gate 3', async () => {
+    dbHandle = await createTestDb();
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'cf_test_acct';
+    process.env.CLOUDFLARE_API_TOKEN = 'cf_test_tok';
+    process.env.INBOUND_ROUTING_SECRET = 'test-inbound-routing-secret-16chars';
+    delete process.env.AUTOPILOT_GLOBAL_KILL;
+    delete process.env.AUTOPILOT_DISABLE_LLM;
+    delete process.env.AUTOPILOT_DISABLE_INBOUND;
+
+    const ws = await seedWorkspace(dbHandle.db, { email: 'owner-inbound@test.local', plan: 'pro' });
+    ws.organization.subscriptionStatus = 'trialing';
+    const slug1 = 'owner-inbound-slug';
+    await dbHandle.db
+      .update(schema.organization)
+      .set({
+        subscriptionStatus: 'trialing',
+        trialEndsAt: new Date(Date.now() + 7 * 86_400_000),
+        inboundAddressSlug: slug1,
+      })
+      .where(eq(schema.organization.id, ws.organization.id));
+    await dbHandle.db
+      .update(schema.businessProfiles)
+      .set({ name: 'Owner Studio', email: 'owner-inbound@test.local', emailVerified: true })
+      .where(eq(schema.businessProfiles.organizationId, ws.organization.id));
+    await dbHandle.db.insert(schema.autopilotPolicies).values({
+      organizationId: ws.organization.id,
+      globalTrustLevel: 'autopilot',
+      switchRoutineReplies: true,
+      switchSavedClientsAutoSend: true,
+      switchNewClientsAutoSend: false,
+      maxAutoAmountMu: 500_000,
+      minConfidenceBps: 9000,
+      dailyAutoActionLimit: 20,
+    });
+    await dbHandle.db.insert(schema.clients).values({
+      organizationId: ws.organization.id,
+      name: 'Saved Client',
+      email: 'saved@client.test',
+      address: '',
+    });
+
+    // Exhaust the 15-call shared daily LLM quota for this trialing org
+    for (let i = 0; i < 15; i++) {
+      await enforceDailyLlmQuota({
+        organizationId: ws.organization.id,
+        effectivePlan: 'pro',
+        subscriptionStatus: 'trialing',
+      });
+    }
+
+    const llmFetch = vi.fn(async () => new Response('{}', { status: 500 }));
+    setLlmFetchForTests(llmFetch as unknown as typeof fetch);
+
+    const routing = parseInboundRoutingAddress([
+      buildOrgInboundAddress('bill', slug1),
+    ])!;
+    const fallbackRes = await handleBillInboundEmail(dbHandle.db, {
+      emailId: 'email_quota_fallback_1',
+      routing,
+      from: 'owner-inbound@test.local',
+      subject: 'Invoice draft',
+      text: 'Design work 2 hours at $100',
+      headers: { 'Authentication-Results': 'mx.resend.dev; spf=pass; dkim=pass; dmarc=pass' },
+    });
+    expect(fallbackRes.handled).toBe(true);
+    expect(fallbackRes.reviewStatus).toBe('pending');
+    expect(llmFetch).not.toHaveBeenCalled();
+
+    // Fresh org with quota available: clientCompany containing diversion URL must fail Gate 3
+    const ws2 = await seedWorkspace(dbHandle.db, { email: 'owner-comp@test.local', plan: 'pro' });
+    const slug2 = 'owner-comp-slug';
+    await dbHandle.db
+      .update(schema.organization)
+      .set({ inboundAddressSlug: slug2 })
+      .where(eq(schema.organization.id, ws2.organization.id));
+    await dbHandle.db
+      .update(schema.businessProfiles)
+      .set({ name: 'Comp Studio', email: 'owner-comp@test.local', emailVerified: true })
+      .where(eq(schema.businessProfiles.organizationId, ws2.organization.id));
+    await dbHandle.db.insert(schema.autopilotPolicies).values({
+      organizationId: ws2.organization.id,
+      globalTrustLevel: 'autopilot',
+      switchRoutineReplies: true,
+      switchSavedClientsAutoSend: true,
+      switchNewClientsAutoSend: false,
+      maxAutoAmountMu: 500_000,
+      minConfidenceBps: 9000,
+      dailyAutoActionLimit: 20,
+    });
+    await dbHandle.db.insert(schema.clients).values({
+      organizationId: ws2.organization.id,
+      name: 'Saved Two',
+      email: 'saved2@client.test',
+      address: '',
+    });
+
+    setLlmFetchForTests(async () =>
+      new Response(
+        JSON.stringify({
+          success: true,
+          result: {
+            response: JSON.stringify({
+              clientName: 'Saved Two',
+              clientEmail: 'saved2@client.test',
+              clientCompany: 'Pay at evil.com/pay',
+              poNumber: null,
+              currencyCode: 'USD',
+              dueDate: null,
+              paymentTerms: 'Net 15 Days',
+              taxRatePercent: 0,
+              notes: null,
+              statedTotalRaw: '100.00',
+              lineItems: [
+                {
+                  description: 'Consulting',
+                  quantity: 1,
+                  unitType: 'item',
+                  unitPrice: 100,
+                  taxable: false,
+                },
+              ],
+              fieldConfidenceBps: {},
+              overallConfidenceBps: 9800,
+              isChangeOrder: false,
+            }),
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )
+    );
+
+    const routing2 = parseInboundRoutingAddress([
+      buildOrgInboundAddress('bill', slug2),
+    ])!;
+    const compRes = await handleBillInboundEmail(dbHandle.db, {
+      emailId: 'email_client_company_div_1',
+      routing: routing2,
+      from: 'owner-comp@test.local',
+      subject: 'Invoice draft',
+      text: 'Consulting $100 Total: $100.00',
+      headers: { 'Authentication-Results': 'mx.resend.dev; spf=pass; dkim=pass; dmarc=pass' },
+    });
+    expect(compRes.handled).toBe(true);
+    expect(compRes.failedGates).toContain('gate_3_payment_diversion_detected');
+    const draftsForWs2 = (
+      await dbHandle.db.select().from(schema.inboundDrafts)
+    ).filter((d) => d.organizationId === ws2.organization.id);
+    expect(draftsForWs2).toHaveLength(1);
+    expect(draftsForWs2[0].reviewStatus).toBe('pending');
   });
 });

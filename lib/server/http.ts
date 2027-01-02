@@ -27,6 +27,7 @@ export type ApiErrorCode =
   | 'invitation_expired'
   | 'email_mismatch'
   | 'invalid_action'
+  | 'payment_diversion_review_required'
   | 'sending_paused'
   | 'email_unverified'
   | 'daily_send_limit'

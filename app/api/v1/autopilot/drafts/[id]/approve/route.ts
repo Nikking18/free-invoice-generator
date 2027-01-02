@@ -2,6 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { calculateInvoiceTotals } from '../../../../../../../lib/calculations';
 import { getEffectivePlan, getEntitlements } from '../../../../../../../lib/entitlements';
+import { lintPaymentDiversion } from '../../../../../../../lib/paymentDiversionLint';
 import { writeAuditLog } from '../../../../../../../lib/server/audit';
 import { publishQueuedAutopilotJobToQStash } from '../../../../../../../lib/server/autopilotJobs';
 import { getDb } from '../../../../../../../lib/server/db';
@@ -310,6 +311,26 @@ export async function POST(
           taxable: li.taxable !== false,
         };
       });
+
+      if (input.queueSendWithCancelWindow) {
+        const reviewText = [
+          extracted.clientName,
+          extracted.clientCompany,
+          extracted.poNumber,
+          extracted.paymentTerms,
+          extracted.notes,
+          ...normalizedLines.map((l) => l.description),
+        ]
+          .filter(Boolean)
+          .join('\n');
+        if (lintPaymentDiversion(reviewText).length > 0) {
+          throw new ApiError(
+            409,
+            'payment_diversion_review_required',
+            'This draft contains a web link or payment instruction from the source text. Approve it as a draft first so you can review it in the Invoice Builder before sending.'
+          );
+        }
+      }
 
       let sourceInvoice: typeof schema.invoices.$inferSelect | null = null;
       if (draft.sourceInvoiceId) {
