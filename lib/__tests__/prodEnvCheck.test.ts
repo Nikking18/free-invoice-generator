@@ -29,6 +29,7 @@ function buildCompleteProdEnv(): NodeJS.ProcessEnv {
     BETTER_AUTH_SECRET: 'better_auth_secret_never_returned',
     ADMIN_EMAILS: 'founder@egretbill.com',
     UPSTASH_REDIS_REST_URL: 'https://redis.example.com',
+    UPSTASH_REDIS_REST_TOKEN: 'redis_token_never_returned',
     BLOB_READ_WRITE_TOKEN: 'blob_secret_never_returned',
     NEXT_PUBLIC_TURNSTILE_SITE_KEY: '0x_site_key',
     TURNSTILE_SECRET_KEY: '0x_secret_never_returned',
@@ -150,5 +151,25 @@ describe('evaluateProductionEnvReadiness()', () => {
     expect(body.systemHealth.autopilot.killSwitchesActive).toContain('AUTOPILOT_DISABLE_INBOUND');
     expect(body.systemHealth.productionReadiness.ready).toBe(false);
     expect(body.systemHealth.productionReadiness.missing).toContain('DODO_PAYMENTS_WEBHOOK_KEY');
+  });
+
+  it('requires a Redis token and at least one inbound routing HMAC secret without leaking values', () => {
+    const noRedisToken = buildCompleteProdEnv();
+    delete noRedisToken.UPSTASH_REDIS_REST_TOKEN;
+    delete noRedisToken.KV_REST_API_TOKEN;
+    const res1 = evaluateProductionEnvReadiness(noRedisToken);
+    expect(res1.ready).toBe(false);
+    expect(res1.missing).toContain('UPSTASH_REDIS_REST_TOKEN || KV_REST_API_TOKEN');
+    expect(JSON.stringify(res1)).not.toContain('never_returned');
+
+    const noInboundSecret = buildCompleteProdEnv();
+    delete noInboundSecret.INBOUND_ROUTING_SECRET;
+    delete noInboundSecret.RESEND_WEBHOOK_SECRET;
+    delete noInboundSecret.BETTER_AUTH_SECRET;
+    delete noInboundSecret.IP_HASH_PEPPER;
+    const res2 = evaluateProductionEnvReadiness(noInboundSecret);
+    expect(res2.ready).toBe(false);
+    expect(res2.missing).toContain('INBOUND_ROUTING_SECRET || RESEND_WEBHOOK_SECRET');
+    expect(JSON.stringify(res2)).not.toContain('never_returned');
   });
 });

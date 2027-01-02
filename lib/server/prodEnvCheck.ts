@@ -64,6 +64,19 @@ export function evaluateProductionEnvReadiness(
     missing.push('UPSTASH_REDIS_REST_URL || KV_REST_API_URL');
   }
 
+  if (!hasValue(env, 'UPSTASH_REDIS_REST_TOKEN') && !hasValue(env, 'KV_REST_API_TOKEN')) {
+    missing.push('UPSTASH_REDIS_REST_TOKEN || KV_REST_API_TOKEN');
+  }
+
+  if (
+    !hasValue(env, 'INBOUND_ROUTING_SECRET') &&
+    !hasValue(env, 'RESEND_WEBHOOK_SECRET') &&
+    !hasValue(env, 'BETTER_AUTH_SECRET') &&
+    !hasValue(env, 'IP_HASH_PEPPER')
+  ) {
+    missing.push('INBOUND_ROUTING_SECRET || RESEND_WEBHOOK_SECRET');
+  }
+
   if (!hasValue(env, 'BLOB_READ_WRITE_TOKEN') && !hasValue(env, 'R2_BUCKET_NAME')) {
     missing.push('BLOB_READ_WRITE_TOKEN || R2_BUCKET_NAME');
   }

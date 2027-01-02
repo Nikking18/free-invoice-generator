@@ -12,7 +12,7 @@ For database backups, Neon PITR, and least-privilege checks, see [backup-restore
 
 1. **Automated readiness probe:** Open `https://www.egretbill.com/api/health` (or run `curl -i https://www.egretbill.com/api/health`).
    - Healthy response: HTTP `200`, `Cache-Control: no-store`, body `{"ok":true,"db":"ok"}`.
-   - Degraded DB response: HTTP `503`, body `{"ok":false,"db":"error"}` (times out after 3 seconds).
+   - Degraded DB response: HTTP `503`, body `{"ok":false,"db":"error"}` (times out after 7 seconds — sized to survive Vercel/Neon cold starts while staying under `uptime.yml`'s 15s curl timeout).
    - Rate-limited: HTTP `429` (`60` requests / `60s` per IP).
 2. **Admin console readiness:** Sign in as super-admin at `https://www.egretbill.com/admin` → open **System Health** and check:
    - **Production Env Readiness:** should read **Ready** (missing key names only are listed if anything is unset — values are never exposed).
@@ -89,6 +89,10 @@ EgretBill treats Dodo Payments as the source of truth for paid subscriptions (`P
 ## 6. Incident Owner & Process
 
 - **Primary incident owner:** Founder (`support@egretbill.com`).
+- **Verified live billing E2E:** Founder confirmed a live Dodo Payments checkout test working on `2027-01-02`.
+- **Accepted solo-founder operational posture:**
+  - GitHub `main` branch protection requires CI (`Typecheck, Lint, Test & Build`, `strict: true`) with force-pushes and deletions disabled; `enforce_admins: false` and `required_pull_request_reviews: null` are accepted for solo-founder operation.
+  - Multi-tenant isolation is enforced in the app query layer (`withOrgScope` + `organization_id` predicates on every scoped table) using the least-privilege `app_runtime` DB role; DB-level RLS policies are planned as post-scale defense-in-depth.
 - **Triage sequence:**
   1. **Contain** — verify `/api/health`; use Vercel Instant Rollback (Section 2) or an Autopilot kill switch (Section 4) if user-facing traffic or emails are affected.
   2. **Assess scope** — check `/admin` (System Health + Activity/Webhooks) and Vercel runtime logs (never paste secrets or PII).

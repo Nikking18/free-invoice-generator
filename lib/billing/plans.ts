@@ -3,6 +3,8 @@ export type BillingInterval = 'month' | 'year';
 export type DodoEnvironment = 'live_mode' | 'test_mode';
 
 export const BUSINESS_INCLUDED_SEATS = 3;
+export const BUSINESS_EXTRA_SEAT_MONTHLY_CENTS = 700; // $7.00 / extra seat / mo
+export const BUSINESS_EXTRA_SEAT_YEARLY_CENTS = 6000; // $60.00 / extra seat / yr ($5/mo)
 export const MAX_BUSINESS_SEATS = 100;
 export const BILLING_GRACE_PERIOD_DAYS = 7;
 
@@ -24,8 +26,8 @@ export const PLAN_PRICING: Record<PaidPlan, PlanPricing> = {
     monthlyCents: 3500, // $35.00 / mo (includes 3 seats)
     yearlyCents: 33600, // $336.00 / yr ($28/mo, 20% off, includes 3 seats)
     includedSeats: BUSINESS_INCLUDED_SEATS,
-    extraSeatMonthlyCents: 700, // $7.00 / extra seat / mo
-    extraSeatYearlyCents: 6000, // $60.00 / extra seat / yr ($5/mo)
+    extraSeatMonthlyCents: BUSINESS_EXTRA_SEAT_MONTHLY_CENTS,
+    extraSeatYearlyCents: BUSINESS_EXTRA_SEAT_YEARLY_CENTS,
   },
 };
 

@@ -41,7 +41,7 @@ describe('GET /api/health', () => {
     vi.useFakeTimers();
     vi.spyOn(dbMod, 'ensureDbReady').mockReturnValueOnce(new Promise(() => {}));
     const pending = HEALTH_GET(new Request('http://localhost:3000/api/health'));
-    await vi.advanceTimersByTimeAsync(3_100);
+    await vi.advanceTimersByTimeAsync(7_100);
     const timedOut = await pending;
     expect(timedOut.status).toBe(503);
     expect(await timedOut.json()).toEqual({ ok: false, db: 'error' });
